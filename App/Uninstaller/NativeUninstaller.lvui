@@ -1,0 +1,26 @@
+import vm NativeUninstallerViewModel
+
+ApplicationWindow(title: "Society Uninstaller", width: 640, height: 260,
+                  minimumWidth: 480, minimumHeight: 240, accent: .green) {
+    VStack(id: "uninstall-content", padding: Metric.space20, spacing: Metric.space12, alignment: .stretch) {
+        Label(id: "uninstall-title", text: vm.title, style: .title)
+        ScrollView(id: "uninstall-body", height: 0, flex: 1) {
+            VStack(spacing: Metric.space8, alignment: .stretch) {
+                Label(id: "uninstall-review", text: vm.reviewText, style: .description, visible: vm.review)
+                Label(id: "uninstall-confirm", text: vm.confirmText, style: .description, visible: vm.confirm)
+                Label(id: "uninstall-result", text: vm.resultText, style: .description, visible: vm.result || vm.busy)
+            }
+        }
+        HStack(spacing: Metric.space8, alignment: .center) {
+            Spacer()
+            PushButton(id: "uninstall-cancel", text: vm.cancelText, tone: .default,
+                       visible: (vm.review || vm.confirm) && !vm.busy, onClick: vm.cancelAction)
+            PushButton(id: "uninstall-continue", text: vm.continueText, tone: .primary,
+                       visible: vm.review && !vm.busy, onClick: vm.continueAction)
+            PushButton(id: "uninstall-remove", text: vm.removeText, tone: .destructive,
+                       visible: vm.confirm && !vm.busy, onClick: vm.removeAction)
+            PushButton(id: "uninstall-close", text: vm.closeText, tone: .default,
+                       visible: vm.result && !vm.busy, onClick: vm.closeAction)
+        }
+    }
+}

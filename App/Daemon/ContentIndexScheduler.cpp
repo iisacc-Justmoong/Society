@@ -1,5 +1,6 @@
 #include "ContentIndexScheduler.h"
 #include "Society/Content/FileDiscovery.h"
+#include "Shared/AutoreleasePool.h"
 
 #include <QFutureWatcher>
 #include <QtConcurrent/QtConcurrentRun>
@@ -144,48 +145,50 @@ void ContentIndexScheduler::tick() {
             QTimer::singleShot(std::min(m_timer.interval(),250),this,[this] { tick(); });
     });
     watcher->setFuture(QtConcurrent::run([container,access,stop,selection,discovery,hint,hashOnly] {
-        WorkResult work;
-        std::stop_source linked;
-        std::stop_callback onStop(stop,[&linked] { linked.request_stop(); });
-        std::stop_callback onSelection(selection,[&linked] { linked.request_stop(); });
-        std::stop_callback onProvider(access.cancellation,[&linked] { linked.request_stop(); });
-        const auto token=linked.get_token();
-        if (hashOnly) {
-            if (!discovery || token.stop_requested()) {
+        return society::withAutoreleasePoolValue([&] {
+            WorkResult work;
+            std::stop_source linked;
+            std::stop_callback onStop(stop,[&linked] { linked.request_stop(); });
+            std::stop_callback onSelection(selection,[&linked] { linked.request_stop(); });
+            std::stop_callback onProvider(access.cancellation,[&linked] { linked.request_stop(); });
+            const auto token=linked.get_token();
+            if (hashOnly) {
+                if (!discovery || token.stop_requested()) {
+                    work.result={{},QStringLiteral("File intake was cancelled."),society::content::Result::Failure::retryable};
+                    return work;
+                }
+                work.discovery=discovery->step(hint,token);
+                if (!work.discovery.error.isEmpty()) work.result.error=work.discovery.error;
+                else work.result.value={{"state",work.discovery.status.value("state")},{"mode","hash_metadata_only"}};
+                return work;
+            }
+            const auto policy=society::content::trackedTextPolicy(container,token);
+            if (!policy.error.isEmpty() || !policy.value.value("enabled").toBool()) { work.result=policy; return work; }
+            if (!access.embedder || !discovery || token.stop_requested()) {
+                work.result={{},QStringLiteral("The selected container's local embedding service is unavailable."),
+                             society::content::Result::Failure::retryable};
+                return work;
+            }
+            const society::content::Profile profile{policy.value.value("model").toString(),
+                policy.value.value("documentPrefix").toString(),policy.value.value("queryPrefix").toString()};
+            work.discovery=discovery->step(hint,token);
+            if (token.stop_requested()) {
                 work.result={{},QStringLiteral("File intake was cancelled."),society::content::Result::Failure::retryable};
                 return work;
             }
-            work.discovery=discovery->step(hint,token);
-            if (!work.discovery.error.isEmpty()) work.result.error=work.discovery.error;
-            else work.result.value={{"state",work.discovery.status.value("state")},{"mode","hash_metadata_only"}};
-            return work;
-        }
-        const auto policy=society::content::trackedTextPolicy(container,token);
-        if (!policy.error.isEmpty() || !policy.value.value("enabled").toBool()) { work.result=policy; return work; }
-        if (!access.embedder || !discovery || token.stop_requested()) {
-            work.result={{},QStringLiteral("The selected container's local embedding service is unavailable."),
-                         society::content::Result::Failure::retryable};
-            return work;
-        }
-        const society::content::Profile profile{policy.value.value("model").toString(),
-            policy.value.value("documentPrefix").toString(),policy.value.value("queryPrefix").toString()};
-        work.discovery=discovery->step(hint,token);
-        if (token.stop_requested()) {
-            work.result={{},QStringLiteral("File intake was cancelled."),society::content::Result::Failure::retryable};
-            return work;
-        }
-        // At most one admitted file is read per slice, after directory intake
-        // returns. The legacy journal is advanced independently below.
-        if (!work.discovery.logicalFiles.isEmpty()) {
-            const auto indexed=society::content::indexText(container,work.discovery.logicalFiles.first(),
-                                                            profile,*access.embedder,{},token);
-            if (!indexed.error.isEmpty()) {
-                work.discovery.status.insert("indexError",indexed.error);
-                work.discovery.status.insert("indexPath",work.discovery.logicalFiles.first());
+            // At most one admitted file is read per slice, after directory intake
+            // returns. The legacy journal is advanced independently below.
+            if (!work.discovery.logicalFiles.isEmpty()) {
+                const auto indexed=society::content::indexText(container,work.discovery.logicalFiles.first(),
+                                                                profile,*access.embedder,{},token);
+                if (!indexed.error.isEmpty()) {
+                    work.discovery.status.insert("indexError",indexed.error);
+                    work.discovery.status.insert("indexPath",work.discovery.logicalFiles.first());
+                }
             }
-        }
-        society::content::BatchOptions options; options.scanLimit=32; options.workLimit=1;
-        work.result=society::content::indexTrackedTextBatch(container,profile,*access.embedder,options,token);
-        return work;
+            society::content::BatchOptions options; options.scanLimit=32; options.workLimit=1;
+            work.result=society::content::indexTrackedTextBatch(container,profile,*access.embedder,options,token);
+            return work;
+        });
     }));
 }

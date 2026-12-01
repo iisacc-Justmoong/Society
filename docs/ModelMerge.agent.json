@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/ModelMerge.md",
-    "sha256": "3841a7b90db49117b678b550ff01c47445918a901c54c216edd4b2533f6d9e9c",
-    "bytes": 27314,
-    "line_count": 158,
+    "sha256": "0b43a2990354df90c3fe2583b98b7186db774a041b7fd1e4da589933a8bffb9e",
+    "bytes": 27933,
+    "line_count": 165,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -966,6 +966,20 @@
       "start_line": 158,
       "end_line": 158,
       "raw": "LoRA 회귀 제품군은 중복된 별칭이 한 번 적용되고, 고유한 투영이 올바르게 합산되고, 다양한 알파 값이 작은 픽스처 텐서를 사용하여 개별 스케일링을 유지하는지 확인합니다.\n"
+    },
+    {
+      "kind": "blank",
+      "start_line": 159,
+      "end_line": 159,
+      "raw": "\n",
+      "id": "b000118"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 160,
+      "end_line": 165,
+      "raw": "설치된 iiSocietyContainer의 현재 통합 헤더는 `ModelStore` 선언을 GUI 구성에만\n노출하지만 구현은 코어 라이브러리에 있다. 병합 카탈로그는 공개 `ModelStore.h`를\n명시적으로 포함해 GUI나 추론 라이브러리를 추가하지 않고 모델 목록을 빌드한다.\n모델 가져오기 테스트도 같은 공개 헤더를 사용한다. Apple의 Objective-C++ 어댑터는\n`std::expected`를 사용하는 동일 SDK 헤더를 읽을 수 있도록 C++23으로 빌드한다.\n`Society.ModelCatalog`와 `Society.ModelCatalogBoundary`가 카탈로그 경계를 검사한다.\n",
+      "id": "b000119"
     }
   ],
   "outline": [

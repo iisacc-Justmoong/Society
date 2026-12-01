@@ -25,6 +25,8 @@ public:
     std::function<QJsonObject(const QJsonObject&)> cloudFiles;
     QList<QJsonObject> cloudRequests;
     QList<QJsonObject> updateRequests;
+    std::function<QJsonObject(const QJsonObject&)> updateResponse;
+    bool updateHang = false;
     QList<QJsonObject> sessionRequests() const {
         QList<QJsonObject> result;
         for (const auto& request : requests) if (request.value("intent") != "container") result.append(request);
@@ -63,7 +65,9 @@ public:
                     const auto wire = QJsonDocument::fromJson(bytes.mid(offset + 4, length)).object();
                     if(bytes.startsWith("POST /Account/GraphQL ") && wire.value("query").toString().contains("accountUpdates(input: $input)")) {
                         const auto input=wire.value("variables").toObject().value("input").toObject();updateRequests.append(input);
-                        const QJsonObject payload{{"status","release_unavailable"},{"productId",input.value("productId")},{"platformKey",input.value("platformKey")}};
+                        if (updateHang) return;
+                        const QJsonObject payload = updateResponse ? updateResponse(input)
+                            : QJsonObject{{"status","release_unavailable"},{"productId",input.value("productId")},{"platformKey",input.value("platformKey")}};
                         const auto body=QJsonDocument(QJsonObject{{"data",QJsonObject{{"accountUpdates",payload}}}}).toJson(QJsonDocument::Compact);
                         socket->write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: "+QByteArray::number(body.size())+"\r\n\r\n"+body);
                         socket->disconnectFromHost();return;

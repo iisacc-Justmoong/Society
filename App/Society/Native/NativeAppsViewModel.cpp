@@ -30,6 +30,7 @@ void NativeAppsViewModel::showExtensions() { selectCollection(Collection::Extens
 void NativeAppsViewModel::showElements() { selectCollection(Collection::Elements); }
 void NativeAppsViewModel::selectCollection(Collection collection) {
     collection_ = collection;
+    webDetailOpen.set(false);
     notice.set(""); hasNotice.set(false);
     allActive.set(collection == Collection::All); myActive.set(collection == Collection::Mine);
     webActive.set(collection == Collection::Web); extensionActive.set(collection == Collection::Extensions);
@@ -49,7 +50,10 @@ std::function<void()> NativeAppsViewModel::selectApp(const std::string &id) {
         const auto &items = visibleApps.get();
         if (std::any_of(items.begin(), items.end(), [&](const auto &app) { return app.id == id; })) {
             selectedId.set(id);
-            rebuild();
+            if (collection_ == Collection::Web && !webDetailOpen.get()) {
+                webDetailOpen.set(true);
+                resize(viewportWidth.get(), viewportHeight.get());
+            } else rebuild();
         }
     };
 }
@@ -68,15 +72,18 @@ void NativeAppsViewModel::resize(double width, double height) {
     compact.set(width < 700.0);
     const double content = std::max(0.0, width - (compact.get() ? 0.0 : 220.0) - 48.0);
     contentWidth.set(content);
-    const bool detail = nativeCollection.get() && content >= 760.0;
+    const bool detail = (nativeCollection.get() || (collection_ == Collection::Web && webDetailOpen.get())) && content >= 760.0;
     showDetail.set(detail);
     detailWidth.set(400.0);
+    detailHeight.set(std::max(500.0, viewportHeight.get() - (compact.get() ? 180.0 : 140.0)));
     catalogWidth.set(std::max(0.0, content - (detail ? 424.0 : 0.0)));
+    gridWidth.set(std::max(0.0, catalogWidth.get() - 32.0));
     const auto columns = nativeCollection.get()
         ? std::clamp(static_cast<int>((catalogWidth.get() - 16.0) / 244.0), 1, 3)
         : std::clamp(static_cast<int>((catalogWidth.get() - 16.0) / 385.0), 1, 3);
     cardWidth.set(std::max(0.0, nativeCollection.get() ? std::min(228.0, catalogWidth.get() - 32.0)
         : (catalogWidth.get() - 32.0 - (columns - 1) * 16.0) / columns));
+    webTextWidth.set(std::max(0.0, cardWidth.get() - 120.0));
     showDevice.set(nativeCollection.get() && catalogWidth.get() >= 480.0);
     searchWidth.set(std::max(0.0, std::min(300.0, catalogWidth.get() - (showDevice.get() ? 180.0 : 0.0))));
     rebuild();
@@ -97,20 +104,42 @@ void NativeAppsViewModel::rebuild() {
     }
     auto selected = selectedId.get();
     hasApps.set(!visible.empty());
-    if (std::none_of(visible.begin(), visible.end(), [&](const auto &app) { return app.id == selected; }))
+    const bool selectedStillVisible = std::any_of(visible.begin(), visible.end(), [&](const auto &app) { return app.id == selected; });
+    if (!selectedStillVisible)
         selected = visible.empty() ? std::string{} : visible.front().id;
     selectedId.set(selected);
-    for (auto &app : visible) app.selected = app.id == selected;
+    for (auto &app : visible) {
+        app.selected = app.id == selected;
+        app.hasIcon = bool(app.icon);
+        app.actionTone = app.action == "Install" || app.action == "Update" || app.action == "Buy"
+            ? lvui::ButtonTone::primary : lvui::ButtonTone::normal;
+    }
     const auto found = std::find_if(visible.begin(), visible.end(), [&](const auto &app) { return app.id == selected; });
     const bool selectedPresent = found != visible.end();
+    if (!selectedStillVisible && collection_ == Collection::Web && webDetailOpen.get()) {
+        webDetailOpen.set(false);
+        resize(viewportWidth.get(), viewportHeight.get());
+        return;
+    }
     hasSelection.set(selectedPresent);
     detailName.set(selectedPresent ? found->name : ""); detailDescription.set(selectedPresent ? found->description : "");
     detailStatus.set(selectedPresent ? found->status : ""); detailAction.set(selectedPresent ? found->action : "");
     detailPublisher.set(selectedPresent ? found->publisher : "");
     detailLocation.set(selectedPresent ? (collection_ == Collection::Web ? "Web browser" : found->installed ? "This device" : "Not installed") : "");
     detailIcon.set(selectedPresent ? found->icon : std::shared_ptr<const ii::gui::RasterImage>{});
+    detailHasIcon.set(selectedPresent && found->hasIcon);
+    detailActionTone.set(selectedPresent ? found->actionTone : lvui::ButtonTone::normal);
     actionEnabled.set(selectedPresent && found->available && !busy.get());
-    count.set(heading.get() + " · " + std::to_string(visible.size()));
+    const bool extension = collection_ == Collection::Extensions;
+    const bool elements = collection_ == Collection::Elements;
+    const bool web = collection_ == Collection::Web;
+    count.set(extension || elements ? heading.get() : heading.get() + " · " + std::to_string(visible.size()));
+    emptyTitle.set(extension ? "No extensions to show" : elements ? "No elements to show"
+        : web ? "No web apps to show" : needle.empty() ? "No apps to show" : "No apps match this view");
+    emptyDescription.set(!collectionAvailable.get() ? "This collection is not connected yet."
+        : !needle.empty() ? "Try a different search."
+        : web ? "Web apps will appear here." : "Apps will appear here.");
+    emptyIcon.set(extension ? "extension" : elements ? "grid" : web ? "ppWeb" : "application-alt");
     const auto columns = nativeCollection.get()
         ? std::clamp(static_cast<int>((catalogWidth.get() - 16.0) / 244.0), 1, 3)
         : std::clamp(static_cast<int>((catalogWidth.get() - 16.0) / 385.0), 1, 3);

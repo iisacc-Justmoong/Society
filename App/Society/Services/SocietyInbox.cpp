@@ -1,4 +1,5 @@
 #include "SocietyInbox.h"
+#include "Shared/AutoreleasePool.h"
 #include <iiSocietyHelper>
 #include <QLoggingCategory>
 #include <QPointer>
@@ -44,7 +45,8 @@ public:
         // The thread owns the SQL connection until its current operation ends.
         // It is independent of the application and global thread-pool teardown.
         std::thread([state = m_state, factory = std::move(factory)] {
-        auto store = factory();
+        std::unique_ptr<Store> store;
+        society::withAutoreleasePool([&] { store = factory(); });
         for (;;) {
             std::function<void(Store &, const std::shared_ptr<State> &)> task;
             {
@@ -54,8 +56,9 @@ public:
                 task = std::move(state->tasks.front());
                 state->tasks.pop_front();
             }
-            task(*store, state);
+            society::withAutoreleasePool([&] { task(*store, state); });
         }
+        society::withAutoreleasePool([&] { store.reset(); });
         }).detach();
     }
     ~Worker() {

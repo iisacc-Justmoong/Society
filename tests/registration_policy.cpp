@@ -28,7 +28,8 @@ int main() try {
                 });
             const auto expectedState = needed ? after : initial;
             const bool expectedOk = (!needed || actionOk)
-                && (operation != Operation::Register || expectedState == State::Enabled);
+                && (operation != Operation::Register || expectedState == State::Enabled)
+                && (operation != Operation::Unregister || expectedState == State::NotRegistered);
             require(reply.state == expectedState && reply.ok == expectedOk, "native reply changed");
             require(changes == int(needed), "redundant or missing native mutation");
             if (reads != (needed ? 2 : 1)) {

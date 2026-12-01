@@ -2,6 +2,10 @@
 #include "Society/ContainerFileOpenHandler.h"
 #include "Society/Drive/DriveController.h"
 #include "Society/Native/LegacyNavigationBridge.h"
+#include "Society/Native/NativeNotificationCenterSurface.h"
+#ifdef SOCIETY_NATIVE_UPDATES
+#include "Society/Native/LegacyPreferencesUpdateBridge.h"
+#endif
 #include "Society/Native/LegacyWorkspaceBridge.h"
 #include "Society/Semantics/SemanticRepository.h"
 #include "Society/Files/CanvasFilePreview.h"
@@ -13,6 +17,18 @@
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QtQml/qqml.h>
+#ifdef SOCIETY_UNINSTALL_INVENTORY
+#include "Shared/SocietyInventoryRuntime.h"
+#include "Shared/UninstallLifecycleGate.h"
+#include "Shared/SocietyShutdownChannel.h"
+#include <QDebug>
+#include <QStandardPaths>
+#include <QThreadPool>
+#include <QTimer>
+#include <memory>
+#include <optional>
+#endif
 #ifdef SOCIETY_WITH_LOCAL_MCP
 #include "Society/Mcp/SocietyMcp.h"
 #endif
@@ -90,6 +106,23 @@ int main(int argc, char *argv[])
                       QString::fromLocal8Bit(argv[1]) == "--container-monitor-service")) {
         QCoreApplication app(argc, argv);
         const auto command = argc > 2 ? QString::fromLocal8Bit(argv[2]) : "status";
+#ifdef SOCIETY_LIFECYCLE_GATE
+        // Unregistration must remain possible while the remover has the
+        // exclusive lease; registration must not bypass that lease.
+        std::optional<society::uninstall::GateLease> serviceLease;
+        if (command == QStringLiteral("register") && !qEnvironmentVariableIsSet("SOCIETY_TEST_OUTPUT_DIR")) {
+            using namespace society::uninstall;
+            const auto root = nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation))
+                / "iisacc" / "society-lifecycle";
+            const auto directory = PrivateDirectory{}.execute(root);
+            auto gate = directory.ok ? LifecycleGate(root / "active.lock").execute(GateMode::Shared) : GateResult{};
+            if (!directory.ok || !gate.ok) {
+                QTextStream(stdout) << R"({"ok":false,"error":"Society is being removed or its lifecycle gate is unavailable."})" << Qt::endl;
+                return 1;
+            }
+            serviceLease.emplace(std::move(gate.lease));
+        }
+#endif
         const auto result = QString::fromLocal8Bit(argv[1]) == "--daemon-service"
             ? societyDaemonRegistration(command) : societyContainerMonitorRegistration(command);
         QTextStream(stdout) << QJsonDocument(QJsonObject::fromVariantMap(result)).toJson(QJsonDocument::Compact) << Qt::endl;
@@ -98,6 +131,23 @@ int main(int argc, char *argv[])
 #endif
     QCoreApplication::setOrganizationName(QStringLiteral("iisacc"));
     QCoreApplication::setOrganizationDomain(QStringLiteral("iisacc.com"));
+    QString lifecycleRoot;
+#ifdef SOCIETY_LIFECYCLE_GATE
+    // The lease is acquired before constructing the product runtime and stays
+    // alive until it exits. Diagnostics and isolated tests never claim it.
+    std::optional<society::uninstall::GateLease> lifecycleLease;
+    if (!qEnvironmentVariableIsSet("SOCIETY_TEST_OUTPUT_DIR")) {
+        using namespace society::uninstall;
+        lifecycleRoot = QDir(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation))
+            .filePath(QStringLiteral("iisacc/society-lifecycle"));
+        const auto root = nativeInventoryPath(lifecycleRoot);
+        const auto directory = PrivateDirectory{}.execute(root);
+        if (!directory.ok) { qCritical().noquote() << "Society lifecycle:" << QString::fromStdString(directory.error); return 1; }
+        auto gate = LifecycleGate(root / "active.lock").execute(GateMode::Shared);
+        if (!gate.ok) { qCritical().noquote() << "Society lifecycle:" << QString::fromStdString(gate.error); return 1; }
+        lifecycleLease.emplace(std::move(gate.lease));
+    }
+#endif
     iiSocietyContainer::FileOperations::setRelocationHandler(
         [](const QString &container, const QString &source, const QString &destination,
            iiSocietyContainer::FileOperations::RelocationPhase phase) {
@@ -108,13 +158,72 @@ int main(int argc, char *argv[])
             else repository.cancelRelocation(source, destination);
         });
     qml_register_types_Society();
+    qmlRegisterType<NativeNotificationCenterSurface>("Society", 1, 0, "NotificationPopover");
     lvrs::QmlAppLaunchSpec launchSpec;
     launchSpec.bootstrap.applicationName = QStringLiteral("Society");
     launchSpec.bootstrap.quickStyleName = QStringLiteral("Basic");
     launchSpec.moduleUri = QStringLiteral("Society");
     launchSpec.rootObject = QStringLiteral("Main");
     launchSpec.qmlImportPaths.append(QString::fromUtf8(SOCIETY_LVRS_QML_IMPORT_PATH));
-    launchSpec.configureEngine = [](QQmlApplicationEngine &engine) {
+    launchSpec.configureEngine = [lifecycleRoot](QQmlApplicationEngine &engine) {
+#ifdef SOCIETY_LIFECYCLE_GATE
+        if (!lifecycleRoot.isEmpty()) {
+            auto *app = QCoreApplication::instance();
+            const auto channel = society::uninstall::installSocietyShutdownChannel(app, lifecycleRoot,
+                static_cast<quint64>(QCoreApplication::applicationPid()), [app] { app->quit(); });
+            if (!channel.ok) {
+                qCritical().noquote() << "Society shutdown channel:" << channel.error;
+                QTimer::singleShot(0, app, &QCoreApplication::quit);
+            }
+        }
+#endif
+#ifdef SOCIETY_UNINSTALL_INVENTORY
+        if (!qEnvironmentVariableIsSet("SOCIETY_TEST_OUTPUT_DIR")) {
+            using namespace society::uninstall;
+            struct RecordingContext final { RuntimeInventoryInputs inputs; std::mutex mutex; };
+            auto state = std::make_shared<RecordingContext>();
+#if defined(Q_OS_MACOS)
+            constexpr auto platform = DesktopPlatform::MacOS;
+#elif defined(Q_OS_WIN)
+            constexpr auto platform = DesktopPlatform::Windows;
+#else
+            constexpr auto platform = DesktopPlatform::Linux;
+#endif
+            state->inputs = {{platform, nativeInventoryPath(QDir::homePath()),
+                nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)),
+                nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)),
+                nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)),
+                nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation))},
+                nativeInventoryPath(iiSocietyContainer::SharedStorage::settingsPath()),
+                nativeInventoryPath(qEnvironmentVariable("SOCIETY_CONTAINER_PATH"))};
+            state->inputs.additionalProtectedPaths = sharedGroupProtection(platform, state->inputs.locations.home,
+                nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)),
+                nativeInventoryPath(qEnvironmentVariable("IISACC_SHARED_STORAGE_ROOT")));
+            auto *inventoryWorker = new QThreadPool(&engine);
+            inventoryWorker->setMaxThreadCount(1);
+            const auto record = [state, inventoryWorker](const QString &drive) {
+                const auto path = nativeInventoryPath(drive);
+                inventoryWorker->start([state, path] {
+                    const auto result = recordRuntimeSocietyInventory(state->inputs, path, state->mutex);
+                    if (!result.ok) qWarning().noquote() << "Society uninstall inventory:" << QString::fromStdString(result.error);
+                });
+            };
+            record({});
+            auto *inventoryRefresh = new QTimer(&engine);
+            inventoryRefresh->setInterval(30000);
+            QObject::connect(inventoryRefresh, &QTimer::timeout, &engine, [record] { record({}); });
+            inventoryRefresh->start();
+            QObject::connect(&engine, &QQmlApplicationEngine::objectCreated, &engine,
+                [&engine, record](QObject *root, const QUrl &) {
+                    auto *drive = root ? root->findChild<DriveController *>() : nullptr;
+                    if (!drive) return;
+                    const QPointer<DriveController> guarded(drive);
+                    QObject::connect(drive, &DriveController::locationChanged, &engine,
+                        [guarded, record] { if (guarded) record(guarded->rootPath()); });
+                    record(drive->rootPath());
+                });
+        }
+#endif
 #if defined(SOCIETY_NATIVE_QUESTION_PRESENTER) || defined(SOCIETY_NATIVE_ACCOUNT_PRESENTER) || defined(SOCIETY_NATIVE_PHOTO_PRESENTER)
         auto* overlayShutdown = new society::native::OverlayShutdown(&engine);
 #endif
@@ -139,6 +248,10 @@ int main(int argc, char *argv[])
                 if (auto *window = qobject_cast<QQuickWindow *>(root)) {
                     LegacyNavigationBridge::install(window);
                     LegacyWorkspaceBridge::install(window);
+#ifdef SOCIETY_NATIVE_UPDATES
+                    if (auto *account = root->findChild<AccountController *>(QStringLiteral("societyAccount")))
+                        LegacyPreferencesUpdateBridge::install(window, account->manager());
+#endif
                 }
             });
 #ifdef SOCIETY_LIFECYCLE_RUNTIME_PROBE

@@ -28,6 +28,7 @@ public:
 signals:
     void ownershipChanged(bool owned);
 private:
+    class ValidationWorker;
     void reconcile();
     void updateOwnership();
     void release();
@@ -35,6 +36,7 @@ private:
     bool m_foreground, m_owned = false, m_retired = false;
     QTimer m_timer;
     QFuture<bool> m_validation;
+    std::unique_ptr<ValidationWorker> m_validationWorker;
     Validator m_validator;
     bool m_validating = false;
     quint64 m_generation = 0, m_validationGeneration = 0;

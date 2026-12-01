@@ -1,5 +1,6 @@
 #include "SocietyRuntime.h"
 #include "ContainerRuntimePath.h"
+#include "Shared/AutoreleasePool.h"
 #include <QCoreApplication>
 #include <QDebug>
 #include <QPromise>
@@ -96,13 +97,15 @@ void SocietyRuntime::reconcile()
     promise->start();
     m_validation.setFuture(promise->future());
     std::thread([requested = m_options.directory, resolver = m_resolver, promise] {
-        try { promise->addResult(resolver(requested)); }
-        catch (const std::exception &error) {
-            qWarning() << "Society runtime validation failed:" << error.what();
-            promise->addResult({QString(), false});
-        }
-        catch (...) { promise->addResult({QString(), false}); }
-        promise->finish();
+        society::withAutoreleasePool([&] {
+            try { promise->addResult(resolver(requested)); }
+            catch (const std::exception &error) {
+                qWarning() << "Society runtime validation failed:" << error.what();
+                promise->addResult({QString(), false});
+            }
+            catch (...) { promise->addResult({QString(), false}); }
+            promise->finish();
+        });
     }).detach();
 }
 void SocietyRuntime::stop()

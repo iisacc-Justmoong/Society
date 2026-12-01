@@ -11,10 +11,41 @@
 #include <QSemaphore>
 #include <QScopeGuard>
 #include <atomic>
+#include <stdexcept>
 
 class SyncOwnershipTests : public QObject {
     Q_OBJECT
 private slots:
+    void repeatedValidationReusesItsWorkerThread() {
+        QTemporaryDir root(SOCIETY_TEST_DIRECTORY "/sync-validation-worker-XXXXXX.societycontainer");
+        QVERIFY(iiSocietyContainer::SocietyDrive::create(root.path()));
+        qputenv("SOCIETY_CONTAINER_PATH", root.path().toUtf8());
+        const auto threadCount = std::make_shared<std::atomic<int>>(0);
+        const auto calls = std::make_shared<std::atomic<int>>(0);
+        SyncOwnership owner(root.filePath(".society-runtime/sync"), true, nullptr,
+            [threadCount, calls](const QString &) {
+                // TLS is initialized once for each actual worker lifetime,
+                // even when the OS later reuses a native thread identifier.
+                static thread_local const int worker = threadCount->fetch_add(1);
+                (void)worker;
+                calls->fetch_add(1);
+                return true;
+            });
+        QVERIFY(owner.start());
+        QTRY_VERIFY_WITH_TIMEOUT(calls->load() >= 5, 5000);
+        QCOMPARE(threadCount->load(), 1);
+        owner.stop();
+    }
+    void failedValidationReleasesTheOwnedLease() {
+        QTemporaryDir root(SOCIETY_TEST_DIRECTORY "/sync-validation-failure-XXXXXX.societycontainer");
+        QVERIFY(iiSocietyContainer::SocietyDrive::create(root.path()));
+        qputenv("SOCIETY_CONTAINER_PATH", root.path().toUtf8());
+        SyncOwnership owner(root.filePath(".society-runtime/sync"), true, nullptr,
+            [](const QString &) -> bool { throw std::runtime_error("fixture validation failed"); });
+        QVERIFY(owner.start());
+        QVERIFY(owner.owned());
+        QTRY_VERIFY_WITH_TIMEOUT(!owner.owned(), 3000);
+    }
     void destroyingAnOwnerDoesNotWaitForAnInFlightValidation() {
         QTemporaryDir root(SOCIETY_TEST_DIRECTORY "/sync-slow-validation-XXXXXX.societycontainer");
         QVERIFY(iiSocietyContainer::SocietyDrive::create(root.path()));

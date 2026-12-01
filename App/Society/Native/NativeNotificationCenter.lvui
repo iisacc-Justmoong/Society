@@ -1,0 +1,35 @@
+import vm NativeNotificationCenterViewModel
+
+Window(accent: .green) {
+    Popover(id: "notification-popover", width: vm.popupWidth, height: vm.popupHeight,
+            accessibilityName: vm.title, motionEnabled: false, blurEnabled: false,
+            closeOnEscape: false, closeOnPressOutside: false, clip: true) {
+        VStack(id: "notification-content", width: vm.contentWidth, height: vm.contentHeight,
+               spacing: Metric.space12, alignment: .stretch) {
+            HStack(id: "notification-header", width: vm.contentWidth, alignment: .center) {
+                Label(id: "notification-title", text: vm.title, style: .header)
+                Spacer()
+                LabelButton(id: "notification-clear", text: vm.clearLabel, visible: vm.hasEntries, onClick: vm.clear)
+            }
+            Label(id: "notification-empty", text: vm.emptyLabel, style: .description,
+                  visible: !vm.hasEntries)
+            for (entry in vm.entries, key: entry.id, id: "notification-rows",
+                 itemHeight: Metric.space24 + Metric.space16, measureHeight: true,
+                 width: vm.contentWidth, height: 0, flex: vm.hasEntries ? 1 : 0, spacing: Metric.space12,
+                 revealKey: vm.revealKey, revealRevision: vm.revealRevision) {
+                VStack(width: vm.contentWidth, spacing: Metric.space4, alignment: .stretch) {
+                    HStack(width: vm.contentWidth, spacing: Metric.space8, alignment: .center) {
+                        Label(text: entry.source, style: .caption)
+                        Spacer()
+                        IconButton(id: "notification-dismiss", iconName: "generalclose", iconSource: vm.iconSource,
+                                   width: vm.dismissExtent, height: vm.dismissExtent,
+                                   tone: .borderless, accessibilityName: entry.dismissName,
+                                   onClick: callback(vm.dismiss(entry.id)))
+                    }
+                    Label(id: "notification-message", text: entry.message, style: .description)
+                }
+            }
+            Spacer(visible: !vm.hasEntries)
+        }
+    }
+}

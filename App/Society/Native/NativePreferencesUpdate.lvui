@@ -1,0 +1,17 @@
+import vm NativePreferencesUpdateViewModel
+
+Window(accent: .green) {
+    VStack(id: "preferences-update-section", width: vm.width, spacing: Metric.space12,
+           leftPadding: Metric.space20, rightPadding: Metric.space20, alignment: .stretch) {
+        Label(id: "preferences-update-title", text: vm.title, style: .header2)
+        Label(id: "preferences-update-status", text: vm.status, style: .description)
+        VStack(spacing: Metric.space8, alignment: .leading) {
+            PushButton(id: "preferences-check-updates", text: vm.checkText,
+                       enabled: !vm.checking, onClick: vm.check)
+            PushButton(id: "preferences-install-update", text: vm.updateText,
+                       visible: vm.available && !vm.checking, enabled: vm.canPrepare, onClick: vm.prepare)
+            PushButton(id: "preferences-cancel-update", text: vm.cancelText,
+                       visible: vm.canCancel, onClick: vm.cancel)
+        }
+    }
+}

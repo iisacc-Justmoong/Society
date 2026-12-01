@@ -1,5 +1,8 @@
 #include "MergeModelCatalog.h"
 #include <iiSocietyContainer>
+// ModelStore belongs to the container core, while the current installed
+// umbrella exposes its declaration only when the separate GUI component is selected.
+#include <ModelStore.h>
 
 #include <QDir>
 #include <QDirIterator>

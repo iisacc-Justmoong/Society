@@ -38,6 +38,11 @@ NativeNavigationSurface *LegacyNavigationBridge::install(QQuickWindow *window)
     return surface;
 }
 
+LegacyNavigationBridge::~LegacyNavigationBridge()
+{
+    hideApps();
+}
+
 LegacyNavigationBridge::LegacyNavigationBridge(QQuickWindow *window, QQuickItem *view,
     QQuickItem *viewport, QQuickItem *legacy, NativeNavigationSurface *surface)
     : QObject(window), m_view(view), m_viewport(viewport), m_surface(surface), m_window(window)
@@ -184,8 +189,7 @@ void LegacyNavigationBridge::synchronize()
         if (m_spaceSurface) m_spaceSurface->setVisible(false);
     }
     if (m_appsActive) {
-        m_appsActive = false;
-        if (m_appsSurface) m_appsSurface->setVisible(false);
+        hideApps();
     }
     if (page != QLatin1String("Environment")) {
         m_hosting = m_pendingHosting = false;
@@ -201,9 +205,16 @@ void LegacyNavigationBridge::environmentLoaded()
     if (!m_view) return;
     auto *environment = m_view->findChild<QObject *>(QStringLiteral("environmentView"));
     if (environment && environment != m_environment) {
+        hideApps();
         if (m_environment) disconnect(m_environment, nullptr, this, nullptr);
         m_environment = environment;
         connect(environment, SIGNAL(pageChanged()), this, SLOT(environmentPageChanged()));
+        if (auto *item = qobject_cast<QQuickItem *>(environment)) {
+            connect(item, &QQuickItem::visibleChanged, this, [this, item] {
+                if (m_appsActive && m_environment == item && item->isVisible())
+                    suppressEnvironmentForApps();
+            });
+        }
     }
     if (m_pendingApps && m_environment) showApps();
     else if (m_pendingHosting && m_environment) showOverview(true);
@@ -219,8 +230,7 @@ void LegacyNavigationBridge::environmentPageChanged()
     }
     const bool apps = m_environment->property("page").toString() == QLatin1String("Apps");
     if (!apps && m_appsActive) {
-        m_appsActive = false;
-        if (m_appsSurface) m_appsSurface->setVisible(false);
+        hideApps();
     }
     if (apps && !m_appsActive && !m_showingApps) {
         m_pendingApps = true;
@@ -273,8 +283,33 @@ void LegacyNavigationBridge::showApps()
     m_appsSurface->setCatalogue(catalogue);
     positionApps();
     m_appsActive = true;
+    suppressEnvironmentForApps();
     m_appsSurface->setVisible(true);
     environmentPageChanged();
+}
+
+void LegacyNavigationBridge::suppressEnvironmentForApps()
+{
+    // The legacy Environment item owns the catalogue but is not part of the
+    // Apps presentation. Suppress its visual and input tree while retaining
+    // the object and its providers, and restore only an item hidden here. A
+    // loader may become visible after Apps has already been requested.
+    if (auto *environment = qobject_cast<QQuickItem *>(m_environment.data());
+        environment && environment->isVisible()) {
+        m_hiddenAppsEnvironment = environment;
+        environment->setVisible(false);
+    }
+}
+
+void LegacyNavigationBridge::hideApps()
+{
+    m_appsActive = false;
+    if (m_appsSurface) m_appsSurface->setVisible(false);
+    if (m_hiddenAppsEnvironment) {
+        auto environment = m_hiddenAppsEnvironment;
+        m_hiddenAppsEnvironment.clear();
+        environment->setVisible(true);
+    }
 }
 
 void LegacyNavigationBridge::positionApps()
@@ -315,8 +350,7 @@ void LegacyNavigationBridge::showOverview(bool scrollToHosting)
 void LegacyNavigationBridge::tabRequested(const QString &page)
 {
     if (m_appsActive) {
-        m_appsActive = false;
-        if (m_appsSurface) m_appsSurface->setVisible(false);
+        hideApps();
     }
     if (!m_spaceActive) return;
     m_spaceActive = false;
@@ -327,8 +361,7 @@ void LegacyNavigationBridge::tabRequested(const QString &page)
 bool LegacyNavigationBridge::showSpace()
 {
     if (!m_view) return false;
-    m_appsActive = false;
-    if (m_appsSurface) m_appsSurface->setVisible(false);
+    hideApps();
     if (!m_spaceSurface) {
         m_spaceAnchor = m_view->findChild<QQuickItem *>(QStringLiteral("dashboardView"));
         if (!m_spaceAnchor || !m_spaceAnchor->parentItem()) return false;

@@ -120,7 +120,7 @@ void NativeAppsSurface::requestAction(const QString &id, const QString &displaye
     if (!m->catalogue || !model()) return;
     if (id.startsWith(QLatin1String("web:"))) {
         const auto entry = m->webEntries.value(id);
-        if (!m->environment || entry.isEmpty() || displayedAction != QLatin1String("Open web") ||
+        if (!m->environment || entry.isEmpty() || displayedAction != QLatin1String("Open") ||
             !QMetaObject::invokeMethod(m->environment, "openApp", Q_ARG(QVariant, QVariant(entry)))) {
             model()->setNotice("The web app could not be opened.");
             refresh();
@@ -191,9 +191,13 @@ void NativeAppsSurface::synchronizeCatalogue() {
             const QUrl url(app.value("url").toString(), QUrl::StrictMode);
             const bool available = url.isValid() && url.scheme() == QLatin1String("https") && !url.host().isEmpty() && url.userInfo().isEmpty();
             m->webEntries.insert(key, app);
+            // Provider keys select only packaged Figma artwork; they never grant
+            // access to arbitrary files or change the URL opening contract.
+            const auto iconKey = app.value("iconKey", app.value("id")).toString();
+            auto image = m->icons.value(iconKey);
             webApps.push_back({key.toStdString(), app.value("name").toString().toStdString(),
                 app.value("description").toString().toStdString(), app.value("status").toString().toStdString(),
-                "Open web", app.value("publisher").toString().toStdString(), false, available});
+                "Open", app.value("publisher").toString().toStdString(), false, available, std::move(image)});
         }
     }
     model()->setWebApps(std::move(webApps), bool(m->environment));

@@ -1,6 +1,9 @@
 #include <iiFileProvider>
+#include "DaemonApplication.h"
 #include "DaemonService.h"
 #include "BackendRuntime.h"
+#include "DeliveryRetry.h"
+#include "Shared/AutoreleasePool.h"
 #ifdef SOCIETY_DAEMON_MCP
 #include "DaemonMcp.h"
 #endif
@@ -12,6 +15,7 @@
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFileSystemWatcher>
 #include <QTextStream>
 #include <QJsonDocument>
@@ -22,12 +26,41 @@
 #include <QStandardPaths>
 #include <csignal>
 #include <functional>
+#ifdef SOCIETY_UNINSTALL_INVENTORY
+#include "Shared/SocietyInventoryRuntime.h"
+#include "Shared/UninstallLifecycleGate.h"
+#include "Shared/SocietyShutdownChannel.h"
+#include <QDebug>
+#include <QThreadPool>
+#include <memory>
+#include <optional>
+#endif
 
 namespace { volatile std::sig_atomic_t stopRequested = 0; }
 
 int main(int argc, char **argv)
 {
-    QCoreApplication app(argc, argv);
+    DaemonApplication app(argc, argv);
+#ifdef SOCIETY_LIFECYCLE_GATE
+    // A shared lease prevents a confirmed uninstall from racing daemon startup.
+    // The process owns it until after all daemon state has been retired.
+    std::optional<society::uninstall::GateLease> lifecycleLease;
+    const bool runtimeProbe = app.arguments().contains(QStringLiteral("--check-runtime"));
+    if (!runtimeProbe && !qEnvironmentVariableIsSet("SOCIETY_TEST_OUTPUT_DIR")) {
+        using namespace society::uninstall;
+        const auto rootText = QDir(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation))
+            .filePath(QStringLiteral("iisacc/society-lifecycle"));
+        const auto root = nativeInventoryPath(rootText);
+        const auto directory = PrivateDirectory{}.execute(root);
+        if (!directory.ok) { qCritical().noquote() << "Society lifecycle:" << QString::fromStdString(directory.error); return 1; }
+        auto gate = LifecycleGate(root / "active.lock").execute(GateMode::Shared);
+        if (!gate.ok) { qCritical().noquote() << "Society lifecycle:" << QString::fromStdString(gate.error); return 1; }
+        lifecycleLease.emplace(std::move(gate.lease));
+        const auto channel = installSocietyShutdownChannel(&app, rootText,
+            static_cast<quint64>(QCoreApplication::applicationPid()), [&app] { app.quit(); });
+        if (!channel.ok) { qCritical().noquote() << "Society shutdown channel:" << channel.error; return 1; }
+    }
+#endif
 #ifdef Q_OS_MACOS
     const auto plugins = QDir(QCoreApplication::applicationDirPath()).absoluteFilePath("../PlugIns");
     if (QDir(plugins).exists()) QCoreApplication::setLibraryPaths({plugins});
@@ -93,6 +126,53 @@ int main(int argc, char **argv)
         const auto login = readLogin();
         if (login.value("email").toString().isEmpty() || login.value("password").toString().isEmpty()) return 2;
     }
+#ifdef SOCIETY_UNINSTALL_INVENTORY
+    if (!qEnvironmentVariableIsSet("SOCIETY_TEST_OUTPUT_DIR")) {
+        using namespace society::uninstall;
+        struct RecordingContext final { RuntimeInventoryInputs inputs; std::mutex mutex; };
+        auto state = std::make_shared<RecordingContext>();
+#if defined(Q_OS_MACOS)
+        constexpr auto platform = DesktopPlatform::MacOS;
+#elif defined(Q_OS_WIN)
+        constexpr auto platform = DesktopPlatform::Windows;
+#else
+        constexpr auto platform = DesktopPlatform::Linux;
+#endif
+        // The daemon and the desktop app deliberately share the Society data
+        // namespace, while the process keeps its own externally owned mutex.
+        const auto previousName = QCoreApplication::applicationName();
+        const auto previousOrganization = QCoreApplication::organizationName();
+        QCoreApplication::setApplicationName(QStringLiteral("Society"));
+        QCoreApplication::setOrganizationName(QStringLiteral("iisacc"));
+        state->inputs = {{platform, nativeInventoryPath(QDir::homePath()),
+            nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)),
+            nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)),
+            nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)),
+            nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation))},
+            nativeInventoryPath(iiSocietyContainer::SharedStorage::settingsPath()),
+            nativeInventoryPath(qEnvironmentVariable("SOCIETY_CONTAINER_PATH"))};
+        state->inputs.additionalProtectedPaths = sharedGroupProtection(platform, state->inputs.locations.home,
+            nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)),
+            nativeInventoryPath(qEnvironmentVariable("IISACC_SHARED_STORAGE_ROOT")));
+        QCoreApplication::setApplicationName(previousName);
+        QCoreApplication::setOrganizationName(previousOrganization);
+        auto *inventoryWorker = new QThreadPool(&app);
+        inventoryWorker->setMaxThreadCount(1);
+        const auto record = [state, inventoryWorker] {
+            inventoryWorker->start([state] {
+                society::withAutoreleasePool([&] {
+                    const auto result = recordRuntimeSocietyInventory(state->inputs, {}, state->mutex);
+                    if (!result.ok) qWarning().noquote() << "Society uninstall inventory:" << QString::fromStdString(result.error);
+                });
+            });
+        };
+        record();
+        auto *inventoryRefresh = new QTimer(&app);
+        inventoryRefresh->setInterval(30000);
+        QObject::connect(inventoryRefresh, &QTimer::timeout, &app, record);
+        inventoryRefresh->start();
+    }
+#endif
     // Local licensing remains responsive even when the selected storage is
     // disconnected: backend I/O runs in a separate event-loop thread.
     QPointer<GroupSessionStore> brokerStore;
@@ -157,6 +237,10 @@ int main(int argc, char **argv)
 
     QThread backendThread;
     SocietyDaemonService delivery;
+    society::daemon::DeliveryRetry deliveryRetry;
+    society::daemon::DeliveryRetryState deliveryRetryState;
+    QElapsedTimer deliveryClock;
+    deliveryClock.start();
     BackendRuntime *backend = nullptr;
 #ifdef SOCIETY_DAEMON_MCP
     std::unique_ptr<DaemonMcp> daemonMcp;
@@ -187,10 +271,13 @@ int main(int argc, char **argv)
             if (!daemonMcp->start()) qWarning() << "Society daemon MCP:" << daemonMcp->errorString();
         });
 #endif
-        QObject::connect(backend, &BackendRuntime::deliveryDirectorySelected, &delivery, [&delivery](const QString &directory) {
+        QObject::connect(backend, &BackendRuntime::deliveryDirectorySelected, &delivery, [&](const QString &directory) {
             // iiSocietyHelper requires its observer on the application thread.
-            if (delivery.isRunning() && delivery.directory() != directory) delivery.stop();
-            if (!delivery.isRunning() && !directory.isEmpty()) delivery.start(directory);
+            const auto decision = deliveryRetry.execute({deliveryRetryState, directory, delivery.directory(),
+                                                        delivery.isRunning(), deliveryClock.elapsed()});
+            deliveryRetryState = decision.state;
+            if (decision.stopCurrent) delivery.stop();
+            if (decision.startSelected) delivery.start(directory);
         });
         QObject::connect(&backendThread, &QThread::started, backend, &BackendRuntime::start);
         QObject::connect(backend, &BackendRuntime::fatalError, &app, [&app](const QString &message) {

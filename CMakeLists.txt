@@ -7,6 +7,7 @@ society_use_local_macos_runtime_packages("${CMAKE_CURRENT_SOURCE_DIR}/resources/
 # Society's shared foundation is an explicit product dependency. iiSDKBuilder
 # supplies the selected target package through its isolated Core prefix.
 find_package(iiSDKCore 0.20 CONFIG REQUIRED)
+find_package(iiJson CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiJson")
 option(SOCIETY_VERIFY_RUNTIME_ON_BUILD "Launch Society to verify the macOS bundle after building" OFF)
 option(SOCIETY_COMPILE_ONLY "Compile and link Society without staging runtime resources or packaging" OFF)
 if(SOCIETY_COMPILE_ONLY AND SOCIETY_VERIFY_RUNTIME_ON_BUILD)
@@ -52,7 +53,9 @@ get_target_property(society_provider_include iiFileProvider::iiFileProvider INTE
 
 if(APPLE)
     enable_language(OBJCXX)
-    set(CMAKE_OBJCXX_STANDARD 20)
+    # The selected iiSDK public headers use C++23 (including std::expected),
+    # including when they are consumed from Apple's Objective-C++ adapters.
+    set(CMAKE_OBJCXX_STANDARD 23)
     set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
 endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
@@ -173,6 +176,14 @@ if(APPLE AND NOT IOS)
         add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../SDK/iiUpdateManager/Native"
             "${CMAKE_CURRENT_BINARY_DIR}/iiUpdateManagerNative" EXCLUDE_FROM_ALL)
     endblock()
+    add_library(SocietyUpdates STATIC
+        App/Society/Updates/SocietyUpdateController.cpp App/Society/Updates/SocietyUpdateController.h
+        App/Society/Updates/SocietyAccountUpdateFeed.cpp App/Society/Updates/SocietyAccountUpdateFeed.h)
+    set_target_properties(SocietyUpdates PROPERTIES AUTOMOC ON)
+    target_compile_features(SocietyUpdates PUBLIC cxx_std_23)
+    target_include_directories(SocietyUpdates PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_link_libraries(SocietyUpdates PUBLIC iiUpdateManager::Native Qt6::Core
+        PRIVATE iiAccountManager::iiAccountManager Qt6::Network)
 endif()
 set(society_agent_runtime_targets)
 if((UNIX OR WIN32) AND NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
@@ -237,12 +248,21 @@ if(APPLE AND NOT IOS)
 endif()
 
 find_package(Threads REQUIRED)
+add_library(SocietyAutoreleasePool STATIC App/Shared/AutoreleasePool.h)
+target_include_directories(SocietyAutoreleasePool PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/App")
+target_compile_features(SocietyAutoreleasePool PUBLIC cxx_std_23)
+if(APPLE)
+    target_sources(SocietyAutoreleasePool PRIVATE App/Shared/AutoreleasePool.mm)
+    target_link_libraries(SocietyAutoreleasePool PRIVATE "-framework Foundation")
+else()
+    target_sources(SocietyAutoreleasePool PRIVATE App/Shared/AutoreleasePool.cpp)
+endif()
 add_library(SocietyServices STATIC App/Daemon/DaemonService.cpp App/Daemon/DaemonService.h
     App/Society/Services/SyncOwnership.cpp App/Society/Services/SyncOwnership.h
     App/Society/Services/SocietyInbox.cpp App/Society/Services/SocietyInbox.h
     App/Society/Services/SocietyRuntime.cpp App/Society/Services/SocietyRuntime.h)
 target_link_libraries(SocietyServices PUBLIC iiSocietyHelper::iiSocietyHelper iiWebServer::iiWebServer Qt6::Concurrent
-    PRIVATE Threads::Threads)
+    PRIVATE Threads::Threads SocietyAutoreleasePool)
 target_include_directories(SocietyServices PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/App")
 target_compile_definitions(SocietyServices PUBLIC SOCIETY_APP_VERSION="${PROJECT_VERSION}")
 # The legacy App/Photos sources remain as reference; only the SDK is linked.
@@ -253,13 +273,18 @@ if(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
 endif()
 if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
     qt_add_executable(SocietyDaemon App/Daemon/main.cpp
+        App/Daemon/DaemonApplication.h App/Daemon/DeliveryRetry.cpp App/Daemon/DeliveryRetry.h
         App/Daemon/BackendRuntime.cpp App/Daemon/BackendRuntime.h
         App/Daemon/ModelBackendServer.cpp App/Daemon/ModelBackendServer.h
         App/Daemon/NativeDirectorySession.cpp App/Daemon/NativeDirectorySession.h
         App/Daemon/SystemDriveCoordinator.cpp App/Daemon/SystemDriveCoordinator.h)
     # The agent runtime also exports an older FileCatalog ABI. Resolve the
     # container's constructors and destructor from the same current provider.
-    target_link_libraries(SocietyDaemon PRIVATE iiFileProvider::Catalog SocietyServices)
+    target_link_libraries(SocietyDaemon PRIVATE iiFileProvider::Catalog SocietyServices SocietyAutoreleasePool)
+    if(APPLE AND NOT IOS)
+        target_sources(SocietyDaemon PRIVATE App/Daemon/DaemonApplication.mm)
+        target_link_libraries(SocietyDaemon PRIVATE "-framework Foundation")
+    endif()
     set_target_properties(SocietyDaemon PROPERTIES MACOSX_BUNDLE FALSE QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
 
     unset(SOCIETY_CONTAINER_DAEMON_EXECUTABLE CACHE)
@@ -325,7 +350,7 @@ target_link_libraries(SocietyContentIndex PUBLIC Qt6::Core PRIVATE SocietyResour
     iiSocietyContainer::iiSocietyContainer iiFileProvider::Native iiFileProvider::Objects iiFileProvider::Catalog)
 add_library(SocietyContentScheduler STATIC App/Daemon/ContentIndexScheduler.cpp App/Daemon/ContentIndexScheduler.h)
 target_include_directories(SocietyContentScheduler PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/App")
-target_link_libraries(SocietyContentScheduler PUBLIC Qt6::Core SocietyContentIndex PRIVATE Qt6::Concurrent)
+target_link_libraries(SocietyContentScheduler PUBLIC Qt6::Core SocietyContentIndex PRIVATE Qt6::Concurrent SocietyAutoreleasePool)
 if(TARGET SocietyDaemon)
     target_link_libraries(SocietyDaemon PRIVATE SocietyResourceAdapter SocietyContentIndex SocietyContentScheduler)
 endif()
@@ -352,6 +377,7 @@ if((UNIX OR WIN32) AND NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN AND TARGET Soc
     target_include_directories(SocietyWorkspaceAgentBackend PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/App")
     target_link_libraries(SocietyWorkspaceAgentBackend PUBLIC Qt6::Core Qt6::Gui Qt6::Concurrent Qt6::Network iiFileProvider::Catalog iiMultimodalAgent::iiMultimodalAgent
         iiSocietyContainer::iiSocietyContainer iiSocietyContainer::FileTree iiLocalDiffusion::ModelPackaging iiLocalLLM::iiLocalLLM SocietyResourceAdapter iiFileProvider::Objects)
+    target_link_libraries(SocietyWorkspaceAgentBackend PRIVATE SocietyAutoreleasePool)
     target_compile_definitions(SocietyWorkspaceAgentBackend INTERFACE SOCIETY_AGENT_BACKEND=1)
     target_link_libraries(SocietyDaemon PRIVATE SocietyWorkspaceAgentBackend)
 endif()
@@ -407,6 +433,7 @@ if(TARGET SocietyDaemon)
     target_include_directories(SocietyRecentBackend BEFORE PRIVATE ${society_catalog_include})
     target_link_libraries(SocietyRecentBackend PUBLIC Qt6::Core Qt6::Concurrent iiFileProvider::Catalog
         iiFileProvider::Native iiSocietyContainer::iiSocietyContainer SocietyProjectRepository)
+    target_link_libraries(SocietyRecentBackend PRIVATE SocietyAutoreleasePool)
     target_link_libraries(SocietyDaemon PRIVATE SocietyRecentBackend)
 endif()
 set(society_project_sources App/Society/Dashboard/ProjectWorkspace.cpp App/Society/Dashboard/ProjectWorkspace.h)
@@ -428,6 +455,12 @@ lvui_generate(NAME NativeNotice SOURCE App/Society/Native/NativeNotice.lvui
     INCLUDES NativeNoticeViewModel.h OUTPUT_VARIABLE society_native_notice_view)
 lvui_generate(NAME NativeErrorNotification SOURCE App/Society/Native/NativeErrorNotification.lvui
     INCLUDES NativeErrorNotificationViewModel.h OUTPUT_VARIABLE society_native_error_notification_view)
+lvui_generate(NAME NativeNotificationCenter SOURCE App/Society/Native/NativeNotificationCenter.lvui
+    INCLUDES NativeNotificationCenterViewModel.h OUTPUT_VARIABLE society_native_notification_center_view)
+lvui_generate(NAME NativePreferencesUpdate SOURCE App/Society/Native/NativePreferencesUpdate.lvui
+    INCLUDES NativePreferencesUpdateViewModel.h OUTPUT_VARIABLE society_native_preferences_update_view)
+lvui_generate(NAME NativeUninstaller SOURCE App/Uninstaller/NativeUninstaller.lvui
+    INCLUDES NativeUninstallerViewModel.h OUTPUT_VARIABLE society_native_uninstaller_view)
 lvui_generate(NAME NativeWorkspace SOURCE App/Society/Native/NativeWorkspace.lvui
     INCLUDES NativeWorkspaceViewModel.h NativeFilesNavigation.h OUTPUT_VARIABLE society_native_workspace_view)
 lvui_generate(NAME NativeApps SOURCE App/Society/Native/NativeApps.lvui
@@ -456,6 +489,8 @@ add_library(SocietyNativeNavigationSurface STATIC
     App/Society/Native/NativeNoticeViewModel.h
     App/Society/Native/NativeErrorNotificationSurface.cpp App/Society/Native/NativeErrorNotificationSurface.h
     App/Society/Native/NativeErrorNotificationViewModel.h App/Society/Native/ErrorNotificationQueue.h
+    App/Society/Native/NativeNotificationCenterSurface.cpp App/Society/Native/NativeNotificationCenterSurface.h
+    App/Society/Native/NativeNotificationCenterViewModel.h
     App/Society/Native/QtPaintDevice.cpp App/Society/Native/QtPaintDevice.h
     App/Society/Native/NativeWorkspaceViewModel.cpp App/Society/Native/NativeWorkspaceViewModel.h
     App/Society/Native/NativeWorkspaceSurface.cpp App/Society/Native/NativeWorkspaceSurface.h
@@ -469,7 +504,7 @@ add_library(SocietyNativeNavigationSurface STATIC
     App/Society/Native/PhotoPreviewResolver.cpp App/Society/Native/PhotoPreviewResolver.h
     App/Society/Native/LegacyWorkspaceBridge.cpp App/Society/Native/LegacyWorkspaceBridge.h
     App/Society/Native/NavigationIcons.qrc App/Society/Native/WorkspaceIcons.qrc
-    "${society_native_navigation_view}" "${society_native_notice_view}" "${society_native_error_notification_view}" "${society_native_workspace_view}" "${society_native_apps_view}" "${society_native_space_view}")
+    "${society_native_navigation_view}" "${society_native_notice_view}" "${society_native_error_notification_view}" "${society_native_notification_center_view}" "${society_native_workspace_view}" "${society_native_apps_view}" "${society_native_space_view}")
 set_target_properties(SocietyNativeNavigationSurface PROPERTIES AUTOMOC ON AUTORCC ON)
 target_compile_features(SocietyNativeNavigationSurface PUBLIC cxx_std_23)
 target_include_directories(SocietyNativeNavigationSurface PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/App"
@@ -477,7 +512,12 @@ target_include_directories(SocietyNativeNavigationSurface PUBLIC "${CMAKE_CURREN
 target_link_libraries(SocietyNativeNavigationSurface PUBLIC Qt6::Quick SocietyModelBackendClient PRIVATE LVUI::Native iiGUI::iiGUI iiSocietyContainer::Gui iiSocietyContainer::FileTree Qt6::Concurrent)
 if(APPLE AND NOT IOS)
     target_compile_definitions(SocietyNativeNavigationSurface PRIVATE SOCIETY_NATIVE_INSTALLER_AVAILABLE=1)
-    target_link_libraries(SocietyNativeNavigationSurface PRIVATE iiNetwork::iiNetwork iiUpdateManager::Native)
+    target_compile_definitions(SocietyNativeNavigationSurface PRIVATE SOCIETY_APP_VERSION="${PROJECT_VERSION}")
+    target_sources(SocietyNativeNavigationSurface PRIVATE
+        App/Society/Native/LegacyPreferencesUpdateBridge.cpp App/Society/Native/LegacyPreferencesUpdateBridge.h
+        App/Society/Native/NativePreferencesUpdateSurface.cpp App/Society/Native/NativePreferencesUpdateSurface.h
+        App/Society/Native/NativePreferencesUpdateViewModel.h "${society_native_preferences_update_view}")
+    target_link_libraries(SocietyNativeNavigationSurface PRIVATE iiNetwork::iiNetwork iiUpdateManager::Native SocietyUpdates)
 endif()
 if(APPLE AND NOT IOS)
     find_package(iiDeviceMultimedia 0.2 CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiDeviceMultimedia")
@@ -509,6 +549,9 @@ qt_add_executable(Society
         App/Society/Drive/StorageNavigation.cpp App/Society/Drive/StorageNavigation.h
         App/Society/Network/NetworkDriveController.cpp App/Society/Network/NetworkDriveController.h
 )
+if(TARGET SocietyUpdates)
+    target_compile_definitions(Society PRIVATE SOCIETY_NATIVE_UPDATES=1)
+endif()
 society_add_distribution_catalogs(Society)
 include(cmake/NativeOverlay.cmake)
 target_link_libraries(SocietyNativeNavigationSurface PRIVATE SocietyNativeOverlay)
@@ -554,7 +597,7 @@ qt_add_qml_module(Society
     URI Society VERSION 1.0 RESOURCE_PREFIX "/qt/qml"
     IMPORT_PATH "${iiAccountManager_QML_IMPORT_PATH}" "${iiPhotoLibrary_QML_IMPORT_PATH}"
     DEPENDENCIES QtQuick iiAccountManager iiPhotoLibrary
-    QML_FILES App/Society/PanelOutline.qml App/Society/NotificationPopover.qml App/Society/Gallery/GalleryTile.qml App/Society/Gallery/GalleryZoom.qml App/Society/Gallery/GalleryInfo.qml App/Society/Main.qml App/Society/MobileGestures.qml App/Society/FileGridView.qml App/Society/Network/NetworkDevices.qml App/Society/Network/PairingPanel.qml
+    QML_FILES App/Society/PanelOutline.qml App/Society/Gallery/GalleryTile.qml App/Society/Gallery/GalleryZoom.qml App/Society/Gallery/GalleryInfo.qml App/Society/Main.qml App/Society/MobileGestures.qml App/Society/FileGridView.qml App/Society/Network/NetworkDevices.qml App/Society/Network/PairingPanel.qml
         App/Society/SocietyView.qml App/Society/OnboardingView.qml App/Society/StorageView.qml App/Society/Dashboard/Dashboard.qml App/Society/Dashboard/DashboardSidebar.qml App/Society/Dashboard/DashboardFileSection.qml App/Society/Dashboard/QuickGenerate.qml App/Society/Dashboard/DashboardCalendarView.qml
         App/Society/Dashboard/CalendarEntry.qml App/Society/Dashboard/CalendarDetailSection.qml
         App/Society/Dashboard/CalendarWorkspaceView.qml App/Society/Dashboard/CalendarPeriodView.qml
@@ -983,7 +1026,83 @@ if(APPLE AND NOT IOS)
 endif()
 
 include(CTest)
+add_library(SocietyUninstallInventory STATIC
+    App/Shared/UninstallInventory.cpp App/Shared/UninstallInventory.h
+    App/Shared/UninstallLifecycleGate.cpp App/Shared/UninstallLifecycleGate.h
+    App/Shared/SocietyPathComparison.cpp App/Shared/SocietyPathComparison.h
+    App/Shared/SocietyOwnedLocations.cpp App/Shared/SocietyOwnedLocations.h
+    App/Shared/SocietyInventoryRecorder.cpp App/Shared/SocietyInventoryRecorder.h)
+target_include_directories(SocietyUninstallInventory PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/App")
+target_compile_features(SocietyUninstallInventory PUBLIC cxx_std_23)
+target_link_libraries(SocietyUninstallInventory PRIVATE iiJson::iiJson)
+if(WIN32)
+    target_sources(SocietyUninstallInventory PRIVATE App/Shared/UninstallWindowsFiles.cpp App/Shared/UninstallWindowsFiles.h)
+    target_link_libraries(SocietyUninstallInventory PRIVATE advapi32)
+endif()
+if(APPLE)
+    target_link_libraries(SocietyUninstallInventory PRIVATE "-framework CoreFoundation")
+endif()
+add_library(SocietyUninstallInventoryRuntime STATIC
+    App/Shared/SocietyInventoryRuntime.cpp App/Shared/SocietyInventoryRuntime.h
+    App/Shared/SocietyShutdownChannel.cpp App/Shared/SocietyShutdownChannel.h)
+target_link_libraries(SocietyUninstallInventoryRuntime PUBLIC SocietyUninstallInventory PRIVATE Qt6::Core Qt6::Network)
+add_library(SocietyUninstallSequence STATIC App/Uninstaller/UninstallSequence.cpp App/Uninstaller/UninstallSequence.h
+    App/Uninstaller/UninstallProcessSelection.cpp App/Uninstaller/UninstallProcessSelection.h
+    App/Uninstaller/UninstallProcessStop.cpp App/Uninstaller/UninstallProcessStop.h
+    App/Uninstaller/UninstallProcessPlatform.cpp App/Uninstaller/UninstallProcessPlatform.h
+    App/Uninstaller/UninstallMsiSelection.cpp App/Uninstaller/UninstallMsiSelection.h
+    App/Uninstaller/UninstallInstallation.cpp App/Uninstaller/UninstallInstallation.h
+    App/Uninstaller/UninstallPlatform.h)
+target_include_directories(SocietyUninstallSequence PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/App")
+target_compile_features(SocietyUninstallSequence PUBLIC cxx_std_23)
+target_link_libraries(SocietyUninstallSequence PRIVATE SocietyUninstallInventory)
+if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
+    add_library(SocietyUninstallPlatform STATIC App/Uninstaller/UninstallStop.cpp App/Uninstaller/UninstallPlatform.h
+        App/Uninstaller/UninstallSelectionLock.cpp App/Uninstaller/UninstallSelectionLock.h
+        App/Uninstaller/UninstallJob.cpp App/Uninstaller/UninstallJob.h)
+    target_link_libraries(SocietyUninstallPlatform PUBLIC SocietyUninstallSequence SocietyUninstallInventoryRuntime PRIVATE Qt6::Core Qt6::Network)
+    if(APPLE)
+        target_sources(SocietyUninstallPlatform PRIVATE App/Uninstaller/UninstallPlatformMac.mm)
+        set_source_files_properties(App/Uninstaller/UninstallPlatformMac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+        target_link_libraries(SocietyUninstallPlatform PRIVATE "-framework Foundation" "-framework AppKit" "-framework Security")
+    else()
+        target_sources(SocietyUninstallPlatform PRIVATE App/Uninstaller/UninstallPlatformDesktop.cpp)
+    endif()
+    if(WIN32)
+        target_sources(SocietyUninstallPlatform PRIVATE App/Uninstaller/UninstallWindowsMsi.cpp App/Uninstaller/UninstallWindowsMsi.h)
+        target_link_libraries(SocietyUninstallPlatform PRIVATE msi)
+    endif()
+    add_executable(SocietyUninstaller App/Uninstaller/main.cpp App/Uninstaller/UninstallApplication.cpp
+        App/Uninstaller/UninstallApplication.h "${society_native_uninstaller_view}")
+    target_include_directories(SocietyUninstaller PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App/Uninstaller" "${CMAKE_CURRENT_BINARY_DIR}")
+    target_link_libraries(SocietyUninstaller PRIVATE SocietyUninstallPlatform Qt6::Core Qt6::Network LVUI::Native iiGUI::iiGUI)
+    set_target_properties(SocietyUninstaller PROPERTIES MACOSX_BUNDLE_GUI_IDENTIFIER "com.iisacc.society.uninstaller")
+endif()
+if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
+    target_link_libraries(Society PRIVATE SocietyUninstallInventoryRuntime)
+    target_compile_definitions(Society PRIVATE SOCIETY_UNINSTALL_INVENTORY=1 SOCIETY_LIFECYCLE_GATE=1)
+    if(TARGET SocietyDaemon)
+        target_link_libraries(SocietyDaemon PRIVATE SocietyUninstallInventoryRuntime)
+        target_compile_definitions(SocietyDaemon PRIVATE SOCIETY_UNINSTALL_INVENTORY=1 SOCIETY_LIFECYCLE_GATE=1)
+    endif()
+endif()
 if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
+    add_executable(SocietyDaemonDeliveryRetryTests tests/daemon_delivery_retry.cpp
+        App/Daemon/DeliveryRetry.cpp App/Daemon/DeliveryRetry.h)
+    target_include_directories(SocietyDaemonDeliveryRetryTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_compile_features(SocietyDaemonDeliveryRetryTests PRIVATE cxx_std_23)
+    target_link_libraries(SocietyDaemonDeliveryRetryTests PRIVATE Qt6::Core SocietyAutoreleasePool)
+    add_test(NAME Society.DaemonDeliveryRetry COMMAND SocietyDaemonDeliveryRetryTests)
+    if(APPLE AND NOT IOS)
+        add_executable(SocietyDaemonAutoreleasePoolTests tests/daemon_autorelease_pool.mm
+            App/Daemon/DaemonApplication.mm App/Daemon/DaemonApplication.h)
+        target_include_directories(SocietyDaemonAutoreleasePoolTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+        target_compile_features(SocietyDaemonAutoreleasePoolTests PRIVATE cxx_std_23)
+        target_link_libraries(SocietyDaemonAutoreleasePoolTests PRIVATE Qt6::Core SocietyServices SocietyRecentBackend SocietyAutoreleasePool
+            iiSocietyContainer::iiSocietyContainer "-framework Foundation")
+        set_source_files_properties(tests/daemon_autorelease_pool.mm PROPERTIES COMPILE_OPTIONS "-fno-objc-arc")
+        add_test(NAME Society.DaemonAutoreleasePool COMMAND SocietyDaemonAutoreleasePoolTests)
+    endif()
     add_executable(SocietyErrorNotificationQueueTests tests/tst_error_notification_queue.cpp)
     target_compile_features(SocietyErrorNotificationQueueTests PRIVATE cxx_std_23)
     target_include_directories(SocietyErrorNotificationQueueTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
@@ -1006,6 +1125,13 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     target_include_directories(SocietyNotificationCenterTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
     target_link_libraries(SocietyNotificationCenterTests PRIVATE Qt6::Qml)
     add_test(NAME Society.NotificationCenter COMMAND SocietyNotificationCenterTests)
+    add_executable(SocietyNativeNotificationCenterViewTests tests/native_notification_center_view.cpp
+        "${society_native_notification_center_view}")
+    target_include_directories(SocietyNativeNotificationCenterViewTests PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Native" "${CMAKE_CURRENT_BINARY_DIR}")
+    target_link_libraries(SocietyNativeNotificationCenterViewTests PRIVATE LVUI::Native iiGUI::iiGUI)
+    target_compile_features(SocietyNativeNotificationCenterViewTests PRIVATE cxx_std_23)
+    add_test(NAME Society.NativeNotificationCenterView COMMAND SocietyNativeNotificationCenterViewTests)
     add_test(NAME Society.NativeAccountPlatform
         COMMAND "${CMAKE_COMMAND}"
             "-DSOCIETY_ACCOUNT_PLATFORM_FILE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/NativeAccountPlatform.cmake"
@@ -1056,6 +1182,9 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     string(RANDOM LENGTH 16 ALPHABET 0123456789abcdef _society_test_nonce)
     set(_society_state_root "${CMAKE_CURRENT_SOURCE_DIR}/resources/.state")
     set(_society_test_directory "${_society_state_root}/tests-${_society_test_nonce}")
+    if(TARGET SocietyDaemonAutoreleasePoolTests)
+        target_compile_definitions(SocietyDaemonAutoreleasePoolTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
+    endif()
     foreach(_action IN ITEMS validate setup cleanup)
         add_test(NAME Society.TestOutput_${_action} COMMAND "${CMAKE_COMMAND}"
             "-DRESOURCE_ROOT=${_society_state_root}" "-DOUTPUT_DIR=${_society_test_directory}"
@@ -1063,6 +1192,56 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     endforeach()
     set_tests_properties(Society.TestOutput_setup PROPERTIES FIXTURES_SETUP societyTestOutput)
     set_tests_properties(Society.TestOutput_cleanup PROPERTIES FIXTURES_CLEANUP societyTestOutput)
+    add_executable(SocietyUninstallInventoryTests tests/uninstall_inventory.cpp)
+    target_include_directories(SocietyUninstallInventoryTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_compile_features(SocietyUninstallInventoryTests PRIVATE cxx_std_23)
+    target_link_libraries(SocietyUninstallInventoryTests PRIVATE SocietyUninstallInventory)
+    target_compile_definitions(SocietyUninstallInventoryTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
+    add_test(NAME Society.UninstallInventory COMMAND SocietyUninstallInventoryTests)
+    add_executable(SocietyUninstallLifecycleGateTests tests/uninstall_lifecycle_gate.cpp)
+    target_compile_features(SocietyUninstallLifecycleGateTests PRIVATE cxx_std_23)
+    target_link_libraries(SocietyUninstallLifecycleGateTests PRIVATE SocietyUninstallInventory)
+    target_compile_definitions(SocietyUninstallLifecycleGateTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
+    add_test(NAME Society.UninstallLifecycleGate COMMAND SocietyUninstallLifecycleGateTests)
+    set_tests_properties(Society.UninstallLifecycleGate PROPERTIES FIXTURES_REQUIRED societyTestOutput TIMEOUT 60)
+    add_executable(SocietyUninstallSequenceTests tests/uninstall_sequence.cpp)
+    target_link_libraries(SocietyUninstallSequenceTests PRIVATE SocietyUninstallSequence)
+    add_test(NAME Society.UninstallSequence COMMAND SocietyUninstallSequenceTests)
+    add_executable(SocietyUninstallProcessSelectionTests tests/uninstall_process_selection.cpp)
+    target_link_libraries(SocietyUninstallProcessSelectionTests PRIVATE SocietyUninstallSequence SocietyUninstallInventory)
+    target_compile_definitions(SocietyUninstallProcessSelectionTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
+    add_test(NAME Society.UninstallProcessSelection COMMAND SocietyUninstallProcessSelectionTests)
+    add_executable(SocietyUninstallInstallationTests tests/uninstall_installation.cpp)
+    target_link_libraries(SocietyUninstallInstallationTests PRIVATE SocietyUninstallSequence SocietyUninstallInventory)
+    target_compile_definitions(SocietyUninstallInstallationTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
+    add_test(NAME Society.UninstallInstallation COMMAND SocietyUninstallInstallationTests)
+    add_executable(SocietyUninstallMsiSelectionTests tests/uninstall_msi_selection.cpp)
+    target_link_libraries(SocietyUninstallMsiSelectionTests PRIVATE SocietyUninstallSequence)
+    target_compile_definitions(SocietyUninstallMsiSelectionTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
+    add_test(NAME Society.UninstallMsiSelection COMMAND SocietyUninstallMsiSelectionTests)
+    add_executable(SocietyUninstallShutdownChannelTests tests/uninstall_shutdown_channel.cpp)
+    target_link_libraries(SocietyUninstallShutdownChannelTests PRIVATE SocietyUninstallInventoryRuntime Qt6::Core Qt6::Network)
+    target_compile_definitions(SocietyUninstallShutdownChannelTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
+    add_test(NAME Society.UninstallShutdownChannel COMMAND SocietyUninstallShutdownChannelTests)
+    add_executable(SocietyUninstallSelectionLockTests tests/uninstall_selection_lock.cpp)
+    target_link_libraries(SocietyUninstallSelectionLockTests PRIVATE SocietyUninstallPlatform Qt6::Core)
+    target_compile_definitions(SocietyUninstallSelectionLockTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
+    add_test(NAME Society.UninstallSelectionLock COMMAND SocietyUninstallSelectionLockTests)
+    add_executable(SocietyUninstallJobTests tests/uninstall_job.cpp)
+    target_link_libraries(SocietyUninstallJobTests PRIVATE SocietyUninstallPlatform Qt6::Core)
+    target_compile_definitions(SocietyUninstallJobTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
+    add_test(NAME Society.UninstallJob COMMAND SocietyUninstallJobTests)
+    add_executable(SocietyNativeUninstallerViewTests tests/native_uninstaller_view.cpp "${society_native_uninstaller_view}")
+    target_include_directories(SocietyNativeUninstallerViewTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App/Uninstaller" "${CMAKE_CURRENT_BINARY_DIR}")
+    target_link_libraries(SocietyNativeUninstallerViewTests PRIVATE LVUI::Native iiGUI::iiGUI)
+    add_test(NAME Society.NativeUninstallerView COMMAND SocietyNativeUninstallerViewTests)
+    add_executable(SocietyUninstallInventoryRuntimeTests tests/uninstall_inventory_runtime.cpp)
+    target_compile_features(SocietyUninstallInventoryRuntimeTests PRIVATE cxx_std_23)
+    target_link_libraries(SocietyUninstallInventoryRuntimeTests PRIVATE SocietyUninstallInventoryRuntime Qt6::Core)
+    target_compile_definitions(SocietyUninstallInventoryRuntimeTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
+    add_test(NAME Society.UninstallInventoryRuntime COMMAND SocietyUninstallInventoryRuntimeTests)
+    set_tests_properties(Society.UninstallInventoryRuntime PROPERTIES FIXTURES_REQUIRED societyTestOutput TIMEOUT 60)
+    set_tests_properties(Society.UninstallInventory PROPERTIES FIXTURES_REQUIRED societyTestOutput TIMEOUT 60)
     find_package(json-c CONFIG REQUIRED)
     add_executable(SocietyNativeModelChooserStateTests tests/native_model_chooser.cpp
         App/Society/Tools/NativeModelChooserState.cpp App/Society/Tools/NativeModelChooserState.h
@@ -1082,6 +1261,24 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     set_tests_properties(Society.ApplicationLifetime PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 10)
     find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Test)
+    if(TARGET SocietyUpdates)
+        qt_add_executable(SocietyUpdateTests tests/tst_societyupdate.cpp)
+        target_link_libraries(SocietyUpdateTests PRIVATE SocietyUpdates iiNetwork::iiNetwork Qt6::Test)
+        add_test(NAME Society.Update COMMAND SocietyUpdateTests)
+        qt_add_executable(SocietyUpdateFeedTests tests/tst_societyupdate_feed.cpp)
+        target_compile_definitions(SocietyUpdateFeedTests PRIVATE
+            SOCIETY_ACCOUNT_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/account.json")
+        target_link_libraries(SocietyUpdateFeedTests PRIVATE SocietyUpdates iiAccountManager::iiAccountManager
+            Qt6::Test Qt6::Network OpenSSL::Crypto)
+        add_test(NAME Society.UpdateFeed COMMAND SocietyUpdateFeedTests)
+        add_executable(SocietyNativePreferencesUpdateViewTests tests/native_preferences_update_view.cpp
+            "${society_native_preferences_update_view}")
+        target_include_directories(SocietyNativePreferencesUpdateViewTests PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Native" "${CMAKE_CURRENT_BINARY_DIR}")
+        target_link_libraries(SocietyNativePreferencesUpdateViewTests PRIVATE LVUI::Native iiGUI::iiGUI)
+        target_compile_features(SocietyNativePreferencesUpdateViewTests PRIVATE cxx_std_23)
+        add_test(NAME Society.NativePreferencesUpdateView COMMAND SocietyNativePreferencesUpdateViewTests)
+    endif()
     qt_add_executable(SocietyEnvironmentStoreTests tests/tst_environment_store.cpp ${society_environment_sources})
     society_add_distribution_catalogs(SocietyEnvironmentStoreTests)
     target_include_directories(SocietyEnvironmentStoreTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
@@ -1181,6 +1378,8 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     target_compile_definitions(SocietyContentIndexTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
     add_test(NAME Society.ContentIndex COMMAND SocietyContentIndexTests)
     set_tests_properties(Society.ContentIndex PROPERTIES FIXTURES_REQUIRED societyTestOutput TIMEOUT 600)
+    add_test(NAME Society.ContentIndexHashScheduler COMMAND SocietyContentIndexTests schedulerLazilyIndexesOnlyHashAndDirectoryMetadata)
+    set_tests_properties(Society.ContentIndexHashScheduler PROPERTIES FIXTURES_REQUIRED societyTestOutput TIMEOUT 120)
     add_executable(SocietyNativeWorkspaceSurfaceTests tests/tst_native_workspace.cpp)
     set_target_properties(SocietyNativeWorkspaceSurfaceTests PROPERTIES AUTOMOC ON)
     target_link_libraries(SocietyNativeWorkspaceSurfaceTests PRIVATE SocietyNativeNavigationSurface Qt6::Test LVUI::Native iiGUI::iiGUI)
@@ -1439,7 +1638,7 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
             target_include_directories(SocietyWorkspaceFileIntegrationTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
             target_link_libraries(SocietyWorkspaceFileIntegrationTests PRIVATE iiFileProvider::Catalog Qt6::Test Qt6::Quick Qt6::Network
                 SocietyNativeNavigationSurface SocietyServices SocietyRecentBackend SocietyResourceAdapter
-                SocietyWorkspaceAgentBackend iiSocietyContainer::iiSocietyContainer LVUI::Native iiGUI::iiGUI)
+                SocietyWorkspaceAgentBackend iiSocietyContainer::iiSocietyContainer LVUI::Native iiGUI::iiGUI SocietyAutoreleasePool)
             target_compile_definitions(SocietyWorkspaceFileIntegrationTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
             add_test(NAME Society.WorkspaceFileIntegration COMMAND SocietyWorkspaceFileIntegrationTests)
             set_tests_properties(Society.WorkspaceFileIntegration PROPERTIES TIMEOUT 600
@@ -1451,7 +1650,7 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
             App/Society/Files/ModelImporter.cpp App/Society/Files/ModelImporter.h
             ${society_backend_command_sources})
         target_include_directories(SocietyBackendDaemonTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
-        target_link_libraries(SocietyBackendDaemonTests PRIVATE iiFileProvider::Catalog Qt6::Test Qt6::Gui Qt6::Qml Qt6::Network SocietyServices iiSocietyContainer::iiSocietyContainer)
+        target_link_libraries(SocietyBackendDaemonTests PRIVATE iiFileProvider::Catalog Qt6::Test Qt6::Gui Qt6::Qml Qt6::Network SocietyServices iiSocietyContainer::iiSocietyContainer SocietyAutoreleasePool)
         target_compile_definitions(SocietyBackendDaemonTests PRIVATE
             SOCIETY_TEST_DIRECTORY="${_society_test_directory}"
             SOCIETY_DAEMON_EXECUTABLE="$<TARGET_FILE:SocietyDaemon>")
@@ -1663,6 +1862,13 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         App/Society/Drive/DriveController.cpp App/Society/Drive/DriveController.h
         App/Society/Drive/StorageNavigation.cpp App/Society/Drive/StorageNavigation.h
         App/Society/Files/DirectoryLocation.cpp App/Society/Files/DirectoryLocation.h)
+    if(TARGET SocietyUpdates)
+        target_compile_definitions(SocietyDriveTests PRIVATE SOCIETY_NATIVE_UPDATES=1)
+        add_test(NAME Society.PreferencesUpdates COMMAND SocietyDriveTests
+            preferencesOffersUpdateCheckWithoutSigningIn preferencesDriveLocationAndWindowLifecycle)
+        set_tests_properties(Society.PreferencesUpdates PROPERTIES TIMEOUT 90
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QML_DISABLE_DISK_CACHE=1;SOCIETY_DISABLE_BACKEND_AUTOSTART=1;IILOCALLLM_DISABLE_APP_MCP=1")
+    endif()
     society_add_distribution_catalogs(SocietyDriveTests)
     if(APPLE AND NOT IOS)
         target_sources(SocietyDriveTests PRIVATE tests/NativeTitleBarGeometry.mm)
@@ -1955,7 +2161,7 @@ if(UNIX AND NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
             ${society_backend_command_sources})
         target_include_directories(SocietyDaemonMcpTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
         target_link_libraries(SocietyDaemonMcpTests PRIVATE iiFileProvider::Catalog Qt6::Test Qt6::Network
-            iiMultimodalAgent::iiMultimodalAgent iiSocietyContainer::iiSocietyContainer SocietyProjectRepository)
+            iiMultimodalAgent::iiMultimodalAgent iiSocietyContainer::iiSocietyContainer SocietyProjectRepository SocietyAutoreleasePool)
         target_compile_definitions(SocietyDaemonMcpTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}"
             SOCIETY_APP_VERSION="${PROJECT_VERSION}" SOCIETY_DAEMON_EXECUTABLE="$<TARGET_FILE:SocietyDaemon>")
         add_dependencies(SocietyDaemonMcpTests SocietyDaemon)
@@ -1972,7 +2178,7 @@ if(UNIX AND NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
             ${society_backend_command_sources})
         target_include_directories(SocietyUiBridgeTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
         target_link_libraries(SocietyUiBridgeTests PRIVATE iiFileProvider::Catalog Qt6::Test Qt6::Network Qt6::Concurrent
-            iiMultimodalAgent::iiMultimodalAgent iiSocietyContainer::iiSocietyContainer SocietyProjectRepository)
+            iiMultimodalAgent::iiMultimodalAgent iiSocietyContainer::iiSocietyContainer SocietyProjectRepository SocietyAutoreleasePool)
         target_compile_definitions(SocietyUiBridgeTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}"
             SOCIETY_APP_VERSION="${PROJECT_VERSION}")
         add_test(NAME Society.UiBridge COMMAND SocietyUiBridgeTests)

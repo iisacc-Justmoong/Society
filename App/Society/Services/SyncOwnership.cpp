@@ -1,10 +1,78 @@
 #include <iiFileProvider>
 #include "SyncOwnership.h"
 #include "ContainerRuntimePath.h"
+#include "Shared/AutoreleasePool.h"
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPromise>
+#include <condition_variable>
+#include <mutex>
+#include <optional>
 #include <thread>
+
+// One idle worker per active ownership object replaces a new native thread
+// every 250 ms. The worker owns its requests, never accesses SyncOwnership,
+// and may outlive it while blocked storage I/O completes. Teardown only sets
+// a stop flag and never joins that potentially blocked operation.
+class SyncOwnership::ValidationWorker final {
+    struct Request final {
+        QString directory;
+        Validator validator;
+        std::shared_ptr<QPromise<bool>> promise;
+    };
+    struct State final {
+        std::mutex mutex;
+        std::condition_variable changed;
+        std::optional<Request> pending;
+        bool stopping = false;
+    };
+public:
+    ValidationWorker() : state_(std::make_shared<State>()) {
+        std::thread([state = state_] {
+            for (;;) {
+                std::optional<Request> request;
+                {
+                    std::unique_lock lock(state->mutex);
+                    state->changed.wait(lock, [&] { return state->stopping || state->pending.has_value(); });
+                    if (state->stopping) return;
+                    request = std::move(state->pending);
+                    state->pending.reset();
+                }
+                society::withAutoreleasePool([&] {
+                    try { request->promise->addResult(request->validator(request->directory)); }
+                    catch (...) { request->promise->addResult(false); }
+                    request->promise->finish();
+                });
+            }
+        }).detach();
+    }
+    ~ValidationWorker() {
+        std::optional<Request> abandoned;
+        {
+            std::lock_guard lock(state_->mutex);
+            state_->stopping = true;
+            abandoned = std::move(state_->pending);
+            state_->pending.reset();
+        }
+        state_->changed.notify_one();
+        if (abandoned) {
+            try { abandoned->promise->addResult(false); abandoned->promise->finish(); }
+            catch (...) { /* Destruction must remain nonblocking and nonthrowing. */ }
+        }
+    }
+    bool submit(QString directory, Validator validator, std::shared_ptr<QPromise<bool>> promise) {
+        {
+            std::lock_guard lock(state_->mutex);
+            if (state_->stopping || state_->pending) return false;
+            state_->pending.emplace(Request{std::move(directory), std::move(validator), std::move(promise)});
+        }
+        state_->changed.notify_one();
+        return true;
+    }
+private:
+    std::shared_ptr<State> state_;
+};
+
 SyncOwnership::SyncOwnership(QString directory, bool foreground, QObject *parent, Validator validator)
     : QObject(parent), m_directory(std::move(directory)), m_foreground(foreground),
       m_validator(validator ? std::move(validator) : Validator(societyContainerRuntimePath)) {
@@ -39,12 +107,14 @@ void SyncOwnership::release() {
 void SyncOwnership::stop() {
     ++m_generation;
     m_timer.stop(); release(); m_owner.reset(); m_priority.reset();
+    m_validationWorker.reset();
 }
 void SyncOwnership::retainUntilProcessExit() {
     if (m_retired) return;
     m_retired = true;
     ++m_generation;
     m_timer.stop();
+    m_validationWorker.reset();
     m_owned = false;
     // QLockFile owns a PID-marked on-disk lease. Releasing it while an async
     // sync worker is still draining would admit another writer too early.
@@ -70,11 +140,11 @@ void SyncOwnership::reconcile() {
     auto promise = std::make_shared<QPromise<bool>>();
     promise->start();
     m_validation = promise->future();
-    std::thread([directory = m_directory, validator = m_validator, promise] {
-        try { promise->addResult(validator(directory)); }
-        catch (...) { promise->addResult(false); }
+    if (!m_validationWorker) m_validationWorker = std::make_unique<ValidationWorker>();
+    if (!m_validationWorker->submit(m_directory, m_validator, promise)) {
+        promise->addResult(false);
         promise->finish();
-    }).detach();
+    }
 }
 void SyncOwnership::updateOwnership() {
     if (m_foreground) {

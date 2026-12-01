@@ -1,4 +1,5 @@
 #include "SuggestedBackend.h"
+#include "Shared/AutoreleasePool.h"
 #include "WorkspaceAgentBackend.h"
 #include <QDateTime>
 #include <QDir>
@@ -78,9 +79,11 @@ void SuggestedBackend::launchScan(quint64 generation) {
         acceptScan(generation,value);
     });
     watcher->setFuture(QtConcurrent::run([root,scan,cancel] {
-        try { return scan(root,scanLimit,cancel.get()); }
-        catch (const std::exception &error) { s::CatalogSnapshot value; value.error=error.what(); return value; }
-        catch (...) { s::CatalogSnapshot value; value.error="Could not read the Files index."; return value; }
+        return society::withAutoreleasePoolValue([&] {
+            try { return scan(root,scanLimit,cancel.get()); }
+            catch (const std::exception &error) { s::CatalogSnapshot value; value.error=error.what(); return value; }
+            catch (...) { s::CatalogSnapshot value; value.error="Could not read the Files index."; return value; }
+        });
     }));
     publish();
 }
@@ -155,18 +158,20 @@ void SuggestedBackend::assessed(const QString &ticket,const QJsonArray &estimate
         publish(); startNext();
     });
     watcher->setFuture(QtConcurrent::run([root,batch,validate,estimates] {
-        std::vector<Assessment> accepted; s::Policy policy;
-        for (const auto &value:estimates) {
-            const auto object=value.toObject(); const int index=object.value("index").toInt(-1);
-            if (index<0 || std::size_t(index)>=batch.size()) continue;
-            const auto &candidate=batch[std::size_t(index)];
-            try { if (!validate(root,candidate)) continue; } catch (...) { continue; }
-            const s::Estimate e{object.value("probability").toDouble(-1),object.value("gain").toDouble(-1),
-                object.value("loss").toDouble(-1),object.value("cost").toDouble(-1),bytes(object.value("explanation").toString())};
-            auto rec=policy.evaluate(candidate.evidence,[&](const s::Evidence &) { return std::optional(e); });
-            accepted.push_back({candidate,std::move(rec)});
-        }
-        return accepted;
+        return society::withAutoreleasePoolValue([&] {
+            std::vector<Assessment> accepted; s::Policy policy;
+            for (const auto &value:estimates) {
+                const auto object=value.toObject(); const int index=object.value("index").toInt(-1);
+                if (index<0 || std::size_t(index)>=batch.size()) continue;
+                const auto &candidate=batch[std::size_t(index)];
+                try { if (!validate(root,candidate)) continue; } catch (...) { continue; }
+                const s::Estimate e{object.value("probability").toDouble(-1),object.value("gain").toDouble(-1),
+                    object.value("loss").toDouble(-1),object.value("cost").toDouble(-1),bytes(object.value("explanation").toString())};
+                auto rec=policy.evaluate(candidate.evidence,[&](const s::Evidence &) { return std::optional(e); });
+                accepted.push_back({candidate,std::move(rec)});
+            }
+            return accepted;
+        });
     }));
 }
 void SuggestedBackend::publish() {

@@ -9,6 +9,7 @@
 #include "Shared/LocalBackendAddress.h"
 #include "Shared/LocalBackendPeer.h"
 #include "Shared/CleanupAction.h"
+#include "Shared/AutoreleasePool.h"
 #ifdef SOCIETY_AGENT_BACKEND
 #include "WorkspaceAgentBackend.h"
 #include "SuggestedBackend.h"
@@ -453,12 +454,14 @@ void ModelBackendServer::receive(QLocalSocket *socket, const QJsonObject &reques
             send(client,response);
         });
         watcher->setFuture(QtConcurrent::run([root,profile,embedding,selection,setting] {
-            std::stop_source linked;
-            std::stop_callback onSelection(selection,[&linked] { linked.request_stop(); });
-            std::stop_callback onProvider(embedding.cancellation,[&linked] { linked.request_stop(); });
-            const auto token=linked.get_token();
-            return setting ? society::content::setTrackedTextPolicy(root,profile,embedding.embedder.get(),token)
-                           : society::content::trackedTextPolicy(root,token);
+            return society::withAutoreleasePoolValue([&] {
+                std::stop_source linked;
+                std::stop_callback onSelection(selection,[&linked] { linked.request_stop(); });
+                std::stop_callback onProvider(embedding.cancellation,[&linked] { linked.request_stop(); });
+                const auto token=linked.get_token();
+                return setting ? society::content::setTrackedTextPolicy(root,profile,embedding.embedder.get(),token)
+                               : society::content::trackedTextPolicy(root,token);
+            });
         }));
         return;
     }
@@ -572,36 +575,38 @@ void ModelBackendServer::receive(QLocalSocket *socket, const QJsonObject &reques
         watcher->setFuture(QtConcurrent::run([root,logical,operation,limit,direction,depth,profile,embedding,
                                              contentQuery=query.toString(),otherLogical=other.toString(),
                                              pageCursor=cursor.toObject(),searchQuery=query.toObject()] {
-            try {
-                if (operation=="resourceInspect") return society::resources::inspect(root,logical);
-                if (operation=="resourceDuplicates") return society::resources::duplicateCandidates(root,logical,limit,pageCursor);
-                if (operation=="resourceSearch") return society::resources::searchIndexed(root,searchQuery,limit,pageCursor);
-                if (operation=="resourceCompareBytes") return society::resources::compareBytes(root,logical,otherLogical);
-                if (operation=="resourceContentIndex") {
-                    const auto value=society::content::indexText(root,logical,profile,*embedding.embedder,{},embedding.cancellation);
-                    return society::resources::Inspection{value.value,value.error};
+            return society::withAutoreleasePoolValue([&] {
+                try {
+                    if (operation=="resourceInspect") return society::resources::inspect(root,logical);
+                    if (operation=="resourceDuplicates") return society::resources::duplicateCandidates(root,logical,limit,pageCursor);
+                    if (operation=="resourceSearch") return society::resources::searchIndexed(root,searchQuery,limit,pageCursor);
+                    if (operation=="resourceCompareBytes") return society::resources::compareBytes(root,logical,otherLogical);
+                    if (operation=="resourceContentIndex") {
+                        const auto value=society::content::indexText(root,logical,profile,*embedding.embedder,{},embedding.cancellation);
+                        return society::resources::Inspection{value.value,value.error};
+                    }
+                    if (operation=="resourceContentSearch") {
+                        const auto value=society::content::searchText(root,contentQuery,profile,*embedding.embedder,limit,embedding.cancellation);
+                        return society::resources::Inspection{value.value,value.error};
+                    }
+                    if (operation=="resourceCleanupPlan") {
+                        const auto assessed=society::cleanup::plan(root,logical,limit);
+                        return society::resources::Inspection{assessed.value,assessed.error};
+                    }
+                    QString address;
+                    if (logical.startsWith("Files/")) address="files/"+logical.mid(6);
+                    else if (logical.startsWith("Models/")) address="models/"+logical.mid(7);
+                    else throw std::runtime_error("Use a visible Files or Models path for resource lineage");
+                    QString error;
+                    const auto selectedStorage=iiSocietyContainer::SharedStorage::inspect(root,&error);
+                    if (!selectedStorage) throw std::runtime_error(error.isEmpty()
+                        ? "The selected Society storage is unavailable." : error.toStdString());
+                    return society::resources::Inspection{SemanticRepository(root,"urn:iisacc:local:lineage").traceRelations(
+                        *selectedStorage,address,direction,depth,limit),{}};
                 }
-                if (operation=="resourceContentSearch") {
-                    const auto value=society::content::searchText(root,contentQuery,profile,*embedding.embedder,limit,embedding.cancellation);
-                    return society::resources::Inspection{value.value,value.error};
-                }
-                if (operation=="resourceCleanupPlan") {
-                    const auto assessed=society::cleanup::plan(root,logical,limit);
-                    return society::resources::Inspection{assessed.value,assessed.error};
-                }
-                QString address;
-                if (logical.startsWith("Files/")) address="files/"+logical.mid(6);
-                else if (logical.startsWith("Models/")) address="models/"+logical.mid(7);
-                else throw std::runtime_error("Use a visible Files or Models path for resource lineage");
-                QString error;
-                const auto selectedStorage=iiSocietyContainer::SharedStorage::inspect(root,&error);
-                if (!selectedStorage) throw std::runtime_error(error.isEmpty()
-                    ? "The selected Society storage is unavailable." : error.toStdString());
-                return society::resources::Inspection{SemanticRepository(root,"urn:iisacc:local:lineage").traceRelations(
-                    *selectedStorage,address,direction,depth,limit),{}};
-            }
-            catch (const std::exception &error) { return society::resources::Inspection{{},QString::fromUtf8(error.what())}; }
-            catch (...) { return society::resources::Inspection{{},QStringLiteral("Could not inspect the resource.")}; }
+                catch (const std::exception &error) { return society::resources::Inspection{{},QString::fromUtf8(error.what())}; }
+                catch (...) { return society::resources::Inspection{{},QStringLiteral("Could not inspect the resource.")}; }
+            });
         }));
         return;
     }
@@ -878,7 +883,9 @@ void ModelBackendServer::receive(QLocalSocket *socket, const QJsonObject &reques
                 if (m_replyOrder.size()>256) m_replies.remove(m_replyOrder.dequeue());
                 send(client,result);
             });
-            watcher->setFuture(QtConcurrent::run([root,actor,request] { return society::workspace::executeAdd(root,actor,request); }));
+            watcher->setFuture(QtConcurrent::run([root,actor,request] {
+                return society::withAutoreleasePoolValue([&] { return society::workspace::executeAdd(root,actor,request); });
+            }));
             return;
         }
     } else if (!societySameBackendPath(m_models.containerPath(), m_selected)) {

@@ -21,6 +21,9 @@ RegistrationOutcome<State> registrationOutcome(RegistrationOperation operation,
         state = read();
     }
     if (operation == RegistrationOperation::Register && state != enabled) ok = false;
+    // Unregistration is not complete merely because the OS accepted the
+    // request: a still-enabled or approval-pending service may relaunch.
+    if (operation == RegistrationOperation::Unregister && state != unregistered) ok = false;
     return {state, ok};
 }
 } // namespace society::daemon

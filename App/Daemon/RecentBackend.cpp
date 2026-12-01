@@ -1,4 +1,5 @@
 #include "RecentBackend.h"
+#include "Shared/AutoreleasePool.h"
 #include <QDateTime>
 #include <QDir>
 #include <QFutureWatcher>
@@ -75,9 +76,11 @@ void RecentBackend::launch() {
         if (m_dirty || !m_pending.isEmpty()) launch();
     });
     watcher->setFuture(QtConcurrent::run([scan,root,events] {
-        try { return scan(root,events,500); }
-        catch (const std::exception &e) { r::Snapshot result; result.error=QString::fromUtf8(e.what()); return result; }
-        catch (...) { r::Snapshot result; result.error="Could not read recent files."; return result; }
+        return society::withAutoreleasePoolValue([&] {
+            try { return scan(root,events,500); }
+            catch (const std::exception &e) { r::Snapshot result; result.error=QString::fromUtf8(e.what()); return result; }
+            catch (...) { r::Snapshot result; result.error="Could not read recent files."; return result; }
+        });
     }));
 }
 void RecentBackend::publish(const r::Snapshot &result) {

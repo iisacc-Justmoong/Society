@@ -17,6 +17,7 @@ class LegacyNavigationBridge final : public QObject {
     Q_OBJECT
 public:
     static NativeNavigationSurface *install(QQuickWindow *window);
+    ~LegacyNavigationBridge() override;
 
 private:
     LegacyNavigationBridge(QQuickWindow *window, QQuickItem *view, QQuickItem *viewport,
@@ -26,6 +27,10 @@ private:
     void showOverview(bool scrollToHosting);
     /// Complete a pending Apps request once the Environment page is available.
     void showApps();
+    /// Hide the native Apps surface and restore the Environment item it suppressed.
+    void hideApps();
+    /// Suppress an Environment item when its asynchronous parent becomes visible.
+    void suppressEnvironmentForApps();
     /// Align the Apps surface with the shell's shared content viewport.
     void positionApps();
     /// Create and position the LVUI Space surface in the existing shell.
@@ -59,6 +64,7 @@ private:
     QPointer<QQuickItem> m_errorAnchor;
     QPointer<QQuickItem> m_onboardingAnchor;
     QPointer<QObject> m_environment;
+    QPointer<QQuickItem> m_hiddenAppsEnvironment;
     QPointer<QObject> m_drive;
     QPointer<QQuickItem> m_spaceAnchor;
     QPointer<NativeSpaceSurface> m_spaceSurface;

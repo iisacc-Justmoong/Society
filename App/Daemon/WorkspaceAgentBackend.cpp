@@ -1,4 +1,5 @@
 #include "WorkspaceAgentBackend.h"
+#include "Shared/AutoreleasePool.h"
 #include "WorkspaceAgentRouter.h"
 #include "WorkspaceAgentModels.h"
 #include "EmbeddedModelRuntime.h"
@@ -345,7 +346,7 @@ public:
         if (it==m_sources.cend() || it->kind!=QStringLiteral("iisaccson")) return;
         const EmbeddedModelSource source{it->path,it->digest,it->offset,it->size};
         (void)QtConcurrent::run([catalog=m_catalog,modelsRoot=m_modelsRoot,source,stop] {
-            (void)removeVerifiedLegacyModelCache(modelsRoot,catalog,source,stop);
+            society::withAutoreleasePool([&] { (void)removeVerifiedLegacyModelCache(modelsRoot,catalog,source,stop); });
         });
     }
     // Make the existing scheduler available to the replaceable embedding

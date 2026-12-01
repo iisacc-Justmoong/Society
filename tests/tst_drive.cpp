@@ -11,8 +11,13 @@
 #include "Society/Drive/StorageNavigation.h"
 #include "Society/Native/NativeNavigationSurface.h"
 #include "Society/Native/NativeNoticeSurface.h"
+#include "Society/Native/NativeNotificationCenterSurface.h"
 #include "Society/Space/NativeSpaceSurface.h"
 #include "Society/Native/LegacyNavigationBridge.h"
+#ifdef SOCIETY_NATIVE_UPDATES
+#include "Society/Native/LegacyPreferencesUpdateBridge.h"
+#include "Society/Native/NativePreferencesUpdateSurface.h"
+#endif
 #include "Society/Notifications/NotificationCenter.h"
 #include "Society/Dashboard/DashboardFiles.h"
 #include "Society/Dashboard/DashboardCalendar.h"
@@ -92,7 +97,7 @@ static QQuickItem *visualItem(QQuickItem *parent, const QString &name)
 static bool clickNavigationSegment(QQuickWindow *window, int index)
 {
     auto *segments = window->findChild<NativeNavigationSurface *>("dashboardTabs");
-    if (!segments || !segments->isVisible() || index < 0 || index >= 7) return false;
+    if (!segments || !segments->isVisible() || index < 0 || !segments->accessibleItem(index)) return false;
     QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
         segments->mapToScene(QPointF(11 + 24 * index, 11)).toPoint());
     return true;
@@ -101,8 +106,13 @@ static bool clickNavigationSegment(QQuickWindow *window, int index)
 static void loadSociety(QQmlApplicationEngine &engine)
 {
     engine.load(QUrl::fromLocalFile(QString::fromUtf8(SOCIETY_QML_FILE)));
-    if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0)))
+    if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0))) {
         LegacyNavigationBridge::install(window);
+#ifdef SOCIETY_NATIVE_UPDATES
+        if (auto *account = window->findChild<AccountController *>(QStringLiteral("societyAccount")))
+            LegacyPreferencesUpdateBridge::install(window, account->manager());
+#endif
+    }
 }
 
 // Calendar content makes the dashboard taller; exercise controls after real scrolling.
@@ -444,6 +454,7 @@ private slots:
     }
     void initTestCase()
     {
+        qmlRegisterType<NativeNotificationCenterSurface>("Society", 1, 0, "NotificationPopover");
         qmlRegisterType<NotificationCenter>("Society", 1, 0, "NotificationCenter");
         qmlRegisterType<EnvironmentAppsModel>("Society", 1, 0, "EnvironmentAppsModel");
         qmlRegisterType<DirectoryLocation>("Society", 1, 0, "DirectoryLocation");
@@ -478,39 +489,82 @@ private slots:
         component.setData(R"QML(
 import QtQuick
 import Society 1.0
-import "." as App
 Window {
     width: 640; height: 600; visible: true
     NotificationCenter { id: center }
     Item { id: anchor; objectName: "notificationAnchor"; x: 590; y: 12; width: 22; height: 22 }
-    App.NotificationPopover { notifications: center }
+    NotificationPopover { notifications: center }
 }
 )QML", base);
         std::unique_ptr<QObject> root(component.create());
         QVERIFY2(root, qPrintable(component.errorString()));
         auto *window = qobject_cast<QQuickWindow *>(root.get()); QVERIFY(window);
         auto *center = window->findChild<NotificationCenter *>("notificationCenter"); QVERIFY(center);
-        auto *popup = window->findChild<QObject *>("notificationPopover"); QVERIFY(popup);
+        auto *popup = window->findChild<NativeNotificationCenterSurface *>("notificationPopover"); QVERIFY(popup);
+        QVERIFY2(popup->ready(), qPrintable(popup->errorString()));
         auto *anchor = visualItem(window->contentItem(), "notificationAnchor"); QVERIFY(anchor);
         center->record(QStringLiteral("Models"), QStringLiteral("First warning\nSecond warning"));
-        const QVariant item = QVariant::fromValue(anchor);
-        QVERIFY(QMetaObject::invokeMethod(popup, "openFor", Q_ARG(QVariant, item)));
-        QTRY_VERIFY(popup->property("visible").toBool());
-        auto *list = visualItem(window->contentItem(), "notificationList"); QVERIFY(list);
-        QTRY_COMPARE(list->property("count").toInt(), 2);
-        QQuickItem *message = nullptr;
-        QTRY_VERIFY((message = visualItem(window->contentItem(), "notificationMessage0")));
-        QCOMPARE(message->property("text").toString(), QStringLiteral("First warning"));
-        QQuickItem *dismiss = nullptr;
-        QTRY_VERIFY((dismiss = visualItem(window->contentItem(), "notificationDismiss0")));
-        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
-                          dismiss->mapToScene(dismiss->boundingRect().center()).toPoint());
+        popup->openFor(QVariant::fromValue(anchor));
+        QTRY_VERIFY(popup->isVisible());
+        QTRY_VERIFY(window->contentItem()->width() > 0 && window->contentItem()->height() > 0);
+        QTRY_COMPARE(popup->entryCount(), 2);
+        QVERIFY2(popup->ready(), qPrintable(popup->errorString()));
+        QCOMPARE(popup->entryMessage(0), QStringLiteral("First warning"));
+        QRectF dismiss;
+        QVERIFY2(!(dismiss = popup->entryBounds(0, QStringLiteral("notification-dismiss"))).isEmpty(),
+                 qPrintable(popup->errorString()));
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, popup->mapToScene(dismiss.center()).toPoint());
         QTRY_COMPARE(center->count(), 1);
         center->record(QStringLiteral("Models"), QStringLiteral("First warning\nSecond warning"));
         QCOMPARE(center->count(), 1);
         center->record(QStringLiteral("Models"), QString());
         center->record(QStringLiteral("Models"), QStringLiteral("First warning\nSecond warning"));
-        QTRY_COMPARE(list->property("count").toInt(), 2);
+        QTRY_COMPARE(popup->entryCount(), 2);
+        // Clearing a populated list must leave the empty message directly below
+        // the header, rather than distributing the remaining panel height.
+        const auto clear = popup->controlBounds(QStringLiteral("notification-clear"));
+        QVERIFY(!clear.isEmpty());
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, popup->mapToScene(clear.center()).toPoint());
+        QTRY_COMPARE(center->count(), 0);
+        QTest::qWait(200); // Observe the settled layout after the list disappears.
+        const auto panel = popup->controlBounds(QStringLiteral("notification-popover"));
+        const auto title = popup->controlBounds(QStringLiteral("notification-title"));
+        const auto empty = popup->controlBounds(QStringLiteral("notification-empty"));
+        QVERIFY(!panel.isEmpty() && !title.isEmpty() && !empty.isEmpty());
+        QVERIFY2(empty.y() - panel.y() < 100,
+                 qPrintable(QStringLiteral("empty-state offset=%1").arg(empty.y() - panel.y())));
+        QVERIFY(empty.y() >= title.bottom() && empty.y() - title.bottom() < 40);
+        QVERIFY(popup->isVisible());
+        center->record(QStringLiteral("Models"), QString());
+        center->record(QStringLiteral("Models"), QStringLiteral("New warning"));
+        QTRY_COMPARE(popup->entryCount(), 1);
+        QVERIFY(popup->controlBounds(QStringLiteral("notification-empty")).isEmpty());
+        QVERIFY(popup->activateEntry(0));
+        QTRY_COMPARE(center->count(), 0);
+        QVERIFY(!popup->controlBounds(QStringLiteral("notification-empty")).isEmpty());
+        QStringList bulk;
+        for (int i = 0; i < 200; ++i) bulk.append(QStringLiteral("Bulk warning %1").arg(i));
+        center->record(QStringLiteral("Bulk"), bulk.join(QLatin1Char('\n')));
+        QTRY_COMPARE(popup->entryCount(), 200);
+        auto *lastAccessible = QAccessible::queryAccessibleInterface(popup->accessibleItem(200));
+        QVERIFY(lastAccessible && lastAccessible->actionInterface());
+        lastAccessible->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+        QTRY_COMPARE(center->count(), 199);
+        QCOMPARE(popup->entryMessage(198), QStringLiteral("Bulk warning 198"));
+        center->clear();
+        QTRY_COMPARE(popup->entryCount(), 0);
+        window->resize(320, 280);
+        QTRY_COMPARE(window->size(), QSize(320, 280));
+        QRectF resized;
+        QTRY_VERIFY(!(resized = popup->controlBounds(QStringLiteral("notification-popover"))).isEmpty()
+                    && resized.left() >= 0 && resized.top() >= 0
+                    && resized.right() <= window->width() && resized.bottom() <= window->height());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(!popup->isVisible());
+        popup->openFor(QVariant::fromValue(anchor));
+        QTRY_VERIFY(popup->isVisible());
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, QPoint(1, 1));
+        QTRY_VERIFY(!popup->isVisible());
         window->close();
     }
 
@@ -3237,9 +3291,14 @@ Window {
         QTRY_COMPARE(mobileNotificationButton->property("text").toString(), QString("1"));
         QTRY_VERIFY(mobileNotificationButton->width() > 22);
         QVERIFY(tap("mobileNotifications"));
-        auto *mobileNotifications = window->findChild<QObject *>("notificationPopover"); QVERIFY(mobileNotifications);
+        auto *mobileNotifications = window->findChild<NativeNotificationCenterSurface *>("notificationPopover"); QVERIFY(mobileNotifications);
         QTRY_VERIFY(mobileNotifications->property("visible").toBool());
-        QVERIFY(tap("notificationDismiss0"));
+        const auto mobileDismiss = mobileNotifications->entryBounds(0, QStringLiteral("notification-dismiss"));
+        QVERIFY(mobileDismiss.height() >= 44);
+        const auto dismissPoint = mobileNotifications->mapToScene(mobileDismiss.center()).toPoint();
+        QTest::touchEvent(window, touch).press(0, dismissPoint, window);
+        QTest::qWait(60);
+        QTest::touchEvent(window, touch).release(0, dismissPoint, window);
         QTRY_COMPARE(mobileNotificationCenter->property("count").toInt(), 0);
         QTRY_COMPARE(mobileNotificationButton->property("text").toString(), QString());
         QVERIFY(QMetaObject::invokeMethod(mobileNotifications, "close"));
@@ -3762,7 +3821,7 @@ Window {
         auto *drive = window->findChild<DriveController *>("driveController");
         auto *notice = window->findChild<QObject *>("dashboardNotice");
         auto *notificationCenter = window->findChild<QObject *>("notificationCenter");
-        auto *notificationPopover = window->findChild<QObject *>("notificationPopover");
+        auto *notificationPopover = window->findChild<NativeNotificationCenterSurface *>("notificationPopover");
         QVERIFY(toolbar && surface && tabs && search && searchIcon && notifications && account && content && drive && notice);
         QVERIFY(notificationCenter && notificationPopover);
         QTRY_COMPARE(toolbar->height(), 56.0);
@@ -3876,8 +3935,7 @@ Window {
         click(notifications);
         QTRY_VERIFY(notificationPopover->property("visible").toBool());
         QVERIFY(!notice->property("open").toBool());
-        auto *empty = visualItem(window->contentItem(), "notificationEmptyState"); QVERIFY(empty);
-        QTRY_VERIFY(empty->isVisible());
+        QTRY_VERIFY(!notificationPopover->controlBounds(QStringLiteral("notification-empty")).isEmpty());
         click(notifications);
         QTRY_VERIFY(!notificationPopover->property("visible").toBool());
         click(notifications);
@@ -3899,23 +3957,21 @@ Window {
         QTRY_COMPARE(mobileNotificationButton->property("text").toString(), QString("2"));
         QVERIFY(record("Models", batch));
         QCOMPARE(notificationCenter->property("count").toInt(), 2);
-        QTRY_VERIFY(!empty->isVisible());
-        auto *notificationList = visualItem(window->contentItem(), "notificationList"); QVERIFY(notificationList);
-        QTRY_COMPARE(notificationList->property("count").toInt(), 2);
-        QQuickItem *firstNotification = nullptr;
-        QTRY_VERIFY((firstNotification = visualItem(window->contentItem(), "notificationMessage0")));
-        QCOMPARE(firstNotification->property("text").toString(), longWarning);
-        QTRY_VERIFY(firstNotification->property("lineCount").toInt() > 1);
-        QQuickItem *dismissFirst = nullptr;
-        QTRY_VERIFY((dismissFirst = visualItem(window->contentItem(), "notificationDismiss0")));
-        const auto *dismissAccessible = QAccessible::queryAccessibleInterface(dismissFirst); QVERIFY(dismissAccessible);
+        QVERIFY(notificationPopover->controlBounds(QStringLiteral("notification-empty")).isEmpty());
+        QTRY_COMPARE(notificationPopover->entryCount(), 2);
+        QCOMPARE(notificationPopover->entryMessage(0), longWarning);
+        QTRY_VERIFY(notificationPopover->entryBounds(0, QStringLiteral("notification-message")).height() > 20);
+        const auto *dismissAccessible = QAccessible::queryAccessibleInterface(notificationPopover->accessibleItem(1)); QVERIFY(dismissAccessible);
         QVERIFY(dismissAccessible->text(QAccessible::Name).contains(longWarning));
-        click(dismissFirst);
+        const auto clickNotification = [window, notificationPopover](const QRectF &bounds) {
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                              notificationPopover->mapToScene(bounds.center()).toPoint());
+        };
+        auto dismissFirst = notificationPopover->entryBounds(0, QStringLiteral("notification-dismiss"));
+        QVERIFY(!dismissFirst.isEmpty()); clickNotification(dismissFirst);
         QTRY_COMPARE(notificationCenter->property("count").toInt(), 1);
         QTRY_COMPARE(notifications->property("text").toString(), QString("1"));
-        QQuickItem *remainingNotification = nullptr;
-        QTRY_VERIFY((remainingNotification = visualItem(window->contentItem(), "notificationMessage0")));
-        QTRY_COMPARE(remainingNotification->property("text").toString(), QString("Second model warning"));
+        QTRY_COMPARE(notificationPopover->entryMessage(0), QString("Second model warning"));
         QVERIFY(record("Models", batch));
         QCOMPARE(notificationCenter->property("count").toInt(), 1);
         QVERIFY(record("Models", ""));
@@ -3924,15 +3980,15 @@ Window {
         QString manyWarnings = batch;
         for (int i = 0; i < 15; ++i) manyWarnings += QStringLiteral("\nAnother warning %1").arg(i);
         QVERIFY(record("Models", manyWarnings));
-        QTRY_COMPARE(notificationList->property("count").toInt(), 17);
+        QTRY_COMPARE(notificationPopover->entryCount(), 17);
         QTRY_COMPARE(notifications->property("text").toString(), QString("17"));
-        QTRY_VERIFY(notificationList->property("contentHeight").toReal() > notificationList->height());
-        QVERIFY(notificationList->setProperty("contentY", notificationList->property("contentHeight").toReal() - notificationList->height()));
-        QQuickItem *lastNotification = nullptr;
-        QTRY_VERIFY((lastNotification = visualItem(window->contentItem(), "notificationMessage16")));
-        QCOMPARE(lastNotification->property("text").toString(), QStringLiteral("Another warning 14"));
-        auto *clearNotifications = visualItem(window->contentItem(), "clearNotifications"); QVERIFY(clearNotifications);
-        click(clearNotifications);
+        QTRY_VERIFY(notificationPopover->scrollPosition().y() > 0);
+        QVERIFY(notificationPopover->setScrollOffset(notificationPopover->scrollPosition().y()));
+        QCOMPARE(notificationPopover->entryMessage(16), QStringLiteral("Another warning 14"));
+        QVERIFY(notificationPopover->controlBounds(QStringLiteral("notification-list"))
+                    .intersects(notificationPopover->entryBounds(16, QStringLiteral("notification-message"))));
+        auto clearNotifications = notificationPopover->controlBounds(QStringLiteral("notification-clear"));
+        QVERIFY(!clearNotifications.isEmpty()); clickNotification(clearNotifications);
         QTRY_COMPARE(notificationCenter->property("count").toInt(), 0);
         QTRY_COMPARE(notifications->property("text").toString(), QString());
         QVERIFY(record("Models", manyWarnings));
@@ -3941,9 +3997,9 @@ Window {
         QVERIFY(record("Models", batch));
         QTRY_COMPARE(notificationCenter->property("count").toInt(), 2);
         QTRY_VERIFY(notificationPopover->property("visible").toBool());
-        QTRY_VERIFY(clearNotifications->isVisible());
+        QTRY_VERIFY(!(clearNotifications = notificationPopover->controlBounds(QStringLiteral("notification-clear"))).isEmpty());
         QTest::qWait(60); // Let the restored button finish its layout before hit testing.
-        click(clearNotifications);
+        clickNotification(clearNotifications);
         QTRY_COMPARE(notificationCenter->property("count").toInt(), 0);
         QVERIFY(QMetaObject::invokeMethod(notificationPopover, "close"));
         QVERIFY(!drive->navigate(fixture.filePath("Unavailable")));
@@ -3955,20 +4011,17 @@ Window {
         QTRY_COMPARE(notificationCenter->property("count").toInt(), 2);
         click(notifications);
         QTRY_VERIFY(notificationPopover->property("visible").toBool());
-        QTRY_COMPARE(notificationList->property("count").toInt(), 2);
-        QQuickItem *importNotification = nullptr;
-        QTRY_VERIFY((importNotification = visualItem(window->contentItem(), "notificationMessage1")));
-        QCOMPARE(importNotification->property("text").toString(), importer->errorString());
-        QQuickItem *dismissImport = nullptr;
-        QTRY_VERIFY((dismissImport = visualItem(window->contentItem(), "notificationDismiss1")));
-        click(dismissImport);
+        QTRY_COMPARE(notificationPopover->entryCount(), 2);
+        QCOMPARE(notificationPopover->entryMessage(1), importer->errorString());
+        const auto dismissImport = notificationPopover->entryBounds(1, QStringLiteral("notification-dismiss"));
+        QVERIFY(!dismissImport.isEmpty()); clickNotification(dismissImport);
         QTRY_COMPARE(notificationCenter->property("count").toInt(), 1);
         QTRY_COMPARE(notifications->property("text").toString(), QString("1"));
-        QTRY_VERIFY((dismissFirst = visualItem(window->contentItem(), "notificationDismiss0")));
-        click(dismissFirst);
+        QTRY_VERIFY(!(dismissFirst = notificationPopover->entryBounds(0, QStringLiteral("notification-dismiss"))).isEmpty());
+        clickNotification(dismissFirst);
         QTRY_COMPARE(notificationCenter->property("count").toInt(), 0);
         QTRY_COMPARE(notifications->property("text").toString(), QString());
-        QTRY_VERIFY(empty->isVisible());
+        QTRY_VERIFY(!notificationPopover->controlBounds(QStringLiteral("notification-empty")).isEmpty());
         QVERIFY(QMetaObject::invokeMethod(notificationPopover, "close"));
         QVERIFY(drive->openSection("files"));
         click(account);
@@ -4533,6 +4586,40 @@ Window {
             if (!app.value("installed").toBool()) QVERIFY(!app.value("actionEnabled").toBool());
         }
     }
+
+#ifdef SOCIETY_NATIVE_UPDATES
+    void preferencesOffersUpdateCheckWithoutSigningIn()
+    {
+        QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("society-preview"), new iiSocietyContainer::PreviewProvider);
+        engine.addImportPath(QString::fromUtf8(SOCIETY_LVRS_QML_IMPORT_PATH));
+        loadSociety(engine);
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0)); QVERIFY(window);
+        QVERIFY(QMetaObject::invokeMethod(window, "openPreferences"));
+        auto *preferences = window->findChild<QQuickWindow *>("preferencesWindow"); QVERIFY(preferences);
+        QTRY_VERIFY(preferences->isVisible());
+        NativePreferencesUpdateSurface *surface = nullptr;
+        QTRY_VERIFY((surface = preferences->findChild<NativePreferencesUpdateSurface *>("preferencesUpdateSection")));
+        QTRY_VERIFY(surface->width() > 0 && surface->height() > 0);
+        QTRY_VERIFY(!surface->controlBounds(QStringLiteral("preferences-check-updates")).isEmpty());
+        QVERIFY2(surface->errorString().isEmpty(), qPrintable(surface->errorString()));
+        auto *accessible = QAccessible::queryAccessibleInterface(surface); QVERIFY(accessible);
+        QCOMPARE(accessible->childCount(), 1);
+        QCOMPARE(accessible->child(0)->text(QAccessible::Name), QStringLiteral("Check for updates"));
+        preferences->resize(QSize(360, 320));
+        QTRY_COMPARE(preferences->size(), QSize(360, 320));
+        auto *scroll = preferences->findChild<QQuickItem *>("preferencesDriveDetails"); QVERIFY(scroll);
+        auto *flick = qvariant_cast<QQuickItem *>(scroll->property("contentItem")); QVERIFY(flick);
+        QTRY_VERIFY(flick->property("contentHeight").toReal() > flick->height());
+        flick->setProperty("contentY", flick->property("contentHeight").toReal() - flick->height());
+        QTRY_VERIFY(surface->mapToScene(surface->controlBounds(QStringLiteral("preferences-check-updates")).center()).y() < preferences->height());
+        const auto button = surface->mapToScene(surface->controlBounds(QStringLiteral("preferences-check-updates")).center());
+        QTest::mouseClick(preferences, Qt::LeftButton, Qt::NoModifier, button.toPoint());
+        QTRY_VERIFY(surface->property("updateStatus").toString().contains("Sign in", Qt::CaseInsensitive));
+        QVERIFY(!surface->property("updateBusy").toBool());
+        window->close();
+    }
+#endif
 
     void preferencesDriveLocationAndWindowLifecycle()
     {

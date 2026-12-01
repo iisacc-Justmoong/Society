@@ -2,10 +2,14 @@
   <qresource prefix="/society/apps">
     <file alias="congregation.png">../../../resources/apps/congregation.png</file>
     <file alias="dreamscapes.png">../../../resources/apps/dreamscapes.png</file>
+    <file alias="portfolio.png">../../../resources/apps/portfolio.png</file>
+    <file alias="request-shop.png">../../../resources/apps/request-shop.png</file>
+    <file alias="iisacc-adcenter.png">../../../resources/apps/iisacc-adcenter.png</file>
     <file alias="application-alt.svg">../../../resources/apps/application-alt.svg</file>
     <file alias="user.svg">../../../resources/apps/user.svg</file>
     <file alias="ppWeb.svg">../../../resources/apps/ppWeb.svg</file>
     <file alias="extension.svg">../../../resources/apps/extension.svg</file>
     <file alias="grid.svg">../../../resources/apps/grid.svg</file>
+    <file alias="search.svg">../../../resources/apps/search.svg</file>
   </qresource>
 </RCC>

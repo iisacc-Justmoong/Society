@@ -3,6 +3,7 @@
 #include "Society/Jobs/JobStorage.h"
 #include <Job.h>
 #include <iiSocietyContainer>
+#include <ModelStore.h>
 #include <iiFileProvider>
 #include <QJsonArray>
 #include <QJsonDocument>

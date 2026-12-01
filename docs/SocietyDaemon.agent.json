@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/SocietyDaemon.md",
-    "sha256": "4804f16d04a5eb177e3419538f2146040ac3c9a1d6d73f891de3bcb19da1ccc3",
-    "bytes": 26379,
-    "line_count": 247,
+    "sha256": "123a719a2ace75d662be8854a23d5b678871bcd757bf1ec132d1db21ccfaa906",
+    "bytes": 29056,
+    "line_count": 279,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -757,11 +757,18 @@
       "id": "b000094",
       "kind": "blank",
       "start_line": 185,
-      "end_line": 186,
-      "raw": "\n\n"
+      "end_line": 185,
+      "raw": "\n"
     },
     {
       "id": "b000095",
+      "kind": "blank",
+      "start_line": 186,
+      "end_line": 186,
+      "raw": "\n"
+    },
+    {
+      "id": "b000096",
       "kind": "heading",
       "start_line": 187,
       "end_line": 187,
@@ -770,84 +777,84 @@
       "title": "단일 컨테이너 관리 범위"
     },
     {
-      "id": "b000096",
+      "id": "b000097",
       "kind": "blank",
       "start_line": 188,
       "end_line": 188,
       "raw": "\n"
     },
     {
-      "id": "b000097",
+      "id": "b000098",
       "kind": "paragraph",
       "start_line": 189,
       "end_line": 189,
       "raw": "기본 Helper 관찰·전달 데이터는 선택한 `.societycontainer/.society-runtime/helpers/v1`, 계정·페어링 암호문은 `state`, 동기화 소유권은 `sync` 하위에 보관한다. GUI와 데몬은 동일 패키지를 사용하며 선택 변경 시 이전 소유권과 관찰 서비스를 해제한다. 선택 전에는 데몬이 쓰기 없이 기다리며 폴더 선택 후 다시 연결한다. SDK의 `SharedStorage::runtimePath`는 경로 조회만 수행하고 명시적 생성은 `ensureRuntimeDirectory`로 수행한다.\n"
     },
     {
-      "id": "b000098",
+      "id": "b000099",
       "kind": "blank",
       "start_line": 190,
       "end_line": 190,
       "raw": "\n"
     },
     {
-      "id": "b000099",
+      "id": "b000100",
       "kind": "paragraph",
       "start_line": 191,
       "end_line": 191,
       "raw": "기존 OS 계정 암호문은 해당 레코드 조회 때 원본을 읽기 전용으로 접근하여 바이트와 철회 마커를 그대로 이전한다. 플랫폼 Keychain의 키와 작은 OS 저장소 선택 포인터는 그대로 사용한다. 이전 디스크 이미지를 복원하지 않는다. 명시적 `--directory`·Helper override·`--status-file`도 선택한 패키지의 `.society-runtime` 밖이면 시작 전에 거부한다. SDK의 저수준 명시 전송 경로는 통합 테스트를 위해 별도로 유지한다.\n"
     },
     {
-      "id": "b000100",
+      "id": "b000101",
       "kind": "blank",
       "start_line": 192,
       "end_line": 192,
       "raw": "\n"
     },
     {
-      "id": "b000101",
+      "id": "b000102",
       "kind": "paragraph",
       "start_line": 193,
       "end_line": 193,
       "raw": "QML 디스크 캐시는 끈다. 모델 병합은 컨테이너 내부의 개별 `.society-model-merge-<UUID>` 작업공간에 변환·Python·Torch·HF 임시 파일을 모으고 완료·실패·취소 후 즉시 제거한다. 실행 중에는 작업공간의 직접 부모와 출력 부모의 `iiFileProvider::TemporaryLease` 공유 잠금을 유지하여 정리 작업이 활성 파일을 삭제하지 못하게 한다.\n"
     },
     {
-      "id": "b000102",
+      "id": "b000103",
       "kind": "blank",
       "start_line": 194,
       "end_line": 194,
       "raw": "\n"
     },
     {
-      "id": "b000103",
+      "id": "b000104",
       "kind": "paragraph",
       "start_line": 195,
       "end_line": 195,
       "raw": "계정 및 네트워크 회귀 테스트는 실제 계정 응답과 등록한 호스트 컨테이너를 사용한다. 테스트의 세션·페어링 자격 증명은 메모리 저장소에만 보관하며, 원격 서버의 계정 주체가 로그인 계정과 다를 때의 연결 거부도 검증한다. 계정 미등록 연결을 허용하는 테스트용 제품 분기는 추가하지 않는다.\n"
     },
     {
-      "id": "b000104",
+      "id": "b000105",
       "kind": "blank",
       "start_line": 196,
       "end_line": 196,
       "raw": "\n"
     },
     {
-      "id": "b000105",
+      "id": "b000106",
       "kind": "paragraph",
       "start_line": 197,
       "end_line": 197,
       "raw": "The packaged helper discovery regression allows up to 25 seconds for the cold application bootstrap and includes captured application output on failure.\n"
     },
     {
-      "id": "b000106",
+      "id": "b000107",
       "kind": "blank",
       "start_line": 198,
       "end_line": 198,
       "raw": "\n"
     },
     {
-      "id": "b000107",
+      "id": "b000108",
       "kind": "heading",
       "start_line": 199,
       "end_line": 199,
@@ -856,56 +863,56 @@
       "title": "Container monitoring and app state delivery"
     },
     {
-      "id": "b000108",
+      "id": "b000109",
       "kind": "blank",
       "start_line": 200,
       "end_line": 200,
       "raw": "\n"
     },
     {
-      "id": "b000109",
+      "id": "b000110",
       "kind": "paragraph",
       "start_line": 201,
       "end_line": 204,
       "raw": "`SocietyContainerDaemon` is a separate, Qt-free C++23 service provided by\n`iiSocietyHelper::Monitoring` from the iiSocietyHelper package. The existing `SocietyDaemon` retains synchronization,\naccount restoration and delivery-queue responsibilities. Both plain executables\nship inside the single `Society.app/Contents/MacOS` directory.\n"
     },
     {
-      "id": "b000110",
+      "id": "b000111",
       "kind": "blank",
       "start_line": 205,
       "end_line": 205,
       "raw": "\n"
     },
     {
-      "id": "b000111",
+      "id": "b000112",
       "kind": "paragraph",
       "start_line": 206,
       "end_line": 214,
       "raw": "The monitor follows Society's existing `storage.json` selection, validates the\ncontainer UUID and scans public filesystem metadata every second. It publishes\nan atomic credential-free snapshot at\n`.society-runtime/monitor/v1/state.cbor`. Apps subscribe through\n`iiSocietyHelper::FileSystem::containerState` and `containerStateChanged`; QML\nuses `societyHelper.fileSystem.containerState`. GUI callbacks are marshalled onto\nthe object's thread. The existing mirror refreshes on changed revisions. Its\n2-second fallback timer remains active for replicas and partial inventories,\nand resumes when the daemon is absent or stale.\n"
     },
     {
-      "id": "b000112",
+      "id": "b000113",
       "kind": "blank",
       "start_line": 215,
       "end_line": 215,
       "raw": "\n"
     },
     {
-      "id": "b000113",
+      "id": "b000114",
       "kind": "paragraph",
       "start_line": 216,
       "end_line": 218,
       "raw": "The macOS login agent is `com.iisacc.society.container-monitor`, with RunAtLoad and\nKeepAlive enabled. Society registers both agents on ordinary startup. Explicit\nmanagement is available through:\n"
     },
     {
-      "id": "b000114",
+      "id": "b000115",
       "kind": "blank",
       "start_line": 219,
       "end_line": 219,
       "raw": "\n"
     },
     {
-      "id": "b000115",
+      "id": "b000116",
       "kind": "fenced_code",
       "start_line": 220,
       "end_line": 224,
@@ -915,42 +922,49 @@
       "closed": true
     },
     {
-      "id": "b000116",
+      "id": "b000117",
       "kind": "blank",
       "start_line": 225,
       "end_line": 225,
       "raw": "\n"
     },
     {
-      "id": "b000117",
+      "id": "b000118",
       "kind": "paragraph",
       "start_line": 226,
       "end_line": 232,
       "raw": "Isolated app tests set `SOCIETY_HELPER_DIRECTORY` to prevent login-service\nregistration. The native daemon also accepts `--selection-file`, `--root`,\n`--identifier`, bounded scan limits, `--watch`, `--read-state` and\n`--exit-after-ms` for process-level diagnostics. Windows/Linux can run the\nstandalone executable; this change does not install a system service there.\niOS/Android do not ship a resident desktop daemon. See the SDK's `Protocol.md`\nfor completeness, liveness, identity and metadata-only detection semantics.\n"
     },
     {
-      "id": "b000118",
+      "id": "b000119",
       "kind": "blank",
       "start_line": 233,
       "end_line": 233,
       "raw": "\n"
     },
     {
-      "id": "b000119",
+      "id": "b000120",
       "kind": "paragraph",
       "start_line": 234,
       "end_line": 238,
       "raw": "The bundled runtime verifier allows 90 seconds for a cold launch of the GUI\nloader and legacy daemon. A freshly signed bundle includes large model/Qt\nruntimes, and its first filesystem/signature validation can exceed 30 seconds.\nThis deadline does not change the native monitor's one-second scan interval or\nfive-second heartbeat expiry.\n"
     },
     {
-      "id": "b000120",
+      "id": "b000121",
       "kind": "blank",
       "start_line": 239,
-      "end_line": 240,
-      "raw": "\n\n"
+      "end_line": 239,
+      "raw": "\n"
     },
     {
-      "id": "b000121",
+      "id": "b000122",
+      "kind": "blank",
+      "start_line": 240,
+      "end_line": 240,
+      "raw": "\n"
+    },
+    {
+      "id": "b000123",
       "kind": "heading",
       "start_line": 241,
       "end_line": 241,
@@ -959,45 +973,117 @@
       "title": "GUI 수신 폴링의 스레드 소유권"
     },
     {
-      "id": "b000122",
+      "id": "b000124",
       "kind": "blank",
       "start_line": 242,
       "end_line": 242,
       "raw": "\n"
     },
     {
-      "id": "b000123",
+      "id": "b000125",
       "kind": "paragraph",
       "start_line": 243,
       "end_line": 243,
       "raw": "SocietyInbox의 250ms 타이머는 디스크·SQLite 조회를 직접 실행하지 않는다. 단일 표준 C++23 작업자가 DeliveryStore와 SQL 연결의 생성·열기·읽기·닫기를 모두 소유한다. 주기 조회는 한 번에 하나만 실행하고 결과를 GUI에 전달한다. 명시적인 시작·승인·조회 API는 같은 작업자에 직렬화한다.\n"
     },
     {
-      "id": "b000124",
+      "id": "b000126",
       "kind": "blank",
       "start_line": 244,
       "end_line": 244,
       "raw": "\n"
     },
     {
-      "id": "b000125",
-      "kind": "paragraph",
+      "kind": "heading",
       "start_line": 245,
       "end_line": 245,
-      "raw": "중지와 재연결은 세대 번호를 바꿔 이전 연결의 대기 결과를 폐기한다. 객체 종료 시 작업자를 회수한다. 컨테이너 경계 검증과 메시지 승인 영속성은 유지한다. `inboxPollingIsDeferredAndStoppedResultsCannotCrossAConnection`은 비동기 수신·중지·재연결·승인 복원을 검사한다.\n"
+      "raw": "## 상주 프로세스 메모리와 재시도\n",
+      "level": 2,
+      "title": "상주 프로세스 메모리와 재시도",
+      "id": "b000127"
     },
     {
-      "id": "b000126",
+      "id": "b000128",
       "kind": "blank",
       "start_line": 246,
       "end_line": 246,
       "raw": "\n"
     },
     {
-      "id": "b000127",
       "kind": "paragraph",
       "start_line": 247,
-      "end_line": 247,
+      "end_line": 253,
+      "raw": "2026-11-30에 10일 이상 실행 중인 기존 macOS SocietyDaemon을 읽기 전용으로\n조사했다. 물리 풋프린트는 약 990MB였으며 작은 힙 할당 약 1,919만 개가 남아\n있었다. 힙 분류에서는 Swift 문자열 배열과 브리지 객체가 각각 약 448만 개이고\nautorelease pool 내용이 약 35MB였다. 5초 스레드 샘플에서는 저장소 유효성 검사,\nFoundation 경로 처리 및 수신 서비스 재시도가 관측되었다. 모델 파일 매핑 크기를\n이 풋프린트의 원인으로 단정하지 않는다. 실행 중인 기존 바이너리와 현재 소스의\n차이 및 스택 기록 부재 때문에 개별 할당의 생성 지점을 모두 확정할 수는 없다.\n",
+      "id": "b000129"
+    },
+    {
+      "id": "b000130",
+      "kind": "blank",
+      "start_line": 254,
+      "end_line": 254,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 255,
+      "end_line": 262,
+      "raw": "macOS 대몬은 각 Qt 이벤트 처리에 독립적인 autorelease pool을 제공한다. 이벤트\n루프 밖의 동기화 소유권 검증, SocietyRuntime 검증과 Inbox 작업도 작업별 pool을\n사용하여 Foundation 임시 객체를 작업이 끝날 때 해제한다. 대몬의 Qt 작업 풀에서\n실행하는 인덱스·최근 항목·추천·리소스 작업과 인벤토리 갱신도 작업마다 pool을\n닫는다. 다른 플랫폼의 같은 호출은 작업을 그대로 실행한다. 동기화 소유권 검증은 250ms 검사 주기를 유지하되\n활성 소유권 객체마다 작업자 스레드를 재사용한다. 작업 중인 디스크 I/O가 막혀도\n소유권 객체의 종료는 스레드 완료를 기다리지 않으며, 이전 세대의 검증 결과는 새\n선택에 적용하지 않는다.\n",
+      "id": "b000131"
+    },
+    {
+      "id": "b000132",
+      "kind": "blank",
+      "start_line": 263,
+      "end_line": 263,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 264,
+      "end_line": 267,
+      "raw": "수신 서비스 시작이 반복 실패하면 재시도 간격을 1초부터 늘려 최대 30초로 제한한다.\n선택한 저장소가 바뀌면 대기 시간을 초기화하고 기존 서비스를 먼저 중단한 후 새\n경로를 즉시 시도한다. 실행 중인 동일 경로는 다시 시작하지 않으며 정상 실행 뒤에는\n다음 장애의 재시도 간격을 초기화한다.\n",
+      "id": "b000133"
+    },
+    {
+      "id": "b000134",
+      "kind": "blank",
+      "start_line": 268,
+      "end_line": 268,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 269,
+      "end_line": 275,
+      "raw": "`Society.DaemonAutoreleasePool`은 이벤트 루프와 표준 C++·Qt 작업자, 실제 소유권\n검증과 최근 항목 스캔 콜백에서 autorelease 객체가 해제되는지 확인한다. `Society.SyncOwnership`은\n반복 검증의 작업자 재사용과 기존 인계·비차단 종료 계약을 확인하고,\n`Society.DaemonDeliveryRetry`는 실패 반복과 선택 변경을 격리된 입력으로 검사한다.\n이 시험들은 실제 로그인 서비스를 실행하거나 사용자 드라이브를 삭제하지 않는다.\n설치된 대몬을 교체·재시작하지 않았으므로 현재 실행 중인 프로세스의 메모리 감소는\n아직 측정하지 않았다.\n",
+      "id": "b000135"
+    },
+    {
+      "id": "b000136",
+      "kind": "blank",
+      "start_line": 276,
+      "end_line": 276,
+      "raw": "\n"
+    },
+    {
+      "id": "b000137",
+      "kind": "paragraph",
+      "start_line": 277,
+      "end_line": 277,
+      "raw": "중지와 재연결은 세대 번호를 바꿔 이전 연결의 대기 결과를 폐기한다. 객체 종료 시 작업자를 회수한다. 컨테이너 경계 검증과 메시지 승인 영속성은 유지한다. `inboxPollingIsDeferredAndStoppedResultsCannotCrossAConnection`은 비동기 수신·중지·재연결·승인 복원을 검사한다.\n"
+    },
+    {
+      "id": "b000138",
+      "kind": "blank",
+      "start_line": 278,
+      "end_line": 278,
+      "raw": "\n"
+    },
+    {
+      "id": "b000139",
+      "kind": "paragraph",
+      "start_line": 279,
+      "end_line": 279,
       "raw": "런타임 조정은 한 번 확인한 Helper 디렉터리를 재사용하여 같은 타이머 안에서 기본 컨테이너 경로를 중복 해석하지 않는다.\n"
     }
   ],
@@ -1059,7 +1145,7 @@
       "start_line": 170
     },
     {
-      "block_id": "b000095",
+      "block_id": "b000096",
       "parent_id": "b000001",
       "level": 2,
       "title": "단일 컨테이너 관리 범위",
@@ -1067,7 +1153,7 @@
       "start_line": 187
     },
     {
-      "block_id": "b000107",
+      "block_id": "b000108",
       "parent_id": "b000001",
       "level": 2,
       "title": "Container monitoring and app state delivery",
@@ -1075,12 +1161,20 @@
       "start_line": 199
     },
     {
-      "block_id": "b000121",
+      "block_id": "b000123",
       "parent_id": "b000001",
       "level": 2,
       "title": "GUI 수신 폴링의 스레드 소유권",
       "anchor": "gui-수신-폴링의-스레드-소유권",
       "start_line": 241
+    },
+    {
+      "block_id": "b000127",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "상주 프로세스 메모리와 재시도",
+      "anchor": "상주-프로세스-메모리와-재시도",
+      "start_line": 245
     }
   ],
   "indexes": {
@@ -1089,6 +1183,20 @@
         "block_id": "b000007",
         "line": 13,
         "text": "사실만으로 계정이나 라이선스를 승인하지 않는다. 같은 사용자의 클라이언트만 로컬",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000007",
+        "line": 14,
+        "text": "채널에 접근하며 요청에 사용한 컨테이너와 실제 선택된 컨테이너의 일치를 검증한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000009",
+        "line": 21,
+        "text": "컨테이너 유지 관리가 시작된다. 기동만으로 인증된 것으로 취급하지 않으며, 저장된 계정과 서명 허가가 유효해야",
         "basis": "lexical_match",
         "context": "paragraph"
       },
@@ -1117,6 +1225,13 @@
         "block_id": "b000015",
         "line": 42,
         "text": "이전 요청의 결과를 현재 디스크로 표시하지 않는다. `backend.sock` 상태의",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000015",
+        "line": 48,
+        "text": "파이프와 단일 소유자 잠금을 사용하고 양 끝의 프로세스 사용자 및 로컬 여부를 검증한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
@@ -1205,6 +1320,13 @@
         "context": "paragraph"
       },
       {
+        "block_id": "b000063",
+        "line": 142,
+        "text": "선택한 SDK 버전 우선순위, 원본 디렉터리가 사라진 뒤의 전이 의존성 로딩을 검증한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
         "block_id": "b000065",
         "line": 148,
         "text": "위 갱신 예시는 기존 패키지가 등록된 경우이다. 최초 설치에서는 해제 단계를 생략한다. 앱 위치나 서명·helper 구성을 변경한 개발 패키지는 해당 앱만 Launch Services에 다시 등록해 메타데이터를 갱신한다. 다른 앱의 백그라운드 설정을 초기화하지 않는다.",
@@ -1233,6 +1355,13 @@
         "context": "paragraph"
       },
       {
+        "block_id": "b000085",
+        "line": 172,
+        "text": "로그인 서비스는 --sync로 시작하며, Helper 수신과 함께 같은 계정의 Society 자동 연결·iiSocietyHelper Sync 0.4.0을 실행한다. 창이 열려 있는 동안 GUI가 기기 실행 소유권을 갖고 데몬은 수신함 처리만 계속한다. 창이 종료되면 최대 다음 250ms 소유권 검사에서 데몬이 선택 경로·암호화된 계정 상태를 복원하고 재연결한다. GUI 재실행 시 데몬의 네트워크 객체·작업 스레드를 먼저 종료한 다음 소유권을 넘긴다. 로그인 서비스의 실행·서명·App Group 권한과 실제 기기 동기화 완료는 별도 검증한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
         "block_id": "b000087",
         "line": 174,
         "text": "데몬 번들은 본체와 같은 SocietyAppGroup·App Group entitlement와 Bonjour/로컬 네트워크 설명을 갖는다. 계정의 Qt Quick 화면 등록은 헤드리스 데몬에 포함하지 않는다. 기존 Qt Core/Gui/Qml/Network/Sql 및 SDK를 재사용하며 새 외부 의존성은 없다. --sync 없는 격리 수신함 검사는 기존처럼 로컬 Helper 수신만 수행한다. iOS·Android에서는 별도 데몬 대신 [동기화 수명](Synchronization.md)의 OS 백그라운드 작업을 사용한다. Windows/Linux는 같은 데몬 실행 파일을 직접 사용할 수 있으나 로그인 서비스 자동 등록은 macOS 전용이다.",
@@ -1240,36 +1369,64 @@
         "context": "paragraph"
       },
       {
-        "block_id": "b000099",
+        "block_id": "b000100",
         "line": 191,
         "text": "기존 OS 계정 암호문은 해당 레코드 조회 때 원본을 읽기 전용으로 접근하여 바이트와 철회 마커를 그대로 이전한다. 플랫폼 Keychain의 키와 작은 OS 저장소 선택 포인터는 그대로 사용한다. 이전 디스크 이미지를 복원하지 않는다. 명시적 `--directory`·Helper override·`--status-file`도 선택한 패키지의 `.society-runtime` 밖이면 시작 전에 거부한다. SDK의 저수준 명시 전송 경로는 통합 테스트를 위해 별도로 유지한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000103",
+        "block_id": "b000104",
         "line": 195,
         "text": "계정 및 네트워크 회귀 테스트는 실제 계정 응답과 등록한 호스트 컨테이너를 사용한다. 테스트의 세션·페어링 자격 증명은 메모리 저장소에만 보관하며, 원격 서버의 계정 주체가 로그인 계정과 다를 때의 연결 거부도 검증한다. 계정 미등록 연결을 허용하는 테스트용 제품 분기는 추가하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000117",
+        "block_id": "b000118",
         "line": 231,
         "text": "iOS/Android do not ship a resident desktop daemon. See the SDK's `Protocol.md`",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000123",
+        "block_id": "b000118",
+        "line": 232,
+        "text": "for completeness, liveness, identity and metadata-only detection semantics.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000125",
         "line": 243,
         "text": "SocietyInbox의 250ms 타이머는 디스크·SQLite 조회를 직접 실행하지 않는다. 단일 표준 C++23 작업자가 DeliveryStore와 SQL 연결의 생성·열기·읽기·닫기를 모두 소유한다. 주기 조회는 한 번에 하나만 실행하고 결과를 GUI에 전달한다. 명시적인 시작·승인·조회 API는 같은 작업자에 직렬화한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000127",
-        "line": 247,
+        "block_id": "b000129",
+        "line": 252,
+        "text": "이 풋프린트의 원인으로 단정하지 않는다. 실행 중인 기존 바이너리와 현재 소스의",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000131",
+        "line": 262,
+        "text": "선택에 적용하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000135",
+        "line": 273,
+        "text": "이 시험들은 실제 로그인 서비스를 실행하거나 사용자 드라이브를 삭제하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000139",
+        "line": 279,
         "text": "런타임 조정은 한 번 확인한 Helper 디렉터리를 재사용하여 같은 타이머 안에서 기본 컨테이너 경로를 중복 해석하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
@@ -1292,7 +1449,7 @@
         "code": "build/bin/SocietyDaemon --container \"$PWD/build/verification.societycontainer\" \\\n  --directory \"$PWD/build/verification.societycontainer/.society-runtime/helpers/v1\" \\\n  --exit-after-ms 15000\n"
       },
       {
-        "block_id": "b000115",
+        "block_id": "b000116",
         "language": "sh",
         "code": "Society.app/Contents/MacOS/Society --container-monitor-service register\nSociety.app/Contents/MacOS/Society --container-monitor-service status\nSociety.app/Contents/MacOS/Society --container-monitor-service unregister\n"
       }
@@ -1322,7 +1479,7 @@
       {
         "block_id": "b000081",
         "label": "등록과 다음 로그인 실행",
-        "target": "https://developer.apple.com/documentation/servicemanagement/smappservice/register()",
+        "target": "https://developer.apple.com/documentation/servicemanagement/smappservice/register(",
         "kind": "external",
         "line": 168
       },
@@ -1358,7 +1515,7 @@
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

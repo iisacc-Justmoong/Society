@@ -14,7 +14,8 @@ struct NativeAppsItem final {
     std::string id, name, description, status, action, publisher;
     bool installed = false, available = false;
     std::shared_ptr<const ii::gui::RasterImage> icon;
-    bool selected = false;
+    bool selected = false, hasIcon = false;
+    lvui::ButtonTone actionTone = lvui::ButtonTone::normal;
     friend bool operator==(const NativeAppsItem &, const NativeAppsItem &) = default;
 };
 
@@ -35,10 +36,11 @@ struct NativeAppsViewModel final {
     ii::core::Observable<std::shared_ptr<const ii::gui::RasterImage>> detailIcon;
     ii::core::Observable<std::string> query, heading{"All apps"}, count, activity{"No active downloads"};
     ii::core::Observable<std::string> subtitle{"Manage creative apps on this device."}, searchPlaceholder{"Search apps"};
-    ii::core::Observable<std::string> notice;
+    ii::core::Observable<std::string> notice, emptyTitle, emptyDescription, emptyIcon{"application-alt"};
     ii::core::Observable<bool> allActive{true}, myActive{false}, webActive{false}, extensionActive{false}, elementsActive{false};
-    ii::core::Observable<bool> collectionAvailable{true}, hasSelection{false}, hasApps{false}, actionEnabled{false}, busy{false}, showDetail{true}, compact{false}, showDevice{true}, nativeCollection{true}, hasNotice{false};
-    ii::core::Observable<double> viewportWidth{1440}, viewportHeight{844}, contentWidth{1172}, catalogWidth{748}, detailWidth{400}, listHeight{420}, cardWidth{228}, searchWidth{300};
+    ii::core::Observable<bool> collectionAvailable{true}, hasSelection{false}, hasApps{false}, actionEnabled{false}, busy{false}, showDetail{true}, compact{false}, showDevice{true}, nativeCollection{true}, hasNotice{false}, detailHasIcon{false}, webDetailOpen{false};
+    ii::core::Observable<lvui::ButtonTone> detailActionTone{lvui::ButtonTone::normal};
+    ii::core::Observable<double> viewportWidth{1440}, viewportHeight{844}, contentWidth{1172}, catalogWidth{748}, gridWidth{716}, detailWidth{400}, detailHeight{700}, listHeight{420}, cardWidth{228}, webTextWidth{180}, searchWidth{300};
     std::shared_ptr<const lvui::IconSource> iconSource;
     /// Called only for an enabled selected item. The host validates and executes
     /// the action; ownership, lifetime, errors and completion remain external.

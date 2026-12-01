@@ -25,6 +25,21 @@ resources/
 !/resources/navigation-icons/ppWeb.svg
 !/resources/navigation-icons/kernel.svg
 
+# Apps artwork is an input to the checked-in NativeAppsAssets.qrc.
+!/resources/apps/
+/resources/apps/*
+!/resources/apps/application-alt.svg
+!/resources/apps/user.svg
+!/resources/apps/ppWeb.svg
+!/resources/apps/extension.svg
+!/resources/apps/grid.svg
+!/resources/apps/search.svg
+!/resources/apps/congregation.png
+!/resources/apps/dreamscapes.png
+!/resources/apps/portfolio.png
+!/resources/apps/request-shop.png
+!/resources/apps/iisacc-adcenter.png
+
 # Release catalogues are source inputs, not generated build data.
 !/resources/distribution/
 /resources/distribution/*

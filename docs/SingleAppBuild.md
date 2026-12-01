@@ -2,7 +2,25 @@
 
 # 단일 앱 빌드 계약
 
-Society는 iiSDKCore 0.20 이상을 명시적으로 참조하며 iiSDKBuilder가 선택한 Core 패키지로 빌드한다. 이전 직접 CMake 구성의 [워크스페이스 단일 앱 정책](../../build-policy/README.md)은 레거시 경로로 남아 있다. 현재 배포 대상은 `App/`의 Society, Daemon, Uninstaller 세 앱이며 SocietyCommunity, platform, Shared의 자리 표시자는 패키지에서 제외한다. iiSDKBuilder의 통합 앱 트리에서 배포 목록에 없는 독립 CMake 앱이 발견되면 빌드를 중단한다. macOS 제품 패키지는 `/Applications/Society/` 아래에 세 `.app`을 설치하도록 구성한다. 배포 구성에서는 독립 Daemon 번들에도 Society와 같은 선택된 SDK 입력으로 런타임을 배치하고 서명하며 기존 내장 데몬은 유지한다. Society 번들은 복사한 내장 데몬의 의존성을 독립 데몬의 런타임에서도 찾는다. Uninstaller의 진입점은 현재 기능이 구현되지 않은 자리 표시자이다. `Society.AppDistribution`은 앱을 실행하거나 설치하지 않고 빌더의 시험용 설치기 내용과 macOS 제품 폴더 아이콘을 검사한다. 폴더 아이콘 기능은 `SDK/iiSDKBuilder/build/iisdk-builder`에서 검증했으며 기존 `~/.local` 빌더 설치본에는 이 변경이 자동으로 반영되지 않는다. 2026-11-25 macOS arm64에서 여섯 앱을 포함한 이전 패키지를 생성한 기록은 현재 배포 목록과 구분한다. 빌더 생성 패키지는 서명되지 않으며 공개 설치기는 별도로 서명과 공증이 필요하다. 실제 설치와 앱 실행은 검증하지 않았다.
+Society는 iiSDKCore 0.20 이상을 명시적으로 참조하며 iiSDKBuilder가 선택한 Core 패키지로 빌드한다. 이전 직접 CMake 구성의 [워크스페이스 단일 앱 정책](../../build-policy/README.md)은 레거시 경로로 남아 있다. 현재 배포 대상은 `App/`의 Society, Daemon, Uninstaller 세 앱이며 SocietyCommunity, platform, Shared의 자리 표시자는 패키지에서 제외한다. iiSDKBuilder의 통합 앱 트리에서 배포 목록에 없는 독립 CMake 앱이 발견되면 빌드를 중단한다. macOS 제품 패키지는 `/Applications/Society/` 아래에 세 `.app`을 설치하도록 구성한다. 배포 구성에서는 독립 Daemon 번들에도 Society와 같은 선택된 SDK 입력으로 런타임을 배치하고 서명하며 기존 내장 데몬은 유지한다. Society 번들은 복사한 내장 데몬의 의존성을 독립 데몬의 런타임에서도 찾는다. Uninstaller의 확인 화면과 제거 절차 및 현재 한계는 [설치 제거 계약](Uninstallation.md)에 기술한다. `Society.AppDistribution`은 앱을 실행하거나 설치하지 않고 빌더의 시험용 설치기 내용과 macOS 제품 폴더 아이콘을 검사한다. 폴더 아이콘 기능은 `SDK/iiSDKBuilder/build/iisdk-builder`에서 검증했으며 기존 `~/.local` 빌더 설치본에는 이 변경이 자동으로 반영되지 않는다. 2026-11-25 macOS arm64에서 여섯 앱을 포함한 이전 패키지를 생성한 기록은 현재 배포 목록과 구분한다. 빌더 생성 패키지는 서명되지 않으며 공개 설치기는 별도로 서명과 공증이 필요하다. 당시 실제 설치와 앱 실행은 검증하지 않았다.
+
+## 2026-11-29 macOS 로컬 설치
+
+Society 소스 `18127641a03fe2b8a5486928b0cdfdb70921426f`를 작업 공간의
+iiSDKBuilder로 macOS arm64에 직접 빌드했다. 빌더는 Society, Daemon,
+Uninstaller 세 실행 파일을 검증했으며 제품 폴더를 수동으로 구성해
+`/Applications/Society/`에 설치했다. 기존 설치 패키지는 다시 생성하지 않았다.
+본 앱과 Daemon의 설치 실행 파일 해시는 빌드 결과와 같고, Uninstaller는
+설치 사본을 Developer ID로 다시 서명한 뒤 동일한 Mach-O UUID를 확인했다.
+세 앱의 중첩 서명 검사와 제품 폴더 아이콘 리소스 검사를 통과했다.
+
+설치·번들 구성 관련 비실행 CTest 12개가 통과했으며 이 중 두 개는 시험 환경
+설정과 정리이다. 본 앱과 실제 서비스는
+이번 설치 중 실행하거나 전환하지 않았다. 기존 사용자 로그인 서비스 두 개는
+이전 앱의 실행 파일을 계속 사용하고 있으므로 새 데몬이 실행 중이라고
+간주하면 안 된다. 설치본은 Apple 공증을 받지 않아 `spctl` 평가에서
+`Unnotarized Developer ID`로 거부된다. 설치된 본 앱에는 quarantine 속성이
+없지만 실제 실행은 확인하지 않았다. 당시 설치한 Uninstaller는 자리 표시자이다.
 
 기존 단일 앱 iOS 구성에서 독립 실행형 XCTest UI 실행기는 비활성화되며 집계 가드는 두 번째 앱이 생성되기 전에 빌드를 거부한다. 상호 작용 테스트 Swift 소스는 러너 프리 하네스에 계속 사용할 수 있다. macOS 다중 앱 패키지 검증은 이 iOS 제약을 해소하지 않는다.
 
