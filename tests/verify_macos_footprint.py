@@ -31,7 +31,7 @@ def inspect(bundle, max_mib=512):
                 'Contents/MacOS/SocietyContainerDaemon', 'Contents/MacOS/SocietyModelChooser',
                 'Contents/MacOS/SocietyModelCalibrator', 'Contents/MacOS/SocietyNativeFiles',
                 'Contents/MacOS/society-cli', 'Contents/Resources/python/society.py',
-                'Contents/Resources/Pretendard-Regular.ttf', 'Contents/Frameworks/libLVRS.dylib',
+                'Contents/Resources/Pretendard-Regular.ttf', 'Contents/Frameworks/libLVUINative.dylib',
                 'Contents/Resources/qml/LVRS/qmldir',
                 'Contents/Resources/qml/LVRS/qml/ApplicationWindow.qml',
                 'Contents/Resources/qml/QtQuick/Controls/Basic/qmldir']

@@ -84,6 +84,8 @@ set(SOCIETY_NAV_VULKAN_PREFIX "$ENV{HOME}/.local/SDK/Vulkan"
 set(_society_prefix_before_native "${CMAKE_PREFIX_PATH}")
 list(PREPEND CMAKE_PREFIX_PATH "${SOCIETY_NAV_IIGUI_PREFIX}" "${SOCIETY_NAV_VULKAN_PREFIX}")
 find_package(iiGUI 0.5 CONFIG REQUIRED HINTS "${SOCIETY_NAV_IIGUI_PREFIX}/lib/cmake/iiGUI")
+include(cmake/UiExecutorCompatibility.cmake)
+society_check_ui_executor_compatibility()
 get_target_property(_society_iigui_includes iiGUI::iiGUI INTERFACE_INCLUDE_DIRECTORIES)
 set(_society_has_paint_view FALSE)
 foreach(_society_iigui_include IN LISTS _society_iigui_includes)
@@ -166,6 +168,7 @@ endforeach()
 list(APPEND society_sdk_targets iiFileProvider::Temporary)
 if(APPLE AND NOT IOS)
     find_package(iiNetwork 0.5 CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiNetwork")
+    society_check_network_runtime_compatibility()
     # The installed 0.1 SDK can predate the published package identities.
     # Build the current workspace SDK rather than silently selecting that ABI-
     # compatible but semantically older verifier. Keep it static and avoid
@@ -465,6 +468,8 @@ lvui_generate(NAME NativeWorkspace SOURCE App/Society/Native/NativeWorkspace.lvu
     INCLUDES NativeWorkspaceViewModel.h NativeFilesNavigation.h OUTPUT_VARIABLE society_native_workspace_view)
 lvui_generate(NAME NativeApps SOURCE App/Society/Native/NativeApps.lvui
     INCLUDES NativeAppsViewModel.h OUTPUT_VARIABLE society_native_apps_view)
+lvui_generate(NAME AppsMain SOURCE App/Society/Native/AppsMain.lvui
+    INCLUDES AppsMainViewModel.h OUTPUT_VARIABLE society_apps_main_view)
 lvui_generate(NAME NativeSpace SOURCE App/Society/Space/NativeSpace.lvui
     INCLUDES NativeSpaceViewModel.h OUTPUT_VARIABLE society_native_space_view)
 lvui_generate(NAME NativeGraphNode SOURCE App/Society/Space/NativeGraphNode.lvui
@@ -539,7 +544,10 @@ qt_add_executable(Society
     ${society_model_packaging_sources}
     ${society_model_calibrator_sources}
     ${society_native_files_launcher_sources}
-    App/Society/main.cpp ${society_account_sources} ${society_pairing_sources} App/Society/Files/DirectoryLocation.cpp App/Society/Files/DirectoryLocation.h
+    App/Society/main.cpp App/Society/Native/AppsMainApplication.cpp App/Society/Native/AppsMainApplication.h
+    App/Society/Native/AppsMainViewModel.cpp App/Society/Native/AppsMainViewModel.h
+    App/Society/Native/AppsCatalogueProjection.cpp App/Society/Native/AppsCatalogueProjection.h "${society_apps_main_view}"
+    ${society_account_sources} ${society_pairing_sources} App/Society/Files/DirectoryLocation.cpp App/Society/Files/DirectoryLocation.h
         App/Society/Dashboard/DashboardFiles.cpp App/Society/Dashboard/DashboardFiles.h
         App/Society/Models/StorageModels.cpp App/Society/Models/StorageModels.h
         App/Society/Files/ModelImporter.cpp App/Society/Files/ModelImporter.h
@@ -597,7 +605,7 @@ qt_add_qml_module(Society
     URI Society VERSION 1.0 RESOURCE_PREFIX "/qt/qml"
     IMPORT_PATH "${iiAccountManager_QML_IMPORT_PATH}" "${iiPhotoLibrary_QML_IMPORT_PATH}"
     DEPENDENCIES QtQuick iiAccountManager iiPhotoLibrary
-    QML_FILES App/Society/PanelOutline.qml App/Society/Gallery/GalleryTile.qml App/Society/Gallery/GalleryZoom.qml App/Society/Gallery/GalleryInfo.qml App/Society/Main.qml App/Society/MobileGestures.qml App/Society/FileGridView.qml App/Society/Network/NetworkDevices.qml App/Society/Network/PairingPanel.qml
+    QML_FILES App/Society/PanelOutline.qml App/Society/Gallery/GalleryTile.qml App/Society/Gallery/GalleryZoom.qml App/Society/Gallery/GalleryInfo.qml App/Society/MobileGestures.qml App/Society/FileGridView.qml App/Society/Network/NetworkDevices.qml App/Society/Network/PairingPanel.qml
         App/Society/SocietyView.qml App/Society/OnboardingView.qml App/Society/StorageView.qml App/Society/Dashboard/Dashboard.qml App/Society/Dashboard/DashboardSidebar.qml App/Society/Dashboard/DashboardFileSection.qml App/Society/Dashboard/QuickGenerate.qml App/Society/Dashboard/DashboardCalendarView.qml
         App/Society/Dashboard/CalendarEntry.qml App/Society/Dashboard/CalendarDetailSection.qml
         App/Society/Dashboard/CalendarWorkspaceView.qml App/Society/Dashboard/CalendarPeriodView.qml
@@ -632,7 +640,8 @@ if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         PROPERTIES COMPILE_OPTIONS "-fno-lto")
 endif()
 
-target_include_directories(Society PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Models" "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Environment")
+target_include_directories(Society PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Models" "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Environment"
+    "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Native" "${CMAKE_CURRENT_BINARY_DIR}")
 # Shared Qt resolves QML plugins at runtime; avoid recursively scanning build/
 # (including archived app bundles) on every desktop reconfiguration.
 get_target_property(society_qt_core_type Qt6::Core TYPE)
@@ -641,6 +650,7 @@ if(society_qt_core_type STREQUAL "SHARED_LIBRARY")
 endif()
 target_link_libraries(Society PRIVATE Qt6::Quick Qt6::QuickControls2 iiAccountManager::Quick)
 target_link_libraries(Society PRIVATE SocietyNativeNavigationSurface)
+target_link_libraries(Society PRIVATE LVUI::Native iiGUI::iiGUI)
 target_link_libraries(Society PRIVATE SocietyGraphNode)
 if(APPLE AND NOT IOS)
     target_link_options(Society BEFORE PRIVATE "LINKER:-rpath,$<TARGET_FILE_DIR:iiAccountManager::iiAccountManager>")
@@ -1077,6 +1087,19 @@ if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
     target_include_directories(SocietyUninstaller PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App/Uninstaller" "${CMAKE_CURRENT_BINARY_DIR}")
     target_link_libraries(SocietyUninstaller PRIVATE SocietyUninstallPlatform Qt6::Core Qt6::Network LVUI::Native iiGUI::iiGUI)
     set_target_properties(SocietyUninstaller PROPERTIES MACOSX_BUNDLE_GUI_IDENTIFIER "com.iisacc.society.uninstaller")
+    if(APPLE AND NOT IOS)
+        include(cmake/MacUninstallerDeployment.cmake)
+        society_stage_macos_uninstaller(SocietyUninstaller
+            PYTHON "${Python3_EXECUTABLE}"
+            DEPLOY_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/tools/deploy_macos_runtime.py"
+            VERIFY_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_macos_sdk_identity.py"
+            MACDEPLOYQT "${society_macdeployqt}"
+            IDENTITY "${SOCIETY_MAC_SIGN_IDENTITY}"
+            ENTITLEMENTS "${CMAKE_CURRENT_BINARY_DIR}/Society-Mac.entitlements"
+            RUNTIME_TARGETS LVUI::Native iiSDKCore::iiSDKCore iiSDKCore::Observation
+            OPTIONAL_RUNTIME_TARGETS Vulkan::Vulkan
+            SEARCH_PATHS ${SOCIETY_MAC_RUNTIME_SEARCH_PATHS})
+    endif()
 endif()
 if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
     target_link_libraries(Society PRIVATE SocietyUninstallInventoryRuntime)
@@ -1150,6 +1173,44 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     add_executable(SocietyNativeNavigationViewModelTests tests/native_navigation_viewmodel.cpp)
     target_link_libraries(SocietyNativeNavigationViewModelTests PRIVATE SocietyNativeNavigationSurface LVUI::Native iiGUI::iiGUI)
     add_test(NAME Society.NativeNavigationViewModel COMMAND SocietyNativeNavigationViewModelTests)
+    add_executable(SocietyAppsMainViewModelTests tests/apps_main_viewmodel.cpp App/Society/Native/AppsMainViewModel.cpp)
+    target_include_directories(SocietyAppsMainViewModelTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_link_libraries(SocietyAppsMainViewModelTests PRIVATE LVUI::LVUI iiGUI::iiGUI iiSDKCore::Runtime)
+    add_test(NAME Society.AppsMainViewModel COMMAND SocietyAppsMainViewModelTests)
+    add_executable(SocietyAppsMainViewTests tests/apps_main_view.cpp App/Society/Native/AppsMainViewModel.cpp "${society_apps_main_view}")
+    target_include_directories(SocietyAppsMainViewTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App" "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Native" "${CMAKE_CURRENT_BINARY_DIR}")
+    target_link_libraries(SocietyAppsMainViewTests PRIVATE LVUI::Native iiGUI::iiGUI)
+    add_test(NAME Society.AppsMainView COMMAND SocietyAppsMainViewTests)
+    add_executable(SocietyAppsCatalogueProjectionTests tests/apps_catalogue_projection.cpp App/Society/Native/AppsCatalogueProjection.cpp)
+    target_include_directories(SocietyAppsCatalogueProjectionTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_link_libraries(SocietyAppsCatalogueProjectionTests PRIVATE Qt6::Core LVUI::LVUI iiGUI::iiGUI)
+    add_test(NAME Society.AppsCatalogueProjection COMMAND SocietyAppsCatalogueProjectionTests)
+    qt_add_executable(SocietyAppsInstallerControllerTests tests/tst_apps_installer_controller.cpp
+        App/Society/Environment/AppInstallController.cpp App/Society/Environment/AppInstallController.h
+        App/Society/Environment/InstallArtifact.cpp App/Society/Environment/InstallWorkflow.cpp)
+    target_include_directories(SocietyAppsInstallerControllerTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_link_libraries(SocietyAppsInstallerControllerTests PRIVATE Qt6::Core Qt6::Concurrent Qt6::Test iiGUI::iiGUI iiSDKCore::Runtime)
+    add_test(NAME Society.AppsInstallerController COMMAND SocietyAppsInstallerControllerTests)
+    add_executable(SocietyUiExecutorAbiTests tests/ui_executor_abi.cpp)
+    target_compile_features(SocietyUiExecutorAbiTests PRIVATE cxx_std_23)
+    target_link_libraries(SocietyUiExecutorAbiTests PRIVATE iiGUI::iiGUI iiSDKCore::Runtime)
+    add_test(NAME Society.UiExecutorAbi COMMAND SocietyUiExecutorAbiTests)
+    add_executable(SocietyUiQtKeywordsTests tests/ui_qt_keyword_compat.cpp)
+    target_compile_features(SocietyUiQtKeywordsTests PRIVATE cxx_std_23)
+    target_link_libraries(SocietyUiQtKeywordsTests PRIVATE iiGUI::iiGUI iiSDKCore::Runtime)
+    add_test(NAME Society.UiQtKeywords COMMAND SocietyUiQtKeywordsTests)
+    if(APPLE AND NOT IOS)
+        add_executable(SocietyNetworkRuntimeAbiTests tests/network_runtime_abi.cpp)
+        target_compile_features(SocietyNetworkRuntimeAbiTests PRIVATE cxx_std_23)
+        target_link_libraries(SocietyNetworkRuntimeAbiTests PRIVATE iiNetwork::iiNetwork iiSDKCore::Runtime)
+        add_test(NAME Society.NetworkRuntimeAbi COMMAND SocietyNetworkRuntimeAbiTests)
+        add_executable(SocietyNativeInstallerRuntimeAbiTests tests/native_installer_runtime_abi.cpp)
+        target_compile_features(SocietyNativeInstallerRuntimeAbiTests PRIVATE cxx_std_23)
+        target_link_libraries(SocietyNativeInstallerRuntimeAbiTests PRIVATE iiUpdateManager::Native iiNetwork::iiNetwork iiSDKCore::Runtime)
+        add_test(NAME Society.NativeInstallerRuntimeAbi COMMAND SocietyNativeInstallerRuntimeAbiTests
+            "${CMAKE_CURRENT_SOURCE_DIR}/resources/distribution/macos-arm64.json")
+        set_tests_properties(Society.NativeInstallerRuntimeAbi PROPERTIES TIMEOUT 60)
+    endif()
     add_executable(SocietyNativeAppsViewModelTests tests/native_apps_viewmodel.cpp App/Society/Native/NativeAppsViewModel.cpp)
     target_include_directories(SocietyNativeAppsViewModelTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
     target_compile_features(SocietyNativeAppsViewModelTests PRIVATE cxx_std_23)
@@ -1479,6 +1540,12 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         add_test(NAME Society.MacDeploymentLayout COMMAND "${Python3_EXECUTABLE}" -B
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/deploy_layout_test.py")
         set_tests_properties(Society.MacDeploymentLayout PROPERTIES TIMEOUT 60)
+        add_test(NAME Society.MacRuntimePackages COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_macos_runtime_packages.py")
+        set_tests_properties(Society.MacRuntimePackages PROPERTIES TIMEOUT 60)
+        add_test(NAME Society.MacUninstallerDeployment COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_macos_uninstaller_deployment.py")
+        set_tests_properties(Society.MacUninstallerDeployment PROPERTIES TIMEOUT 300)
         add_test(NAME Society.MacMlxDeployment COMMAND "${Python3_EXECUTABLE}" -B
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mlx_deployment.py")
         set_tests_properties(Society.MacMlxDeployment PROPERTIES TIMEOUT 60)

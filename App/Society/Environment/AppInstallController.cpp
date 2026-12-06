@@ -15,6 +15,7 @@
 #include <QUrl>
 #include <QVersionNumber>
 #include <QtConcurrentRun>
+#include <utility>
 
 #if defined(SOCIETY_NATIVE_INSTALLER_AVAILABLE)
 #include <iiNetwork/Http.h>
@@ -25,8 +26,6 @@
 #endif
 
 namespace {
-struct HandoffResult final { QString message; };
-
 #if defined(SOCIETY_NATIVE_INSTALLER_AVAILABLE)
 // These paths are the exact destinations observed by the existing catalogue.
 // Refuse even an incomplete bundle so a first install cannot silently become
@@ -42,7 +41,7 @@ bool targetPresent(const QString &name) {
 // Execute on the controller's worker. The validated catalogue value and promise
 // are owned for the call; failures delete the private staging directory. A
 // successful installer handoff retains it because the OS may read it later.
-HandoffResult install(const QVariantMap &release, QPromise<HandoffResult> &promise) {
+AppsInstallOutcome install(const QVariantMap &release, QPromise<AppsInstallOutcome> &promise) {
     const auto name = release.value("name").toString();
     const auto id = release.value("id").toString();
     const auto version = release.value("version").toString();
@@ -74,7 +73,9 @@ HandoffResult install(const QVariantMap &release, QPromise<HandoffResult> &promi
     if (!file.open(QIODevice::WriteOnly) || !file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner))
         return {QObject::tr("The installer file could not be created.")};
     const auto packagePath = std::filesystem::path(path.toUtf8().constData());
-    promise.setProgressRange(0, 100);
+    // 0..99 are transfer progress; 100 and 101 identify verification and
+    // handoff without deriving a stage from translated display text.
+    promise.setProgressRange(0, 101);
     FirstInstallPorts ports;
     ports.targetPresent = [&] { return targetPresent(name); };
     ports.downloadAndCheck = [&]() -> QString {
@@ -98,7 +99,7 @@ HandoffResult install(const QVariantMap &release, QPromise<HandoffResult> &promi
             const auto size = static_cast<qint64>(bytes.size());
             if (file.write(bytes.data(), size) != size) { writeFailed = true; return false; }
             received += size;
-            promise.setProgressValueAndText(int(received * 100 / expectedSize), QObject::tr("Downloading %1…").arg(name));
+            promise.setProgressValueAndText(int(received * 99 / expectedSize), QObject::tr("Downloading %1…").arg(name));
             return true;
         };
         const auto started = client.request(std::move(request), [&](ii::network::HttpResponse result) {
@@ -129,7 +130,7 @@ HandoffResult install(const QVariantMap &release, QPromise<HandoffResult> &promi
     };
     ports.handoff = [&]() -> QString {
         if (promise.isCanceled()) return QObject::tr("Installation was cancelled.");
-        promise.setProgressValueAndText(100, QObject::tr("Opening the system installer…"));
+        promise.setProgressValueAndText(101, QObject::tr("Opening the system installer…"));
         ii::runtime::EventLoop loop;
         iisacc::updates::native::Installer launcher(loop);
         bool complete = false, okay = false;
@@ -145,37 +146,57 @@ HandoffResult install(const QVariantMap &release, QPromise<HandoffResult> &promi
     // Installer.app can read after this process returns; retain this private
     // verified package rather than deleting an in-use handoff file.
     directory.setAutoRemove(false);
-    return {QObject::tr("Installer opened. Complete installation in the system installer, then return to Society.")};
+    return {QObject::tr("Installer opened. Complete installation in the system installer, then return to Society."), true};
 }
 #else
-HandoffResult install(const QVariantMap &, QPromise<HandoffResult> &) {
+AppsInstallOutcome install(const QVariantMap &, QPromise<AppsInstallOutcome> &) {
     return {QObject::tr("Native installation is unavailable on this platform.")};
 }
 #endif
 }
 
-AppInstallController::AppInstallController(QObject *parent) : QObject(parent) { pool_.setMaxThreadCount(1); }
+AppInstallController::AppInstallController(QObject *parent) : AppInstallController(install, parent) {}
+AppInstallController::AppInstallController(Task task, QObject *parent) : QObject(parent), task_(std::move(task)) {
+    pool_.setMaxThreadCount(1);
+}
 AppInstallController::~AppInstallController() { if (watcher_) watcher_->cancel(); }
-bool AppInstallController::start(const QVariantMap &release) {
-    if (busy_) return false;
+bool AppInstallController::execute(const AppsInstallCommand &command) {
+    if (command.kind == AppsInstallCommand::Kind::cancel) {
+        if (!watcher_ || !busy_) return false;
+        watcher_->cancel();
+        return true;
+    }
+    if (busy_ || !task_) return false;
+    const auto release = command.release;
     busy_ = true;
-    auto *watcher = new QFutureWatcher<HandoffResult>(this);
+    auto *watcher = new QFutureWatcher<AppsInstallOutcome>(this);
     watcher_ = watcher;
-    connect(watcher, &QFutureWatcher<HandoffResult>::progressTextChanged, this, [this](const QString &text) { emit activityChanged(text, true); });
-    connect(watcher, &QFutureWatcher<HandoffResult>::progressValueChanged, this, [this, watcher](int value) {
+    const auto progress = [this, watcher] {
+        const auto value = watcher->progressValue();
         const auto text = watcher->progressText();
-        if (!text.isEmpty()) emit activityChanged(tr("%1 %2%").arg(text).arg(value), true);
-    });
-    connect(watcher, &QFutureWatcher<HandoffResult>::finished, this, [this, watcher] {
+        const auto stage = value >= 101 ? Stage::handingOff : value >= 100 ? Stage::verifying : Stage::downloading;
+        const auto percent = stage == Stage::downloading ? value : -1;
+        if (!text.isEmpty()) {
+            emit stageChanged(stage, percent, text);
+            emit activityChanged(percent >= 0 ? tr("%1 %2%").arg(text).arg(percent) : text, true);
+        }
+    };
+    connect(watcher, &QFutureWatcher<AppsInstallOutcome>::progressTextChanged, this, [progress](const QString &) { progress(); });
+    connect(watcher, &QFutureWatcher<AppsInstallOutcome>::progressValueChanged, this, [progress](int) { progress(); });
+    connect(watcher, &QFutureWatcher<AppsInstallOutcome>::finished, this, [this, watcher] {
         busy_ = false;
         watcher_ = nullptr;
-        emit activityChanged(watcher->result().message, false);
+        const bool cancelled = watcher->isCanceled();
+        const auto result = cancelled ? AppsInstallOutcome{tr("Installation was cancelled."), false} : watcher->result();
+        emit activityChanged(result.message, false);
+        emit completed(result.message, result.handedOff, cancelled);
         emit handoffFinished();
         watcher->deleteLater();
     });
+    emit stageChanged(Stage::downloading, 0, tr("Preparing installer…"));
     emit activityChanged(tr("Preparing installer…"), true);
-    watcher->setFuture(QtConcurrent::run(&pool_, [release](QPromise<HandoffResult> &promise) {
-        try { promise.addResult(install(release, promise)); }
+    watcher->setFuture(QtConcurrent::run(&pool_, [release, task = task_](QPromise<AppsInstallOutcome> &promise) {
+        try { promise.addResult(task(release, promise)); }
         catch (const std::exception &) { promise.addResult({QObject::tr("The installation task failed unexpectedly.")}); }
     }));
     return true;

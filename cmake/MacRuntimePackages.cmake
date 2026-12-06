@@ -4,6 +4,26 @@ function(society_use_local_macos_runtime_packages root)
     if(NOT APPLE OR NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         return()
     endif()
+    # A staged iiGUI rebuilt against this product's Core must be selected as a
+    # unit, including the helper tools and codec packages. Explicit caller
+    # choices remain authoritative and are checked by the execution ABI probe.
+    set(iigui_root "${root}/iiGUI-core-compatible")
+    if(EXISTS "${iigui_root}/lib/cmake/iiGUI/iiGUIConfig.cmake" AND
+            (NOT DEFINED iiGUI_DIR OR "${iiGUI_DIR}" MATCHES "-NOTFOUND$") AND
+            (NOT DEFINED SOCIETY_NAV_IIGUI_PREFIX OR "${SOCIETY_NAV_IIGUI_PREFIX}" MATCHES "-NOTFOUND$"))
+        set(SOCIETY_NAV_IIGUI_PREFIX "${iigui_root}" CACHE PATH "Society matching iiGUI package" FORCE)
+        if(NOT DEFINED SOCIETY_NATIVE_IIGUI_PREFIX OR "${SOCIETY_NATIVE_IIGUI_PREFIX}" MATCHES "-NOTFOUND$")
+            set(SOCIETY_NATIVE_IIGUI_PREFIX "${iigui_root}" CACHE PATH "Society helper iiGUI package" FORCE)
+        endif()
+        foreach(package IN ITEMS iiGUI iiGUIPainter lunasvg plutovg)
+            set(variable "${package}_DIR")
+            set(candidate "${iigui_root}/lib/cmake/${package}")
+            if(EXISTS "${candidate}/${package}Config.cmake" AND
+                    (NOT DEFINED ${variable} OR "${${variable}}" MATCHES "-NOTFOUND$"))
+                set(${variable} "${candidate}" CACHE PATH "Society matching ${package} package" FORCE)
+            endif()
+        endforeach()
+    endif()
     foreach(entry IN ITEMS
             "iiLocalDiffusion|iiLocalDiffusion-apple"
             "iiDecision|iiDecision-onnx-free"
@@ -12,6 +32,7 @@ function(society_use_local_macos_runtime_packages root)
             "iiVoiceOver|iiVoiceOver-onnx-free"
             "iiSocietyContainer|iiSocietyContainer-model-cache"
             "iiSocietyHelper|iiSocietyHelper"
+            "iiNetwork|iiNetwork-core-compatible"
             "iiWebServer|iiWebServer-core-compatible"
             "iiPhotoLibrary|iiPhotoLibrary-fileprovider"
             "LVRS|LVRS")

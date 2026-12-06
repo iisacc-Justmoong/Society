@@ -1,0 +1,78 @@
+#pragma once
+
+#include <LVUI>
+#include <iiGUI>
+#include <iiSDKCore>
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+/// Immutable catalogue observation supplied by the application boundary.
+/// An image is shared read-only; this value has no filesystem or launch authority.
+struct AppsMainProduct final {
+    std::string id, name, description, status, action, publisher;
+    bool installed = false, available = false;
+    std::shared_ptr<const ii::gui::RasterImage> icon;
+    bool selected = false, hasIcon = false;
+    friend bool operator==(const AppsMainProduct &, const AppsMainProduct &) = default;
+};
+
+/// The installer reports stages independently of whether an app is installed.
+enum class AppsInstallPhase { idle, downloading, verifying, handingOff, handedOff, storeOpened, failed, openFailed };
+
+/// A single input to the UI-thread state transition. Callers own all external
+/// work and pass value snapshots; unused fields carry no authority.
+struct AppsMainCommand final {
+    enum class Kind { catalogue, unavailable, search, all, installed, select, operation, primaryAction, resize, refresh };
+    Kind kind = Kind::catalogue;
+    std::vector<AppsMainProduct> products;
+    std::string text, id;
+    AppsInstallPhase phase = AppsInstallPhase::idle;
+    double width = 0, height = 0;
+};
+
+/// A requested effect, returned to the external coordinator without executing it.
+struct AppsMainEffect final {
+    enum class Kind { none, install, open, cancel, refresh };
+    Kind kind = Kind::none;
+    std::string productId;
+};
+
+/// Presentation state for Society 0.1.0. The owner serializes execute calls on
+/// the UI thread and supplies callbacks to the view; no platform service, other
+/// execution object, or mutable external state is owned by this model.
+struct AppsMainViewModel final {
+    ii::core::Observable<std::vector<AppsMainProduct>> visibleProducts;
+    ii::core::Observable<std::string> selectedId, query, heading{"All apps"}, version;
+    ii::core::Observable<std::string> subtitle{"Find and install iisacc apps on this device."};
+    ii::core::Observable<std::string> emptyTitle, emptyDescription;
+    ii::core::Observable<std::string> detailName, detailDescription, detailStatus, detailExplanation;
+    ii::core::Observable<std::string> detailPublisher, detailFootnote, actionText;
+    ii::core::Observable<std::shared_ptr<const ii::gui::RasterImage>> detailIcon;
+    ii::core::Observable<bool> allActive{true}, installedActive{false}, hasProducts{false};
+    ii::core::Observable<bool> hasSelection{false}, detailHasIcon{false}, actionVisible{false};
+    ii::core::Observable<bool> compact{false}, canBrowse{false}, canRetryCatalogue{false};
+    ii::core::Observable<double> viewportWidth{1100}, viewportHeight{720};
+    ii::core::Observable<double> contentWidth{842}, catalogWidth{380}, detailWidth{390};
+    ii::core::Observable<double> listHeight{300}, detailHeight{420}, searchWidth{205};
+    std::shared_ptr<const lvui::IconSource> iconSource;
+
+    /// These ports are installed by the external coordinator and borrowed by
+    /// the generated view for its lifetime. Invoking them is a UI event only.
+    std::function<void()> showAll, showInstalled, primaryAction, retryCatalogue;
+    std::function<void(const std::string &)> searchChanged;
+    std::function<std::function<void()>(const std::string &)> selectProduct;
+
+    /// Apply one input and return any requested effect. No I/O is performed.
+    /// Invalid, hidden, unsupported or busy actions return Kind::none.
+    [[nodiscard]] AppsMainEffect execute(const AppsMainCommand &command);
+
+private:
+    std::vector<AppsMainProduct> products_;
+    bool installedOnly_ = false;
+    bool catalogueAvailable_ = true;
+    std::string operationId_, operationMessage_;
+    AppsInstallPhase phase_ = AppsInstallPhase::idle;
+};

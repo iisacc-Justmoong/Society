@@ -1,5 +1,7 @@
 # Apps 네이티브 화면과 설치
 
+현재 데스크톱 진입점은 [Society 0.1.0 Apps 메인 윈도우 계약](AppsMainWindow.md)을 따른다. 아래 설명은 이전 1.0 탐색 셸과 그 안의 Apps 구현에 관한 기록이며, 현재 창에 Web apps·Extension·Elements 또는 이전 셸이 표시된다는 뜻이 아니다.
+
 데스크톱 상단 Apps는 Figma의 [All apps·Dreamscapes 선택](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=169-2431), [My apps](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1134-471), [All apps·Congregation 선택](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1132-18076), [Web apps](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1134-538), [Extension](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1134-404), [Elements](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1257-1204)를 기준으로 LVUI와 iiGUI에서 구성한다. 호스트는 입력과 그리기 명령을 전달하고 `NativeAppsViewModel`이 선택, 검색, 컬렉션, 상세와 진행 표시를 관리한다. 사이드바·카탈로그·상세를 분리하고 작은 화면에서는 컬렉션 탐색과 본문을 스크롤할 수 있다. `LegacyNavigationBridge`는 Apps가 표시되는 동안 데이터 공급자인 기존 Environment 객체를 유지하되 화면과 입력을 숨기고, Apps를 벗어나면 복원한다. 비동기 로더가 늦게 표시되는 경우에도 두 화면이 겹치지 않도록 한다.
 
 All apps는 기존 `EnvironmentAppsModel`이 관찰한 이 기기의 다른 앱과 게시된 배포 동작을 표시한다. 디자인용 예시 제품은 설치나 배포 동작이 확인되지 않으면 표시하지 않는다. My apps는 계정 전체의 소유권이 아니라 이 기기에서 관찰한 설치 항목이다. Web apps는 기존 환경의 계정 및 사용자 HTTPS 바로가기를 읽어 연다. 카드를 선택하면 공급자가 제공한 상세가 열리고 Close로 목록으로 돌아간다. 선택한 항목이 검색 결과에서 사라지면 상세를 닫는다. 새 바로가기 추가 화면은 아직 이 네이티브 뷰에 연결되지 않았다. Extension과 Elements에는 각각의 빈 상태와 연결된 공급자가 없다는 사실을 표시한다. 업데이트 확인, 자동 업데이트, 기기 전환, 제거와 저장소 접근 설정은 아직 연결되지 않았다.

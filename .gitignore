@@ -45,3 +45,8 @@ resources/
 /resources/distribution/*
 !/resources/distribution/windows-store.json
 !/resources/distribution/macos-arm64.json
+
+# Release packaging policy is a source input, not a generated build product.
+!/resources/iiSDKBuilder/
+/resources/iiSDKBuilder/*
+!/resources/iiSDKBuilder/macos-arm64-release.json

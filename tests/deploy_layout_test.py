@@ -19,9 +19,46 @@ verify_spec = importlib.util.spec_from_file_location(
     "verify_macos_sdk_identity", ROOT / "tests/verify_macos_sdk_identity.py")
 verify_sdk = importlib.util.module_from_spec(verify_spec)
 verify_spec.loader.exec_module(verify_sdk)
+footprint_spec = importlib.util.spec_from_file_location(
+    "verify_macos_footprint", ROOT / "tests/verify_macos_footprint.py")
+footprint = importlib.util.module_from_spec(footprint_spec)
+footprint_spec.loader.exec_module(footprint)
 
 
 class DeploymentLayoutTests(unittest.TestCase):
+    @staticmethod
+    def create_footprint_fixture(bundle):
+        # Model the shipped files independently of the verifier so the test
+        # catches a stale requirement for a UI runtime the new window replaced.
+        for name in (
+                "Contents/MacOS/Society", "Contents/MacOS/SocietyDaemon",
+                "Contents/MacOS/SocietyContainerDaemon", "Contents/MacOS/SocietyModelChooser",
+                "Contents/MacOS/SocietyModelCalibrator", "Contents/MacOS/SocietyNativeFiles",
+                "Contents/MacOS/society-cli", "Contents/Resources/python/society.py",
+                "Contents/Resources/Pretendard-Regular.ttf", "Contents/Frameworks/libLVUINative.dylib",
+                "Contents/Frameworks/libiiLocalDiffusion.dylib", "Contents/Resources/qml/LVRS/qmldir",
+                "Contents/Resources/qml/LVRS/qml/ApplicationWindow.qml",
+                "Contents/Resources/qml/QtQuick/Controls/Basic/qmldir"):
+            path = bundle / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+
+    def test_apps_window_bundle_accepts_lvui_without_legacy_lvrs_library(self):
+        with resource_workspace.temporary(ROOT, "deployment-footprint-") as directory:
+            bundle = Path(directory) / "Society.app"
+            self.create_footprint_fixture(bundle)
+            result = footprint.inspect(bundle)
+            self.assertTrue(result["passed"], result)
+
+    def test_apps_window_bundle_requires_native_lvui_library(self):
+        with resource_workspace.temporary(ROOT, "deployment-footprint-") as directory:
+            bundle = Path(directory) / "Society.app"
+            self.create_footprint_fixture(bundle)
+            (bundle / "Contents/Frameworks/libLVUINative.dylib").unlink()
+            result = footprint.inspect(bundle)
+            self.assertFalse(result["passed"])
+            self.assertIn("Contents/Frameworks/libLVUINative.dylib", result["missingRequiredFiles"])
+
     def test_bundled_sdk_must_match_the_selected_architecture_uuid(self):
         source = Path("/selected/libContainer.dylib")
         bundled = Path("/bundle/libContainer.dylib")

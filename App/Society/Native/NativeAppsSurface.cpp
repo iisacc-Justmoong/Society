@@ -132,7 +132,7 @@ void NativeAppsSurface::requestAction(const QString &id, const QString &displaye
         QVariantMap release;
         if (QMetaObject::invokeMethod(m->catalogue, "installRelease", Q_RETURN_ARG(QVariantMap, release),
                                       Q_ARG(QString, id)) && !release.isEmpty()) {
-            (void)m->installer->start(release);
+            (void)m->installer->execute({.kind = AppsInstallCommand::Kind::start, .release = release});
         } else {
             model()->setActivity("The app or its release changed. Review the refreshed catalogue.", false);
             synchronizeCatalogue();

@@ -1,5 +1,12 @@
 # Society
 
+The current desktop entry point is the Society 0.1.0 Apps window, built with
+LVUI and iiGUI. It presents the iisacc app catalogue, the apps detected on this
+device, and the available install or open action. The [Apps window contract](docs/AppsMainWindow.md)
+describes the supported distribution and verification boundaries. The earlier
+1.0-oriented features described below remain source and historical documentation;
+they are not exposed by this desktop window.
+
 All iisacc products use the same `.societycontainer` storage contract across
 platforms. Society discovers and adopts their shared logical disks, keeping
 paths, identities and original files. Desktop discovery uses the suite storage
@@ -24,7 +31,8 @@ Society connects existing Files storage to the system file manager: a signed FSK
 
 App icons are generated per platform in `resources/Appicon/Artboard 1.png` . macOS · iOS · Android · Windows · Linux · WebAssembly  packaging and Qt  runtime are connected, and regeneration, specification, and verification methods are in [app icons documentation](resources/Appicon/README.md).
 
-Society's main window and Preferences use `LV.ApplicationWindow`  and `LV.Theme.accentGreen`  ( `#57965C` ) Primary. The entire window is filled with `#0B0B0B`  nearly black without gradient, and fill opacity is 50%. The window background is separated from Primary, and opacity for buttons and selected states is maintained at the app accent color. 64px  material blur and macOS  native background blur are maintained, and opacity for text and buttons is not reduced. The background of the dashboard list is kept transparent to reveal the window material. `Society.Drive`  verifies color, opacity, and gradient removal for both windows and existing window behavior.
+The previous QML main window and Preferences design below describes the earlier
+1.0-oriented shell; the current desktop entry point uses `AppsMain.lvui` instead.
 
 Use the matching installed LVRS package and point `LVRS_DIR` to its `lib/cmake/LVRS` directory. On this macOS workspace the package is under `~/.local/SDK/LVRS/platforms/macos`.
 

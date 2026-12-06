@@ -28,7 +28,7 @@
       "document_id": "urn:iisacc:document:a8e949809ff94f51752856b9cbb45c547abeab4dc549b1d63d72e710bbc83abe",
       "source": "README.md",
       "agent_json": "docs/Entrypoints/README.agent.json",
-      "source_sha256": "c84ed384c789705378c9e2b47c962f1a2bd81a5b183b537b362db13aa2bc6370",
+      "source_sha256": "6eec571906d5f93ca64961fa4bb61c9d172bf9a39e8df439db1cb6b7b048d328",
       "role": "overview"
     },
     {
@@ -67,6 +67,13 @@
       "role": "guide"
     },
     {
+      "document_id": "urn:iisacc:document:9828f1e89315f112f48b64792064bacc2b35e817f2de39a2418bc3edda3376a0",
+      "source": "docs/AppsMainWindow.md",
+      "agent_json": "docs/AppsMainWindow.agent.json",
+      "source_sha256": "221bf36b40e2d888804e7768291b7dfb7a70be3bc0eec07bc87d1e9f379ab1e5",
+      "role": "guide"
+    },
+    {
       "document_id": "urn:iisacc:document:1cc9df5561ef7ccd24fe6f2701c9e966f09bfb676b8bf9958bda33b18dc0bc0f",
       "source": "docs/AssetSemanticsAndProvenance.md",
       "agent_json": "docs/AssetSemanticsAndProvenance.agent.json",
@@ -91,7 +98,7 @@
       "document_id": "urn:iisacc:document:abb5525a08707b47fe2b6ca09d8e84580efb19bb72cb6ea327bf9d46eec6e6ff",
       "source": "docs/BundleFootprint.md",
       "agent_json": "docs/BundleFootprint.agent.json",
-      "source_sha256": "fb64e4ff62393e99732828dc1c21dd308a6208b02b8643ab9eb64f85f50ad0fb",
+      "source_sha256": "dbe8d2e8f77ceb706efa8cdaaa67b95251f90fee59379219618c08da23f12088",
       "role": "guide"
     },
     {
@@ -308,7 +315,7 @@
       "document_id": "urn:iisacc:document:eed96e5f4f1e4f059e3335c3c5d956b1f3c8ebc3885350633576c3a1d163e7d8",
       "source": "docs/NativeApps.md",
       "agent_json": "docs/NativeApps.agent.json",
-      "source_sha256": "3e1c457c38a3540b439d81bb3340d7de49785eb421c25823ee2c729fae55142b",
+      "source_sha256": "05d855ddc5d01b19ad7b4edcf2c28c3bb38da0b1ed6618d1cd5ffbaa8438863e",
       "role": "guide"
     },
     {
@@ -511,7 +518,7 @@
       "document_id": "urn:iisacc:document:48be6bd59c27acf8c2e52bab2cf6d9e63a035000153da0d2557dcb66876fb402",
       "source": "docs/SingleAppBuild.md",
       "agent_json": "docs/SingleAppBuild.agent.json",
-      "source_sha256": "9ee3b829cb2c0c416551cfa4daf73d65cd174216660ebab5acca1e38c89d0d51",
+      "source_sha256": "b94a1a2b04f029e0d43c1e1207488aba06c9c71e9cbb3cd462f0e58c313c7256",
       "role": "guide"
     },
     {
@@ -561,6 +568,13 @@
       "source": "docs/ToolsDesktopConcept.md",
       "agent_json": "docs/ToolsDesktopConcept.agent.json",
       "source_sha256": "a4a6516c3f4337420278585cde517584db92d2b09fca386db7055a4081495ab6",
+      "role": "guide"
+    },
+    {
+      "document_id": "urn:iisacc:document:113fb593e04a1e8a276bdb531b8e886da26e7690e096ad2cf4000769347cec6a",
+      "source": "docs/Uninstallation.md",
+      "agent_json": "docs/Uninstallation.agent.json",
+      "source_sha256": "e1b0e47e82980bffc02305659e0aa13345dc64638abb44dc3fddf7a150183cab",
       "role": "guide"
     },
     {
@@ -618,13 +632,6 @@
       "agent_json": "docs/Mirrors/Resources/Appicon/README.agent.json",
       "source_sha256": "28bb4396b3cf70d9c5662a22e05420f4317ffb3a409b82e5880f4f11a982a44e",
       "role": "overview"
-    },
-    {
-      "document_id": "urn:iisacc:document:113fb593e04a1e8a276bdb531b8e886da26e7690e096ad2cf4000769347cec6a",
-      "source": "docs/Uninstallation.md",
-      "agent_json": "docs/Uninstallation.agent.json",
-      "source_sha256": "e1b0e47e82980bffc02305659e0aa13345dc64638abb44dc3fddf7a150183cab",
-      "role": "guide"
     }
   ],
   "layout": {
@@ -635,8 +642,8 @@
     "source_authority": "markdown"
   },
   "provenance": {
-    "generator": "workspace-docs",
-    "version": "1.0.0+manual-append",
+    "generator": "codex-document-projection",
+    "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true
   }

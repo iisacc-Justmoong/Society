@@ -4,6 +4,15 @@
 
 Society는 iiSDKCore 0.20 이상을 명시적으로 참조하며 iiSDKBuilder가 선택한 Core 패키지로 빌드한다. 이전 직접 CMake 구성의 [워크스페이스 단일 앱 정책](../../build-policy/README.md)은 레거시 경로로 남아 있다. 현재 배포 대상은 `App/`의 Society, Daemon, Uninstaller 세 앱이며 SocietyCommunity, platform, Shared의 자리 표시자는 패키지에서 제외한다. iiSDKBuilder의 통합 앱 트리에서 배포 목록에 없는 독립 CMake 앱이 발견되면 빌드를 중단한다. macOS 제품 패키지는 `/Applications/Society/` 아래에 세 `.app`을 설치하도록 구성한다. 배포 구성에서는 독립 Daemon 번들에도 Society와 같은 선택된 SDK 입력으로 런타임을 배치하고 서명하며 기존 내장 데몬은 유지한다. Society 번들은 복사한 내장 데몬의 의존성을 독립 데몬의 런타임에서도 찾는다. Uninstaller의 확인 화면과 제거 절차 및 현재 한계는 [설치 제거 계약](Uninstallation.md)에 기술한다. `Society.AppDistribution`은 앱을 실행하거나 설치하지 않고 빌더의 시험용 설치기 내용과 macOS 제품 폴더 아이콘을 검사한다. 폴더 아이콘 기능은 `SDK/iiSDKBuilder/build/iisdk-builder`에서 검증했으며 기존 `~/.local` 빌더 설치본에는 이 변경이 자동으로 반영되지 않는다. 2026-11-25 macOS arm64에서 여섯 앱을 포함한 이전 패키지를 생성한 기록은 현재 배포 목록과 구분한다. 빌더 생성 패키지는 서명되지 않으며 공개 설치기는 별도로 서명과 공증이 필요하다. 당시 실제 설치와 앱 실행은 검증하지 않았다.
 
+macOS Apple Silicon의 배포 빌드는 `resources/iiSDKBuilder/macos-arm64-release.json`을 사용한다. 이 설정은 컴파일 전용 모드와 빌드 중 앱 실행을 끄고 iiSDKBuilder의 패키지 생성을 명시적으로 켠다. 기기에 설치된 SDK의 위치와 서명 자격 증명이 자동으로 발견되지 않는 환경에서는 해당 CMake 입력을 별도로 제공한다.
+
+```sh
+../../SDK/iiSDKBuilder/build/iisdk-builder build \
+  --manifest resources/iiSDKBuilder/macos-arm64-release.json --platform host
+```
+
+주 앱의 `CFBundleIconFile`과 `Society.icns`를 이용해 iiSDKBuilder가 제품 폴더의 Finder 아이콘을 패키지 페이로드에 포함한다. 설치 후 별도로 아이콘을 적용하는 단계는 필요하지 않다. 독립 Uninstaller도 패키징 전에 빌드가 선택한 LVUI와 iiSDKCore 런타임을 배치하고 필수 심벌 및 선택된 SDK의 아키텍처 UUID를 검사한다. 컴파일 전용 모드에서는 이 배치와 서명을 수행하지 않는다. `Society.MacUninstallerDeployment`는 선택된 입력과 모드별 동작을 가짜 배포 도구로 검증한다.
+
 ## 2026-11-29 macOS 로컬 설치
 
 Society 소스 `18127641a03fe2b8a5486928b0cdfdb70921426f`를 작업 공간의
@@ -108,3 +117,15 @@ macOS 배포기는 경로 정리와 선택적 바이너리 축소를 마친 뒤 
 운영체제 라이브러리, 약한 심벌, 실행 시 동적 검색하는 심벌은 이 정적 검사의 범위 밖이다. 앱을 시작하지 않으므로 실제 실행 성공이나 동적 플러그인 경로의 기능을 보증하지 않는다. `Society.MacSymbolBindings`는 별도 fixture를 컴파일하여 정상 연결, 호환되지 않는 공급자의 필수 심벌 누락, 약한 심벌, 재수출을 검사한다.
 
 `iiSocietyHelper`를 준비할 때는 제품이 실제로 선택하는 `iiAccountManager`와 호환되는 SDK를 사용한다. 계정 라이브러리에 우연히 포함된 OpenSSL 심벌에 연결된 예전 Helper와 OpenSSL을 별도 라이브러리로 사용하는 새 계정 라이브러리는 같은 install name이어도 혼용할 수 없다. Helper를 선택된 계정 SDK에 맞춰 다시 연결한 후 심벌 검사를 통과한 번들로 설치기를 만든다.
+
+## 2026-12-05 macOS 로컬 설치
+
+Apple Silicon 기기에 Society 0.1.0을 `/Applications/Society/`로 설치했다. iiSDKBuilder가 빌드하고 배포한 Society와 Daemon, 같은 SDK 런타임으로 별도 배포한 Uninstaller를 제품 폴더에 직접 모았으며, 제품 소유 표식과 세 앱의 식별자·버전·arm64 아키텍처를 확인했다. 세 번들의 중첩 서명과 설치본 실행 파일의 빌드 사본 일치도 검사했다. Society는 Launch Services에 등록했다.
+
+직접 설치할 때 빠졌던 제품 폴더의 Finder 아이콘은 이후 보완했다. iiSDKBuilder의 기존 폴더 아이콘 구현으로 주 앱에 포함된 `Society.icns`를 제품 폴더에 적용하고, Finder 메타데이터와 리소스가 원본과 일치하는지 확인했다. macOS의 아이콘 조회 결과도 Society 이미지를 반환했으며 주 앱 번들의 서명은 그대로 유지됐다.
+
+앱은 Developer ID로 서명됐으나 Apple 공증을 받지 않아 `spctl`은 `Unnotarized Developer ID`로 거부한다. 설치된 앱의 최상위 번들에는 격리 속성이 없었지만, 실제 실행 또는 시스템의 실행 허용 절차는 검증하지 않았다. 설치 전부터 실행 중이던 Society 데몬과 컨테이너 모니터는 휴지통의 예전 번들을 계속 사용하며 새 서비스로 교체하거나 재시작하지 않았다. 사용자 저장소는 변경하지 않았다.
+
+설치 과정에서 예전 LVRS 라이브러리를 필수로 여기던 배포 크기 검사를 네이티브 LVUI 기준으로 고쳤다. 회귀 테스트와 기존 Apps·배포 검사 등 CTest 9개가 통과했고 iiSDKBuilder의 macOS Society 빌드 단계도 통과했다. 자동 패키징에서는 Society와 Daemon이 통과했으나 Uninstaller에서 이름은 같고 내용이 다른 `libiiSDKCoreObservation.0.dylib` 후보가 발견되어 중단됐으며, 완성된 설치 패키지는 생성되지 않았다. 이 머신에는 별도로 선택한 런타임을 배치하고 필수 심벌과 서명을 검사한 Uninstaller를 직접 설치했다.
+
+같은 날 후속 빌드에서는 Uninstaller의 선택된 SDK 배치 규칙을 적용한 뒤 iiSDKBuilder의 전체 빌드·패키징·설치기 생성이 성공했다. 생성된 `build/iiSDKBuilder/kits/macos-arm64/Release/installers/Society/Society.pkg`를 설치하지 않고 펼쳐 `/Applications/Society/`의 세 앱과 제품 폴더의 Finder 아이콘 리소스가 함께 들어 있음을 확인했다. 아이콘은 주 앱에 포함된 `Society.icns`와 일치한다. 이 설치기는 미서명이고 패키지 안 앱의 최상위 서명은 애드혹이며, 기존 설치본에 다시 설치하거나 앱을 실행하지 않았다.

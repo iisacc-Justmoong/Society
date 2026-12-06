@@ -15,6 +15,7 @@ BUILDER_ROOT = ROOT.parents[1] / "SDK/iiSDKBuilder"
 HOOK = BUILDER_ROOT / "cmake/iiSDKBuilderAppTree.cmake"
 BUILDER = BUILDER_ROOT / "build/iisdk-builder"
 POLICY = ROOT / "cmake/AppDistribution.cmake"
+MACOS_RELEASE = ROOT / "resources/iiSDKBuilder/macos-arm64-release.json"
 REQUIRED = {"Society", "Daemon", "Uninstaller"}
 OTHER = {"Shared", "platform", "SocietyCommunity"}
 
@@ -68,6 +69,20 @@ endif()
         """The production project must apply the same policy as the fixture."""
         self.assertTrue("include(cmake/AppDistribution.cmake)" in (ROOT / "CMakeLists.txt").read_text(),
                         "The production project must include its app-distribution policy")
+
+    def test_macos_release_requests_installable_package(self):
+        """The release entrypoint must package the icon-bearing app tree without running it."""
+        manifest = json.loads(MACOS_RELEASE.read_text())
+        cache = manifest["project"]["cache"]
+        self.assertEqual(cache["IISDKBUILDER_PACKAGE"], "ON")
+        self.assertEqual(cache["SOCIETY_COMPILE_ONLY"], "OFF")
+        self.assertEqual(cache["SOCIETY_VERIFY_RUNTIME_ON_BUILD"], "OFF")
+        self.assertFalse(manifest.get("run", False))
+        self.assertFalse(manifest.get("deploy", False))
+        self.assertEqual((MACOS_RELEASE.parent / manifest["project"]["source"]).resolve(), ROOT)
+        self.assertEqual((MACOS_RELEASE.parent / manifest["sdkRoot"]).resolve(), ROOT.parents[1] / "SDK")
+        self.assertEqual(manifest["kits"][0]["platform"], "macos")
+        self.assertEqual(manifest["kits"][0]["architecture"], "arm64")
 
     def test_discovery_selects_three_apps_and_keeps_existing_exclusions(self):
         """Select only the contract apps, including when another direct entry appears."""

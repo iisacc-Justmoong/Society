@@ -1,0 +1,118 @@
+import vm AppsMainViewModel
+
+const catalog: View = VStack(id: "apps010-catalog", width: vm.catalogWidth, spacing: Metric.space12, alignment: .leading) {
+    Label(text: vm.installedActive ? "Installed on this device" : "Apps", style: .header2)
+    VStack(id: "apps010-empty", visible: !vm.hasProducts, width: vm.catalogWidth,
+           padding: Metric.space16, spacing: Metric.space12, alignment: .leading) {
+        Label(id: "apps010-empty-title", text: vm.emptyTitle, style: .header2)
+        Label(text: vm.emptyDescription, style: .caption)
+        LabelButton(text: "Browse apps", visible: vm.canBrowse, onClick: vm.showAll)
+        LabelButton(text: "Try again", visible: vm.canRetryCatalogue, onClick: vm.retryCatalogue)
+    }
+    ScrollView(id: "apps010-products-scroll", visible: vm.hasProducts, width: vm.catalogWidth, height: vm.listHeight) {
+        VStack(width: vm.catalogWidth, spacing: Metric.space12, alignment: .leading) {
+            for (app in vm.visibleProducts, key: app.id, id: "apps010-products", spacing: Metric.space12) {
+                EventListener(id: "apps010-card", width: vm.catalogWidth, height: 104,
+                              onClick: callback(vm.selectProduct(app.id))) {
+                    HStack(width: vm.catalogWidth, height: 104, padding: Metric.space16, spacing: Metric.space16,
+                           alignment: .center, backgroundColor: app.selected ? Color.green.selected : Color.surfaceSolid,
+                           cornerRadius: Metric.radius8) {
+                        ZStack(width: 56, height: 56, alignment: .center) {
+                            Image(id: "apps010-artwork", visible: app.hasIcon, source: app.icon, width: 56, height: 56,
+                                  fit: .Cover, cornerRadius: Metric.radius8, allowEmpty: true, accessibilityName: app.name)
+                            Image(visible: !app.hasIcon, iconName: "application-alt", iconSource: vm.iconSource, iconSize: 56,
+                                  accessibilityName: app.name)
+                        }
+                        VStack(width: vm.catalogWidth - 104, spacing: Metric.space4, alignment: .leading) {
+                            ListItem(id: "apps010-select", type: .Detail, label: app.name, description: app.description,
+                                     width: vm.catalogWidth - 104, height: 48,
+                                     onClick: callback(vm.selectProduct(app.id)))
+                            Label(text: app.status, style: .caption)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+const detail: View = VStack(id: "apps010-detail", visible: vm.hasSelection, width: vm.detailWidth, height: vm.detailHeight,
+                            padding: Metric.space20, spacing: Metric.space12, alignment: .leading,
+                            backgroundColor: Color.surfaceSolid, cornerRadius: Metric.radius8) {
+    HStack(width: vm.detailWidth - Metric.space40, spacing: Metric.space16, alignment: .center) {
+        ZStack(width: 56, height: 56, alignment: .center) {
+            Image(id: "apps010-detail-artwork", visible: vm.detailHasIcon, source: vm.detailIcon, width: 56, height: 56,
+                  fit: .Cover, cornerRadius: Metric.radius8, allowEmpty: true, accessibilityName: vm.detailName)
+            Image(visible: !vm.detailHasIcon, iconName: "application-alt", iconSource: vm.iconSource, iconSize: 56,
+                  accessibilityName: vm.detailName)
+        }
+        VStack(spacing: Metric.space8, alignment: .leading) {
+            Label(text: vm.detailName, style: .header2)
+            Label(text: vm.detailDescription, style: .caption)
+        }
+    }
+    Label(id: "apps010-status", text: vm.detailStatus, style: .header2)
+    Label(text: vm.detailExplanation, style: .caption)
+    VStack(height: Metric.space32) {}
+    HStack(width: vm.detailWidth - Metric.space40, spacing: Metric.space16) {
+        VStack(width: 128) { Label(text: "Publisher", style: .caption) }
+        Label(text: vm.detailPublisher, style: .body)
+    }
+    HStack(width: vm.detailWidth - Metric.space40, spacing: Metric.space16) {
+        VStack(width: 128) { Label(text: "Device", style: .caption) }
+        Label(text: "This device", style: .body)
+    }
+    PushButton(id: "apps010-action", text: vm.actionText, tone: .primary, visible: vm.actionVisible, onClick: vm.primaryAction)
+    VStack(width: vm.detailWidth - Metric.space40, alignment: .stretch) {
+        Label(text: vm.detailFootnote, style: .caption)
+    }
+}
+
+ApplicationWindow(title: "Society", width: 1100, height: 720, minimumWidth: 480, minimumHeight: 400,
+                  accent: .blue, backgroundColor: Color.window) {
+    HStack(id: "apps010-window", width: vm.viewportWidth, height: vm.viewportHeight, spacing: 0, alignment: .top) {
+        VStack(id: "apps010-sidebar", visible: !vm.compact, width: 210, height: vm.viewportHeight,
+               leftPadding: Metric.space16, rightPadding: Metric.space16, topPadding: Metric.space24 + Metric.space24,
+               bottomPadding: Metric.space24, spacing: Metric.space4, alignment: .leading) {
+            Label(text: "APPS", style: .caption)
+            ListItem(id: "apps010-all", type: .Mini, label: "All apps", width: 184, height: 36,
+                     selected: vm.allActive, selectedColor: Color.blue.overlay, onClick: vm.showAll)
+            ListItem(id: "apps010-installed", type: .Mini, label: "Installed", width: 184, height: 36,
+                     selected: vm.installedActive, selectedColor: Color.blue.overlay, onClick: vm.showInstalled)
+            Spacer()
+            Label(text: vm.version, style: .caption)
+        }
+        ScrollView(id: "apps010-content-scroll", width: vm.contentWidth + Metric.space24 + Metric.space24, height: vm.viewportHeight) {
+            VStack(width: vm.contentWidth + Metric.space24 + Metric.space24, leftPadding: Metric.space24, rightPadding: Metric.space24,
+                   topPadding: Metric.space24 + Metric.space24, bottomPadding: Metric.space24, spacing: Metric.space24, alignment: .leading) {
+                HStack(id: "apps010-compact-nav", visible: vm.compact, width: vm.contentWidth, spacing: Metric.space8) {
+                    LabelButton(text: "All apps", onClick: vm.showAll)
+                    LabelButton(text: "Installed", onClick: vm.showInstalled)
+                }
+                VStack(width: vm.contentWidth, spacing: Metric.space8, alignment: .leading) {
+                    Label(id: "apps010-heading", text: vm.heading, style: .title)
+                    Label(text: vm.subtitle, style: .caption)
+                }
+                ZStack(width: vm.searchWidth, height: 28, alignment: .leading) {
+                    InputField(id: "apps010-search", text: vm.query, placeholder: "Search apps", surface: .flat,
+                               clearButtonVisible: true, width: vm.searchWidth, height: 28,
+                               horizontalPadding: Metric.space24, onEdited: vm.searchChanged)
+                    HStack(width: 20, height: 28, leftPadding: 7, alignment: .center) {
+                        Image(iconName: "search", iconSource: vm.iconSource, iconSize: 12)
+                    }
+                }
+                if (vm.compact) {
+                    VStack(width: vm.contentWidth, spacing: Metric.space24, alignment: .leading) {
+                        catalog()
+                        detail()
+                    }
+                } else {
+                    HStack(width: vm.contentWidth, spacing: 56, alignment: .top) {
+                        catalog()
+                        detail()
+                    }
+                }
+            }
+        }
+    }
+}

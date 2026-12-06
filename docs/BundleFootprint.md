@@ -113,9 +113,14 @@ ctest --test-dir build -R 'Society\.(BundledResources|MacBundleFootprint|MacRunt
 ```
 
 `Society.MacBundleFootprint` enforces a 512 MiB file-size budget and checks required
-helpers, LVRS, Basic Controls, and native image-generation runtime. LibTorch,
+helpers, the native LVUI runtime, Basic Controls, and native image-generation runtime. LibTorch,
 Qt3D, virtual keyboard modules, alternate styles, and development resources are
 rejected. Build-time footprint validation runs after runtime deployment.
+The Society 0.1 Apps window links `libLVUINative.dylib`; the old
+`libLVRS.dylib` is not required for that window. Some legacy QML resources and
+their existing packaging checks remain in the current bundle. The deployment
+layout tests check both the presence of native LVUI and the absence of a
+requirement for the legacy LVRS library without launching the application.
 
 The SDK profile tests cover native generation output/error contracts and model
 metadata. Product tests additionally cover packaging, merge tooling, host/peer
