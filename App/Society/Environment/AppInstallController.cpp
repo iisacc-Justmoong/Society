@@ -1,6 +1,9 @@
 #include "AppInstallController.h"
 #include "InstallArtifact.h"
+#include "InstallTransfer.h"
 #include "InstallWorkflow.h"
+#include "ManagedPackageInstall.h"
+#include "ManagedPackagePolicy.h"
 
 #include <QDir>
 #include <QFile>
@@ -19,6 +22,7 @@
 
 #if defined(SOCIETY_NATIVE_INSTALLER_AVAILABLE)
 #include <iiNetwork/Http.h>
+#include <iiSDKCore/Process/Process.h>
 #include <iiUpdateManager/NativeInstaller.h>
 #include <iiSDKCore/Runtime/EventLoop.h>
 #include <chrono>
@@ -38,9 +42,59 @@ bool targetPresent(const QString &name) {
     return false;
 }
 
+// Match the catalogue's installed-app observation. The caller has already
+// validated the product name; no executable is started by this check.
+bool targetInstalled(const QString &name) {
+    for (const auto &base : {QStringLiteral("/Applications"), QDir::homePath() + QStringLiteral("/Applications")}) {
+        const QFileInfo executable(base + QLatin1Char('/') + name + QStringLiteral(".app/Contents/MacOS/") + name);
+        if (executable.isFile()) return true;
+    }
+    return false;
+}
+
+// Expand metadata only after the package has passed hash, signer and product
+// checks. The caller supplies both paths; the private temporary directory is
+// destroyed after inspection and no package script or installer is run here.
+QString managedPackagePolicy(const QString &cache, const QString &package, const QString &name) {
+    QTemporaryDir directory(cache + QStringLiteral("/society-policy-XXXXXX"));
+    if (!directory.isValid() || !QFile::setPermissions(directory.path(),
+            QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner))
+        return QObject::tr("A private package inspection directory could not be created.");
+    const auto expanded = directory.filePath(QStringLiteral("expanded"));
+    ii::process::Launch launch;
+    launch.arguments = {"/usr/sbin/pkgutil", "--expand", package.toStdString(), expanded.toStdString()};
+    launch.inherit_environment = false;
+    launch.environment.emplace("PATH", "/usr/bin:/bin:/usr/sbin:/sbin");
+    launch.input = ii::process::Input::closed;
+    launch.output = ii::process::Output::discard;
+    launch.error = ii::process::ErrorOutput::discard;
+    auto process = ii::process::Process::start(launch);
+    if (!process) return QObject::tr("The package could not be inspected.");
+    ii::process::CommunicationOptions options;
+    options.deadline = ii::core::Deadline::after(std::chrono::minutes(2));
+    const auto result = process->communicate({}, options);
+    if (!result || result->exit.reason != ii::process::ExitReason::exited || result->exit.code != 0)
+        return QObject::tr("The package could not be inspected.");
+    if (const auto error = validateManagedPackageLayout(expanded); !error.isEmpty()) return error;
+    launch.arguments = {"/usr/sbin/pkgutil", "--payload-files", package.toStdString()};
+    launch.output = ii::process::Output::pipe;
+    auto listing = ii::process::Process::start(launch);
+    if (!listing) return QObject::tr("The package payload could not be inspected.");
+    ii::process::CommunicationOptions listingOptions;
+    listingOptions.deadline = ii::core::Deadline::after(std::chrono::minutes(2));
+    listingOptions.output_limit = 8 * 1024 * 1024;
+    const auto contents = listing->communicate({}, listingOptions);
+    if (!contents || contents->exit.reason != ii::process::ExitReason::exited || contents->exit.code != 0 ||
+        contents->output_truncated) return QObject::tr("The package payload could not be inspected.");
+    const auto &bytes = contents->output;
+    const QByteArray payload(bytes.empty() ? "" : reinterpret_cast<const char *>(bytes.data()), static_cast<qsizetype>(bytes.size()));
+    return validateManagedPayloadListing(payload, name) ? QString{}
+        : QObject::tr("This release contains files outside the selected app.");
+}
+
 // Execute on the controller's worker. The validated catalogue value and promise
-// are owned for the call; failures delete the private staging directory. A
-// successful installer handoff retains it because the OS may read it later.
+// are owned for the call. The private staging directory survives until the
+// system package engine returns, then is removed for success or failure.
 AppsInstallOutcome install(const QVariantMap &release, QPromise<AppsInstallOutcome> &promise) {
     const auto name = release.value("name").toString();
     const auto id = release.value("id").toString();
@@ -74,7 +128,7 @@ AppsInstallOutcome install(const QVariantMap &release, QPromise<AppsInstallOutco
         return {QObject::tr("The installer file could not be created.")};
     const auto packagePath = std::filesystem::path(path.toUtf8().constData());
     // 0..99 are transfer progress; 100 and 101 identify verification and
-    // handoff without deriving a stage from translated display text.
+    // installation without deriving a stage from translated display text.
     promise.setProgressRange(0, 101);
     FirstInstallPorts ports;
     ports.targetPresent = [&] { return targetPresent(name); };
@@ -83,31 +137,23 @@ AppsInstallOutcome install(const QVariantMap &release, QPromise<AppsInstallOutco
         promise.setProgressValueAndText(0, QObject::tr("Downloading %1…").arg(name));
         ii::runtime::EventLoop loop;
         ii::network::Http client(loop);
-        ii::network::HttpRequest request;
+        InstallerTransferRequest request;
         request.url = url.toString(QUrl::FullyEncoded).toStdString();
-        request.maximum_bytes = static_cast<std::size_t>(expectedSize);
-        request.follow_redirects = false;
-        request.timeout = std::chrono::minutes(5);
-        request.connect_timeout = std::chrono::seconds(30);
-        request.inactivity_timeout = std::chrono::seconds(15);
-        bool accepted = false, writeFailed = false, finished = false;
-        qint64 received = 0;
-        ii::network::HttpResponse response;
-        request.received_headers = [&](long status, const ii::network::HeaderFields &) { accepted = status == 200; return accepted; };
+        request.expectedBytes = static_cast<std::uint64_t>(expectedSize);
+        request.cancelled = [&] { return promise.isCanceled(); };
         request.consume = [&](std::string_view bytes) {
-            if (promise.isCanceled() || !accepted || bytes.size() > static_cast<std::size_t>(expectedSize - received)) return false;
             const auto size = static_cast<qint64>(bytes.size());
-            if (file.write(bytes.data(), size) != size) { writeFailed = true; return false; }
-            received += size;
-            promise.setProgressValueAndText(int(received * 99 / expectedSize), QObject::tr("Downloading %1…").arg(name));
-            return true;
+            return file.write(bytes.data(), size) == size;
         };
-        const auto started = client.request(std::move(request), [&](ii::network::HttpResponse result) {
-            response = std::move(result); finished = true; loop.request_stop();
-        });
-        if (!started) return QObject::tr("The download could not be started.");
-        if (!finished) loop.run();
-        if (!finished || !response.ok() || response.status != 200 || !accepted || writeFailed || received != expectedSize)
+        request.progress = [&](std::uint64_t received, std::uint64_t total) {
+            promise.setProgressValueAndText(int(received * 99 / total), QObject::tr("Downloading %1…").arg(name));
+        };
+        const auto transfer = runInstallerTransfer(loop, client, request);
+        if (transfer.error == InstallerTransferError::cancelled) return QObject::tr("Installation was cancelled.");
+        if (transfer.error == InstallerTransferError::startFailed)
+            return transfer.detail.empty() ? QObject::tr("The download could not be started.")
+                : QObject::tr("The download could not be started: %1").arg(QString::fromStdString(transfer.detail));
+        if (transfer.error != InstallerTransferError::none)
             return QObject::tr("The installer download failed or was incomplete.");
         if (!file.commit()) return QObject::tr("The downloaded installer could not be saved.");
         promise.setProgressValueAndText(100, QObject::tr("Verifying %1…").arg(name));
@@ -126,27 +172,30 @@ AppsInstallOutcome install(const QVariantMap &release, QPromise<AppsInstallOutco
             okay = valid; failure = QString::fromStdString(detail); complete = true; loop.request_stop();
         });
         if (!complete) loop.run();
-        return okay ? QString{} : failure.isEmpty() ? QObject::tr("The installer identity could not be verified.") : failure;
+        if (!okay) return failure.isEmpty() ? QObject::tr("The installer identity could not be verified.") : failure;
+        if (promise.isCanceled()) return QObject::tr("Installation was cancelled.");
+        return managedPackagePolicy(cache, path, name);
     };
+    bool authorizationCancelled = false;
     ports.handoff = [&]() -> QString {
         if (promise.isCanceled()) return QObject::tr("Installation was cancelled.");
-        promise.setProgressValueAndText(101, QObject::tr("Opening the system installer…"));
-        ii::runtime::EventLoop loop;
-        iisacc::updates::native::Installer launcher(loop);
-        bool complete = false, okay = false;
-        QString failure;
-        launcher.launch(packagePath, [&](bool opened, std::string detail) {
-            okay = opened; failure = QString::fromStdString(detail); complete = true; loop.request_stop();
-        });
-        if (!complete) loop.run();
-        return okay ? QString{} : failure.isEmpty() ? QObject::tr("The system installer could not be opened.") : failure;
+        promise.setProgressValueAndText(101, QObject::tr("Installing %1…").arg(name));
+        const ManagedPackageRequest request{
+            path.toStdString(), expectedHash.toStdString(), static_cast<std::uint64_t>(expectedSize),
+            (QStringLiteral("/Applications/") + name + QStringLiteral(".app")).toStdString(),
+            (QDir::homePath() + QStringLiteral("/Applications/") + name + QStringLiteral(".app")).toStdString()};
+        const auto outcome = runManagedPackageInstall(request, executeManagedPackageProcess);
+        if (outcome.status == ManagedPackageStatus::cancelled) {
+            authorizationCancelled = true;
+            return QObject::tr("Installation was cancelled.");
+        }
+        return outcome.status == ManagedPackageStatus::installed ? QString{}
+            : QObject::tr("Installation could not be completed. Check administrator authorization and whether the app already exists.");
     };
+    ports.confirmInstalled = [&] { return targetInstalled(name); };
     const auto result = runFirstInstall(ports);
-    if (!result.handedOff) return {result.error};
-    // Installer.app can read after this process returns; retain this private
-    // verified package rather than deleting an in-use handoff file.
-    directory.setAutoRemove(false);
-    return {QObject::tr("Installer opened. Complete installation in the system installer, then return to Society."), true};
+    if (!result.installed) return {result.error, false, authorizationCancelled};
+    return {QObject::tr("%1 is installed and ready to open.").arg(name), true};
 }
 #else
 AppsInstallOutcome install(const QVariantMap &, QPromise<AppsInstallOutcome> &) {
@@ -159,22 +208,24 @@ AppInstallController::AppInstallController(QObject *parent) : AppInstallControll
 AppInstallController::AppInstallController(Task task, QObject *parent) : QObject(parent), task_(std::move(task)) {
     pool_.setMaxThreadCount(1);
 }
-AppInstallController::~AppInstallController() { if (watcher_) watcher_->cancel(); }
+AppInstallController::~AppInstallController() { if (watcher_ && cancelAllowed_) watcher_->cancel(); }
 bool AppInstallController::execute(const AppsInstallCommand &command) {
     if (command.kind == AppsInstallCommand::Kind::cancel) {
-        if (!watcher_ || !busy_) return false;
+        if (!watcher_ || !busy_ || !cancelAllowed_) return false;
         watcher_->cancel();
         return true;
     }
     if (busy_ || !task_) return false;
     const auto release = command.release;
     busy_ = true;
+    cancelAllowed_ = true;
     auto *watcher = new QFutureWatcher<AppsInstallOutcome>(this);
     watcher_ = watcher;
     const auto progress = [this, watcher] {
         const auto value = watcher->progressValue();
         const auto text = watcher->progressText();
-        const auto stage = value >= 101 ? Stage::handingOff : value >= 100 ? Stage::verifying : Stage::downloading;
+        const auto stage = value >= 101 ? Stage::installing : value >= 100 ? Stage::verifying : Stage::downloading;
+        if (stage != Stage::downloading) cancelAllowed_ = false;
         const auto percent = stage == Stage::downloading ? value : -1;
         if (!text.isEmpty()) {
             emit stageChanged(stage, percent, text);
@@ -185,12 +236,13 @@ bool AppInstallController::execute(const AppsInstallCommand &command) {
     connect(watcher, &QFutureWatcher<AppsInstallOutcome>::progressValueChanged, this, [progress](int) { progress(); });
     connect(watcher, &QFutureWatcher<AppsInstallOutcome>::finished, this, [this, watcher] {
         busy_ = false;
+        cancelAllowed_ = false;
         watcher_ = nullptr;
-        const bool cancelled = watcher->isCanceled();
-        const auto result = cancelled ? AppsInstallOutcome{tr("Installation was cancelled."), false} : watcher->result();
+        const auto result = watcher->isCanceled() ? AppsInstallOutcome{tr("Installation was cancelled."), false, true} : watcher->result();
+        const bool cancelled = watcher->isCanceled() || result.cancelled;
         emit activityChanged(result.message, false);
-        emit completed(result.message, result.handedOff, cancelled);
-        emit handoffFinished();
+        emit completed(result.message, result.installed, cancelled);
+        emit operationFinished();
         watcher->deleteLater();
     });
     emit stageChanged(Stage::downloading, 0, tr("Preparing installer…"));

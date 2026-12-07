@@ -45,6 +45,46 @@ private slots:
         QVERIFY(result.at(2).toBool());
     }
 
+    void managedInstallationCannotBeCancelledMidOperation() {
+        std::atomic<bool> release{false};
+        AppInstallController controller([&release](const QVariantMap &, QPromise<AppsInstallOutcome> &promise) {
+            promise.setProgressRange(0, 101);
+            promise.setProgressValueAndText(101, QStringLiteral("Installing"));
+            while (!release.load()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            return AppsInstallOutcome{QStringLiteral("Installed"), true};
+        });
+        struct ReleaseOnExit final {
+            std::atomic<bool> &release;
+            ~ReleaseOnExit() { release.store(true); }
+        } guard{release};
+        qRegisterMetaType<AppInstallController::Stage>();
+        QSignalSpy stages(&controller, &AppInstallController::stageChanged);
+        QSignalSpy completed(&controller, &AppInstallController::completed);
+        QVERIFY(controller.execute({.kind = AppsInstallCommand::Kind::start}));
+        const auto installing = [&] {
+            for (const auto &entry : stages)
+                if (qvariant_cast<AppInstallController::Stage>(entry.at(0)) == AppInstallController::Stage::installing) return true;
+            return false;
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(installing(), 5000);
+        QVERIFY(!controller.execute({.kind = AppsInstallCommand::Kind::cancel}));
+        release.store(true);
+        QTRY_COMPARE_WITH_TIMEOUT(completed.size(), 1, 5000);
+        QVERIFY(completed.at(0).at(1).toBool());
+        QVERIFY(!completed.at(0).at(2).toBool());
+    }
+
+    void cancelledAuthorizationIsReportedAsCancellation() {
+        AppInstallController controller([](const QVariantMap &, QPromise<AppsInstallOutcome> &) {
+            return AppsInstallOutcome{QStringLiteral("Authorization cancelled"), false, true};
+        });
+        QSignalSpy completed(&controller, &AppInstallController::completed);
+        QVERIFY(controller.execute({.kind = AppsInstallCommand::Kind::start}));
+        QTRY_COMPARE_WITH_TIMEOUT(completed.size(), 1, 5000);
+        QVERIFY(!completed.at(0).at(1).toBool());
+        QVERIFY(completed.at(0).at(2).toBool());
+    }
+
     void workerCompletionCanPostToClosedUiExecutor() {
         // The real app sends an install result from its Qt worker to iiGUI.
         // A stopped endpoint exercises the same return ABI without a window,

@@ -34,5 +34,16 @@ int main() {
     ports.handoff = [&] { calls << "handoff"; return QStringLiteral("launch refused"); };
     result = runFirstInstall(ports);
     CTEST_CHECK(!result.handedOff && result.error == "launch refused");
+    calls.clear();
+    ports.handoff = [&] { calls << "install"; return QString{}; };
+    ports.confirmInstalled = [&] { calls << "confirm"; return false; };
+    result = runFirstInstall(ports);
+    CTEST_CHECK(!result.installed && !result.error.isEmpty());
+    CTEST_COMPARE(calls, (QStringList{"present", "download", "verify", "present", "install", "confirm"}));
+    calls.clear();
+    ports.confirmInstalled = [&] { calls << "confirm"; return true; };
+    result = runFirstInstall(ports);
+    CTEST_CHECK(result.installed && result.error.isEmpty());
+    CTEST_COMPARE(calls, (QStringList{"present", "download", "verify", "present", "install", "confirm"}));
     return 0;
 }

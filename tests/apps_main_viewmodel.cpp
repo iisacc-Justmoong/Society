@@ -66,4 +66,33 @@ int main() {
     check(vm.compact.get() && vm.catalogWidth.get() > 0 && vm.detailWidth.get() > 0, "narrow windows retain both catalogue and detail content");
     (void)vm.execute({.kind = Command::Kind::search, .text = "nothing matches"});
     check(vm.emptyTitle.get() == "No apps found" && !vm.hasSelection.get(), "empty search has a distinct state");
+    (void)vm.execute({.kind = Command::Kind::search, .text = ""});
+    (void)vm.execute({.kind = Command::Kind::all});
+    (void)vm.execute({.kind = Command::Kind::select, .text = "dreamscapes"});
+    (void)vm.execute({.kind = Command::Kind::operation, .text = "Installing Dreamscapes…", .id = "dreamscapes", .phase = Phase::installing});
+    check(vm.detailStatus.get() == "Installing Dreamscapes…" && !vm.actionVisible.get(),
+          "managed installation stays in the app and cannot be cancelled midway");
+    check(vm.detailFootnote.get().find("system installer") == std::string::npos,
+          "managed installation must not ask the user to operate a separate installer");
+    catalogue.products[0].installed = true;
+    catalogue.products[0].action = "Open";
+    catalogue.products[0].status = "Installed";
+    (void)vm.execute(catalogue);
+    check(vm.detailStatus.get() == "Installing Dreamscapes…" && !vm.actionVisible.get(),
+          "observing a partially written bundle must not finish an active installation");
+    (void)vm.execute({.kind = Command::Kind::operation, .text = "Dreamscapes is ready.", .id = "dreamscapes", .phase = Phase::idle});
+    (void)vm.execute(catalogue);
+    check(vm.detailStatus.get() == "Installed" && vm.actionText.get() == "Open",
+          "a completed installation observed on disk exposes Open");
+    catalogue.products[0].installed = false;
+    catalogue.products[0].action = "Install";
+    catalogue.products[0].status = "Available";
+    (void)vm.execute(catalogue);
+    (void)vm.execute({.kind = Command::Kind::operation, .text = "Package installation failed", .id = "dreamscapes", .phase = Phase::failed});
+    catalogue.products[0].installed = true;
+    catalogue.products[0].action = "Open";
+    catalogue.products[0].status = "Installed";
+    (void)vm.execute(catalogue);
+    check(vm.detailStatus.get() == "Installation failed" && vm.actionText.get() == "Open",
+          "a partial app observed after failure must not erase the failure");
 }

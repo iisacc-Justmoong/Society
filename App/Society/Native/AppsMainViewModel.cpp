@@ -32,7 +32,11 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
     case Kind::catalogue:
         products_ = command.products;
         catalogueAvailable_ = true;
-        if (!operationId_.empty() && std::any_of(products_.begin(), products_.end(), [&](const auto &product) {
+        // A bundle can appear before the package engine has finished writing it.
+        // Only an inactive or completed handoff may be resolved by observation.
+        if (phase_ != AppsInstallPhase::failed && phase_ != AppsInstallPhase::downloading &&
+            phase_ != AppsInstallPhase::verifying && phase_ != AppsInstallPhase::installing &&
+            phase_ != AppsInstallPhase::handingOff && !operationId_.empty() && std::any_of(products_.begin(), products_.end(), [&](const auto &product) {
                 return product.id == operationId_ && product.installed;
             })) {
             operationId_.clear();
@@ -87,7 +91,8 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
         product.selected = product.id == selected;
         product.hasIcon = bool(product.icon);
         if (product.id == operationId_) {
-            if (phase_ == AppsInstallPhase::downloading || phase_ == AppsInstallPhase::verifying || phase_ == AppsInstallPhase::handingOff)
+            if (phase_ == AppsInstallPhase::downloading || phase_ == AppsInstallPhase::verifying ||
+                phase_ == AppsInstallPhase::installing || phase_ == AppsInstallPhase::handingOff)
                 product.status = operationMessage_;
             else if (phase_ == AppsInstallPhase::handedOff) product.status = "Installer opened";
             else if (phase_ == AppsInstallPhase::storeOpened) product.status = "Store opened";
@@ -110,11 +115,12 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
         : hasItem && found->available ? "The latest release is available for this device."
         : hasItem ? found->status : "";
     std::string footnote = hasItem && found->installed ? "Only apps detected on this device are shown here."
-        : hasItem && found->available ? "After verification, finish setup in the system installer."
+        : hasItem && found->available ? "After verification, follow any system authorization prompts."
         : "Availability depends on the published release and platform.";
     std::string action = hasItem ? found->action : "";
     bool showAction = hasItem && found->available;
-    const bool busy = phase_ == AppsInstallPhase::downloading || phase_ == AppsInstallPhase::verifying || phase_ == AppsInstallPhase::handingOff;
+    const bool busy = phase_ == AppsInstallPhase::downloading || phase_ == AppsInstallPhase::verifying ||
+        phase_ == AppsInstallPhase::installing || phase_ == AppsInstallPhase::handingOff;
     if (hasItem && found->id == operationId_) {
         switch (phase_) {
         case AppsInstallPhase::downloading:
@@ -122,7 +128,11 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
             footnote = "You can cancel while the download is in progress."; action = "Cancel"; showAction = true; break;
         case AppsInstallPhase::verifying:
             status = "Verifying package"; explanation = "Checking the downloaded package before installation.";
-            footnote = "Installer opens only after verification succeeds."; action.clear(); showAction = false; break;
+            footnote = "Installation starts only after verification succeeds."; action.clear(); showAction = false; break;
+        case AppsInstallPhase::installing:
+            status = operationMessage_; explanation = "Society is installing the verified app.";
+            footnote = "macOS may ask for administrator permission. Keep Society open until installation completes.";
+            action.clear(); showAction = false; break;
         case AppsInstallPhase::handingOff:
             status = "Opening installer"; explanation = "Handing the verified package to the system installer.";
             footnote = "Complete installation in the system installer."; action.clear(); showAction = false; break;
@@ -134,7 +144,9 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
             footnote = "Installation is confirmed only after this app is detected."; action = "Check again"; showAction = true; break;
         case AppsInstallPhase::failed:
             status = "Installation failed"; explanation = operationMessage_;
-            footnote = "The installer is not opened if download or verification fails."; action = "Try again";
+            footnote = found->installed ? "An app was found after the failed installation; check it before use."
+                : "Installation stops if verification or authorization fails.";
+            action = found->installed ? "Open" : "Try again";
             showAction = found->available; break;
         case AppsInstallPhase::openFailed:
             status = "Could not open app"; explanation = operationMessage_;

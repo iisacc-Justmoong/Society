@@ -169,6 +169,14 @@ list(APPEND society_sdk_targets iiFileProvider::Temporary)
 if(APPLE AND NOT IOS)
     find_package(iiNetwork 0.5 CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiNetwork")
     society_check_network_runtime_compatibility()
+    add_library(SocietyInstallTransfer STATIC
+        App/Society/Environment/InstallTransfer.cpp App/Society/Environment/InstallTransfer.h)
+    target_compile_features(SocietyInstallTransfer PUBLIC cxx_std_23)
+    target_link_libraries(SocietyInstallTransfer PRIVATE iiNetwork::iiNetwork iiSDKCore::Runtime)
+    add_library(SocietyManagedPackageInstall STATIC
+        App/Society/Environment/ManagedPackageInstall.cpp App/Society/Environment/ManagedPackageInstall.h)
+    target_compile_features(SocietyManagedPackageInstall PUBLIC cxx_std_23)
+    target_link_libraries(SocietyManagedPackageInstall PRIVATE iiSDKCore::Runtime)
     # The installed 0.1 SDK can predate the published package identities.
     # Build the current workspace SDK rather than silently selecting that ABI-
     # compatible but semantically older verifier. Keep it static and avoid
@@ -519,10 +527,12 @@ if(APPLE AND NOT IOS)
     target_compile_definitions(SocietyNativeNavigationSurface PRIVATE SOCIETY_NATIVE_INSTALLER_AVAILABLE=1)
     target_compile_definitions(SocietyNativeNavigationSurface PRIVATE SOCIETY_APP_VERSION="${PROJECT_VERSION}")
     target_sources(SocietyNativeNavigationSurface PRIVATE
+        App/Society/Environment/ManagedPackagePolicy.cpp App/Society/Environment/ManagedPackagePolicy.h
         App/Society/Native/LegacyPreferencesUpdateBridge.cpp App/Society/Native/LegacyPreferencesUpdateBridge.h
         App/Society/Native/NativePreferencesUpdateSurface.cpp App/Society/Native/NativePreferencesUpdateSurface.h
         App/Society/Native/NativePreferencesUpdateViewModel.h "${society_native_preferences_update_view}")
-    target_link_libraries(SocietyNativeNavigationSurface PRIVATE iiNetwork::iiNetwork iiUpdateManager::Native SocietyUpdates)
+    target_link_libraries(SocietyNativeNavigationSurface PRIVATE SocietyInstallTransfer SocietyManagedPackageInstall
+        iiNetwork::iiNetwork iiUpdateManager::Native SocietyUpdates)
 endif()
 if(APPLE AND NOT IOS)
     find_package(iiDeviceMultimedia 0.2 CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiDeviceMultimedia")
@@ -650,6 +660,12 @@ if(society_qt_core_type STREQUAL "SHARED_LIBRARY")
 endif()
 target_link_libraries(Society PRIVATE Qt6::Quick Qt6::QuickControls2 iiAccountManager::Quick)
 target_link_libraries(Society PRIVATE SocietyNativeNavigationSurface)
+if(APPLE AND NOT IOS)
+    # Other SDK dylibs can export their own older static copy of iiNetwork.
+    # Resolve the installer's HTTP references from the package selected for
+    # Society before those dylibs are considered by the macOS linker.
+    target_link_libraries(Society PRIVATE SocietyInstallTransfer SocietyManagedPackageInstall iiNetwork::iiNetwork)
+endif()
 target_link_libraries(Society PRIVATE LVUI::Native iiGUI::iiGUI)
 target_link_libraries(Society PRIVATE SocietyGraphNode)
 if(APPLE AND NOT IOS)
@@ -820,6 +836,16 @@ if(APPLE AND NOT IOS)
     endif()
     find_program(society_macdeployqt macdeployqt HINTS "${Qt6_DIR}/../../../bin" REQUIRED)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    get_target_property(society_network_library_type iiNetwork::iiNetwork TYPE)
+    if(society_network_library_type STREQUAL "STATIC_LIBRARY")
+        # Check the final executable, not only a probe linked without the
+        # other SDKs. This also protects packaging and compile-only builds.
+        add_custom_command(TARGET Society POST_BUILD
+            COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_macos_network_binding.py"
+                "$<TARGET_FILE:Society>" VERBATIM)
+        set_property(TARGET Society APPEND PROPERTY LINK_DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_macos_network_binding.py")
+    endif()
     set(SOCIETY_MAC_SIGN_IDENTITY "-" CACHE STRING "Signing identity for the local daemon package; '-' uses ad-hoc signing")
     set(SOCIETY_MAC_APP_GROUP "group.com.iisacc.society" CACHE STRING "macOS App Group; use <TeamID>.com.iisacc.society with a developer signature")
     set(SOCIETY_MAC_RUNTIME_SEARCH_PATHS "" CACHE STRING "Additional native runtime directories for macOS bundle deployment")
@@ -1204,6 +1230,32 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         target_compile_features(SocietyNetworkRuntimeAbiTests PRIVATE cxx_std_23)
         target_link_libraries(SocietyNetworkRuntimeAbiTests PRIVATE iiNetwork::iiNetwork iiSDKCore::Runtime)
         add_test(NAME Society.NetworkRuntimeAbi COMMAND SocietyNetworkRuntimeAbiTests)
+        add_executable(SocietyInstallTransferTests tests/install_transfer.cpp)
+        target_include_directories(SocietyInstallTransferTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+        target_compile_features(SocietyInstallTransferTests PRIVATE cxx_std_23)
+        target_link_libraries(SocietyInstallTransferTests PRIVATE SocietyInstallTransfer iiNetwork::iiNetwork iiSDKCore::Runtime)
+        add_test(NAME Society.InstallTransfer COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_install_transfer.py" "$<TARGET_FILE:SocietyInstallTransferTests>")
+        set_tests_properties(Society.InstallTransfer PROPERTIES TIMEOUT 60)
+        add_executable(SocietyManagedPackageInstallTests tests/managed_package_install.cpp)
+        target_include_directories(SocietyManagedPackageInstallTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+        target_compile_features(SocietyManagedPackageInstallTests PRIVATE cxx_std_23)
+        target_link_libraries(SocietyManagedPackageInstallTests PRIVATE SocietyManagedPackageInstall iiSDKCore::Runtime)
+        add_test(NAME Society.ManagedPackageInstall COMMAND SocietyManagedPackageInstallTests)
+        add_test(NAME Society.ManagedPackageScript COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_managed_package_script.py" "$<TARGET_FILE:SocietyManagedPackageInstallTests>")
+        set_tests_properties(Society.ManagedPackageScript PROPERTIES TIMEOUT 90)
+        add_executable(SocietyManagedPackagePolicyTests tests/managed_package_policy.cpp
+            App/Society/Environment/ManagedPackagePolicy.cpp App/Society/Environment/ManagedPackagePolicy.h)
+        target_include_directories(SocietyManagedPackagePolicyTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+        target_compile_definitions(SocietyManagedPackagePolicyTests PRIVATE
+            SOCIETY_POLICY_TEST_RESOURCES="${CMAKE_CURRENT_SOURCE_DIR}/resources")
+        target_link_libraries(SocietyManagedPackagePolicyTests PRIVATE Qt6::Core)
+        add_test(NAME Society.ManagedPackagePolicy COMMAND SocietyManagedPackagePolicyTests)
+        if(society_network_library_type STREQUAL "STATIC_LIBRARY")
+            add_test(NAME Society.NativeInstallNetworkBinding COMMAND "${Python3_EXECUTABLE}" -B
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_macos_network_binding.py" "$<TARGET_FILE:Society>")
+        endif()
         add_executable(SocietyNativeInstallerRuntimeAbiTests tests/native_installer_runtime_abi.cpp)
         target_compile_features(SocietyNativeInstallerRuntimeAbiTests PRIVATE cxx_std_23)
         target_link_libraries(SocietyNativeInstallerRuntimeAbiTests PRIVATE iiUpdateManager::Native iiNetwork::iiNetwork iiSDKCore::Runtime)

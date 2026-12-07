@@ -76,7 +76,7 @@ NativeAppsSurface::NativeAppsSurface(QQuickItem *parent) : QQuickPaintedItem(par
     connect(m->installer, &AppInstallController::activityChanged, this, [this](const QString &text, bool busy) {
         if (model()) { model()->setActivity(text.toStdString(), busy); refresh(); }
     });
-    connect(m->installer, &AppInstallController::handoffFinished, this, [this] {
+    connect(m->installer, &AppInstallController::operationFinished, this, [this] {
         if (m->catalogue) QMetaObject::invokeMethod(m->catalogue, "refresh");
     });
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {

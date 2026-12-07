@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/SingleAppBuild.md",
-    "sha256": "b94a1a2b04f029e0d43c1e1207488aba06c9c71e9cbb3cd462f0e58c313c7256",
-    "bytes": 16280,
-    "line_count": 131,
+    "sha256": "6bc736d2fd538c1afe1ab1c98cc2238efe9c1adc1a8f08137de9b68952c37810",
+    "bytes": 18771,
+    "line_count": 145,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -598,6 +598,108 @@
       "end_line": 131,
       "raw": "같은 날 후속 빌드에서는 Uninstaller의 선택된 SDK 배치 규칙을 적용한 뒤 iiSDKBuilder의 전체 빌드·패키징·설치기 생성이 성공했다. 생성된 `build/iiSDKBuilder/kits/macos-arm64/Release/installers/Society/Society.pkg`를 설치하지 않고 펼쳐 `/Applications/Society/`의 세 앱과 제품 폴더의 Finder 아이콘 리소스가 함께 들어 있음을 확인했다. 아이콘은 주 앱에 포함된 `Society.icns`와 일치한다. 이 설치기는 미서명이고 패키지 안 앱의 최상위 서명은 애드혹이며, 기존 설치본에 다시 설치하거나 앱을 실행하지 않았다.\n",
       "id": "b000080"
+    },
+    {
+      "id": "b000081",
+      "kind": "blank",
+      "start_line": 132,
+      "end_line": 132,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 133,
+      "end_line": 133,
+      "raw": "## 2026-12-06 macOS 주 앱 교체\n",
+      "level": 2,
+      "title": "2026-12-06 macOS 주 앱 교체",
+      "id": "b000082"
+    },
+    {
+      "id": "b000083",
+      "kind": "blank",
+      "start_line": 134,
+      "end_line": 134,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 135,
+      "end_line": 135,
+      "raw": "사용자가 승인한 후 다운로드 연결 오류를 수정한 주 앱만 `/Applications/Society/Society.app`에 반영했다. 교체 전에 Society 창 프로세스는 이미 종료되어 있었다. 기존 앱은 `/Volumes/Workspace/.codex-artifacts/Society-backups/20261206-155745-c5543f17/Society.app.zip`으로 백업하고 압축 항목 무결성과 이전 실행 파일의 SHA-256 일치를 검사했다. 백업 폴더의 `backup.json`과 `replacement.json`에는 이전·신규 실행 파일 및 백업의 해시와 교체 시각이 기록되어 있다.\n",
+      "id": "b000084"
+    },
+    {
+      "id": "b000085",
+      "kind": "blank",
+      "start_line": 136,
+      "end_line": 136,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 137,
+      "end_line": 137,
+      "raw": "설치된 앱의 중첩 서명, 새 빌드 실행 파일과의 SHA-256 일치, 선택한 iiNetwork 심벌 연결을 확인하고 새 주 앱을 Launch Services에 등록했다. 앱의 entitlement는 교체 전과 같으며 제품 폴더와 동기화 데몬은 유지했다. 앱은 개발자 서명이 유효하지만 공증되지 않아 `spctl`은 `Unnotarized Developer ID`로 거부한다. 교체 후 앱을 실행하거나 실제 제품을 다운로드·설치하지 않았다.\n",
+      "id": "b000086"
+    },
+    {
+      "id": "b000087",
+      "kind": "blank",
+      "start_line": 138,
+      "end_line": 138,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 139,
+      "end_line": 139,
+      "raw": "## 2026-12-06 앱 관리 설치 주 앱 교체\n",
+      "level": 2,
+      "title": "2026-12-06 앱 관리 설치 주 앱 교체",
+      "id": "b000088"
+    },
+    {
+      "id": "b000089",
+      "kind": "blank",
+      "start_line": 140,
+      "end_line": 140,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 141,
+      "end_line": 141,
+      "raw": "후속 앱 관리 설치 변경의 iiSDKBuilder macOS arm64 전체 빌드와 세 앱 패키징 및 통합 설치기 생성이 성공했다. 관련 자동 검사 16개와 준비·정리 2개가 통과했다. 빌드된 주 앱은 Developer ID 중첩 서명이 유효하고 선택한 iiNetwork와 iiSDKCore 프로세스 구현에 연결되어 있다. 생성된 통합 설치기는 서명되지 않았으며 공개 배포본이 아니다.\n",
+      "id": "b000090"
+    },
+    {
+      "id": "b000091",
+      "kind": "blank",
+      "start_line": 142,
+      "end_line": 142,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 143,
+      "end_line": 143,
+      "raw": "사용자가 Society 종료를 확인한 뒤 주 앱을 `/Applications/Society/Society.app`에 교체했다. 직전 앱은 `/Volumes/Workspace/.codex-artifacts/Society-backups/20261206-164448-69e63108/Society.app.zip`에 백업하고 압축 무결성과 이전 실행 파일의 해시를 확인했다. 새 설치 실행 파일의 SHA-256은 `064463f857613ca5f7a4b2bc2b66852810c562d541ff2773fe2b034da0ddb154`이며 빌드 및 스테이징 결과와 일치한다. entitlement는 교체 전과 같고 Launch Services에 등록했다. Society 동기화 데몬과 기존 Dreamscapes 0.1.1 앱·영수증은 유지했다.\n",
+      "id": "b000092"
+    },
+    {
+      "id": "b000093",
+      "kind": "blank",
+      "start_line": 144,
+      "end_line": 144,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 145,
+      "end_line": 145,
+      "raw": "주 앱은 유효한 Developer ID 서명을 갖지만 공증되지 않아 `spctl`이 `Unnotarized Developer ID`로 거부한다. 새 앱을 실행하거나 새 앱 관리 경로로 관리자 인증과 실제 설치를 수행하지 않았으므로 이러한 동작은 별도 현장 검증이 필요하다.\n",
+      "id": "b000094"
     }
   ],
   "outline": [
@@ -656,6 +758,22 @@
       "title": "2026-12-05 macOS 로컬 설치",
       "anchor": "2026-12-05-macos-로컬-설치",
       "start_line": 121
+    },
+    {
+      "block_id": "b000082",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "2026-12-06 macOS 주 앱 교체",
+      "anchor": "2026-12-06-macos-주-앱-교체",
+      "start_line": 133
+    },
+    {
+      "block_id": "b000088",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "2026-12-06 앱 관리 설치 주 앱 교체",
+      "anchor": "2026-12-06-앱-관리-설치-주-앱-교체",
+      "start_line": 139
     }
   ],
   "indexes": {

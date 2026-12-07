@@ -7,6 +7,12 @@ describes the supported distribution and verification boundaries. The earlier
 1.0-oriented features described below remain source and historical documentation;
 they are not exposed by this desktop window.
 
+On Apple silicon macOS, Society downloads and verifies the published package,
+then manages installation through the system package engine without opening a
+separate installer wizard. macOS may request administrator authorization; the
+app reports completion only after the installed product is detected. Windows
+does not yet have an in-app installation provider.
+
 All iisacc products use the same `.societycontainer` storage contract across
 platforms. Society discovers and adopts their shared logical disks, keeping
 paths, identities and original files. Desktop discovery uses the suite storage

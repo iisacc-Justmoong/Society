@@ -20,7 +20,7 @@ struct AppsMainProduct final {
 };
 
 /// The installer reports stages independently of whether an app is installed.
-enum class AppsInstallPhase { idle, downloading, verifying, handingOff, handedOff, storeOpened, failed, openFailed };
+enum class AppsInstallPhase { idle, downloading, verifying, installing, handingOff, handedOff, storeOpened, failed, openFailed };
 
 /// A single input to the UI-thread state transition. Callers own all external
 /// work and pass value snapshots; unused fields carry no authority.

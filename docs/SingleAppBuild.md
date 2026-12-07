@@ -129,3 +129,17 @@ Apple Silicon 기기에 Society 0.1.0을 `/Applications/Society/`로 설치했�
 설치 과정에서 예전 LVRS 라이브러리를 필수로 여기던 배포 크기 검사를 네이티브 LVUI 기준으로 고쳤다. 회귀 테스트와 기존 Apps·배포 검사 등 CTest 9개가 통과했고 iiSDKBuilder의 macOS Society 빌드 단계도 통과했다. 자동 패키징에서는 Society와 Daemon이 통과했으나 Uninstaller에서 이름은 같고 내용이 다른 `libiiSDKCoreObservation.0.dylib` 후보가 발견되어 중단됐으며, 완성된 설치 패키지는 생성되지 않았다. 이 머신에는 별도로 선택한 런타임을 배치하고 필수 심벌과 서명을 검사한 Uninstaller를 직접 설치했다.
 
 같은 날 후속 빌드에서는 Uninstaller의 선택된 SDK 배치 규칙을 적용한 뒤 iiSDKBuilder의 전체 빌드·패키징·설치기 생성이 성공했다. 생성된 `build/iiSDKBuilder/kits/macos-arm64/Release/installers/Society/Society.pkg`를 설치하지 않고 펼쳐 `/Applications/Society/`의 세 앱과 제품 폴더의 Finder 아이콘 리소스가 함께 들어 있음을 확인했다. 아이콘은 주 앱에 포함된 `Society.icns`와 일치한다. 이 설치기는 미서명이고 패키지 안 앱의 최상위 서명은 애드혹이며, 기존 설치본에 다시 설치하거나 앱을 실행하지 않았다.
+
+## 2026-12-06 macOS 주 앱 교체
+
+사용자가 승인한 후 다운로드 연결 오류를 수정한 주 앱만 `/Applications/Society/Society.app`에 반영했다. 교체 전에 Society 창 프로세스는 이미 종료되어 있었다. 기존 앱은 `/Volumes/Workspace/.codex-artifacts/Society-backups/20261206-155745-c5543f17/Society.app.zip`으로 백업하고 압축 항목 무결성과 이전 실행 파일의 SHA-256 일치를 검사했다. 백업 폴더의 `backup.json`과 `replacement.json`에는 이전·신규 실행 파일 및 백업의 해시와 교체 시각이 기록되어 있다.
+
+설치된 앱의 중첩 서명, 새 빌드 실행 파일과의 SHA-256 일치, 선택한 iiNetwork 심벌 연결을 확인하고 새 주 앱을 Launch Services에 등록했다. 앱의 entitlement는 교체 전과 같으며 제품 폴더와 동기화 데몬은 유지했다. 앱은 개발자 서명이 유효하지만 공증되지 않아 `spctl`은 `Unnotarized Developer ID`로 거부한다. 교체 후 앱을 실행하거나 실제 제품을 다운로드·설치하지 않았다.
+
+## 2026-12-06 앱 관리 설치 주 앱 교체
+
+후속 앱 관리 설치 변경의 iiSDKBuilder macOS arm64 전체 빌드와 세 앱 패키징 및 통합 설치기 생성이 성공했다. 관련 자동 검사 16개와 준비·정리 2개가 통과했다. 빌드된 주 앱은 Developer ID 중첩 서명이 유효하고 선택한 iiNetwork와 iiSDKCore 프로세스 구현에 연결되어 있다. 생성된 통합 설치기는 서명되지 않았으며 공개 배포본이 아니다.
+
+사용자가 Society 종료를 확인한 뒤 주 앱을 `/Applications/Society/Society.app`에 교체했다. 직전 앱은 `/Volumes/Workspace/.codex-artifacts/Society-backups/20261206-164448-69e63108/Society.app.zip`에 백업하고 압축 무결성과 이전 실행 파일의 해시를 확인했다. 새 설치 실행 파일의 SHA-256은 `064463f857613ca5f7a4b2bc2b66852810c562d541ff2773fe2b034da0ddb154`이며 빌드 및 스테이징 결과와 일치한다. entitlement는 교체 전과 같고 Launch Services에 등록했다. Society 동기화 데몬과 기존 Dreamscapes 0.1.1 앱·영수증은 유지했다.
+
+주 앱은 유효한 Developer ID 서명을 갖지만 공증되지 않아 `spctl`이 `Unnotarized Developer ID`로 거부한다. 새 앱을 실행하거나 새 앱 관리 경로로 관리자 인증과 실제 설치를 수행하지 않았으므로 이러한 동작은 별도 현장 검증이 필요하다.

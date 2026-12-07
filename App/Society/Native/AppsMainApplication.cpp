@@ -120,10 +120,18 @@ bool openTarget(const QUrl &url) {
 void observeCatalogue(EnvironmentAppsModel &catalogue, AppsCatalogueInput &input) {
     input.entries = catalogue.apps();
     input.minimumVersions.clear();
-    for (const auto &entry : input.entries) {
-        const auto id = entry.toMap().value("id").toString();
+    for (auto &entry : input.entries) {
+        auto row = entry.toMap();
+        const auto id = row.value("id").toString();
         const auto release = catalogue.installRelease(id);
         if (!release.isEmpty()) input.minimumVersions.insert(id, release.value("minimumSystemVersion").toString());
+        else if (!row.value("installed").toBool() && row.value("actionEnabled").toBool()) {
+            // The main Apps window only advertises channels it can install
+            // itself; published Store links remain unavailable here until a
+            // native Store installation provider exists.
+            row.insert("actionEnabled", false);
+            entry = row;
+        }
     }
 }
 
@@ -354,10 +362,9 @@ int runSocietyAppsMain(int argc, char **argv) {
         if (current.value("installed").toBool() || !current.value("actionEnabled").toBool()) { publish(); return; }
         const auto release = catalogue.installRelease(id);
         if (release.isEmpty()) {
-            const bool opened = platform() == EnvironmentAppsModel::DistributionPlatform::WindowsStore && catalogue.open(id);
             (void)scope->backend_0.execute({.kind = Command::Kind::operation,
-                .text = opened ? "Complete installation in the store, then return here." : "The distribution is unavailable.",
-                .id = effect.productId, .phase = opened ? AppsInstallPhase::storeOpened : AppsInstallPhase::failed});
+                .text = "In-app installation is unavailable for this distribution.",
+                .id = effect.productId, .phase = AppsInstallPhase::failed});
             return;
         }
         if (!worker) return;
@@ -411,17 +418,17 @@ int runSocietyAppsMain(int argc, char **argv) {
                         if (stage == AppInstallController::Stage::downloading && percent > 0)
                             description += " · " + std::to_string(percent) + "%";
                         const auto phase = stage == AppInstallController::Stage::downloading ? AppsInstallPhase::downloading
-                            : stage == AppInstallController::Stage::verifying ? AppsInstallPhase::verifying : AppsInstallPhase::handingOff;
+                            : stage == AppInstallController::Stage::verifying ? AppsInstallPhase::verifying : AppsInstallPhase::installing;
                         (void)ui.post([weak, id, description, phase] {
                             if (const auto live = weak.lock())
                                 (void)live->backend_0.execute({.kind = Command::Kind::operation, .text = description, .id = id, .phase = phase});
                         });
                     });
                 QObject::connect(installer->controller, &AppInstallController::completed, worker,
-                    [&, weak, ui, installer](const QString &message, bool handedOff, bool cancelled) {
+                    [&, weak, ui, installer](const QString &message, bool installed, bool cancelled) {
                         const auto id = installer->productId.toStdString();
                         const auto text = message.toStdString();
-                        const auto phase = cancelled ? AppsInstallPhase::idle : handedOff ? AppsInstallPhase::handedOff : AppsInstallPhase::failed;
+                        const auto phase = cancelled || installed ? AppsInstallPhase::idle : AppsInstallPhase::failed;
                         (void)ui.post([&, weak, id, text, phase] {
                             if (const auto live = weak.lock()) {
                                 (void)live->backend_0.execute({.kind = Command::Kind::operation, .text = text, .id = id, .phase = phase});

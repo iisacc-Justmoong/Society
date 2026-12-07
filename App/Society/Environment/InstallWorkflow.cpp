@@ -11,5 +11,7 @@ FirstInstallResult runFirstInstall(const FirstInstallPorts &ports) {
     if (auto error = ports.verifyIdentity(); !error.isEmpty()) return {false, std::move(error)};
     if (ports.targetPresent()) return {false, QObject::tr("The app appeared while downloading; installation was stopped.")};
     if (auto error = ports.handoff(); !error.isEmpty()) return {false, std::move(error)};
-    return {true, {}};
+    if (ports.confirmInstalled && !ports.confirmInstalled())
+        return {false, QObject::tr("Installation finished, but the app could not be found.")};
+    return {true, {}, bool(ports.confirmInstalled)};
 }

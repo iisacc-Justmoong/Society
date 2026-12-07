@@ -10,8 +10,8 @@
   },
   "source": {
     "path": "docs/Environment.md",
-    "sha256": "a035c2803690e1ff0667c7ff0f90e638a471d8cf2bc2d76ee37b2cb5e5826606",
-    "bytes": 7384,
+    "sha256": "635f8c7484f32c771af4242218a964cf8a48c311c81a7b3b34cf849da38fa445",
+    "bytes": 7380,
     "line_count": 48,
     "encoding": "utf-8",
     "language": "ko"
@@ -280,11 +280,11 @@
       "raw": "\n"
     },
     {
-      "id": "b000027",
       "kind": "paragraph",
       "start_line": 38,
       "end_line": 38,
-      "raw": "Windows의 앱 목록은 `resources/distribution/windows-store.json`에서 게시가 확인된 제품의 Microsoft Store 직접 링크를 읽어 설치 동작으로 엽니다. 링크는 HTTPS의 Microsoft Store 제품 경로만 허용하며, 링크 제공이 설치 상태나 계정 라이선스의 확인을 뜻하지는 않습니다. Dreamscapes와 Congregation은 비검색 직접 링크로 배포하도록 준비하지만 현재 Store 심사 전이므로 두 항목의 `published`는 `false`이고 설치 동작도 비활성화됩니다. 각 제품이 인증·게시된 뒤에만 해당 항목을 활성화하여 Society를 다시 빌드합니다. Society 자체는 기존 열기 동작을 유지합니다.\n"
+      "raw": "이전 환경 화면의 Windows 앱 목록은 `resources/distribution/windows-store.json`에서 게시가 확인된 제품의 Microsoft Store 직접 링크를 읽는다. 링크는 HTTPS의 Microsoft Store 제품 경로만 허용하며, 링크 제공이 설치 상태나 계정 라이선스의 확인을 뜻하지 않는다. Dreamscapes와 Congregation 항목의 `published`는 현재 `false`이다. 현재 Apps 메인 창에는 Windows 앱 내 설치 제공자가 없으므로 게시 여부만으로 설치 동작을 제공하지 않는다. Society 자체는 기존 열기 동작을 유지한다.\n",
+      "id": "b000027"
     },
     {
       "id": "b000028",
@@ -294,11 +294,11 @@
       "raw": "\n"
     },
     {
-      "id": "b000029",
       "kind": "paragraph",
       "start_line": 40,
       "end_line": 40,
-      "raw": "Apple Silicon macOS의 네이티브 Apps는 `resources/distribution/macos-arm64.json`에 게시된 Congregation과 Dreamscapes의 버전, 최소 macOS 버전, 크기, SHA-256 및 주소를 사용한다. 미설치 제품의 Install은 다운로드와 저장본·패키지 검증 뒤 시스템 설치기를 연다. 기존 환경 화면의 Download 및 설치된 제품의 별도 설치 파일 항목은 브라우저 다운로드를 유지한다. 설치기 인계는 완료나 라이선스 소유를 뜻하지 않는다. 허용된 호스트와 제품·플랫폼·버전이 일치하는 HTTPS 패키지 경로만 사용한다.\n"
+      "raw": "Apple Silicon macOS의 네이티브 Apps는 `resources/distribution/macos-arm64.json`에 게시된 Congregation과 Dreamscapes의 버전, 최소 macOS 버전, 크기, SHA-256 및 주소를 사용한다. 미설치 제품의 Install은 다운로드와 저장본·패키지 검증 뒤 앱이 시스템 패키지 엔진을 관리하며, 필요한 관리자 인증은 macOS가 요청한다. 기존 환경 화면의 Download 및 설치된 제품의 별도 설치 파일 항목은 브라우저 다운로드를 유지한다. 설치 성공은 패키지 작업과 설치 관찰로 확인하며 라이선스 소유를 뜻하지 않는다. 허용된 호스트와 제품·플랫폼·버전이 일치하는 HTTPS 패키지 경로만 사용한다.\n",
+      "id": "b000029"
     },
     {
       "id": "b000030",
@@ -403,9 +403,23 @@
         "context": "paragraph"
       },
       {
+        "block_id": "b000027",
+        "line": 38,
+        "text": "이전 환경 화면의 Windows 앱 목록은 `resources/distribution/windows-store.json`에서 게시가 확인된 제품의 Microsoft Store 직접 링크를 읽는다. 링크는 HTTPS의 Microsoft Store 제품 경로만 허용하며, 링크 제공이 설치 상태나 계정 라이선스의 확인을 뜻하지 않는다. Dreamscapes와 Congregation 항목의 `published`는 현재 `false`이다. 현재 Apps 메인 창에는 Windows 앱 내 설치 제공자가 없으므로 게시 여부만으로 설치 동작을 제공하지 않는다. Society 자체는 기존 열기 동작을 유지한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
         "block_id": "b000029",
         "line": 40,
-        "text": "Apple Silicon macOS의 네이티브 Apps는 `resources/distribution/macos-arm64.json`에 게시된 Congregation과 Dreamscapes의 버전, 최소 macOS 버전, 크기, SHA-256 및 주소를 사용한다. 미설치 제품의 Install은 다운로드와 저장본·패키지 검증 뒤 시스템 설치기를 연다. 기존 환경 화면의 Download 및 설치된 제품의 별도 설치 파일 항목은 브라우저 다운로드를 유지한다. 설치기 인계는 완료나 라이선스 소유를 뜻하지 않는다. 허용된 호스트와 제품·플랫폼·버전이 일치하는 HTTPS 패키지 경로만 사용한다.",
+        "text": "Apple Silicon macOS의 네이티브 Apps는 `resources/distribution/macos-arm64.json`에 게시된 Congregation과 Dreamscapes의 버전, 최소 macOS 버전, 크기, SHA-256 및 주소를 사용한다. 미설치 제품의 Install은 다운로드와 저장본·패키지 검증 뒤 앱이 시스템 패키지 엔진을 관리하며, 필요한 관리자 인증은 macOS가 요청한다. 기존 환경 화면의 Download 및 설치된 제품의 별도 설치 파일 항목은 브라우저 다운로드를 유지한다. 설치 성공은 패키지 작업과 설치 관찰로 확인하며 라이선스 소유를 뜻하지 않는다. 허용된 호스트와 제품·플랫폼·버전이 일치하는 HTTPS 패키지 경로만 사용한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000031",
+        "line": 42,
+        "text": "네이티브 Install은 저장본의 SHA-256과 크기를 확인하며, 브라우저의 일반 다운로드는 이 검사를 수행하지 않는다. 설치된 제품의 설치 파일 항목은 All apps의 항목 수에 별도로 포함된다. `Society.EnvironmentDistribution`과 `Society.EnvironmentStore`는 기존 다운로드 및 Windows Store 경로를 확인한다. 새 설치의 검증 범위와 제한은 [Apps 네이티브 화면](NativeApps.md)을 따른다.",
         "basis": "lexical_match",
         "context": "paragraph"
       }
@@ -437,8 +451,8 @@
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
-    "version": "1.0.0-manual-compatible",
+    "generator": "codex-document-projection",
+    "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true
   }
