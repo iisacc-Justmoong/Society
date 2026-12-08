@@ -16,6 +16,17 @@ int main() {
     using Phase = AppsInstallPhase;
     AppsMainViewModel vm;
 
+    check(vm.accountLabel.get().empty() && !vm.accountReady.get(), "account actions wait for the service and supplied strings");
+    check(vm.execute({.kind = Command::Kind::accountAction}).kind == Effect::Kind::none,
+          "an unavailable account service must not open an unconnected screen");
+    (void)vm.execute({.kind = Command::Kind::accountState, .text = "Sign in", .accountReady = true});
+    check(vm.execute({.kind = Command::Kind::accountAction}).kind == Effect::Kind::account,
+          "opening the account is an explicit effect");
+    (void)vm.execute({.kind = Command::Kind::accountState, .text = "Account", .accountReady = true});
+    check(vm.accountLabel.get() == "Account", "an authenticated session changes the account entry label");
+    (void)vm.execute({.kind = Command::Kind::accountState, .text = "Sign in", .accountReady = true});
+    check(vm.accountLabel.get() == "Sign in", "logout restores the sign-in entry");
+
     Command catalogue{.kind = Command::Kind::catalogue};
     catalogue.products = {
         {"dreamscapes", "Dreamscapes", "Images", "Available", "Install", "iisacc", false, true},
@@ -26,6 +37,8 @@ int main() {
     check(vm.heading.get() == "All apps" && vm.actionText.get() == "Install", "All apps exposes the selected installation action");
     check(vm.catalogWidth.get() == 380 && vm.detailWidth.get() == 390 && vm.searchWidth.get() == 205,
           "the default desktop layout follows the reference column and search widths");
+    check(vm.toolbarLeadingWidth.get() == 661 && vm.bodyHeight.get() == 664,
+          "the reference toolbar reserves its leading region and the remaining window height");
     check(vm.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::install, "install requires an explicit action");
 
     (void)vm.execute({.kind = Command::Kind::search, .text = "  CANVAS "});
@@ -64,6 +77,17 @@ int main() {
 
     (void)vm.execute({.kind = Command::Kind::resize, .width = 480, .height = 400});
     check(vm.compact.get() && vm.catalogWidth.get() > 0 && vm.detailWidth.get() > 0, "narrow windows retain both catalogue and detail content");
+    check(vm.toolbarLeadingWidth.get() == 124 && vm.toolbarSearchWidth.get() < 300 && vm.bodyHeight.get() == 344,
+          "the minimum window keeps the toolbar actions clear of the native window controls");
+    (void)vm.execute({.kind = Command::Kind::search, .text = "apps query"});
+    (void)vm.execute({.kind = Command::Kind::storagePage});
+    check(vm.storagePage.get() && vm.toolbarQuery.get().empty(), "Storage starts with its own query");
+    (void)vm.execute({.kind = Command::Kind::storageSearch, .text = "file query"});
+    (void)vm.execute({.kind = Command::Kind::appsPage});
+    check(vm.appsPage.get() && vm.toolbarQuery.get() == "apps query", "returning to Apps restores its query");
+    (void)vm.execute({.kind = Command::Kind::storagePage});
+    check(vm.toolbarQuery.get() == "file query", "returning to Storage restores its query");
+    (void)vm.execute({.kind = Command::Kind::appsPage});
     (void)vm.execute({.kind = Command::Kind::search, .text = "nothing matches"});
     check(vm.emptyTitle.get() == "No apps found" && !vm.hasSelection.get(), "empty search has a distinct state");
     (void)vm.execute({.kind = Command::Kind::search, .text = ""});

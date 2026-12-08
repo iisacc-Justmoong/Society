@@ -1,16 +1,37 @@
 #include "SocietyUpdateController.h"
+#include <QCoreApplication>
+#include <utility>
 
 using iisacc::updates::native::UpdateManager;
+
+namespace {
+// A macOS application's executable lives at App.app/Contents/MacOS/name.
+// Reject other layouts rather than snapshotting a directory chosen by guess.
+std::filesystem::path runningApplication() {
+#ifdef Q_OS_MACOS
+    const std::filesystem::path executable(QCoreApplication::applicationFilePath().toStdString());
+    const auto macos = executable.parent_path();
+    const auto contents = macos.parent_path();
+    const auto bundle = contents.parent_path();
+    if (executable.is_absolute() && macos.filename() == "MacOS" && contents.filename() == "Contents" &&
+        bundle.extension() == ".app") return bundle;
+#endif
+    return {};
+}
+}
 
 SocietyUpdateController::SocietyUpdateController(ii::runtime::EventLoop &loop,
         iisacc::updates::native::UpdateFeed &feed,
         iisacc::updates::native::InstallationCoordinator *coordinator,
-        const QString &currentVersion, QObject *parent)
-    : QObject(parent), feed_(feed), coordinator_(coordinator),
+        const QString &currentVersion, QObject *parent, std::filesystem::path installedApplication)
+    : QObject(parent), feed_(feed),
+      installedApplication_(installedApplication.empty() ? runningApplication() : std::move(installedApplication)),
       manager_(loop, "society", currentVersion.toStdString()),
       statusText_(tr("Check for the latest Society release.")) {
     manager_.setUpdateFeed(&feed_);
-    (void)manager_.setInstallationCoordinator(coordinator_);
+    // This coordinator accepts installer packages only. It cannot be used for
+    // a reconstructed application tree, even when a caller supplies one.
+    (void)coordinator;
     manager_.stateChanged = [this] {
         using State = UpdateManager::State;
         const auto state = manager_.state();
@@ -20,7 +41,7 @@ SocietyUpdateController::SocietyUpdateController(ii::runtime::EventLoop &loop,
         // Present each long-running phase immediately, including phases before the first byte arrives.
         switch (state) {
         case State::Authorizing: statusText_ = tr("Preparing update download…"); break;
-        case State::PreparingPatch: statusText_ = tr("Checking the existing package…"); break;
+        case State::PreparingPatch: statusText_ = tr("Checking the existing application…"); break;
         case State::Downloading: statusText_ = tr("Downloading update…"); break;
         case State::ApplyingPatch: statusText_ = tr("Reconstructing update…"); break;
         case State::Verifying: statusText_ = tr("Verifying update…"); break;
@@ -80,14 +101,14 @@ bool SocietyUpdateController::execute(Command command) {
         return manager_.checkForUpdates();
     case Command::Prepare:
         if (!canPrepare()) return false;
-        return manager_.prepareUpdate([this](const iisacc::updates::native::VerifiedInstall &package) {
+        return manager_.prepareApplicationDelta(installedApplication_, [this](const iisacc::updates::native::PreparedApplication &application) {
             checking_ = false; available_ = false;
-            preparedPath_ = QString::fromStdString(package.packagePath.string());
-            statusText_ = tr("Update verified and saved at %1. Automatic installation is not yet available.").arg(preparedPath_);
+            preparedPath_ = QString::fromStdString(application.stagedPath.string());
+            statusText_ = tr("Incremental update prepared at %1. Automatic installation is not yet available.").arg(preparedPath_);
             emit changed();
         });
     case Command::Install:
-        return canUpdate() && manager_.updateNow();
+        return false;
     case Command::Cancel:
         return manager_.cancelUpdate();
     }

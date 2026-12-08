@@ -1,11 +1,26 @@
 #include "AppsMainApplication.h"
 #include "AppsCatalogueProjection.h"
 #include "AppsMainAgentCatalog.h"
+#include "AppsAccountAdapter.h"
+#include "AppsAccountView.h"
 #include "AppsMain.generated.h"
+#include "StorageMain.generated.h"
+#include "NativeFilesClient.h"
+#include "NativeFileOpen.h"
+#ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
+#include "NativePhotoView.h"
+#include "NativeStorageServices.h"
+#endif
+#include "Society/Drive/StorageNavigation.h"
+#include "Society/Network/PairingQr.h"
+#include "Society/Account/AccountController.h"
 #include "Society/Environment/AppInstallController.h"
 #include "Society/Environment/EnvironmentAppsModel.h"
 
 #include <iiGUI>
+#include <iiGUI/CompiledViewSource.h>
+#include <iiAccountManager/CoreCooldown.h>
+#include <ApplicationStorage.h>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -14,6 +29,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QMetaObject>
 #include <QProcess>
 #include <QStandardPaths>
@@ -23,6 +39,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdlib>
 #include <filesystem>
 #include <memory>
 #include <mutex>
@@ -50,8 +67,27 @@ static void initializeAppsResources() { Q_INIT_RESOURCE(NativeAppsAssets); }
 
 namespace {
 using View = lvui_generated::AppsMain;
+using StorageView = lvui_generated::StorageMain;
 using Command = AppsMainCommand;
 using Effect = AppsMainEffect;
+
+/// Own the existing authenticated daemon connection for one mounted Storage
+/// view. Both the connection and the view model live on the host event loop.
+struct StorageSession final {
+    society::native::NativeBackendConnection connection;
+    society::native::NativeFilesClient binding;
+    StorageSession(ii::runtime::EventLoop &loop, NativeFilesViewModel &model)
+        : connection(loop), binding(connection, model) {}
+};
+
+/// Resolve the same local broker address as the existing native Files view.
+std::string storageSocketPath() {
+    if (const auto *root = std::getenv("SOCIETY_LOCAL_BROKER_DIR"); root && *root)
+        return (std::filesystem::path(root) / "backend.sock").string();
+    if (const auto *home = std::getenv("HOME"); home && *home)
+        return (std::filesystem::path(home) / ".iisacc-society-ipc-v1" / "backend.sock").string();
+    return {};
+}
 
 /// Read one bundled, release-controlled resource. Failure grants no action.
 QByteArray resource(const QString &path) {
@@ -149,11 +185,35 @@ std::shared_ptr<const ii::gui::RasterImage> readIcon(const QString &name) {
     return raster ? std::move(*raster) : std::shared_ptr<const ii::gui::RasterImage>{};
 }
 
+/// Copy a transient pairing image into the renderer without retaining a Qt
+/// image buffer or exposing the one-time invitation as an on-disk resource.
+std::shared_ptr<const ii::gui::RasterImage> pairingRaster(const std::string &link) {
+    if (link.empty()) return {};
+    const auto source=QString::fromUtf8(link.data(),qsizetype(link.size()));
+    const auto image=PairingQr::encode(source).convertToFormat(QImage::Format_RGBA8888);
+    if (image.isNull()) return {};
+    const auto width=std::uint32_t(image.width()),height=std::uint32_t(image.height());
+    std::vector<std::uint8_t> bytes(std::size_t(width)*height*4);
+    for (std::uint32_t y=0;y<height;++y)
+        std::copy_n(image.constScanLine(int(y)),std::size_t(width)*4,bytes.data()+std::size_t(y)*width*4);
+    auto raster=ii::gui::rgba_image(width,height,std::move(bytes));
+    return raster?std::move(*raster):std::shared_ptr<const ii::gui::RasterImage>{};
+}
+
 /// This state is accessed only by the dedicated Qt event thread. The iiGUI UI
 /// thread communicates with it through queued value copies.
 struct InstallerThreadState final {
     AppInstallController *controller = nullptr;
     QString productId;
+};
+
+/// Only the account event thread accesses this pointer. The adapter and its
+/// account controller are children of that thread's worker object.
+struct AccountThreadState final {
+    AppsAccountAdapter *adapter = nullptr;
+#ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
+    NativeStorageServices *storage = nullptr;
+#endif
 };
 
 #ifdef SOCIETY_UNINSTALL_INVENTORY
@@ -297,7 +357,11 @@ int runSocietyAppsMain(int argc, char **argv) {
         if (auto image = readIcon(id)) input.icons.insert(id, std::move(image));
     }
     std::vector<lvui::IconDefinition> icons;
-    for (const auto &name : {QStringLiteral("search"), QStringLiteral("application-alt")}) {
+    for (const auto &name : {QStringLiteral("search"), QStringLiteral("application-alt"), QStringLiteral("notifications"),
+            QStringLiteral("database"), QStringLiteral("fileTypesimage"), QStringLiteral("nodesfolder"),
+            QStringLiteral("profileCPU"), QStringLiteral("warehouse"), QStringLiteral("fileTypestext"),
+            QStringLiteral("RemoteChanges"), QStringLiteral("application"), QStringLiteral("generaldelete"),
+            QStringLiteral("screens"), QStringLiteral("iPhoneDevice"), QStringLiteral("nodesdataColumn")}) {
         const auto bytes = resource(QStringLiteral(":/society/apps/") + name + QStringLiteral(".svg"));
         if (bytes.isEmpty()) {
             QTextStream(stderr) << "Society UI icon resource is unavailable." << Qt::endl;
@@ -310,15 +374,63 @@ int runSocietyAppsMain(int argc, char **argv) {
         QTextStream(stderr) << QString::fromStdString(iconSource.error().message) << Qt::endl;
         return 1;
     }
+    const auto accountStrings = appsAccountStrings(QLocale().bcp47Name().toStdString());
+    if (!accountStrings) {
+        QTextStream(stderr) << "Society account strings are unavailable." << Qt::endl;
+        return 1;
+    }
 
-    ii::gui::Host host(View::options());
+    auto windowOptions = View::options();
+#if !defined(__APPLE__)
+    // On non-Apple desktop hosts custom chrome removes the window manager's
+    // controls. Keep the native frame until those platforms supply their own
+    // title-bar controls; the LVUI toolbar remains inside the content area.
+    windowOptions.chrome = ii::gui::WindowChrome::system;
+#endif
+    ii::gui::Host host(windowOptions);
     const auto ui = host.executor();
     std::shared_ptr<View::Scope> scope;
+    std::shared_ptr<StorageView::Scope> storageScope;
+    bool storageRequested = false;
+    StorageNavigation storageNavigation;
+    std::vector<NativeStorageSection> storageSections;
+    for (const auto &entry : storageNavigation.sections()) {
+        const auto row = entry.toMap();
+        storageSections.push_back({row.value("id").toString().toStdString(), row.value("name").toString().toStdString(),
+                                   row.value("directory").toString().toStdString(), row.value("icon").toString().toStdString()});
+    }
     std::optional<ii::gui::WidgetMount> mounted;
     QThread installerThread;
     QObject *worker = nullptr;
     auto installer = std::make_shared<InstallerThreadState>();
+    QThread accountThread;
+    QObject *accountWorker = nullptr;
+    auto account = std::make_shared<AccountThreadState>();
+#ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
+    std::optional<society::native::NativePhotoView> photoView;
+    // Queue only values or explicitly owned completions across the worker boundary.
+    const auto dispatchStorage = [&](std::function<void(NativeStorageServices &)> action) {
+        if (!accountWorker || !accountThread.isRunning()) return false;
+        return QMetaObject::invokeMethod(accountWorker,[account,action=std::move(action)] {
+            if (account->storage) action(*account->storage);
+        },Qt::QueuedConnection);
+    };
+#endif
+    std::shared_ptr<iisacc::accounts::presentation::AccountViewModel> accountModel;
     std::atomic<bool> initializationFailed{false};
+
+    // A request is accepted synchronously on the account thread, but all HTTP,
+    // secure storage, and resulting state changes remain asynchronous there.
+    // The worker is created before any input can be delivered and is retired
+    // only after the native host has stopped accepting input.
+    const auto dispatchAccount = [&](AppsAccountCommand command) {
+        if (!accountWorker || !accountThread.isRunning()) return false;
+        bool accepted = false;
+        const bool invoked = QMetaObject::invokeMethod(accountWorker, [account, command = std::move(command), &accepted] {
+            if (account->adapter) accepted = account->adapter->execute(command);
+        }, Qt::BlockingQueuedConnection);
+        return invoked && accepted;
+    };
 
     // The catalogue remains on the host thread. Projection and the state
     // transition are pure value operations; neither can open or install a file.
@@ -338,6 +450,11 @@ int runSocietyAppsMain(int argc, char **argv) {
         if (!scope) return;
         const auto effect = scope->backend_0.execute(command);
         const auto id = QString::fromStdString(effect.productId);
+        if (effect.kind == Effect::Kind::account) {
+            if (!dispatchAccount({.kind = AppsAccountCommand::Kind::show}))
+                (void)scope->backend_0.execute({.kind = Command::Kind::accountState});
+            return;
+        }
         if (effect.kind == Effect::Kind::refresh) { refresh(); return; }
         if (effect.kind == Effect::Kind::cancel && worker) {
             QMetaObject::invokeMethod(worker, [installer] {
@@ -385,22 +502,245 @@ int runSocietyAppsMain(int argc, char **argv) {
     (void)host.set_application_activity_handler([&](bool active) { if (active) refresh(); });
     const auto result = host.run({
         .opened = [&] {
-            auto view = View::mount(host, [&](View::Scope &value) {
+            auto view = host.mount_widgets([&](ii::gui::WidgetBuilder &builder) -> ii::core::Result<void> {
+                auto root = builder.zstack({}, "apps010-root", {.alignment = ii::gui::StackAlignment::stretch});
+                if (!root) return std::unexpected(root.error());
+                auto loop = builder.event_loop();
+                if (!loop) return std::unexpected(loop.error());
+                accountModel = std::make_shared<iisacc::accounts::presentation::AccountViewModel>(
+                    iisacc::accounts::presentation::coreCooldownScheduler(loop->get().sender()));
+                accountModel->setActions(appsAccountActions(dispatchAccount));
+#ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
+                photoView.emplace(society::native::makeNativePhotoView([&,ui](std::string source,std::uint32_t width,std::uint32_t height,
+                                                                                 society::native::PhotoPreviewResolver::Completion done) {
+                    auto completion=std::make_shared<society::native::PhotoPreviewResolver::Completion>(std::move(done));
+                    const bool queued=accountWorker && accountThread.isRunning() && QMetaObject::invokeMethod(accountWorker,
+                        [account,source=std::move(source),width,height,completion,ui] {
+                            if (!account->storage) {
+                                (void)ui.post([completion] {if (*completion) (*completion)({});}); return;
+                            }
+                            account->storage->loadPreview(source,width,height,[completion,ui](auto image) {
+                                (void)ui.post([completion,image=std::move(image)] {if (*completion) (*completion)(image);});
+                            });
+                        },Qt::QueuedConnection);
+                    if (!queued && *completion) (*completion)({});
+                }));
+                iiPhotoLibrary::presentation::PhotoActions photoActions;
+                photoActions.connect=[&] { (void)dispatchStorage([](auto &service){service.photoConnect();}); };
+                photoActions.refresh=[&] { (void)dispatchStorage([](auto &service){service.photoRefresh();}); };
+                photoActions.addFiles=[&](const auto &paths) { (void)dispatchStorage([paths](auto &service){service.photoAdd(paths);}); };
+                photoActions.use=[&](auto action,std::string_view id) {
+                    (void)dispatchStorage([action,id=std::string(id)](auto &service){service.photoUse(action,id);});
+                };
+                photoActions.prioritize=[&](const auto &keys) { (void)dispatchStorage([keys](auto &service){service.photoPrioritize(keys);}); };
+                photoActions.previewChanged=[weak=std::weak_ptr(photoView->previews)](std::string_view source) {
+                    if (auto resolver=weak.lock()) resolver->invalidate(source);
+                };
+                photoActions.pickFiles=[&] {
+                    ii::gui::FileDialogOptions options;
+                    options.mode=ii::gui::FileDialogMode::open; options.title="Add photos"; options.multiple=true;
+                    const std::weak_ptr<iiPhotoLibrary::presentation::PhotoViewModel> weak=photoView->model;
+                    (void)host.choose_file(std::move(options),[weak](ii::core::Result<ii::gui::FileDialogSelection> result) {
+                        if (auto model=weak.lock(); model && result && !result->canceled) (void)model->dropFiles(result->paths);
+                    });
+                };
+                photoView->model->setActions(std::move(photoActions));
+#endif
+                auto storageSource = ii::gui::compiled_view_source([&](ii::gui::WidgetBuilder &widgets) {
+                    return StorageView::build(widgets, {}, [&](StorageView::Scope &value) {
+                        auto &model = value.backend_0;
+                        model.storageIconSource = *iconSource;
+                        model.networkEnabled = true;
+                        model.onPairingQrChanged=[&model](const std::string &link) {model.pairingImage.set(pairingRaster(link));};
+                        model.onCopyPairingLink=[](const std::string &link) {(void)ii::gui::write_clipboard({.text=link});};
+                        model.onAccountRequested=[&] {dispatch({.kind=Command::Kind::accountAction});};
+                        model.setStorageSections(storageSections);
+#ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
+                        model.photoSource=photoView->source;
+                        model.photoAvailable.set(true);
+                        model.onPhotoVisibilityChanged=[&](bool visible) {
+                            if (visible) photoView->model->show(); else photoView->model->hide();
+                            (void)dispatchStorage([visible](auto &service){service.setPhotoVisible(visible);});
+                        };
+                        model.onContainerChanged=[&](const std::string &container) {
+                            if (storageScope) storageScope->backend_0.setModelCards({},{});
+                            (void)photoView->model->update.send({});
+                            (void)dispatchStorage([container](auto &service){service.setContainer(container);});
+                        };
+                        model.modelAction=[&](const std::string &id) {
+                            return [&,id] { (void)dispatchStorage([id](auto &service){service.activateModel(id);}); };
+                        };
+#endif
+                        model.onSearchChanged = [&](const std::string &text) {
+                            if (scope) (void)scope->backend_0.execute({.kind = Command::Kind::storageSearch, .text = text});
+                        };
+                        model.storageSectionAction = [&](const std::string &id) {
+                            return [&, id] {
+                                if (!storageScope) return;
+                                storageScope->backend_0.activateStorageSection(id);
+                                if (scope) (void)scope->backend_0.execute({.kind = Command::Kind::storageSearch,
+                                    .text = storageScope->backend_0.searchDraft.get()});
+                            };
+                        };
+                        if (scope) model.resizeStorage(scope->backend_0.viewportWidth.get(), scope->backend_0.bodyHeight.get());
+                        model.onOpenFile = [](const std::string &path) { return society::native::openNativeFile(path); };
+                        model.onChooseFiles = [&] {
+                            if (!storageScope) return;
+                            ii::gui::FileDialogOptions options;
+                            options.mode = ii::gui::FileDialogMode::open; options.title = "Import files"; options.multiple = true;
+                            const std::weak_ptr<StorageView::Scope> weak = storageScope;
+                            const auto started = host.choose_file(std::move(options), [weak](ii::core::Result<ii::gui::FileDialogSelection> result) {
+                                const auto live = weak.lock(); if (!live) return;
+                                if (!result) live->backend_0.fileChooserFailed(result.error().message);
+                                else live->backend_0.filesChosen(result->canceled ? std::vector<std::string>{} : result->paths);
+                            });
+                            if (!started) storageScope->backend_0.fileChooserFailed(started.error().message);
+                        };
+                        model.onChooseModels = [&] {
+                            if (!storageScope) return;
+                            ii::gui::FileDialogOptions options;
+                            options.mode = ii::gui::FileDialogMode::open; options.title = "Import models"; options.multiple = true;
+                            options.filters = {{"Safetensors", {"safetensors", "safetensor"}}};
+                            const std::weak_ptr<StorageView::Scope> weak = storageScope;
+                            const auto started = host.choose_file(std::move(options), [weak](ii::core::Result<ii::gui::FileDialogSelection> result) {
+                                const auto live = weak.lock(); if (!live) return;
+                                if (!result) live->backend_0.modelChooserFailed(result.error().message);
+                                else live->backend_0.modelsChosen(result->canceled ? std::vector<std::string>{} : result->paths);
+                            });
+                            if (!started) storageScope->backend_0.modelChooserFailed(started.error().message);
+                        };
+                        auto childLoop = widgets.event_loop();
+                        if (!childLoop) { model.backendError("The Storage event loop is unavailable"); return; }
+                        auto session = std::make_shared<StorageSession>(childLoop->get(), model);
+                        model.retainServices(session);
+                        const std::weak_ptr<StorageSession> weak = session;
+                        const auto address = storageSocketPath();
+                        model.onReconnect = [weak, &model, address] {
+                            const auto session = weak.lock(); if (!session) return;
+                            session->connection.close();
+                            if (address.empty()) { model.backendError("Cannot locate the Society backend"); return; }
+                            if (auto result = session->connection.connect(address); !result) model.backendError(result.error());
+                        };
+                        if (storageRequested) model.onReconnect();
+                    }, &storageScope);
+                });
+                auto apps = View::build_window_content(builder, *root, [&](View::Scope &value) {
                 auto &vm = value.backend_0;
                 vm.iconSource = *iconSource;
+                vm.storageSource = storageSource;
                 vm.version.set(std::string("Society ") + SOCIETY_APP_VERSION);
+                vm.accountLabel.set(accountStrings->get("account.sign_in"));
                 vm.showAll = [&] { dispatch({.kind = Command::Kind::all}); };
                 vm.showInstalled = [&] { dispatch({.kind = Command::Kind::installed}); };
-                vm.searchChanged = [&](const std::string &text) { dispatch({.kind = Command::Kind::search, .text = text}); };
+                vm.searchChanged = [&](const std::string &text) {
+                    if (!scope || scope->backend_0.appsPage.get()) dispatch({.kind = Command::Kind::search, .text = text});
+                    else {
+                        (void)scope->backend_0.execute({.kind = Command::Kind::storageSearch, .text = text});
+                        if (storageScope) { storageScope->backend_0.searchEdited(text); storageScope->backend_0.search(); }
+                    }
+                };
+                vm.showAppsPage = [&] { if (storageScope) storageScope->backend_0.setStorageVisible(false); dispatch({.kind = Command::Kind::appsPage}); };
+                vm.showStoragePage = [&] {
+                    dispatch({.kind = Command::Kind::storagePage});
+                    if (storageScope) storageScope->backend_0.setStorageVisible(true);
+                    if (!storageRequested) {
+                        storageRequested = true;
+                        if (storageScope && storageScope->backend_0.onReconnect) storageScope->backend_0.onReconnect();
+                    }
+                };
                 vm.selectProduct = [&](const std::string &id) {
                     return [&, id] { dispatch({.kind = Command::Kind::select, .text = id}); };
                 };
                 vm.primaryAction = [&] { dispatch({.kind = Command::Kind::primaryAction}); };
                 vm.retryCatalogue = [&] { dispatch({.kind = Command::Kind::refresh}); };
-            }, &scope);
+                vm.openAccount = [&] { dispatch({.kind = Command::Kind::accountAction}); };
+                vm.dragWindow = [&](const ii::gui::WidgetInput &input) -> ii::core::Result<bool> {
+                    if (input.kind != ii::gui::WidgetInputKind::pointer_down || !(input.buttons & 1u)) return false;
+#if defined(__APPLE__)
+                    if (auto result = host.begin_window_drag(); !result) return std::unexpected(result.error());
+                    return true;
+#else
+                    return false;
+#endif
+                };
+                vm.openNotifications = [&] {
+                    if (!mounted) return;
+                    const auto anchor = mounted->find("apps010-notifications");
+                    const auto popup = mounted->find("apps010-notifications-popover");
+                    if (!anchor || !popup) return;
+                    const auto state = popup->snapshot();
+                    if (!state) return;
+                    if (state->opened) (void)popup->close_popup();
+                    else (void)popup->open_for(*anchor, 0, 22);
+                };
+                }, &scope);
+                if (!apps) return apps;
+                return buildAppsAccountView(builder, *root, accountModel, accountStrings);
+            }, View::appearance());
             if (!view) throw std::runtime_error(view.error().message);
             mounted.emplace(std::move(*view));
             publish();
+
+            accountWorker = new QObject;
+            accountWorker->moveToThread(&accountThread);
+            QObject::connect(&accountThread, &QThread::finished, accountWorker, &QObject::deleteLater);
+            const std::weak_ptr<View::Scope> accountView = scope;
+            const std::weak_ptr<iisacc::accounts::presentation::AccountViewModel> accountPresentation = accountModel;
+#ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
+            const std::weak_ptr<StorageView::Scope> storagePresentation=storageScope;
+            const std::weak_ptr<iiPhotoLibrary::presentation::PhotoViewModel> photos=photoView->model;
+#endif
+            QObject::connect(&accountThread, &QThread::started, accountWorker, [accountWorker, account, accountView, accountPresentation, accountStrings, ui
+#ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
+                ,storagePresentation,photos
+#endif
+            ] {
+                try {
+                    // The default controller uses the same encrypted group
+                    // session store and device identity as SocietyDaemon. On a
+                    // fresh installation the SDK creates its default logical
+                    // store; an existing or invalid selection is never replaced.
+                    QString storageError;
+                    (void)iiSocietyContainer::ApplicationStorage::openForApplication(
+                        QStringLiteral("com.iisacc.society"), &storageError);
+                    auto *controller = new AccountController(accountWorker);
+#ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
+                    account->storage=new NativeStorageServices(controller,[storagePresentation,photos,ui](NativeStorageServices::Snapshot snapshot) {
+                        (void)ui.post([storagePresentation,photos,snapshot=std::move(snapshot)]() mutable {
+                            const auto view=storagePresentation.lock();
+                            if (!view || view->backend_0.activeContainer.get()!=snapshot.container) return;
+                            view->backend_0.setModelCards(std::move(snapshot.models),std::move(snapshot.status));
+                            if (auto model=photos.lock()) (void)model->update.send(snapshot.photos);
+                        });
+                    },[storagePresentation,ui](std::string container,std::string path,bool directory) {
+                        (void)ui.post([storagePresentation,container=std::move(container),path=std::move(path),directory] {
+                            const auto view=storagePresentation.lock();
+                            if (!view || view->backend_0.activeContainer.get()!=container) return;
+                            if (directory) view->backend_0.navigateModelFolder(path);
+                            else if (const auto failure=society::native::openNativeFile(path)) view->backend_0.activity.set(*failure);
+                        });
+                    },accountWorker);
+#endif
+                    account->adapter = new AppsAccountAdapter(controller->manager(),
+                        [accountView, accountPresentation, accountStrings, ui](AppsAccountAdapter::Snapshot snapshot) {
+                            (void)ui.post([accountView, accountPresentation, accountStrings, snapshot = std::move(snapshot)] {
+                                if (auto model = accountPresentation.lock()) (void)model->update.send(snapshot);
+                                if (auto view = accountView.lock())
+                                    (void)view->backend_0.execute({.kind = Command::Kind::accountState,
+                                        .text = accountStrings->get(snapshot.authenticated ? "account.title" : "account.sign_in"),
+                                        .accountReady = true});
+                            });
+                        }, [ui](std::string address) {
+                            (void)ui.post([address = std::move(address)] { (void)ii::gui::open_external_url(address); });
+                        }, accountWorker);
+                } catch (...) {
+                    (void)ui.post([accountView] {
+                        if (auto view = accountView.lock())
+                            (void)view->backend_0.execute({.kind = Command::Kind::accountState});
+                    });
+                }
+            });
+            accountThread.start();
 
             worker = new QObject;
             worker->moveToThread(&installerThread);
@@ -453,8 +793,15 @@ int runSocietyAppsMain(int argc, char **argv) {
         },
         .resized = [&](ii::gui::Size size) {
             if (scope) (void)scope->backend_0.execute({.kind = Command::Kind::resize, .width = size.width, .height = size.height});
+            if (storageScope) storageScope->backend_0.resizeStorage(size.width, std::max(0.0, size.height - 56.0));
         }
     });
+    if (accountModel) accountModel->setActions({});
+    if (accountThread.isRunning()) {
+        accountThread.quit();
+        accountThread.wait();
+    }
+    accountWorker = nullptr;
     if (installerThread.isRunning()) {
         QMetaObject::invokeMethod(worker, [installer] { if (installer->controller) (void)installer->controller->execute({.kind = AppsInstallCommand::Kind::cancel}); },
                                   Qt::BlockingQueuedConnection);

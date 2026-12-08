@@ -166,8 +166,8 @@ foreach(society_sdk IN LISTS society_sdk_packages)
     endif()
 endforeach()
 list(APPEND society_sdk_targets iiFileProvider::Temporary)
+find_package(iiNetwork 0.6 CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiNetwork")
 if(APPLE AND NOT IOS)
-    find_package(iiNetwork 0.5 CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiNetwork")
     society_check_network_runtime_compatibility()
     add_library(SocietyInstallTransfer STATIC
         App/Society/Environment/InstallTransfer.cpp App/Society/Environment/InstallTransfer.h)
@@ -288,6 +288,8 @@ if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
         App/Daemon/BackendRuntime.cpp App/Daemon/BackendRuntime.h
         App/Daemon/ModelBackendServer.cpp App/Daemon/ModelBackendServer.h
         App/Daemon/NativeDirectorySession.cpp App/Daemon/NativeDirectorySession.h
+        App/Society/Drive/StorageNavigation.cpp App/Society/Drive/StorageNavigation.h
+        App/Society/Network/DevicePairing.cpp App/Society/Network/DevicePairing.h
         App/Daemon/SystemDriveCoordinator.cpp App/Daemon/SystemDriveCoordinator.h)
     # The agent runtime also exports an older FileCatalog ABI. Resolve the
     # container's constructors and destructor from the same current provider.
@@ -478,6 +480,8 @@ lvui_generate(NAME NativeApps SOURCE App/Society/Native/NativeApps.lvui
     INCLUDES NativeAppsViewModel.h OUTPUT_VARIABLE society_native_apps_view)
 lvui_generate(NAME AppsMain SOURCE App/Society/Native/AppsMain.lvui
     INCLUDES AppsMainViewModel.h OUTPUT_VARIABLE society_apps_main_view)
+lvui_generate(NAME StorageMain SOURCE App/Society/Native/StorageMain.lvui
+    INCLUDES NativeFilesViewModel.h NativeFilesNavigation.h OUTPUT_VARIABLE society_storage_main_view)
 lvui_generate(NAME NativeSpace SOURCE App/Society/Space/NativeSpace.lvui
     INCLUDES NativeSpaceViewModel.h OUTPUT_VARIABLE society_native_space_view)
 lvui_generate(NAME NativeGraphNode SOURCE App/Society/Space/NativeGraphNode.lvui
@@ -556,6 +560,10 @@ qt_add_executable(Society
     ${society_native_files_launcher_sources}
     App/Society/main.cpp App/Society/Native/AppsMainApplication.cpp App/Society/Native/AppsMainApplication.h
     App/Society/Native/AppsMainViewModel.cpp App/Society/Native/AppsMainViewModel.h
+    App/Society/Native/NativeFilesViewModel.cpp App/Society/Native/NativeFilesViewModel.h
+    App/Society/Native/NativeBackendConnection.cpp App/Society/Native/NativeBackendConnection.h
+    App/Society/Native/NativeBackendWire.cpp App/Society/Native/NativeBackendWire.h
+    "${society_storage_main_view}"
     App/Society/Native/AppsCatalogueProjection.cpp App/Society/Native/AppsCatalogueProjection.h "${society_apps_main_view}"
     ${society_account_sources} ${society_pairing_sources} App/Society/Files/DirectoryLocation.cpp App/Society/Files/DirectoryLocation.h
         App/Society/Dashboard/DashboardFiles.cpp App/Society/Dashboard/DashboardFiles.h
@@ -567,6 +575,14 @@ qt_add_executable(Society
         App/Society/Drive/StorageNavigation.cpp App/Society/Drive/StorageNavigation.h
         App/Society/Network/NetworkDriveController.cpp App/Society/Network/NetworkDriveController.h
 )
+include(cmake/AppsMainAccount.cmake)
+if(APPLE AND NOT IOS)
+    target_sources(Society PRIVATE App/Society/Native/NativeFileOpenMac.mm)
+    target_link_libraries(Society PRIVATE "-framework AppKit")
+else()
+    target_sources(Society PRIVATE App/Society/Native/NativeFileOpenUnsupported.cpp)
+endif()
+target_link_libraries(Society PRIVATE iiJson::iiJson iiNetwork::iiNetwork)
 if(TARGET SocietyUpdates)
     target_compile_definitions(Society PRIVATE SOCIETY_NATIVE_UPDATES=1)
 endif()
@@ -666,7 +682,7 @@ if(APPLE AND NOT IOS)
     # Society before those dylibs are considered by the macOS linker.
     target_link_libraries(Society PRIVATE SocietyInstallTransfer SocietyManagedPackageInstall iiNetwork::iiNetwork)
 endif()
-target_link_libraries(Society PRIVATE LVUI::Native iiGUI::iiGUI)
+target_link_libraries(Society PRIVATE LVUI::LVUI LVUI::Native iiGUI::iiGUI)
 target_link_libraries(Society PRIVATE SocietyGraphNode)
 if(APPLE AND NOT IOS)
     target_link_options(Society BEFORE PRIVATE "LINKER:-rpath,$<TARGET_FILE_DIR:iiAccountManager::iiAccountManager>")
@@ -1205,8 +1221,26 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     add_test(NAME Society.AppsMainViewModel COMMAND SocietyAppsMainViewModelTests)
     add_executable(SocietyAppsMainViewTests tests/apps_main_view.cpp App/Society/Native/AppsMainViewModel.cpp "${society_apps_main_view}")
     target_include_directories(SocietyAppsMainViewTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App" "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Native" "${CMAKE_CURRENT_BINARY_DIR}")
+    target_compile_definitions(SocietyAppsMainViewTests PRIVATE SOCIETY_NATIVE_RESOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/resources")
     target_link_libraries(SocietyAppsMainViewTests PRIVATE LVUI::Native iiGUI::iiGUI)
     add_test(NAME Society.AppsMainView COMMAND SocietyAppsMainViewTests)
+    add_executable(SocietyNativeFilesViewModelTests tests/native_files_viewmodel.cpp App/Society/Native/NativeFilesViewModel.cpp)
+    target_include_directories(SocietyNativeFilesViewModelTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_link_libraries(SocietyNativeFilesViewModelTests PRIVATE LVUI::LVUI LVUI::Native iiGUI::iiGUI iiJson::iiJson iiNetwork::iiNetwork)
+    add_test(NAME Society.NativeFilesViewModel COMMAND SocietyNativeFilesViewModelTests)
+    add_executable(SocietyStorageMainViewTests tests/storage_main_view.cpp App/Society/Native/NativeFilesViewModel.cpp "${society_storage_main_view}")
+    target_include_directories(SocietyStorageMainViewTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App" "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Native" "${CMAKE_CURRENT_BINARY_DIR}")
+    target_link_libraries(SocietyStorageMainViewTests PRIVATE LVUI::LVUI LVUI::Native iiGUI::iiGUI iiJson::iiJson iiNetwork::iiNetwork)
+    add_test(NAME Society.StorageMainView COMMAND SocietyStorageMainViewTests)
+    qt_add_executable(SocietyAppsAccountViewTests tests/apps_account_view.cpp
+        App/Society/Native/AppsAccountView.cpp App/Society/Native/AppsMainViewModel.cpp
+        "${society_apps_main_view}" "${_society_native_account_view}")
+    qt_add_resources(SocietyAppsAccountViewTests nativeAccountStrings PREFIX "/iiAccountManager/native-strings"
+        FILES "${iiAccountManagerPresentation_STRINGS_DIR}/en.json" "${iiAccountManagerPresentation_STRINGS_DIR}/ko.json")
+    target_include_directories(SocietyAppsAccountViewTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App"
+        "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Native" "${CMAKE_CURRENT_BINARY_DIR}")
+    target_link_libraries(SocietyAppsAccountViewTests PRIVATE Qt6::Core iiAccountManager::Presentation LVUI::Native iiGUI::iiGUI)
+    add_test(NAME Society.AppsAccountView COMMAND SocietyAppsAccountViewTests)
     add_executable(SocietyAppsCatalogueProjectionTests tests/apps_catalogue_projection.cpp App/Society/Native/AppsCatalogueProjection.cpp)
     target_include_directories(SocietyAppsCatalogueProjectionTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
     target_link_libraries(SocietyAppsCatalogueProjectionTests PRIVATE Qt6::Core LVUI::LVUI iiGUI::iiGUI)
@@ -1782,6 +1816,7 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
             add_dependencies(SocietyBackendDaemonTests SocietyCli)
         endif()
         add_test(NAME Society.BackendDaemon COMMAND SocietyBackendDaemonTests)
+        add_test(NAME Society.NativeStorageNetwork COMMAND SocietyBackendDaemonTests storageNetworkUsesSelectedDriveAndDeduplicatesCommands)
         if(TARGET SocietyWorkspaceAgentBackend)
             add_test(NAME Society.ResidentProtocol COMMAND SocietyBackendDaemonTests residentRequestsStayOnTheirOwnConnection)
             add_test(NAME Society.SpaceProtocol COMMAND SocietyBackendDaemonTests spaceProtocolChecksSessionAndContainer)
@@ -2155,6 +2190,20 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     endforeach()
     find_package(OpenSSL REQUIRED COMPONENTS Crypto)
     if(UNIX AND NOT IOS AND NOT ANDROID)
+        qt_add_executable(SocietyAppsAccountTests tests/tst_apps_account.cpp
+            App/Society/Native/AppsAccountAdapter.cpp App/Society/Native/AppsAccountAdapter.h ${society_account_sources})
+        target_include_directories(SocietyAppsAccountTests PRIVATE "${CMAKE_SOURCE_DIR}/App" "${CMAKE_SOURCE_DIR}/tests")
+        target_link_libraries(SocietyAppsAccountTests PRIVATE Qt6::Test Qt6::Network iiAccountManager::iiAccountManager
+            iiAccountManager::Presentation iiSocietyHelper::iiSocietyHelper iiSocietyContainer::iiSocietyContainer OpenSSL::Crypto)
+        target_compile_definitions(SocietyAppsAccountTests PRIVATE SOCIETY_HEADLESS SOCIETY_DISABLE_SESSION_RESTORE
+            SOCIETY_APP_VERSION="${PROJECT_VERSION}" SOCIETY_ACCOUNT_FIXTURE="${CMAKE_SOURCE_DIR}/tests/fixtures/account.json"
+            SOCIETY_TEST_RESOURCES="${_society_test_directory}")
+        set_target_properties(SocietyAppsAccountTests PROPERTIES MACOSX_BUNDLE FALSE)
+        if(APPLE AND SOCIETY_MAC_RUNTIME_SEARCH_PATHS)
+            set_property(TARGET SocietyAppsAccountTests APPEND PROPERTY BUILD_RPATH "${SOCIETY_MAC_RUNTIME_SEARCH_PATHS}")
+        endif()
+        add_test(NAME Society.AppsAccount COMMAND SocietyAppsAccountTests)
+        set_tests_properties(Society.AppsAccount PROPERTIES TIMEOUT 90)
         qt_add_executable(SocietyLocalLicenseTests tests/tst_local_license.cpp ${society_account_sources})
         target_include_directories(SocietyLocalLicenseTests PRIVATE "${CMAKE_SOURCE_DIR}/App" "${CMAKE_SOURCE_DIR}/tests")
         target_link_libraries(SocietyLocalLicenseTests PRIVATE Qt6::Test Qt6::Network iiAccountManager::iiAccountManager iiSocietyHelper::iiSocietyHelper OpenSSL::Crypto)
@@ -2329,6 +2378,7 @@ society_native_account_enabled(_society_native_account)
 if(_society_native_account)
     include(cmake/NativeAccountPresenter.cmake)
 endif()
+include(cmake/NativeStoragePhoto.cmake)
 include(cmake/NativePhotoPlatform.cmake)
 society_native_photo_enabled(_society_native_photo)
 if(_society_native_photo)
@@ -2365,6 +2415,24 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         list(JOIN _society_test_crypto_dirs ":" _society_test_crypto_search)
         set_property(TEST ${society_registered_tests} APPEND PROPERTY ENVIRONMENT_MODIFICATION
             "DYLD_LIBRARY_PATH=set:${_society_test_crypto_search}")
+    endif()
+    if(APPLE AND TARGET SocietyAppsAccountTests)
+        # Keep the account cooldown's scheduling ABI on the exact Core and
+        # presentation binaries selected at link time, ahead of legacy SDKs
+        # that may appear in the host's other runtime search paths.
+        set_property(TEST Society.AppsAccount APPEND PROPERTY ENVIRONMENT_MODIFICATION
+            "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiSDKCore::iiSDKCore>"
+            "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiAccountManager::Presentation>")
+    endif()
+    if(APPLE AND TARGET iiLocalDiffusion::iiLocalDiffusion AND TEST Society.NativeStorageNetwork)
+        # MLX's selected runtime imports jaccl by @rpath. These daemon tests
+        # execute outside an app bundle, so use the same SDK runtime directory
+        # that the application packages rather than an obsolete absolute path.
+        set_property(TEST Society.NativeStorageNetwork Society.NativeDirectoryBackend Society.NativeDirectoryReplyCache
+            Society.LocalBackendPeerIdentity Society.NativeDirectoryQuery Society.NativeDirectoryActivate Society.NativeFileJobsBackend
+            APPEND PROPERTY ENVIRONMENT_MODIFICATION
+            "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiLocalDiffusion::iiLocalDiffusion>"
+            "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiFileProvider::Native>")
     endif()
     set_property(TEST ${society_registered_tests} APPEND PROPERTY ENVIRONMENT "SOCIETY_TEST_OUTPUT_DIR=${_society_test_directory}")
     set_property(TEST ${society_registered_tests} APPEND PROPERTY ENVIRONMENT "SOCIETY_JOB_STATE_ROOT=${_society_test_directory}/jobs")

@@ -1,11 +1,17 @@
 # Society
 
-The current desktop entry point is the Society 0.1.0 Apps window, built with
-LVUI and iiGUI. It presents the iisacc app catalogue, the apps detected on this
-device, and the available install or open action. The [Apps window contract](docs/AppsMainWindow.md)
-describes the supported distribution and verification boundaries. The earlier
-1.0-oriented features described below remain source and historical documentation;
-they are not exposed by this desktop window.
+The current desktop entry point is Society 0.1.0, built with LVUI and iiGUI.
+The shared title bar switches between the Apps catalogue and a Storage file
+view in the same window. Apps presents products detected on this device and
+available install or open actions. Storage uses the selected Society container
+and the existing native file-service boundary; its current capabilities and
+migration limits are described in the [main window contract](docs/AppsMainWindow.md)
+and [native Storage documentation](docs/NativeStorageView.md). The account
+entry opens the existing iiAccountManager sign-in, sign-up and verification
+sheet; an authenticated session is shared with Society's local license broker.
+Signing in does not itself grant a product license. The earlier 1.0-oriented
+features described below remain source and historical documentation; the new
+Storage view does not yet expose all of those features.
 
 On Apple silicon macOS, Society downloads and verifies the published package,
 then manages installation through the system package engine without opening a

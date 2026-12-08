@@ -1,9 +1,13 @@
 #include "AppsMain.generated.h"
 #include <iiGUI>
+#include <iiGUI/CompiledViewSource.h>
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
+#include <iterator>
 #include <memory>
+#include <optional>
 #include <source_location>
 #include <stdexcept>
 #include <string>
@@ -37,7 +41,10 @@ void good(ii::core::Result<void> result, const std::source_location location = s
 /// Captures image geometry while exercising the real generated LVUI tree.
 struct Device final : ii::gui::PaintDevice {
     std::vector<ii::gui::ImageRun> images;
-    ii::gui::PaintCapabilities capabilities() const noexcept override { return {}; }
+    ii::gui::PaintCapabilities capabilities() const noexcept override {
+        return {.api = ii::gui::GraphicsApi::vulkan, .hardware = true, .native_api = true,
+                .backdrop = true, .shadow = true, .content_transform = true, .scene_sources = true};
+    }
     ii::core::Result<void> begin_frame(const ii::gui::PaintFrameInfo &) override { images.clear(); return {}; }
     ii::core::Result<void> begin_scene(const ii::gui::PaintSceneInfo &) override { return {}; }
     ii::core::Result<void> end_scene() override { return {}; }
@@ -51,14 +58,21 @@ struct Device final : ii::gui::PaintDevice {
     ii::core::Result<void> present() override { return {}; }
     void abort_frame() noexcept override {}
 };
-/// Supplies inert vectors so this test never reads application resources.
+/// Loads the authored notification icon while keeping other test icons inert.
 struct Icons final : lvui::IconSource {
-    lvui::IconResult<std::shared_ptr<const lvui::IconAsset>> resolve(std::string_view) const override {
-        return image;
+    Icons() {
+        std::ifstream source(std::string(SOCIETY_NATIVE_RESOURCE_ROOT) + "/titlebar/notifications.svg", std::ios::binary);
+        const std::string data{std::istreambuf_iterator<char>(source), std::istreambuf_iterator<char>()};
+        if (data.empty()) throw std::runtime_error("the Figma notification icon resource is missing");
+        notification = std::make_shared<const lvui::IconAsset>(lvui::IconAsset{data});
+    }
+    lvui::IconResult<std::shared_ptr<const lvui::IconAsset>> resolve(std::string_view name) const override {
+        return name == "notifications" ? notification : image;
     }
     std::uint64_t revision() const noexcept override { return 1; }
     std::shared_ptr<const lvui::IconAsset> image =
         std::make_shared<const lvui::IconAsset>(lvui::IconAsset{R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"/>)svg"});
+    std::shared_ptr<const lvui::IconAsset> notification;
 };
 }
 
@@ -70,32 +84,102 @@ int main() {
     const auto image = take(ii::gui::rgba_image(2, 2, std::vector<std::uint8_t>(16, 255)));
     auto device = std::make_shared<Device>();
     std::shared_ptr<View::Scope> scope;
+    std::shared_ptr<ii::gui::PaintView> view;
     std::vector<AppsMainEffect> effects;
-    auto view = take(ii::gui::PaintView::create(device, [&](auto &builder) {
+    int dragRequests = 0;
+    view = take(ii::gui::PaintView::create(device, [&](auto &builder) {
         return View::build(builder, {}, [&](auto &value) {
             auto &vm = value.backend_0;
             vm.iconSource = std::make_shared<Icons>();
+            vm.storageSource = ii::gui::compiled_view_source([](ii::gui::WidgetBuilder &builder) -> ii::core::Result<void> {
+                auto root = builder.label({}, "storage-test-root", {.text = "Storage"});
+                if (!root) return std::unexpected(root.error());
+                return {};
+            });
             AppsMainCommand catalogue{.kind = AppsMainCommand::Kind::catalogue};
             catalogue.products = {{"dreamscapes", "Dreamscapes", "Images", "Available", "Install", "iisacc", false, true, image},
                                   {"congregation", "Congregation", "Canvas", "Installed", "Open", "iisacc", true, true, image}};
             (void)vm.execute(catalogue);
             vm.showAll = [&vm] { (void)vm.execute({.kind = AppsMainCommand::Kind::all}); };
             vm.showInstalled = [&vm] { (void)vm.execute({.kind = AppsMainCommand::Kind::installed}); };
+            vm.showAppsPage = [&vm] { (void)vm.execute({.kind = AppsMainCommand::Kind::appsPage}); };
+            vm.showStoragePage = [&vm] { (void)vm.execute({.kind = AppsMainCommand::Kind::storagePage}); };
             vm.searchChanged = [&vm](const std::string &text) { (void)vm.execute({.kind = AppsMainCommand::Kind::search, .text = text}); };
             vm.selectProduct = [&vm](const std::string &id) {
                 return [&vm, id] { (void)vm.execute({.kind = AppsMainCommand::Kind::select, .text = id}); };
             };
             vm.primaryAction = [&vm, &effects] { effects.push_back(vm.execute({.kind = AppsMainCommand::Kind::primaryAction})); };
             vm.retryCatalogue = [] {};
+            vm.openAccount = [&vm, &effects] { effects.push_back(vm.execute({.kind = AppsMainCommand::Kind::accountAction})); };
+            vm.dragWindow = [&dragRequests](const ii::gui::WidgetInput &input) -> ii::core::Result<bool> {
+                if (input.kind != ii::gui::WidgetInputKind::pointer_down || !(input.buttons & 1u)) return false;
+                ++dragRequests;
+                return true;
+            };
+            vm.openNotifications = [&view] {
+                const auto anchor = take(view->find("apps010-notifications"));
+                const auto popup = take(view->find("apps010-notifications-popover"));
+                if (take(popup.snapshot()).opened) good(popup.close_popup());
+                else good(popup.open_for(anchor, 0, 22));
+            };
         }, &scope);
     }, View::appearance()));
     (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::resize, .width = 1100, .height = 720});
+    good(view->paint({1100, 720}));
+    const auto toolbar = take(take(view->find("apps010-toolbar")).snapshot());
+    const auto toolbarSearch = take(take(view->find("apps010-toolbar-search")).snapshot());
+    const auto notifications = take(take(view->find("apps010-notifications")).snapshot());
+    const auto avatar = take(take(view->find("apps010-toolbar-account")).snapshot());
+    check(std::abs(toolbar.bounds.height - 56) < 0.01 && std::abs(toolbarSearch.bounds.width - 300) < 0.01,
+          "the toolbar and its search field must match the reference dimensions");
+    check(toolbarSearch.bounds.x + toolbarSearch.bounds.width <= notifications.bounds.x &&
+          notifications.bounds.x + notifications.bounds.width <= avatar.bounds.x &&
+          avatar.bounds.x + avatar.bounds.width <= 1100,
+          "the search, notifications and account controls must not overlap");
+    const bool notificationDrawn = std::any_of(device->images.begin(), device->images.end(), [&](const auto &run) {
+        if (!run.image || std::abs(run.bounds.width - 18) > 0.01 || std::abs(run.bounds.height - 18) > 0.01 ||
+            run.bounds.x < notifications.bounds.x || run.bounds.y < notifications.bounds.y ||
+            run.bounds.x + run.bounds.width > notifications.bounds.x + notifications.bounds.width + 0.01 ||
+            run.bounds.y + run.bounds.height > notifications.bounds.y + notifications.bounds.height + 0.01) return false;
+        const auto pixels = run.image->rgba();
+        for (std::size_t i = 0; i + 3 < pixels.size(); i += 4)
+            if (pixels[i + 3] && pixels[i + 1] > pixels[i] + 20) return true;
+        return false;
+    });
+    check(notificationDrawn, "the original notification asset must draw green pixels at 18 by 18 inside its button");
+    good(view->input({.kind = ii::gui::WidgetInputKind::pointer_down, .x = 200, .y = 28, .buttons = 1}));
+    good(view->input({.kind = ii::gui::WidgetInputKind::pointer_up, .x = 200, .y = 28}));
+    check(dragRequests == 1, "a primary press on the empty title bar must request a window drag");
+    good(take(view->find("society-page-storage")).activate());
+    check(scope->backend_0.storagePage.get() && !scope->backend_0.appsPage.get(), "Storage must activate in the same window");
+    good(take(view->find("society-page-apps")).activate());
+    check(scope->backend_0.appsPage.get() && !scope->backend_0.storagePage.get(), "Apps must be reachable from Storage");
+    good(take(view->find("apps010-notifications")).activate());
+    check(take(take(view->find("apps010-notifications-popover")).snapshot()).opened,
+          "the notifications control must open its popover");
+    good(take(view->find("apps010-notifications")).activate());
+    check(!take(take(view->find("apps010-notifications-popover")).snapshot()).opened,
+          "the notifications control must close its popover");
+    good(take(view->find("apps010-toolbar-search.editor")).focus());
+    good(view->input({.kind = ii::gui::WidgetInputKind::text, .text = "Canvas"}));
+    check(scope->backend_0.query.get() == "Canvas" && scope->backend_0.visibleProducts.get().size() == 1,
+          "editing the toolbar search must filter the same catalogue as the existing search");
+    (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::search, .text = ""});
+    (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::select, .text = "dreamscapes"});
     good(view->paint({1100, 720}));
     const auto heading = take(take(view->find("apps010-heading")).snapshot());
     const auto search = take(take(view->find("apps010-search")).snapshot());
     check(heading.bounds.y + heading.bounds.height <= search.bounds.y, "search must follow the heading without overlap");
     check(take(take(view->find("apps010-all")).snapshot()).visible, "All apps navigation must be available");
-    const auto branch = take(view->find("@lvui/conditional/22"));
+    // LVUI numbers generated conditional hosts as siblings are added. Locate
+    // the branch by the authored catalogue it contains, not by that number.
+    std::optional<ii::gui::Widget> displayedBranch;
+    for (int index = 0; index != 256 && !displayedBranch; ++index) {
+        auto candidate = view->find("@lvui/conditional/" + std::to_string(index));
+        if (candidate && candidate->content_item("catalog@2/apps010-catalog")) displayedBranch = *candidate;
+    }
+    check(displayedBranch.has_value(), "the displayed catalogue branch must exist");
+    const auto branch = *displayedBranch;
     const auto catalog = take(take(branch.content_item("catalog@2/apps010-catalog")).snapshot());
     const auto detail = take(take(branch.content_item("detail@3/apps010-detail")).snapshot());
     check(catalog.bounds.x + catalog.bounds.width <= detail.bounds.x, "catalogue and detail must not overlap");
@@ -128,10 +212,21 @@ int main() {
                 ", height=" + std::to_string(run.bounds.height) + ", radius=" + std::to_string(run.radius) + "]";
         throw std::runtime_error("the supplied product artwork must render at the referenced size and corner radius:" + details);
     }
+    (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::accountState, .text = "Sign in", .accountReady = true});
+    good(take(view->find("apps010-toolbar-account")).activate());
+    check(effects.back().kind == AppsMainEffect::Kind::account, "the toolbar avatar must request the account screen");
+    good(take(view->find("apps010-account")).activate());
+    check(effects.back().kind == AppsMainEffect::Kind::account, "the account entry must request the account screen");
     (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::resize, .width = 480, .height = 400});
     good(view->paint({480, 400}));
     check(scope->backend_0.compact.get(), "a narrow window must use the compact arrangement");
+    const auto narrowSearch = take(take(view->find("apps010-toolbar-search")).snapshot());
+    const auto narrowAvatar = take(take(view->find("apps010-toolbar-account")).snapshot());
+    check(narrowSearch.bounds.x >= 86 && narrowAvatar.bounds.x + narrowAvatar.bounds.width <= 480,
+          "the toolbar must fit between native window controls and the minimum window edge");
     check(take(take(view->find("apps010-compact-nav")).snapshot()).visible,
           "compact layout must preserve product navigation");
+    good(take(view->find("apps010-compact-account")).activate());
+    check(effects.back().kind == AppsMainEffect::Kind::account, "compact navigation must also open the account screen");
     good(view->close());
 }

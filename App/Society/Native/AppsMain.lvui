@@ -69,25 +69,60 @@ const detail: View = VStack(id: "apps010-detail", visible: vm.hasSelection, widt
 }
 
 ApplicationWindow(title: "Society", width: 1100, height: 720, minimumWidth: 480, minimumHeight: 400,
-                  accent: .blue, backgroundColor: Color.window) {
-    HStack(id: "apps010-window", width: vm.viewportWidth, height: vm.viewportHeight, spacing: 0, alignment: .top) {
-        VStack(id: "apps010-sidebar", visible: !vm.compact, width: 210, height: vm.viewportHeight,
-               leftPadding: Metric.space16, rightPadding: Metric.space16, topPadding: Metric.space24 + Metric.space24,
+                  accent: .blue, backgroundColor: Color.window, windowChrome: .custom,
+                  titleBar: ZStack(id: "apps010-toolbar", width: vm.viewportWidth, height: 56, alignment: .topLeading) {
+    HStack(width: vm.viewportWidth, height: 56, padding: Metric.space12, spacing: Metric.space12, alignment: .center) {
+        HStack(width: vm.toolbarLeadingWidth, height: 40, spacing: Metric.space8, alignment: .center) {
+            EventListener(id: "apps010-window-controls-space", width: 62, height: 40, onInput: vm.dragWindow) {}
+            IconSegmentedControl(id: "society-page-navigation") {
+                IconButton(id: "society-page-apps", iconName: "application-alt", iconSource: vm.iconSource,
+                           accessibilityName: "Apps", checked: vm.appsPage, pointerFocusVisible: false, onClick: vm.showAppsPage)
+                IconButton(id: "society-page-storage", iconName: "database", iconSource: vm.iconSource,
+                           accessibilityName: "Storage", checked: vm.storagePage, pointerFocusVisible: false, onClick: vm.showStoragePage)
+            }
+            EventListener(id: "apps010-toolbar-drag", width: vm.toolbarDragWidth, height: 40, onInput: vm.dragWindow) {}
+        }
+        HStack(height: 40, spacing: Metric.space8, alignment: .center) {
+            SearchField(id: "apps010-toolbar-search", text: vm.toolbarQuery, placeholder: "Search", width: vm.toolbarSearchWidth,
+                        accessibilityName: "Search", onEdited: vm.searchChanged)
+            IconButton(id: "apps010-notifications", iconName: "notifications", iconSource: vm.iconSource,
+                       accessibilityName: "Notifications", onClick: vm.openNotifications)
+            AbstractButton(id: "apps010-toolbar-account", width: 40, height: 40, tone: .borderless,
+                           accessibilityName: vm.accountLabel, enabled: vm.accountReady, onClick: vm.openAccount) {
+                Avatar(size: .Medium)
+            }
+        }
+    }
+    Popover(id: "apps010-notifications-popover", width: 300, height: 96, accessibilityName: "Notifications",
+            motionEnabled: false) {
+        VStack(spacing: Metric.space12, alignment: .leading) {
+            Label(text: "Notifications", style: .header)
+            Label(text: "Notifications are not available yet.", style: .description)
+        }
+    }
+}) {
+    ZStack(width: vm.viewportWidth, height: vm.bodyHeight, alignment: .topLeading) {
+    HStack(id: "apps010-window", visible: vm.appsPage, width: vm.viewportWidth, height: vm.bodyHeight, spacing: 0, alignment: .top) {
+        VStack(id: "apps010-sidebar", visible: !vm.compact, width: 210, height: vm.bodyHeight,
+               leftPadding: Metric.space16, rightPadding: Metric.space16, topPadding: Metric.space32,
                bottomPadding: Metric.space24, spacing: Metric.space4, alignment: .leading) {
             Label(text: "APPS", style: .caption)
             ListItem(id: "apps010-all", type: .Mini, label: "All apps", width: 184, height: 36,
                      selected: vm.allActive, selectedColor: Color.blue.overlay, onClick: vm.showAll)
             ListItem(id: "apps010-installed", type: .Mini, label: "Installed", width: 184, height: 36,
                      selected: vm.installedActive, selectedColor: Color.blue.overlay, onClick: vm.showInstalled)
+            ListItem(id: "apps010-account", type: .Mini, label: vm.accountLabel, width: 184, height: 36,
+                     enabled: vm.accountReady, onClick: vm.openAccount)
             Spacer()
             Label(text: vm.version, style: .caption)
         }
-        ScrollView(id: "apps010-content-scroll", width: vm.contentWidth + Metric.space24 + Metric.space24, height: vm.viewportHeight) {
+        ScrollView(id: "apps010-content-scroll", width: vm.contentWidth + Metric.space24 + Metric.space24, height: vm.bodyHeight) {
             VStack(width: vm.contentWidth + Metric.space24 + Metric.space24, leftPadding: Metric.space24, rightPadding: Metric.space24,
-                   topPadding: Metric.space24 + Metric.space24, bottomPadding: Metric.space24, spacing: Metric.space24, alignment: .leading) {
+                   topPadding: Metric.space24, bottomPadding: Metric.space24, spacing: Metric.space24, alignment: .leading) {
                 HStack(id: "apps010-compact-nav", visible: vm.compact, width: vm.contentWidth, spacing: Metric.space8) {
                     LabelButton(text: "All apps", onClick: vm.showAll)
                     LabelButton(text: "Installed", onClick: vm.showInstalled)
+                    LabelButton(id: "apps010-compact-account", text: vm.accountLabel, enabled: vm.accountReady, onClick: vm.openAccount)
                 }
                 VStack(width: vm.contentWidth, spacing: Metric.space8, alignment: .leading) {
                     Label(id: "apps010-heading", text: vm.heading, style: .title)
@@ -114,5 +149,8 @@ ApplicationWindow(title: "Society", width: 1100, height: 720, minimumWidth: 480,
                 }
             }
         }
+    }
+    NativeView(id: "society-storage-view", source: vm.storageSource, visible: vm.storagePage,
+               width: vm.viewportWidth, height: vm.bodyHeight)
     }
 }

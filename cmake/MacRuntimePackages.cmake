@@ -33,6 +33,7 @@ function(society_use_local_macos_runtime_packages root)
             "iiSocietyContainer|iiSocietyContainer-model-cache"
             "iiSocietyHelper|iiSocietyHelper"
             "iiNetwork|iiNetwork-core-compatible"
+            "iiAccountManagerPresentation|iiAccountManager-core-compatible"
             "iiWebServer|iiWebServer-core-compatible"
             "iiPhotoLibrary|iiPhotoLibrary-fileprovider"
             "LVRS|LVRS")

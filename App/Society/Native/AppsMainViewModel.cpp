@@ -28,6 +28,8 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
         return {selected->installed ? Effect::open : Effect::install, selected->id};
     }
     if (command.kind == Kind::refresh) return {Effect::refresh, {}};
+    if (command.kind == Kind::accountAction)
+        return {accountReady.get() ? Effect::account : Effect::none, {}};
     switch (command.kind) {
     case Kind::catalogue:
         products_ = command.products;
@@ -45,7 +47,20 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
         }
         break;
     case Kind::unavailable: catalogueAvailable_ = false; break;
-    case Kind::search: query.set(command.text); break;
+    case Kind::search:
+        query.set(command.text);
+        if (appsPage.get()) toolbarQuery.set(command.text);
+        break;
+    case Kind::storageSearch:
+        storageSearch_ = command.text;
+        if (storagePage.get()) toolbarQuery.set(command.text);
+        break;
+    case Kind::appsPage:
+        appsPage.set(true); storagePage.set(false); toolbarQuery.set(query.get());
+        break;
+    case Kind::storagePage:
+        appsPage.set(false); storagePage.set(true); toolbarQuery.set(storageSearch_);
+        break;
     case Kind::all: installedOnly_ = false; break;
     case Kind::installed: installedOnly_ = true; break;
     case Kind::select:
@@ -62,8 +77,13 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
         viewportWidth.set(std::max(0.0, command.width));
         viewportHeight.set(std::max(0.0, command.height));
         break;
+    case Kind::accountState:
+        accountReady.set(command.accountReady);
+        if (!command.text.empty()) accountLabel.set(command.text);
+        break;
     case Kind::primaryAction:
-    case Kind::refresh: break;
+    case Kind::refresh:
+    case Kind::accountAction: break;
     }
 
     allActive.set(!installedOnly_);
@@ -170,6 +190,13 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
     canRetryCatalogue.set(unavailable);
 
     const double width = viewportWidth.get(), height = viewportHeight.get();
+    // The Figma toolbar is 56 high, with a 661-wide leading region at its
+    // reference size. Preserve space for the operating-system controls while
+    // allowing the 300-wide search and two actions to fit at the minimum width.
+    bodyHeight.set(std::max(0.0, height - 56.0));
+    toolbarLeadingWidth.set(std::clamp(width - 414.0, 124.0, 661.0));
+    toolbarDragWidth.set(std::max(0.0, toolbarLeadingWidth.get() - 124.0));
+    toolbarSearchWidth.set(std::clamp(width - toolbarLeadingWidth.get() - 114.0, 0.0, 300.0));
     compact.set(width < 900.0);
     const double content = std::max(0.0, width - (compact.get() ? 0.0 : 210.0) - 48.0);
     contentWidth.set(content);

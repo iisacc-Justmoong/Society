@@ -35,6 +35,9 @@ static void run() {
     vm.receive(response(pageId, {{"generation",Value("g1")},{"revision",Value("r1")},{"offset",Value(0)},{"count",Value(2)},
         {"entries",json(R"([{"name":"Folder","path":"Files/Folder","directory":true,"size":"0","modified":""},{"name":"image.png","path":"Files/image.png","directory":false,"size":"12","modified":"2026-01-01T00:00:00Z"}])")}}));
     auto snapshot=vm.source->snapshot(); check(snapshot && (*snapshot)->rows.size()==2,"populate LVUI table");
+    check((*snapshot)->rows[0].cells[0].value_type=="nodesfolder" &&
+          (*snapshot)->rows[1].cells[0].value_type=="fileTypesimage",
+          "file rows preserve the existing folder and image icon identities");
     vm.receive(json(R"({"type":"directoryChanged","directory":{"path":"Files","generation":"g1","revision":"r1","status":"loading","count":2}})"));
     vm.receive(json(R"({"type":"directoryChanged","directory":{"path":"Files","generation":"g1","revision":"r1","status":"ready","count":2}})"));
     check(vm.status.get()=="2 items", "restore status after unchanged refresh");
@@ -123,6 +126,24 @@ static void sections() {
     vm.showDeleted(); check(text(sent.back(),"path")=="Deleted" && vm.deletedActive.get(),"deleted root");
     vm.showFiles(); check(text(sent.back(),"path")=="Files" && vm.filesActive.get(),"files root");
 }
+static void integratedSections() {
+    NativeFilesViewModel vm; std::vector<Value> sent;
+    vm.onRequest=[&](Value value){sent.push_back(std::move(value));return true;};
+    vm.setStorageSections({{"files", "Files", "Files", "database"},
+                           {"photos", "Photos", "Photos", "fileTypesimage"},
+                           {"bad", "Invalid", "../outside", "database"}});
+    check(vm.storageSections.get()[0].selected, "provider snapshot marks the existing root");
+    vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
+    vm.activateStorageSection("photos");
+    check(text(sent.back(),"path")=="Photos" && vm.storageSections.get()[1].selected,
+          "selecting a supplied section opens its real directory");
+    const auto before=sent.size();
+    vm.activateStorageSection("missing"); vm.activateStorageSection("bad");
+    check(sent.size()==before && vm.path.get()=="Photos", "unknown or unsafe section identities are rejected");
+    vm.resizeStorage(1100,664);
+    check(vm.navigationWidth.get()==228 && vm.tableWidth.get()==872 && vm.tableHeight.get()==632,
+          "the integrated view follows the reference dimensions");
+}
 static void additionalFileActions() {
     NativeFilesViewModel vm; std::vector<Value> sent;
     vm.onRequest=[&](Value value){sent.push_back(std::move(value));return true;};
@@ -150,8 +171,9 @@ static void additionalFileActions() {
     check(text(sent.back(),"action")=="remove" && text(sent.back(),"path")=="Deleted/old.txt","confirmed permanent removal submitted");
 }
 static void queryAndSort() {
-    NativeFilesViewModel vm; std::vector<Value> sent;
+    NativeFilesViewModel vm; std::vector<Value> sent; std::string publishedQuery="unchanged";
     vm.onRequest=[&](Value value){sent.push_back(std::move(value));return true;};
+    vm.onSearchChanged=[&](const std::string &value){publishedQuery=value;};
     vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
     vm.searchEdited("Alpha"); vm.search();
     check(text(sent.back(),"path")=="Files" && text(sent.back(),"query")=="Alpha", "search current folder");
@@ -160,7 +182,8 @@ static void queryAndSort() {
     const auto descending=sent.back().find("descending");
     check(descending && descending->get().get<bool>() && descending->get().get<bool>()->get(),"toggle sort direction");
     vm.showModels();
-    check(text(sent.back(),"path")=="Models" && text(sent.back(),"query").empty(),"navigation clears search");
+    check(text(sent.back(),"path")=="Models" && text(sent.back(),"query").empty() && publishedQuery.empty(),
+          "navigation clears search and informs the toolbar coordinator");
 }
 static void fileActivation() {
     NativeFilesViewModel vm; std::vector<Value> sent; std::string opened;
@@ -309,4 +332,61 @@ static void errorNotifications() {
     vm.dismissNotification();check(vm.notificationMessage.get()=="Second failure","notifications were not ordered");
     vm.dismissNotification();check(vm.notificationMessage.get().empty() && vm.hasErrors.get(),"dismiss removed source error history");
 }
-int main() { try { run(); fileJobs(); sections(); additionalFileActions(); queryAndSort(); fileActivation(); rangeActions(); gridActions(); modelImport(); fileImport(); errorNotifications(); return 0; } catch (const std::exception &e) { std::cerr<<e.what()<<'\n'; return 1; } }
+
+static void deviceSelectionWaitsForBusyConnection() {
+    NativeFilesViewModel vm; std::vector<Value> sent;
+    vm.networkEnabled=true; vm.onRequest=[&](Value request){sent.push_back(std::move(request));return true;};
+    vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
+    vm.receive(json(R"({"type":"storageNetwork","container":"/fixture/Society","network":{"container":"/fixture/Society","devices":[{"id":"desk","name":"Desk","icon":"screens","peer":"peer-1"}],"entries":[],"host":"old-peer","path":"","busy":true}})"));
+    const auto before=sent.size(); vm.activateDevice("desk");
+    check(sent.size()==before,"do not submit a new device browse while the transport is busy");
+    vm.receive(json(R"({"type":"storageNetwork","container":"/fixture/Society","network":{"container":"/fixture/Society","devices":[{"id":"desk","name":"Desk","icon":"screens","peer":"peer-1"}],"entries":[],"host":"old-peer","path":"","busy":false}})"));
+    check(sent.size()==before+1 && text(sent.back(),"op")=="storageNetworkBrowse" && text(sent.back(),"peer")=="peer-1",
+          "browse the selected peer when the transport becomes available");
+}
+
+static void nativeStorageProviders() {
+    NativeFilesViewModel vm; std::vector<Value> sent; std::vector<bool> photoVisibility;
+    vm.networkEnabled=true;
+    vm.onRequest=[&](Value request){sent.push_back(std::move(request));return true;};
+    vm.onPhotoVisibilityChanged=[&](bool value){photoVisibility.push_back(value);};
+    vm.setStorageSections({{"files","Files","Files","database"},{"photos","Photos","Photos","fileTypesimage"},
+                           {"models","Models","Models","warehouse"}});
+    vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
+    check(text(sent.back(),"op")=="storageNetworkSubscribe","subscribe through the selected daemon connection");
+    vm.activateStorageSection("photos"); vm.setStorageVisible(true);
+    check(vm.photosOverview.get() && !photoVisibility.empty() && photoVisibility.back(),"show the photo provider when visible");
+    vm.setStorageVisible(false); check(!photoVisibility.back(),"hide the photo provider when leaving Storage");
+    vm.setStorageVisible(true); vm.activateStorageSection("models");
+    check(vm.modelsOverview.get() && !photoVisibility.back(),"retire the photo provider on navigation");
+    vm.setModelCards({{"one","First model","Language","1 GB","",{{"Format","GGUF"}},true},
+                      {"two","Second model","Image","2 GB","",{{"Format","Safetensors"}},true}},"");
+    vm.searchEdited("IMAGE"); check(vm.modelCards.get().size()==1 && vm.modelCards.get()[0].id=="two","filter actual model metadata");
+    vm.searchEdited(""); check(vm.modelCards.get().size()==2,"restore complete catalog");
+    vm.receive(json(R"({"type":"storageNetwork","container":"/fixture/Society","network":{"container":"/fixture/Society","devices":[{"id":"desk","name":"Desk","icon":"screens","status":"Connected","peer":"peer-1"},{"id":"offline","name":"Phone","icon":"iPhoneDevice","status":"Offline","peer":""}],"entries":[],"host":"","path":"","cursor":"","busy":false}})"));
+    check(vm.hasDevices.get() && vm.deviceTargets.get().size()==2,"show only supplied account devices");
+    const auto before=sent.size(); vm.activateDevice("unknown"); check(sent.size()==before,"reject unknown device");
+    vm.activateDevice("desk"); check(vm.remoteActive.get() && text(sent.back(),"op")=="storageNetworkBrowse"
+        && text(sent.back(),"peer")=="peer-1","browse the authenticated selected peer");
+    vm.receive(json(R"({"type":"storageNetwork","container":"/fixture/Society","network":{"container":"/fixture/Society","devices":[{"id":"desk","name":"Desk","icon":"screens","status":"Connected","peer":"peer-1"}],"entries":[{"name":"Folder","directory":true},{"name":"photo.png","directory":false}],"host":"peer-1","path":"","cursor":"next","busy":false}})"));
+    check(vm.remoteEntries.get().size()==2 && vm.remoteCanMore.get() && vm.remoteEntries.get()[1].icon=="fileTypesimage","display the authenticated remote listing");
+    vm.activateRemoteEntry("photo.png"); check(text(sent.back(),"op")=="storageNetworkDownload" && text(sent.back(),"path")=="photo.png","download a listed remote file");
+    vm.activateRemoteEntry("Folder"); check(text(sent.back(),"op")=="storageNetworkBrowse" && text(sent.back(),"path")=="Folder","navigate a listed remote folder");
+    vm.remoteMore(); check(text(sent.back(),"cursor")=="next","use only the supplied continuation cursor");
+    vm.receive(json(R"({"type":"storageNetwork","container":"/fixture/old","network":{"container":"/fixture/old","devices":[],"entries":[]}})"));
+    check(vm.remoteEntries.get().size()==2,"ignore a stale drive snapshot");
+    std::string qr; vm.onPairingQrChanged=[&](const std::string &value){qr=value;};
+    vm.receive(json(R"({"type":"storageNetwork","container":"/fixture/Society","network":{"container":"/fixture/Society","devices":[],"entries":[],"nearby":[{"id":"phone","name":"Phone","kind":"phone","connected":false}],"signedIn":true,"relay":"","pairing":{"phase":"confirming","message":"Compare codes","verification":"123456","canConfirm":true,"seconds":30,"qr":"test-invitation"}}})"));
+    check(vm.deviceSignedIn.get() && vm.pairingCanConfirm.get() && qr=="test-invitation" && vm.nearbyTargets.get().size()==1,
+          "present only the provider's pairing state and nearby devices");
+    vm.openDevicesPanel(); vm.confirmPairing(); check(text(sent.back(),"op")=="storageNetworkPairConfirm","explicitly confirm matching codes");
+    vm.inviteNearby("other"); const auto afterUnknown=sent.size(); vm.inviteNearby("phone");
+    check(sent.size()==afterUnknown+1 && text(sent.back(),"device")=="phone","invite only a listed nearby device");
+    vm.serverEdited("wss://example.test/society"); vm.connectServer();
+    check(text(sent.back(),"op")=="storageNetworkServer" && text(sent.back(),"address")=="wss://example.test/society","send the requested server to the existing provider");
+    vm.closeDevicesPanel(); check(text(sent.back(),"op")=="storageNetworkPairCancel","closing the sheet cancels pairing");
+    vm.activateStorageSection("files"); check(!vm.remoteActive.get(),"return to local storage");
+    vm.disconnected(); check(!vm.hasDevices.get() && vm.remoteEntries.get().empty(),"clear device data on disconnect");
+}
+
+int main() { try { run(); fileJobs(); sections(); integratedSections(); additionalFileActions(); queryAndSort(); fileActivation(); rangeActions(); gridActions(); modelImport(); fileImport(); errorNotifications(); nativeStorageProviders(); deviceSelectionWaitsForBusyConnection(); return 0; } catch (const std::exception &e) { std::cerr<<e.what()<<'\n'; return 1; } }

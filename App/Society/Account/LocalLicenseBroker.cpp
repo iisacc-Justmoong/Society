@@ -157,13 +157,14 @@ bool AccountController::startLocalLicenseBroker(const QString &directory, bool s
                             bool ok=false;const auto number=component.toULongLong(&ok);
                             if(!ok||number>2147483647ULL)validBase=false;
                         }
-                        if(hasDelta && (action!="grant" || !validBase || input.value("deltaFormat")!="iiudlt1")) {
+                        const auto format=input.value("deltaFormat").toString();
+                        if(hasDelta && (action!="grant" || !validBase || (format!="iiudlt1" && format!="iiapp1"))) {
                             respond(socket,{{"code","invalid_update_delta"},{"requestId",requestId}});return;
                         }
                         QJsonObject request{{"productId",product},{"deviceId",input.value("deviceId")},
                             {"platformKey",input.value("platformKey")},{"action",action},{"requestId",requestId},
                             {"currentVersion",input.value("currentVersion")},{"version",input.value("version")}};
-                        if(hasDelta) {request.insert("deltaFrom",base);request.insert("deltaFormat","iiudlt1");}
+                        if(hasDelta) {request.insert("deltaFrom",base);request.insert("deltaFormat",format);}
                         const auto body=QJsonDocument(QJsonObject{{"query","mutation AccountUpdates($input: JSON!) { accountUpdates(input: $input) }"},
                             {"variables",QJsonObject{{"input",request}}}}).toJson(QJsonDocument::Compact);
                         auto* reply=manager->postAuthenticated(manager->serviceUrl().resolved(QUrl("/Account/GraphQL")),body);

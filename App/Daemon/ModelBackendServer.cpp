@@ -305,6 +305,17 @@ void ModelBackendServer::broadcast(const QJsonObject &message)
 }
 void ModelBackendServer::broadcastState() { broadcast({{"type", "state"}, {"state", state()}}); }
 
+void ModelBackendServer::setStorageNetwork(std::function<QJsonObject()> snapshot,
+                                            std::function<QJsonObject(const QJsonObject &)> command) {
+    m_storageNetworkSnapshot=std::move(snapshot); m_storageNetworkCommand=std::move(command);
+    publishStorageNetwork();
+}
+void ModelBackendServer::publishStorageNetwork() {
+    const auto network=m_storageNetworkSnapshot?m_storageNetworkSnapshot():QJsonObject{};
+    const auto clients=m_storageNetworkClients;
+    for (auto *socket:clients) send(socket,{{"type","storageNetwork"},{"container",m_selected},{"network",network}});
+}
+
 void ModelBackendServer::accept()
 {
     while (auto *socket = m_server.nextPendingConnection()) {
@@ -324,6 +335,7 @@ void ModelBackendServer::accept()
         connect(deadline, &QTimer::timeout, socket, &QLocalSocket::abort);
         connect(socket, &QLocalSocket::disconnected, this, [this, socket] {
             m_recentClients.remove(socket);
+            m_storageNetworkClients.remove(socket);
 #ifdef SOCIETY_AGENT_BACKEND
             m_suggestedClients.remove(socket);
             m_spaceClients.remove(socket);
@@ -823,6 +835,18 @@ void ModelBackendServer::receive(QLocalSocket *socket, const QJsonObject &reques
     }
     if (!societySameBackendPath(requested, m_selected)) {
         reply.insert("error", "The selected Society drive is unavailable or has changed.");
+    } else if (operation.startsWith("storageNetwork")) {
+        const bool authorized=m_uiPeerVerifier(socket) || societyBackendPeerPid(socket)==QCoreApplication::applicationPid();
+        if (!authorized) reply.insert("error","The Society UI is required for device browsing.");
+        else if (operation=="storageNetworkSubscribe") {
+            m_storageNetworkClients.insert(socket); reply.insert("accepted",true);
+            const auto network=m_storageNetworkSnapshot?m_storageNetworkSnapshot():QJsonObject{};
+            send(socket,{{"type","storageNetwork"},{"container",m_selected},{"network",network}});
+        } else if (!m_storageNetworkCommand) reply.insert("error","Device connections are unavailable.");
+        else {
+            const auto result=m_storageNetworkCommand(request);
+            for (auto it=result.constBegin();it!=result.constEnd();++it) reply.insert(it.key(),it.value());
+        }
     } else if (operation == "systemDriveReconnect") {
         const auto driveId = QUuid(m_systemDrive.value("identifier").toString());
         const bool valid = m_systemDrive.value("ready").toBool()

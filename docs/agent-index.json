@@ -14,7 +14,7 @@
       "document_id": "urn:iisacc:document:e8d5bb8c34e9ead09c97715802a40b312b5105e23c0a0d473fa7a93b8583c6b2",
       "source": "AGENT.md",
       "agent_json": "docs/Entrypoints/AGENT.agent.json",
-      "source_sha256": "3f35ed9cd5707d9ba89edec6a368ecb4ad493b03ca382dd36e232706d089e32e",
+      "source_sha256": "4cfb37b95fa8781e2c48feb2464684fc798f342ba4f76ccffa577ea3ed32e3d1",
       "role": "instructions"
     },
     {
@@ -28,7 +28,7 @@
       "document_id": "urn:iisacc:document:a8e949809ff94f51752856b9cbb45c547abeab4dc549b1d63d72e710bbc83abe",
       "source": "README.md",
       "agent_json": "docs/Entrypoints/README.agent.json",
-      "source_sha256": "2e3d720020ddf296c14c17f3e7244f753d6edc775adc28d8ce882b3f29d01f87",
+      "source_sha256": "1906a4a291510b9d47660ef5df684183f03e84b6541b32d4f98a3b2ba71e9097",
       "role": "overview"
     },
     {
@@ -49,7 +49,7 @@
       "document_id": "urn:iisacc:document:6eadc992fac8621adf69b5e608323604252fed1ed60bc8a273be927074465195",
       "source": "docs/AccountLicenses.md",
       "agent_json": "docs/AccountLicenses.agent.json",
-      "source_sha256": "a275c90dc98add4183d4680a6781e4fa5ff17eff65b150c4bcee7883633b5374",
+      "source_sha256": "29be022c972cf7eadae983081cf34d5da51910fa2d326fdeefbe2a4b316a7505",
       "role": "guide"
     },
     {
@@ -70,7 +70,7 @@
       "document_id": "urn:iisacc:document:9828f1e89315f112f48b64792064bacc2b35e817f2de39a2418bc3edda3376a0",
       "source": "docs/AppsMainWindow.md",
       "agent_json": "docs/AppsMainWindow.agent.json",
-      "source_sha256": "d018ef7941b18be87abaf7508c2e01f4615c4cd905172daa2b6c9ca3eb5d6daf",
+      "source_sha256": "b80357011d8445cb00a0f664211c437e07503371412ef1b9de8dc71f25441a8e",
       "role": "guide"
     },
     {
@@ -350,7 +350,7 @@
       "document_id": "urn:iisacc:document:6c6c8beef7569345d0f3265d7f92b0a131be4133e6bcda017f19e31d8b8e315a",
       "source": "docs/NativeStorageView.md",
       "agent_json": "docs/NativeStorageView.agent.json",
-      "source_sha256": "8638bb9c680588702a0e0dbe9386c7e46abf6c26489d672b4731cc05d64d8a80",
+      "source_sha256": "3764a24d6481ba310068f1d154d56f918225c073b4ef62f3a07e98fa55d6ed7f",
       "role": "guide"
     },
     {

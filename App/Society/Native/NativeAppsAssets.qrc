@@ -6,10 +6,23 @@
     <file alias="request-shop.png">../../../resources/apps/request-shop.png</file>
     <file alias="iisacc-adcenter.png">../../../resources/apps/iisacc-adcenter.png</file>
     <file alias="application-alt.svg">../../../resources/apps/application-alt.svg</file>
+    <file alias="application.svg">../../../resources/apps/application-alt.svg</file>
+    <file alias="database.svg">../../../resources/storage/database.svg</file>
+    <file alias="fileTypesimage.svg">../../../resources/storage/fileTypesimage.svg</file>
+    <file alias="nodesfolder.svg">../../../resources/storage/nodesfolder.svg</file>
+    <file alias="profileCPU.svg">../../../resources/storage/profileCPU.svg</file>
+    <file alias="warehouse.svg">../../../resources/storage/warehouse.svg</file>
+    <file alias="fileTypestext.svg">../../../resources/storage/fileTypestext.svg</file>
+    <file alias="RemoteChanges.svg">../../../resources/storage/RemoteChanges.svg</file>
+    <file alias="generaldelete.svg">../../../resources/storage/generaldelete.svg</file>
+    <file alias="screens.svg">../../../resources/storage/screens.svg</file>
+    <file alias="iPhoneDevice.svg">../../../resources/storage/iPhoneDevice.svg</file>
+    <file alias="nodesdataColumn.svg">../../../resources/storage/nodesdataColumn.svg</file>
     <file alias="user.svg">../../../resources/apps/user.svg</file>
     <file alias="ppWeb.svg">../../../resources/apps/ppWeb.svg</file>
     <file alias="extension.svg">../../../resources/apps/extension.svg</file>
     <file alias="grid.svg">../../../resources/apps/grid.svg</file>
     <file alias="search.svg">../../../resources/apps/search.svg</file>
+    <file alias="notifications.svg">../../../resources/titlebar/notifications.svg</file>
   </qresource>
 </RCC>

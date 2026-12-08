@@ -15,7 +15,8 @@ class QNetworkReply;
 /// feed completion delivers the response to its caller for grant validation.
 class SocietyAccountUpdateFeed final : public QObject,
         public iisacc::updates::native::UpdateFeed,
-        public iisacc::updates::native::IncrementalUpdateFeed {
+        public iisacc::updates::native::IncrementalUpdateFeed,
+        public iisacc::updates::native::ApplicationDeltaUpdateFeed {
 public:
     explicit SocietyAccountUpdateFeed(iisacc::accounts::AccountManager *account, QObject *parent = nullptr);
     /// Abort an outstanding request; no completion survives destruction.
@@ -28,12 +29,15 @@ public:
     /// Request an optional patch bound to the exact installed base version.
     void grantIncremental(std::string product, std::string platform, std::string version,
                           std::string baseVersion, std::string requestId, Completion done) override;
+    /// Request an application-tree delta without an installer fallback.
+    void grantApplicationDelta(std::string product, std::string platform, std::string version,
+                               std::string baseVersion, std::string requestId, Completion done) override;
     /// Abort and discard an in-flight response without invoking its completion.
     void cancel() noexcept override;
 private:
     /// Validate session continuity and deliver at most one response or error.
     void request(std::string product, std::string platform, std::string action,
-                 std::string version, std::string baseVersion, std::string requestId, Completion done);
+                 std::string version, std::string baseVersion, std::string format, std::string requestId, Completion done);
     QPointer<iisacc::accounts::AccountManager> account_;
     QPointer<QNetworkReply> reply_;
     Completion completion_;

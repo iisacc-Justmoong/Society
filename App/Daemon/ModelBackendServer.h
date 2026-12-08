@@ -35,6 +35,11 @@ public:
     bool listen(const QString &directory);
     void selectContainer(const QString &path);
     void setSystemDriveState(const QJsonObject &state);
+    /// The lease-owning runtime supplies snapshots and commands; only verified
+    /// Society UI peers may subscribe or request remote browsing.
+    void setStorageNetwork(std::function<QJsonObject()> snapshot,
+                           std::function<QJsonObject(const QJsonObject &)> command);
+    void publishStorageNetwork();
 #ifdef SOCIETY_AGENT_BACKEND
     ResidentGateway *residentGateway() const;
 #endif
@@ -55,6 +60,9 @@ private:
     std::unique_ptr<RecentBackend> m_recent;
     QHash<QLocalSocket *, QString> m_recentClients;
     QSet<QLocalSocket *> m_clients;
+    QSet<QLocalSocket *> m_storageNetworkClients;
+    std::function<QJsonObject()> m_storageNetworkSnapshot;
+    std::function<QJsonObject(const QJsonObject &)> m_storageNetworkCommand;
     QString m_selected, m_selectedId;
     struct FileQuery { QPointer<QLocalSocket> socket; QString requestId, container; };
     QHash<QString, FileQuery> m_fileQueries;

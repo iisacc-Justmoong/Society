@@ -1,10 +1,42 @@
-# Society 0.1.0 Apps 메인 윈도우 계약
+# Society 0.1.0 Apps와 Storage 메인 윈도우 계약
 
-Society 0.1.0은 [Apps 창 디자인](https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3008-2087)을 LVUI와 iiGUI의 독립 네이티브 창으로 표시한다. 창에는 이 기기의 All apps와 Installed, 검색, 제품 선택, 상세 및 가능한 동작만 표시한다. 이전 1.0 탐색과 계정·저장소·웹 앱·확장 프로그램은 이 창의 일부가 아니다.
+Society 0.1.0은 [Apps 창 디자인](https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3008-2087)과 [Storage 화면](https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3039-5854)을 LVUI와 iiGUI의 같은 네이티브 창에 표시한다. Apps에는 이 기기의 All apps와 Installed, 검색, 제품 선택, 상세 및 가능한 동작과 계정 진입점을 표시한다.
+
+상단에는 [공통 타이틀바](https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3028-1681)를 표시한다. 높이는 56이며 운영체제 창 제어를 위한 왼쪽 공간, Apps·Storage 전환 아이콘, LVUI 검색 필드, 알림 버튼과 계정 아바타로 구성한다. Apps 상단 검색과 본문 검색은 제품 목록의 검색어를 공유한다. Storage의 상단 검색은 현재 폴더를 검색하며 페이지를 전환해도 각 페이지의 검색어를 보존한다. Storage에서 다른 폴더로 이동하면 검색어와 상단 입력이 함께 비워진다. 계정 아바타는 기존 계정 서비스가 준비된 경우 같은 계정 화면을 연다. 알림 데이터 공급자는 현재 0.1.0 창에 연결되지 않아 알림 버튼은 해당 기능을 아직 사용할 수 없다고 표시한다.
+
+Storage는 리본 없이 기존 네이티브 파일 뷰모델과 인증된 로컬 데몬 연결을 재사용한다. 왼쪽 저장소 항목은 기존 StorageNavigation이 공급하는 식별자와 디렉터리를 사용하며 파일 작업은 기존 컨테이너 서비스에 위임한다. 앱 전환 시 Storage의 선택과 폴더를 유지한다. 다른 기기, Guild와 Organization 공급자는 이 창에 연결되지 않았으며 사용할 수 없는 상태로 표시한다. Photos와 Models는 현재 일반 폴더로 열리며 기존 사진 갤러리와 모델 카드 화면의 기능 동등성을 뜻하지 않는다. 자세한 지원 경계는 [네이티브 Storage 문서](NativeStorageView.md)에 기록한다.
+
+2026-12-08 macOS arm64에서 최종 변경을 포함한 iiSDKBuilder Society·Daemon·Uninstaller 앱 빌드와 Society 번들 서명·구성 검증이 성공했다. 패키지 생성, 설치와 앱 실행은 수행하지 않았다. `Society.AppsMainViewModel`, `Society.AppsMainView`, `Society.NativeFilesViewModel`, `Society.StorageMainView`, `Society.AppsAccountView` 및 준비·정리 단계가 통과했다. 검사는 창 없는 모의 페인트 장치와 파일 서비스 입력을 사용하며 실제 운영체제 창, 사용자 파일과 원격 서비스는 검증하지 않는다.
+
+macOS의 창 제어는 운영체제가 소유하며 상단 빈 영역의 기본 포인터 누름은 iiGUI 호스트에 창 이동을 요청한다. Windows와 Linux에서는 창 관리자의 제어를 잃지 않도록 시스템 창틀을 유지하고 그 아래에 공통 도구 모음을 배치한다. 최소 창 너비에서는 제어 영역을 줄여 검색·알림·계정이 겹치지 않게 한다. Figma의 현재 0.1.0 화면 12개와 기존 전체 창 참고 화면 60개는 같은 공통 타이틀바를 사용한다. 기존 참고 툴바는 숨겨 보존했으며 독립 패널은 창틀로 취급하지 않는다.
+
+2026-12-08 macOS arm64에서 iiSDKBuilder 앱 빌드와 번들 서명 검증이 성공했다. 패키지는 생성하지 않았으며 앱이나 운영체제 창은 실행하지 않았다. `Society.AppsMainViewModel`, `Society.AppsMainView`, `Society.AppsAccountView`는 준비·정리와 함께 통과했다. 창 없는 검사는 상단 검색, 계정·알림 동작, 창 이동 요청, 최소 크기 배치와 Figma 알림 아이콘의 실제 SVG 렌더링을 다룬다. Windows·Linux의 실제 창과 macOS의 포인터 창 이동은 기기에서 확인하지 않았다.
 
 카탈로그와 설치 관찰은 명시적으로 공급한다. 검색과 선택은 외부 동작을 시작하지 않는다. 설치되지 않은 호환 제품에만 설치를 허용하며, 설치된 제품은 열 수 있다. 다운로드, 검증과 앱이 관리하는 설치를 별도 상태로 표시한다. 설치 완료는 시스템 패키지 작업의 성공과 이 기기에서 앱을 관찰한 결과를 모두 요구한다. 다운로드 취소, 실패와 재시도, 지원하지 않는 기기 및 빈 결과를 구분한다.
 
 앱 이미지와 배포 정보는 `resources/`의 기존 제품 자산과 배포 카탈로그를 사용한다. 시스템 창 제어는 iiGUI 호스트와 운영체제가 소유한다. 화면 상태는 뷰모델이 관리하고, 파일 접근·제품 실행·다운로드·패키지 설치는 외부에서 주입된 어댑터가 수행한다. 테스트는 가짜 카탈로그와 동작을 사용하여 실제 설치나 앱 실행 없이 계약을 검증한다.
+
+넓은 창의 사이드바 또는 좁은 창의 탐색 영역에서 Sign in을 선택하면 기존 iiAccountManager의 LVUI 계정 화면이 열린다. 이메일과 비밀번호 로그인, 회원가입, 필요한 이메일 인증, 계정 관리와 로그아웃을 기존 계정 서비스에 위임한다. 인증된 상태에서는 같은 진입점에서 계정 화면을 열 수 있다. 한국어와 영어 문자열도 해당 SDK의 카탈로그를 사용한다. [계정 진입점 디자인](https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3020-1673)은 기존 LVUI 구성 요소를 사용한다.
+
+계정 서비스와 세션 저장 작업은 별도 Qt 스레드에서 수행하고 화면에는 비밀번호나 토큰이 없는 상태 사본만 전달한다. 최초 실행 시 공유 저장소 선택이 없으면 기존 iiSocietyContainer의 기본 저장소를 연다. 이미 선택한 저장소와 열 수 없는 선택은 덮어쓰지 않는다. 계정 저장 실패는 기존 계정 화면의 오류 상태로 전달한다. Society와 데몬은 같은 암호화 `GroupSessionStore`를 사용하므로 라이선스 브로커가 저장된 세션을 복원할 수 있다. 로그인만으로 제품 사용권이 생기지는 않으며 브로커는 기존 서명된 라이선스 검증을 계속 적용한다. 공개 설치 파일 다운로드에는 로그인이 필요하지 않다.
+
+2026-12-08 macOS arm64에서 iiSDKBuilder의 컴파일 전용 Society·Daemon·Uninstaller 빌드와 계정 진입점·뷰모델·화면·공유 저장소·브로커 관련 자동 검사가 통과했다. 계정 결합 검사는 로컬 가짜 서비스와 시험용 키를 사용해 암호화 세션을 별도 저장소 인스턴스에서 복원하고, 서명된 라이선스 발급과 로그아웃 후의 명시적인 거부를 확인한다. 재전송 타이머의 실행과 취소도 선택된 iiSDKCore와 계정 프레젠테이션의 실제 바이너리 조합으로 검사한다. 이 검사는 실제 계정 서비스, 운영체제 창과 시스템 키체인을 실행하지 않는다.
+
+이 기기의 기존 iiAccountManager 프레젠테이션과 네이티브 클라이언트 설치본은 선택한 iiSDKCore와 실행 결과의 바이너리 배치가 달랐다. 프레젠테이션은 같은 Core로 빌드된 SDK를 `resources/dependencies/macos-runtime/iiAccountManager-core-compatible`에 준비하면 새 macOS 구성에서 우선 사용하며 명시적으로 지정한 패키지는 존중한다. 이 디렉터리는 Git 추적 대상이 아니므로 다른 빌드 환경에도 호환 SDK를 따로 준비해야 한다. 기존 CMake 캐시는 패키지 경로를 별도로 갱신해야 한다. 라이선스 클라이언트 전체 회귀 검사는 호환되는 기존 Native·iiNetwork·iiJson 빌드로 시험용 클라이언트를 다시 연결하여 통과했다. 기본 설치본을 사용하는 검사는 `request_unavailable`로 실패했으며, 호환 조합에서도 한 차례 응답 시간 제한을 초과했지만 변경 없이 다시 실행해 통과했다. 이번 빌드는 설치하거나 게시하지 않았다.
+
+2026-12-07 macOS arm64 Congregation 신규 설치 카탈로그를 0.2.0으로 갱신했다. 공개
+설치기 크기는 141,459,694바이트, SHA-256은
+`cc6eae963d6c6e7c21100a8553cf0aa77e758dab3666b5e1ab7a950da16f5415`이며 공개 HTTPS의
+전체 바이트와 일치했다. 카탈로그가 번들에 포함되므로 이 정보는 갱신된 Society 빌드에
+적용되며, 이전 설치본에는 자동으로 반영되지 않는다. 신규 설치와 기존 앱의 증분
+업데이트는 서로 다른 경로이다.
+
+같은 날 갱신된 Society 빌드의 실제 화면에서 Congregation 설치를 시작했다. Society가
+공개 패키지를 내려받고 검증한 뒤 macOS 관리자 인증을 거쳐 설치를 완료했으며, 제품은
+Installed와 Open으로 표시됐다. `/Applications/Congregation.app`의 버전 0.2.0 / 빌드
+4, 패키지 영수증, 서명과 Gatekeeper 실행 평가를 확인했다. 기존에 설치된 Society를
+교체하거나 Congregation 자체를 실행하지는 않았다. 이 시험에 사용한 컴파일 전용 빌드는
+Qt 프레임워크 중복 로딩 경고를 출력하므로 Society의 정식 배포물로 취급하지 않는다.
 
 설치 작업의 완료·실패는 작업 스레드에서 UI 실행기로 전달한다. 이를 위해 Society와 iiGUI가 사용하는 iiSDKCore 실행 결과의 바이너리 배치는 일치해야 한다. 실행기가 중지된 경우에도 제출 결과가 인접 메모리를 덮어쓰지 않고 중지 상태를 반환해야 한다. 다운로드에 사용하는 iiNetwork와 설치기 검증 모듈도 같은 Core의 작업 토큰 배치를 사용해야 한다. `Society.UiExecutorAbi`, `Society.AppsInstallerController`, `Society.NetworkRuntimeAbi`, `Society.NativeInstallerRuntimeAbi`는 실제 창이나 네트워크 설치 없이 이 계약과 작업 스레드의 완료 전달을 검사한다. `Society.NetworkRuntimeAbi`는 이벤트 루프를 실행하지 않아 전송을 시작하지 않으며, 설치기 검증 검사는 로컬의 일반 파일이 설치 패키지로 거부되는지만 확인한다.
 
@@ -34,7 +66,7 @@ Apple Silicon macOS에서는 게시된 패키지를 내려받아 크기·SHA-256
 
 에이전트는 Society 실행 파일에 `--list-apps`를 전달하여 동일한 제품 목록과 설치 관찰·동작 가능 여부를 JSON으로 읽을 수 있다. 이 명령은 제품 실행이나 설치를 요청하지 않는다. 기존 백그라운드 서비스용 `society-cli`는 별도로 유지한다.
 
-기존 1.0 셸의 소스와 일부 빌드 의존성은 보존되어 있지만 현재 데스크톱 진입점은 `App/Society/Native/AppsMain.lvui`만 마운트한다. 기존 제거 도구가 사용하는 소유 위치와 공유 드라이브 보호 기록도 유지한다. 창을 닫거나 제거 도구가 종료를 요청하면 다운로드는 취소를 요청하고, 이미 시작한 시스템 패키지 작업은 완료될 때까지 기다린 뒤 기존 수명 관리 경로를 정리한다.
+기존 1.0 셸의 소스와 일부 빌드 의존성은 보존되어 있으며 현재 데스크톱 진입점은 `App/Society/Native/AppsMain.lvui`와 그 안에 부착되는 `StorageMain.lvui`를 사용한다. 기존 제거 도구가 사용하는 소유 위치와 공유 드라이브 보호 기록도 유지한다. 창을 닫거나 제거 도구가 종료를 요청하면 다운로드는 취소를 요청하고, 이미 시작한 시스템 패키지 작업은 완료될 때까지 기다린 뒤 기존 수명 관리 경로를 정리한다.
 
 `Society.AppsMainViewModel`, `Society.AppsMainView`, `Society.AppsCatalogueProjection`, `Society.AppsInstallerController`는 선택·검색·설치 상태와 에이전트용 값, 화면 배치와 제품 이미지, 설치기 인계 및 취소를 가짜 공급자로 검증한다. 2026-12-05 macOS Apple Silicon에서 이 검사와 관련 배포·패키지 검증 및 제거 보호 기록을 포함한 테스트 15개가 통과했고, iiSDKBuilder의 컴파일 전용 모드에서 Society·Daemon·Uninstaller가 링크됐다. 이 자동 검사는 운영체제 창을 직접 띄우거나 실제 다운로드와 설치를 수행하지 않는다. 이전 `Society.Drive` 테스트 중에는 제거된 QML 메인 창을 대상으로 하는 항목이 남아 있으며 새 창의 검증으로 간주하지 않는다.
 

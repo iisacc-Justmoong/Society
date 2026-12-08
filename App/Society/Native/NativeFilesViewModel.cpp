@@ -2,6 +2,7 @@
 #include <LVUI>
 #include <iiNetwork>
 #include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <limits>
 #include <utility>
@@ -44,12 +45,32 @@ bool validRelative(const std::string &value) {
         begin=end+1;
     }
 }
+// The icon identity follows the existing Storage file-kind presentation;
+// the actual artwork remains in the shared LVUI icon catalog.
+std::string fileIcon(bool directory, std::string suffix, const std::string &name) {
+    if (directory) return "nodesfolder";
+    if (suffix.empty()) {
+        const auto dot=name.find_last_of('.');
+        if (dot!=std::string::npos && dot+1<name.size()) suffix=name.substr(dot+1);
+    }
+    std::transform(suffix.begin(),suffix.end(),suffix.begin(),[](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+    if (suffix=="png" || suffix=="jpg" || suffix=="jpeg" || suffix=="webp" || suffix=="svg" || suffix=="gif")
+        return "fileTypesimage";
+    return "fileTypestext";
+}
 }
 
 NativeFilesViewModel::NativeFilesViewModel()
     : source(std::make_shared<lvui::TableMemory>(columns())),
       controller(std::make_shared<lvui::TableController>(source,lvui::TableSelectionMode::range)),
-      m_requestPrefix("native-files-"+ii::network::wire::uuid()+"-") {}
+      m_requestPrefix("native-files-"+ii::network::wire::uuid()+"-") {
+    deviceAction=[this](const std::string &id){return [this,id]{activateDevice(id);};};
+    remoteAction=[this](const std::string &id){return [this,id]{activateRemoteEntry(id);};};
+    nearbyAction=[this](const std::string &id){return [this,id]{inviteNearby(id);};};
+    modelAction=[](const std::string &){return []{};};
+    guildAction=[](const std::string &){return []{};};
+    organizationAction=[](const std::string &){return []{};};
+}
 
 std::string NativeFilesViewModel::request(std::string_view op, Value::Object fields) {
     if (!onRequest || m_container.empty()) { status.set("Society backend unavailable"); return {}; }
@@ -60,8 +81,11 @@ std::string NativeFilesViewModel::request(std::string_view op, Value::Object fie
 }
 
 void NativeFilesViewModel::open(std::string value) {
-    if (value!=m_wantedPath) { m_search.clear(); searchDraft.set(""); }
-    m_wantedPath=std::move(value); path.set(m_wantedPath); m_generation.clear(); m_directoryRevision.clear();
+    if (value!=m_wantedPath) {
+        m_search.clear(); searchDraft.set("");
+        if (onSearchChanged) onSearchChanged("");
+    }
+    m_wantedPath=std::move(value); updateOverview(m_wantedPath); path.set(m_wantedPath); m_generation.clear(); m_directoryRevision.clear();
     m_directoryReady=false; closeCreateFolder();
     m_loadedRevision.clear(); m_pageRequest.clear(); m_stateRequest.clear(); m_activateRequest.clear(); m_openingFile.clear(); m_offset=m_count=0;
     clearRows(); status.set("Loading files"); updateControls();
@@ -79,13 +103,22 @@ void NativeFilesViewModel::receive(const Value &message) {
             applyModelState(*state);
             if (container.empty()) status.set("No Society drive selected"); return;
         }
-        m_container=container; m_openRequest.clear(); m_pageRequest.clear(); m_stateRequest.clear();
+        m_container=container; activeContainer.set(container); m_openRequest.clear(); m_pageRequest.clear(); m_stateRequest.clear();
+        m_remoteDevice.clear(); m_remotePeer.clear(); remoteActive.set(false); remoteEntries.set({});
+        setStorageTargets({},{},{});
+        if (onContainerChanged) onContainerChanged(m_container);
         if (!m_importJob.empty() && m_importContainer!=container)
             modelImportStatus.set("Model import "+m_importJob+" belongs to another Society drive");
         if (m_container.empty()) { disconnected(); canReconnect.set(false); status.set("No Society drive selected"); return; }
         open(m_root);
+        if (networkEnabled) (void)request("storageNetworkSubscribe");
         applyModelState(*state);
         queryJobs();
+        return;
+    }
+    if (type=="storageNetwork") {
+        if (string(message,"container")!=m_container || m_container.empty()) return;
+        if (const auto *network=field(message,"network")) applyNetwork(*network);
         return;
     }
     if (type=="directoryChanged") {
@@ -126,6 +159,18 @@ void NativeFilesViewModel::receive(const Value &message) {
     }
     if (type!="result") return;
     const auto id=string(message,"id");
+    if (const auto found=m_remoteRequests.find(id);found!=m_remoteRequests.end()) {
+        const auto operation=found->second; m_remoteRequests.erase(found);
+        if (boolean(message,"accepted")!=true) {
+            if (operation=="panel") pairingStatus.set(string(message,"error"));
+            else {
+                remoteStatus.set(string(message,"error"));
+                if (operation=="browse" && remoteStatus.get().find("busy")!=std::string::npos) m_remoteNeedsBrowse=true;
+            }
+        }
+        else if (operation=="download") remoteStatus.set("Downloading to Files");
+        return;
+    }
     if (!id.empty() && id==m_importRequest) {
         m_importRequest.clear();
         const auto requestedContainer=std::exchange(m_importRequestContainer,std::string{});
@@ -191,7 +236,7 @@ void NativeFilesViewModel::receive(const Value &message) {
         }
         const auto suffix=string(entry,"suffix");
         const auto kind=*directory ? "Folder" : (suffix.empty() ? "File" : suffix);
-        rows.push_back({.key=locator, .cells={{name,"text",true,false},{string(entry,"modified"),"text",true,false},
+        rows.push_back({.key=locator, .cells={{name,fileIcon(*directory,suffix,name),true,false},{string(entry,"modified"),"text",true,false},
             {kind,"text",true,false},{*directory ? std::string{} : size,"text",true,false}}});
         grid.push_back({id+"-"+std::to_string(grid.size()),locator,name,kind,*directory ? std::string{} : size});
         parsed.push_back({std::move(locator),*directory});
@@ -400,7 +445,19 @@ void NativeFilesViewModel::reconnect() {
     if (!canReconnect.get() || !onReconnect) return;
     canReconnect.set(false); status.set("Connecting to Society"); onReconnect();
 }
-void NativeFilesViewModel::searchEdited(const std::string &value) { searchDraft.set(value); }
+void NativeFilesViewModel::searchEdited(const std::string &value) {
+    searchDraft.set(value);
+    if (!modelsOverview.get()) return;
+    auto query=value;
+    std::transform(query.begin(),query.end(),query.begin(),[](unsigned char ch){return static_cast<char>(std::tolower(ch));});
+    std::vector<NativeStorageModelCard> visible;
+    for (const auto &card:m_allModels) {
+        auto text=card.title+" "+card.description;
+        std::transform(text.begin(),text.end(),text.begin(),[](unsigned char ch){return static_cast<char>(std::tolower(ch));});
+        if (query.empty() || text.find(query)!=std::string::npos) visible.push_back(card);
+    }
+    modelCards.set(std::move(visible));
+}
 void NativeFilesViewModel::search() {
     if (searchDraft.get().size()>1024) { status.set("Search text is too long"); return; }
     m_search=searchDraft.get(); open(m_wantedPath);
@@ -416,13 +473,210 @@ void NativeFilesViewModel::sortDate() { setSort("modified","Date"); }
 void NativeFilesViewModel::sortKind() { setSort("kind","Kind"); }
 void NativeFilesViewModel::sortSize() { setSort("size","Size"); }
 void NativeFilesViewModel::selectSection(std::string root) {
+    remoteActive.set(false); m_remoteDevice.clear(); m_remotePeer.clear(); remoteEntries.set({});
+    auto devices=deviceTargets.get(); for (auto &device:devices) device.selected=false; deviceTargets.set(std::move(devices));
     m_root=std::move(root); filesActive.set(m_root=="Files"); modelsActive.set(m_root=="Models"); deletedActive.set(m_root=="Deleted");
-    if (m_container.empty()) { m_wantedPath=m_root; path.set(m_root); clearRows(); updateControls(); return; }
+    if (m_container.empty()) {
+        if (m_wantedPath!=m_root) {
+            m_search.clear(); searchDraft.set("");
+            if (onSearchChanged) onSearchChanged("");
+        }
+        m_wantedPath=m_root; updateOverview(m_wantedPath); path.set(m_root); clearRows(); updateControls(); return;
+    }
     open(m_root);
 }
 void NativeFilesViewModel::showFiles() { selectSection("Files"); }
 void NativeFilesViewModel::showModels() { selectSection("Models"); }
 void NativeFilesViewModel::showDeleted() { selectSection("Deleted"); }
+void NativeFilesViewModel::setStorageSections(std::vector<NativeStorageSection> sections) {
+    for (auto &section : sections) section.selected = section.directory == m_root;
+    storageSections.set(std::move(sections));
+}
+void NativeFilesViewModel::activateStorageSection(const std::string &id) {
+    auto sections = storageSections.get();
+    const auto found = std::find_if(sections.begin(), sections.end(), [&](const auto &section) { return section.id == id; });
+    if (found == sections.end() || !validRelative(found->directory) || found->directory.find('/') != std::string::npos) return;
+    const auto directory = found->directory;
+    for (auto &section : sections) section.selected = section.id == id;
+    storageSections.set(std::move(sections));
+    selectSection(directory);
+}
+void NativeFilesViewModel::updateOverview(const std::string &value) {
+    const bool photos=value=="Photos" && m_root=="Photos";
+    const bool wasVisible=photosOverview.get() && m_storageVisible;
+    photosOverview.set(photos);
+    modelsOverview.set(value=="Models" && m_root=="Models");
+    if (onPhotoVisibilityChanged && wasVisible!=(photos && m_storageVisible))
+        onPhotoVisibilityChanged(photos && m_storageVisible);
+}
+void NativeFilesViewModel::setStorageVisible(bool visible) {
+    if (m_storageVisible==visible) return;
+    m_storageVisible=visible;
+    if (onPhotoVisibilityChanged && photosOverview.get()) onPhotoVisibilityChanged(visible);
+}
+void NativeFilesViewModel::setModelCards(std::vector<NativeStorageModelCard> cards,std::string value) {
+    m_allModels=std::move(cards); catalogStatus.set(std::move(value));
+    if (modelsOverview.get()) searchEdited(searchDraft.get());
+    else modelCards.set(m_allModels);
+}
+void NativeFilesViewModel::setStorageTargets(std::vector<NativeStorageTarget> devices,
+                                             std::vector<NativeStorageTarget> guilds,
+                                             std::vector<NativeStorageTarget> organizations) {
+    hasDevices.set(!devices.empty()); hasGuilds.set(!guilds.empty()); hasOrganizations.set(!organizations.empty());
+    deviceTargets.set(std::move(devices)); guildTargets.set(std::move(guilds)); organizationTargets.set(std::move(organizations));
+}
+void NativeFilesViewModel::activateDevice(const std::string &id) {
+    auto targets=deviceTargets.get();
+    const auto found=std::find_if(targets.begin(),targets.end(),[&](const auto &target){return target.id==id;});
+    if (found==targets.end()) return;
+    m_remoteDevice=id; m_remotePeer=found->peer; m_remoteCursor.clear();
+    remoteTitle.set(found->name); remotePath.set(""); remoteEntries.set({}); remoteCanUp.set(false); remoteCanMore.set(false); remoteCanPrevious.set(false);
+    remoteActive.set(true); updateOverview("");
+    auto sections=storageSections.get(); for (auto &section:sections) section.selected=false; storageSections.set(std::move(sections));
+    for (auto &target:targets) target.selected=target.id==id; deviceTargets.set(std::move(targets));
+    m_remoteNeedsBrowse=!m_remotePeer.empty();
+    if (m_remoteNeedsBrowse && !m_remoteBusy) {
+        const auto requestId=request("storageNetworkBrowse",{{"peer",Value(m_remotePeer)},{"path",Value("")},{"cursor",Value("")}});
+        if (!requestId.empty()) {m_remoteRequests.emplace(requestId,"browse");m_remoteNeedsBrowse=false;}
+        remoteStatus.set("Connecting to device");
+    } else remoteStatus.set(m_remotePeer.empty()?"Keep Society open on both devices to connect automatically":"Waiting for device connection");
+}
+void NativeFilesViewModel::applyNetwork(const Value &network) {
+    if (string(network,"container")!=m_container) {
+        setStorageTargets({},{},{}); remoteEntries.set({}); nearbyTargets.set({}); deviceSignedIn.set(false);
+        m_remoteBusy=false;
+        m_pairingQr.clear(); pairingHasQr.set(false); pairingImage.set({});
+        if (remoteActive.get()) remoteStatus.set("Device connections are unavailable");
+        return;
+    }
+    std::vector<NativeStorageTarget> targets;
+    if (const auto *value=field(network,"devices")) if (auto array=value->get<Value::Array>()) {
+        for (const auto &row:array->get()) {
+            auto id=string(row,"id"),name=string(row,"name"),icon=string(row,"icon"),peer=string(row,"peer");
+            if (id.empty() || name.empty() || id.size()>256 || name.size()>1024 || peer.size()>256) continue;
+            if (icon!="screens" && icon!="iPhoneDevice" && icon!="nodesdataColumn") icon="screens";
+            targets.push_back({id,name,icon,string(row,"status"),peer,id==m_remoteDevice});
+        }
+    }
+    setStorageTargets(targets,{},{});
+    m_remoteBusy=boolean(network,"busy").value_or(false);
+    deviceSignedIn.set(boolean(network,"signedIn").value_or(false));
+    deviceStatus.set(string(network,"status"));
+    if (!devicesPanelOpen.get()) serverDraft.set(string(network,"relay"));
+    std::vector<NativeStorageTarget> nearby;
+    if (const auto *value=field(network,"nearby")) if (auto array=value->get<Value::Array>()) {
+        for (const auto &row:array->get()) {
+            const auto id=string(row,"id"),name=string(row,"name"),kind=string(row,"kind");
+            if (id.empty() || name.empty() || id.size()>256 || name.size()>1024 || boolean(row,"connected")==true) continue;
+            nearby.push_back({id,name,kind=="phone"?"iPhoneDevice":kind=="tablet"?"nodesdataColumn":"screens",{}, {}});
+        }
+    }
+    nearbyTargets.set(std::move(nearby));
+    if (const auto *pairing=field(network,"pairing")) {
+        pairingStatus.set(string(*pairing,"message")); pairingVerification.set(string(*pairing,"verification"));
+        pairingCanConfirm.set(boolean(*pairing,"canConfirm").value_or(false));
+        pairingInvited.set(string(*pairing,"phase")=="invited");
+        const auto seconds=number(*pairing,"seconds").value_or(0);
+        pairingExpiry.set(seconds?std::to_string(seconds)+" seconds remaining":std::string{});
+        const auto qr=string(*pairing,"qr");
+        if (qr!=m_pairingQr) {
+            m_pairingQr=qr; pairingHasQr.set(!qr.empty());
+            if (onPairingQrChanged) onPairingQrChanged(qr);
+        }
+    }
+    if (!remoteActive.get()) return;
+    const auto selected=std::find_if(targets.begin(),targets.end(),[&](const auto &target){return target.id==m_remoteDevice;});
+    const auto peer=selected==targets.end()?std::string{}:selected->peer;
+    if (peer!=m_remotePeer) {m_remotePeer=peer;m_remoteNeedsBrowse=!peer.empty();remoteEntries.set({});remotePath.set("");}
+    if (peer.empty()) {remoteStatus.set("Keep Society open on both devices to connect automatically");remoteCanMore.set(false);remoteCanPrevious.set(false);return;}
+    const bool busy=m_remoteBusy;
+    if (m_remoteNeedsBrowse && !busy) {
+        const auto requestId=request("storageNetworkBrowse",{{"peer",Value(peer)},{"path",Value("")},{"cursor",Value("")}});
+        if (!requestId.empty()) {m_remoteRequests.emplace(requestId,"browse");m_remoteNeedsBrowse=false;}
+    }
+    if (string(network,"host")!=peer || m_remoteNeedsBrowse) {remoteStatus.set("Connecting to device");return;}
+    const auto current=string(network,"path");
+    if (!current.empty() && !validRelative(current)) return;
+    std::vector<NativeStorageRemoteEntry> entries;
+    if (const auto *value=field(network,"entries")) if (auto array=value->get<Value::Array>()) {
+        for (const auto &row:array->get()) {
+            const auto name=string(row,"name"); const auto directory=boolean(row,"directory");
+            if (!directory || name.empty() || name=="." || name==".." || name.find_first_of("/\\")!=std::string::npos) continue;
+            const auto path=current.empty()?name:current+"/"+name;
+            if (!validRelative(path) && name.front()!='.') continue;
+            entries.push_back({path,name,fileIcon(*directory,{},name),*directory});
+        }
+    }
+    remotePath.set(current); remoteEntries.set(std::move(entries)); m_remoteCursor=string(network,"cursor");
+    m_remoteOffset=number(network,"offset").value_or(0); m_remoteCount=number(network,"total").value_or(remoteEntries.get().size());
+    remoteCanUp.set(!current.empty() && !busy);
+    remoteCanPrevious.set(m_remoteOffset>0 && !busy);
+    remoteCanMore.set((m_remoteOffset+256<m_remoteCount || !m_remoteCursor.empty()) && !busy);
+    auto text=string(network,"status");
+    remoteStatus.set(text);
+}
+void NativeFilesViewModel::activateRemoteEntry(const std::string &id) {
+    if (!remoteActive.get() || m_remotePeer.empty()) return;
+    const auto &entries=remoteEntries.get();
+    const auto found=std::find_if(entries.begin(),entries.end(),[&](const auto &entry){return entry.id==id;});
+    if (found==entries.end()) return;
+    const auto operation=found->directory?"storageNetworkBrowse":"storageNetworkDownload";
+    const auto requestId=request(operation,{{"peer",Value(m_remotePeer)},{"path",Value(id)},{"cursor",Value("")}});
+    if (!requestId.empty()) m_remoteRequests.emplace(requestId,found->directory?"browse":"download");
+}
+void NativeFilesViewModel::remoteUp() {
+    if (!remoteCanUp.get()) return;
+    const auto &path=remotePath.get(); const auto slash=path.find_last_of('/');
+    const auto parent=slash==std::string::npos?std::string{}:path.substr(0,slash);
+    const auto id=request("storageNetworkBrowse",{{"peer",Value(m_remotePeer)},{"path",Value(parent)},{"cursor",Value("")}});
+    if (!id.empty()) m_remoteRequests.emplace(id,"browse");
+}
+void NativeFilesViewModel::remoteMore() {
+    if (!remoteCanMore.get()) return;
+    const bool cached=m_remoteOffset+256<m_remoteCount;
+    const auto id=cached?request("storageNetworkPage",{{"peer",Value(m_remotePeer)},{"path",Value(remotePath.get())},{"offset",Value(std::int64_t(m_remoteOffset+256))}})
+                        :request("storageNetworkBrowse",{{"peer",Value(m_remotePeer)},{"path",Value(remotePath.get())},{"cursor",Value(m_remoteCursor)}});
+    if (!id.empty()) m_remoteRequests.emplace(id,"browse");
+}
+void NativeFilesViewModel::remotePrevious() {
+    if (!remoteCanPrevious.get()) return;
+    const auto id=request("storageNetworkPage",{{"peer",Value(m_remotePeer)},{"path",Value(remotePath.get())},{"offset",Value(std::int64_t(m_remoteOffset-256))}});
+    if (!id.empty()) m_remoteRequests.emplace(id,"browse");
+}
+void NativeFilesViewModel::networkAction(std::string_view operation,Value::Object fields) {
+    const auto id=request(operation,std::move(fields));
+    if (!id.empty()) m_remoteRequests.emplace(id,"panel");
+}
+void NativeFilesViewModel::openDevicesPanel() { devicesPanelOpen.set(true); }
+void NativeFilesViewModel::closeDevicesPanel() {
+    if (!devicesPanelOpen.get()) return;
+    devicesPanelOpen.set(false); pairingDraft.set("");
+    networkAction("storageNetworkPairCancel");
+}
+void NativeFilesViewModel::openDeviceAccount() { closeDevicesPanel(); if (onAccountRequested) onAccountRequested(); }
+void NativeFilesViewModel::syncDevices() { networkAction("storageNetworkSync"); }
+void NativeFilesViewModel::serverEdited(const std::string &value) {serverDraft.set(value);}
+void NativeFilesViewModel::connectServer() {networkAction("storageNetworkServer",{{"address",Value(serverDraft.get())}});}
+void NativeFilesViewModel::useNearbyDevices() {serverDraft.set("");connectServer();}
+void NativeFilesViewModel::showPairingQr() {networkAction("storageNetworkPairStart");}
+void NativeFilesViewModel::acceptPairing() {if (pairingInvited.get()) networkAction("storageNetworkPairAccept");}
+void NativeFilesViewModel::confirmPairing() {if (pairingCanConfirm.get()) networkAction("storageNetworkPairConfirm");}
+void NativeFilesViewModel::cancelPairing() {networkAction("storageNetworkPairCancel");}
+void NativeFilesViewModel::pairingEdited(const std::string &value) {pairingDraft.set(value);}
+void NativeFilesViewModel::joinPairing() {
+    if (!pairingDraft.get().empty() && pairingDraft.get().size()<=8192)
+        networkAction("storageNetworkPairScan",{{"code",Value(pairingDraft.get())}});
+}
+void NativeFilesViewModel::copyPairingLink() {if (!m_pairingQr.empty() && onCopyPairingLink) onCopyPairingLink(m_pairingQr);}
+void NativeFilesViewModel::inviteNearby(const std::string &id) {
+    const auto &rows=nearbyTargets.get();
+    if (std::any_of(rows.begin(),rows.end(),[&](const auto &row){return row.id==id;}))
+        networkAction("storageNetworkPairInvite",{{"device",Value(id)}});
+}
+void NativeFilesViewModel::navigateModelFolder(const std::string &relative) {
+    if (m_root!="Models" || !validRelative(relative) || (relative!="Models" && !relative.starts_with("Models/"))) return;
+    if (!m_container.empty()) open(relative);
+}
 void NativeFilesViewModel::showRename() { if (canRename.get()) renameOpen.set(true); }
 void NativeFilesViewModel::closeRename() { renameOpen.set(false); }
 void NativeFilesViewModel::renameEdited(const std::string &value) { renameDraft.set(value); }
@@ -535,7 +789,12 @@ void NativeFilesViewModel::disconnected() {
     if (!m_importJob.empty()) modelImportStatus.set("Model import "+m_importJob+" may still be running; reconnect to check");
     m_modelBusy=false;
     m_operationRequests.clear(); m_requestTargets.clear(); m_jobQueries.clear();
-    m_container.clear(); m_generation.clear(); m_directoryRevision.clear(); m_openRequest.clear(); m_pageRequest.clear(); m_stateRequest.clear(); m_activateRequest.clear(); m_openingFile.clear();
+    const bool hadContainer=!m_container.empty();
+    m_container.clear(); activeContainer.set(""); m_generation.clear(); m_directoryRevision.clear(); m_openRequest.clear(); m_pageRequest.clear(); m_stateRequest.clear(); m_activateRequest.clear(); m_openingFile.clear();
+    m_remoteRequests.clear(); m_remoteDevice.clear(); m_remotePeer.clear(); remoteActive.set(false); remoteEntries.set({}); setStorageTargets({},{},{});
+    m_remoteBusy=false; m_remoteNeedsBrowse=false;
+    nearbyTargets.set({}); deviceSignedIn.set(false); m_pairingQr.clear(); pairingHasQr.set(false); pairingImage.set({});
+    if (hadContainer && onContainerChanged) onContainerChanged("");
     m_directoryReady=false; closeCreateFolder();
     clearRows(); updateControls(); canReconnect.set(true); status.set("Society backend disconnected");
 }
@@ -552,4 +811,15 @@ void NativeFilesViewModel::resize(double width, double height) {
     const auto side=tokens.number("--lvrs-theme-metrics-size-256").value()-2*tokens.number("--lvrs-theme-metrics-space-12").value();
     navigationWidth.set(side);
     tableWidth.set(std::max(minimum,width-side-3*pad)); tableHeight.set(std::max(minimum,height-2*pad-3*row));
+}
+void NativeFilesViewModel::resizeStorage(double width, double height) {
+    const auto footer = lvui::default_style_tokens().number("--lvrs-theme-metrics-space-32").value();
+    storageWidth.set(std::max(0.0, width));
+    storageHeight.set(std::max(0.0, height));
+    navigationWidth.set(std::min(228.0, storageWidth.get()));
+    tableWidth.set(std::max(0.0, storageWidth.get() - navigationWidth.get()));
+    tableHeight.set(std::max(0.0, storageHeight.get() - footer));
+    remoteListWidth.set(std::max(0.0,tableWidth.get()-24));
+    remoteListHeight.set(std::max(0.0,tableHeight.get()-120));
+    modelListHeight.set(std::max(0.0,tableHeight.get()-64));
 }

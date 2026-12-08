@@ -6,9 +6,11 @@
 
 class AccountController;
 class NetworkDriveController;
+class DevicePairing;
 class ModelBackendServer;
 class SyncOwnership;
 class SystemDriveCoordinator;
+class QJsonObject;
 
 struct BackendOptions {
     QString directory;
@@ -39,11 +41,15 @@ signals:
 private:
     void selectRuntime();
     void updateNetwork(bool owned);
+    QJsonObject storageNetworkSnapshot() const;
+    QJsonObject storageNetworkCommand(const QJsonObject &request);
     void publishStatus();
     BackendOptions m_options;
     ModelBackendServer *m_models = nullptr;
     SystemDriveCoordinator *m_systemDrive = nullptr;
     std::unique_ptr<AccountController> m_account;
     std::unique_ptr<NetworkDriveController> m_network;
+    std::unique_ptr<DevicePairing> m_pairing;
     std::unique_ptr<SyncOwnership> m_ownership;
+    int m_networkPageOffset=0;
 };

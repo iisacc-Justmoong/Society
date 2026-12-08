@@ -3,6 +3,8 @@
 #include "SystemDriveCoordinator.h"
 #include "Society/Account/AccountController.h"
 #include "Society/Network/NetworkDriveController.h"
+#include "Society/Network/DevicePairing.h"
+#include "Society/Drive/StorageNavigation.h"
 #include "Society/Services/SyncOwnership.h"
 #include <iiFileProvider>
 #include <iiSocietyContainer>
@@ -10,6 +12,8 @@
 #include <QDateTime>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonArray>
+#include <QDir>
 #include <QTimer>
 #include <utility>
 
@@ -17,6 +21,7 @@ BackendRuntime::BackendRuntime(BackendOptions options) : m_options(std::move(opt
 BackendRuntime::~BackendRuntime()
 {
     m_ownership.reset();
+    m_pairing.reset();
     m_network.reset();
     m_account.reset();
 }
@@ -101,6 +106,9 @@ void BackendRuntime::selectRuntime()
 
 void BackendRuntime::updateNetwork(bool owned)
 {
+    if (m_models) m_models->setStorageNetwork({},{});
+    m_networkPageOffset=0;
+    m_pairing.reset();
     m_network.reset();
     m_account.reset();
     if (!owned) return;
@@ -111,6 +119,21 @@ void BackendRuntime::updateNetwork(bool owned)
     m_network = std::make_unique<NetworkDriveController>();
     m_network->setContainerPath(path);
     m_network->setAccountSession(m_account.get());
+    m_pairing=std::make_unique<DevicePairing>();
+    m_pairing->setNetwork(m_network.get());
+    if (m_models) {
+        const auto publish=[this] { if (m_models) m_models->publishStorageNetwork(); };
+        connect(m_network.get(),&NetworkDriveController::hostsChanged,m_models,publish);
+        connect(m_network.get(),&NetworkDriveController::discoveryChanged,m_models,publish);
+        connect(m_network.get(),&NetworkDriveController::entriesChanged,m_models,publish);
+        connect(m_network.get(),&NetworkDriveController::stateChanged,m_models,publish);
+        connect(m_account.get(),&AccountController::changed,m_models,publish);
+        connect(m_account.get(),&AccountController::rememberedDevicesChanged,m_models,publish);
+        connect(m_pairing.get(),&DevicePairing::changed,m_models,publish);
+        connect(m_network.get(),&NetworkDriveController::configurationChanged,m_models,publish);
+        m_models->setStorageNetwork([this]{return storageNetworkSnapshot();},
+                                    [this](const auto &request){return storageNetworkCommand(request);});
+    }
     if (!m_options.server.isEmpty()) {
         m_network->setRelayUrl(m_options.server);
         const auto configured = std::make_shared<bool>(false);
@@ -134,6 +157,124 @@ void BackendRuntime::updateNetwork(bool owned)
         if (!m_account->login(login.value("email").toString(), login.value("password").toString()))
             qWarning() << "Society headless account login could not start.";
     }
+}
+
+QJsonObject BackendRuntime::storageNetworkSnapshot() const {
+    if (!m_network || !m_account) return {};
+    StorageNavigation navigation;
+    navigation.replaceDevices(m_account->signedIn()?m_account->userId():QString(),
+        m_account->manager()->deviceInfo().value("id").toString(),m_account->rememberedDevices(),
+        m_network->nearbyDevices(),m_network->hosts());
+    QJsonArray devices;
+    for (const auto &value:navigation.devices()) {
+        if (devices.size()>=64) break;
+        const auto row=value.toMap();
+        const auto id=row.value("id").toString(),name=row.value("name").toString(),peer=row.value("peerId").toString();
+        if (id.size()>256 || name.size()>256 || peer.size()>256) continue;
+        devices.append(QJsonObject{{"id",id},{"name",name},{"icon",row.value("icon").toString()},
+                                   {"status",row.value("status").toString()},{"peer",peer}});
+    }
+    QJsonArray entries;
+    const auto all=m_network->entries();
+    const int offset=all.isEmpty()?0:std::min(m_networkPageOffset,int((all.size()-1)/256)*256);
+    for (int i=offset;i<all.size() && i<offset+256;++i) {
+        const auto &value=all[i];
+        const auto row=value.toMap(); const auto name=row.value("name").toString();
+        if (name.isEmpty() || name.size()>256 || name.contains('/') || name.contains('\\')) continue;
+        entries.append(QJsonObject{{"name",name},{"directory",row.value("directory").toBool()},
+                                   {"size",row.value("size").toString()}});
+    }
+    QJsonArray nearby;
+    for (const auto &value:m_network->nearbyDevices()) {
+        if (nearby.size()>=64) break;
+        const auto row=value.toMap(); const auto id=row.value("id").toString(),name=row.value("name").toString();
+        if (id.isEmpty() || id.size()>256 || name.isEmpty() || name.size()>256) continue;
+        nearby.append(QJsonObject{{"id",id},{"name",name},{"kind",row.value("kind").toString()},
+                                  {"connected",row.value("connected").toBool()}});
+    }
+    const auto qr=m_pairing?m_pairing->qrText():QString();
+    const QJsonObject pairing{{"phase",m_pairing?m_pairing->phase():QString()},
+        {"message",m_pairing?m_pairing->message():QString()},
+        {"verification",m_pairing?m_pairing->verificationCode():QString()},
+        {"canConfirm",m_pairing && m_pairing->canConfirm()},
+        {"seconds",m_pairing?m_pairing->secondsRemaining():0},{"qr",qr.size()<=8192?qr:QString()}};
+    return {{"container",m_network->containerPath()},{"devices",devices},{"entries",entries},{"nearby",nearby},
+            {"host",m_network->currentHost()},{"path",m_network->currentPath()},
+            {"cursor",m_network->nextCursor()},{"busy",m_network->busy()},
+            {"offset",offset},{"total",int(all.size())},{"status",m_network->status()},
+            {"signedIn",m_network->signedIn()},{"relay",m_network->relayUrl().toString()},
+            {"pairing",pairing}};
+}
+
+QJsonObject BackendRuntime::storageNetworkCommand(const QJsonObject &request) {
+    const auto error=[](const QString &value){return QJsonObject{{"accepted",false},{"error",value}};};
+    if (!m_network || QDir::cleanPath(request.value("container").toString())!=QDir::cleanPath(m_network->containerPath()))
+        return error(tr("The selected device connection is unavailable."));
+    const auto operation=request.value("op").toString();
+    if (operation=="storageNetworkSync") {
+        if (!m_network->signedIn()) return error(tr("Sign in to synchronize devices."));
+        m_network->resumeAutomaticPairing(); m_network->synchronizeNow(); return {{"accepted",true}};
+    }
+    if (operation=="storageNetworkServer") {
+        const auto address=request.value("address").toString();
+        if (address.size()>2048 || !m_network->configureServer(QUrl(address))) return error(m_network->status());
+        return {{"accepted",true}};
+    }
+    if (operation.startsWith("storageNetworkPair")) {
+        if (!m_pairing) return error(tr("Device pairing is unavailable."));
+        if (operation=="storageNetworkPairStart") m_pairing->showHostQr();
+        else if (operation=="storageNetworkPairAccept") m_pairing->acceptInvitation();
+        else if (operation=="storageNetworkPairConfirm") {
+            if (!m_pairing->canConfirm()) return error(tr("There is no device waiting for confirmation."));
+            m_pairing->confirmDevice();
+        } else if (operation=="storageNetworkPairCancel") m_pairing->cancel();
+        else if (operation=="storageNetworkPairScan") {
+            const auto code=request.value("code").toString();
+            if (code.isEmpty() || code.size()>8192) return error(tr("Invalid pairing link."));
+            m_pairing->scanCode(code);
+        } else if (operation=="storageNetworkPairInvite") {
+            const auto id=request.value("device").toString(); bool nearby=false;
+            for (const auto &value:m_network->nearbyDevices()) if (value.toMap().value("id").toString()==id) {nearby=true;break;}
+            if (!nearby) return error(tr("The device is no longer nearby."));
+            m_pairing->inviteDevice(id);
+        } else return error(tr("Unknown pairing operation."));
+        return {{"accepted",true}};
+    }
+    const auto peer=request.value("peer").toString(),path=request.value("path").toString(),cursor=request.value("cursor").toString();
+    if (peer.isEmpty() || peer.size()>256 || path.size()>4096 || cursor.size()>512 || path.contains('\\') || path.contains(QChar::Null)
+        || (!path.isEmpty() && (path.startsWith('/') || QDir::cleanPath(path)!=path || path==".." || path.startsWith("../"))))
+        return error(tr("Invalid device path."));
+    bool connected=false;
+    for (const auto &value:m_network->hosts()) if (value.toMap().value("peerId").toString()==peer) {connected=true;break;}
+    if (!connected || m_network->busy()) return error(tr("The device is disconnected or busy."));
+    if (operation=="storageNetworkPage") {
+        const int offset=request.value("offset").toInt(-1);
+        if (peer!=m_network->currentHost() || path!=m_network->currentPath() || offset<0 || offset%256!=0
+            || offset>=m_network->entries().size()) return error(tr("The device listing has changed."));
+        m_networkPageOffset=offset;
+        if (m_models) m_models->publishStorageNetwork();
+        return {{"accepted",true}};
+    }
+    if (operation=="storageNetworkBrowse") {
+        if (!cursor.isEmpty() && (peer!=m_network->currentHost() || path!=m_network->currentPath() || cursor!=m_network->nextCursor()))
+            return error(tr("The device listing has changed."));
+        m_networkPageOffset=cursor.isEmpty()?0:int(m_network->entries().size());
+        m_network->browse(peer,path,cursor);
+        return {{"accepted",true}};
+    }
+    if (operation=="storageNetworkDownload") {
+        if (peer!=m_network->currentHost()) return error(tr("The device listing has changed."));
+        bool listed=false;
+        for (const auto &value:m_network->entries()) {
+            const auto row=value.toMap(); const auto name=row.value("name").toString();
+            const auto candidate=m_network->currentPath().isEmpty()?name:m_network->currentPath()+'/'+name;
+            if (!row.value("directory").toBool() && candidate==path) {listed=true;break;}
+        }
+        if (!listed) return error(tr("The selected file is no longer listed."));
+        m_network->downloadToFiles(path);
+        return {{"accepted",true}};
+    }
+    return error(tr("Unknown device operation."));
 }
 
 void BackendRuntime::publishStatus()

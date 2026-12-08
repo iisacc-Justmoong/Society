@@ -25,17 +25,19 @@ enum class AppsInstallPhase { idle, downloading, verifying, installing, handingO
 /// A single input to the UI-thread state transition. Callers own all external
 /// work and pass value snapshots; unused fields carry no authority.
 struct AppsMainCommand final {
-    enum class Kind { catalogue, unavailable, search, all, installed, select, operation, primaryAction, resize, refresh };
+    enum class Kind { catalogue, unavailable, search, all, installed, select, operation, primaryAction, resize, refresh,
+                      accountState, accountAction, appsPage, storagePage, storageSearch };
     Kind kind = Kind::catalogue;
     std::vector<AppsMainProduct> products;
     std::string text, id;
     AppsInstallPhase phase = AppsInstallPhase::idle;
     double width = 0, height = 0;
+    bool accountReady = false;
 };
 
 /// A requested effect, returned to the external coordinator without executing it.
 struct AppsMainEffect final {
-    enum class Kind { none, install, open, cancel, refresh };
+    enum class Kind { none, install, open, cancel, refresh, account };
     Kind kind = Kind::none;
     std::string productId;
 };
@@ -46,22 +48,35 @@ struct AppsMainEffect final {
 struct AppsMainViewModel final {
     ii::core::Observable<std::vector<AppsMainProduct>> visibleProducts;
     ii::core::Observable<std::string> selectedId, query, heading{"All apps"}, version;
+    ii::core::Observable<std::string> toolbarQuery;
     ii::core::Observable<std::string> subtitle{"Find and install iisacc apps on this device."};
     ii::core::Observable<std::string> emptyTitle, emptyDescription;
     ii::core::Observable<std::string> detailName, detailDescription, detailStatus, detailExplanation;
     ii::core::Observable<std::string> detailPublisher, detailFootnote, actionText;
+    ii::core::Observable<std::string> accountLabel;
     ii::core::Observable<std::shared_ptr<const ii::gui::RasterImage>> detailIcon;
     ii::core::Observable<bool> allActive{true}, installedActive{false}, hasProducts{false};
     ii::core::Observable<bool> hasSelection{false}, detailHasIcon{false}, actionVisible{false};
     ii::core::Observable<bool> compact{false}, canBrowse{false}, canRetryCatalogue{false};
-    ii::core::Observable<double> viewportWidth{1100}, viewportHeight{720};
+    ii::core::Observable<bool> accountReady{false};
+    ii::core::Observable<bool> appsPage{true}, storagePage{false};
+    ii::core::Observable<double> viewportWidth{1100}, viewportHeight{720}, bodyHeight{664};
     ii::core::Observable<double> contentWidth{842}, catalogWidth{380}, detailWidth{390};
     ii::core::Observable<double> listHeight{300}, detailHeight{420}, searchWidth{205};
+    // The leading region reserves the host-owned window controls and contracts
+    // when the window is narrow. The toolbar itself owns no platform controls.
+    ii::core::Observable<double> toolbarLeadingWidth{661};
+    ii::core::Observable<double> toolbarDragWidth{537}, toolbarSearchWidth{300};
     std::shared_ptr<const lvui::IconSource> iconSource;
+    std::shared_ptr<ii::gui::NativeViewSource> storageSource;
 
     /// These ports are installed by the external coordinator and borrowed by
     /// the generated view for its lifetime. Invoking them is a UI event only.
-    std::function<void()> showAll, showInstalled, primaryAction, retryCatalogue;
+    std::function<void()> showAll, showInstalled, primaryAction, retryCatalogue, openAccount, openNotifications;
+    // A detached preview has no navigation coordinator; activating either
+    // button is inert until the host installs its event handlers.
+    std::function<void()> showAppsPage = [] {}, showStoragePage = [] {};
+    std::function<ii::core::Result<bool>(const ii::gui::WidgetInput &)> dragWindow;
     std::function<void(const std::string &)> searchChanged;
     std::function<std::function<void()>(const std::string &)> selectProduct;
 
@@ -75,4 +90,5 @@ private:
     bool catalogueAvailable_ = true;
     std::string operationId_, operationMessage_;
     AppsInstallPhase phase_ = AppsInstallPhase::idle;
+    std::string storageSearch_;
 };

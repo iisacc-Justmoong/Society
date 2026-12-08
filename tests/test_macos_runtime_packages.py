@@ -28,6 +28,10 @@ class MacRuntimePackageTests(unittest.TestCase):
         config = self.network / "lib/cmake/iiNetwork/iiNetworkConfig.cmake"
         config.parent.mkdir(parents=True, exist_ok=True)
         config.write_text("")
+        self.account = self.root / "iiAccountManager-core-compatible"
+        config = self.account / "lib/cmake/iiAccountManagerPresentation/iiAccountManagerPresentationConfig.cmake"
+        config.parent.mkdir(parents=True, exist_ok=True)
+        config.write_text("")
 
     def select(self, extra=""):
         script = self.root / "select.cmake"
@@ -37,7 +41,7 @@ set(CMAKE_SYSTEM_NAME Darwin)
 {extra}
 include([=[{POLICY}]=])
 society_use_local_macos_runtime_packages([=[{self.root}]=])
-file(WRITE [=[{report}]=] "${{iiGUI_DIR}}\n${{SOCIETY_NAV_IIGUI_PREFIX}}\n${{SOCIETY_NATIVE_IIGUI_PREFIX}}\n${{iiGUIPainter_DIR}}\n${{lunasvg_DIR}}\n${{plutovg_DIR}}\n${{iiNetwork_DIR}}\n")
+file(WRITE [=[{report}]=] "${{iiGUI_DIR}}\n${{SOCIETY_NAV_IIGUI_PREFIX}}\n${{SOCIETY_NATIVE_IIGUI_PREFIX}}\n${{iiGUIPainter_DIR}}\n${{lunasvg_DIR}}\n${{plutovg_DIR}}\n${{iiNetwork_DIR}}\n${{iiAccountManagerPresentation_DIR}}\n")
 ''')
         result = subprocess.run(["cmake", "-P", str(script)], capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -49,6 +53,7 @@ file(WRITE [=[{report}]=] "${{iiGUI_DIR}}\n${{SOCIETY_NAV_IIGUI_PREFIX}}\n${{SOC
             str(self.prefix / "lib/cmake/iiGUIPainter"),
             str(self.prefix / "lib/cmake/lunasvg"), str(self.prefix / "lib/cmake/plutovg"),
             str(self.network / "lib/cmake/iiNetwork"),
+            str(self.account / "lib/cmake/iiAccountManagerPresentation"),
         ])
 
     def test_explicit_package_and_prefix_remain_authoritative(self):
@@ -62,6 +67,10 @@ file(WRITE [=[{report}]=] "${{iiGUI_DIR}}\n${{SOCIETY_NAV_IIGUI_PREFIX}}\n${{SOC
     def test_explicit_network_package_is_preserved(self):
         selected = self.select('set(iiNetwork_DIR "/explicit/network")')
         self.assertEqual(selected[6], "/explicit/network")
+
+    def test_explicit_account_presentation_is_preserved(self):
+        selected = self.select('set(iiAccountManagerPresentation_DIR "/explicit/account")')
+        self.assertEqual(selected[7], "/explicit/account")
 
 
 if __name__ == "__main__":

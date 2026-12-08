@@ -44,7 +44,7 @@ public:
             CTEST_CHECK(model.open(id));
         }
         CTEST_COMPARE(opened, (QList<QUrl>{
-            QUrl("https://downloads.iisacc.com/archive/congregation/macos-arm64/0.1.1/iisacc-Congregation-Beta-0.1.1-20261124.pkg"),
+            QUrl("https://downloads.iisacc.com/archive/congregation/macos-arm64/0.2.0/Congregation.pkg"),
             QUrl("https://downloads.iisacc.com/archive/dreamscapes/macos-arm64/0.1.1/iisacc-Dreamscapes-Beta-0.1.1-20261124.pkg")}));
     }
 
@@ -62,7 +62,8 @@ public:
             CTEST_CHECK(!installer.value("installed").toBool());
             CTEST_CHECK(installer.value("actionEnabled").toBool());
             CTEST_COMPARE(installer.value("action").toString(), QString("Download"));
-            CTEST_CHECK(installer.value("status").toString().contains(QStringLiteral("0.1.1")));
+            const auto version = id == QStringLiteral("congregation") ? QStringLiteral("0.2.0") : QStringLiteral("0.1.1");
+            CTEST_CHECK(installer.value("status").toString().contains(version));
             CTEST_CHECK(model.open(id)); // The injected opener records the path; no app is launched.
             CTEST_CHECK(model.open(id + QStringLiteral(".installer")));
         }
@@ -80,16 +81,16 @@ public:
         const auto original = valid.value("products").toArray().at(0).toObject();
         QList<QJsonObject> invalid;
         for (const QString &url : {
-                 QStringLiteral("http://downloads.iisacc.com/archive/congregation/macos-arm64/0.1.1/a.pkg"),
-                 QStringLiteral("https://example.com/archive/congregation/macos-arm64/0.1.1/a.pkg"),
-                 QStringLiteral("https://user@downloads.iisacc.com/archive/congregation/macos-arm64/0.1.1/a.pkg"),
-                 QStringLiteral("https://downloads.iisacc.com:443/archive/congregation/macos-arm64/0.1.1/a.pkg"),
-                 QStringLiteral("https://downloads.iisacc.com/archive/dreamscapes/macos-arm64/0.1.1/a.pkg"),
+                 QStringLiteral("http://downloads.iisacc.com/archive/congregation/macos-arm64/0.2.0/a.pkg"),
+                 QStringLiteral("https://example.com/archive/congregation/macos-arm64/0.2.0/a.pkg"),
+                 QStringLiteral("https://user@downloads.iisacc.com/archive/congregation/macos-arm64/0.2.0/a.pkg"),
+                 QStringLiteral("https://downloads.iisacc.com:443/archive/congregation/macos-arm64/0.2.0/a.pkg"),
+                 QStringLiteral("https://downloads.iisacc.com/archive/dreamscapes/macos-arm64/0.2.0/a.pkg"),
                  QStringLiteral("https://downloads.iisacc.com/archive/congregation/macos-arm64/0.1.2/a.pkg"),
-                 QStringLiteral("https://downloads.iisacc.com/archive/congregation/macos-arm64/0.1.1/a.pkg?redirect=elsewhere"),
-                 QStringLiteral("https://downloads.iisacc.com/archive/congregation/macos-arm64/0.1.1/a.pkg#fragment"),
-                 QStringLiteral("https://downloads.iisacc.com/archive/congregation/macos-arm64/0.1.1%2Fa.pkg"),
-                 QStringLiteral("https://downloads.iisacc.com/archive/congregation/macos-arm64/0.1.1/a.zip")}) {
+                 QStringLiteral("https://downloads.iisacc.com/archive/congregation/macos-arm64/0.2.0/a.pkg?redirect=elsewhere"),
+                 QStringLiteral("https://downloads.iisacc.com/archive/congregation/macos-arm64/0.2.0/a.pkg#fragment"),
+                 QStringLiteral("https://downloads.iisacc.com/archive/congregation/macos-arm64/0.2.0%2Fa.pkg"),
+                 QStringLiteral("https://downloads.iisacc.com/archive/congregation/macos-arm64/0.2.0/a.zip")}) {
             auto item = original; item.insert("url", url); invalid.append(item);
         }
         auto unpublished = original; unpublished.insert("published", false); invalid.append(unpublished);
@@ -121,8 +122,8 @@ public:
             products.insert(product.value("id").toString(), product);
         }
         CTEST_COMPARE(products.size(), 2);
-        CTEST_COMPARE(products.value("congregation").value("sizeBytes").toInteger(), qint64(42781857));
-        CTEST_COMPARE(products.value("congregation").value("sha256").toString(), QString("33e9b11d537b84dca800c26b2065daf0568118c3fe47312b856981feaa220dfa"));
+        CTEST_COMPARE(products.value("congregation").value("sizeBytes").toInteger(), qint64(141459694));
+        CTEST_COMPARE(products.value("congregation").value("sha256").toString(), QString("cc6eae963d6c6e7c21100a8553cf0aa77e758dab3666b5e1ab7a950da16f5415"));
         CTEST_COMPARE(products.value("dreamscapes").value("sizeBytes").toInteger(), qint64(47629527));
         CTEST_COMPARE(products.value("dreamscapes").value("sha256").toString(), QString("e713ac69803aa63c556fe2a4dea0c860d0f2775a8f01199f1565cfa295522f5e"));
     }

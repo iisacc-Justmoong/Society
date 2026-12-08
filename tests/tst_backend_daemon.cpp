@@ -88,6 +88,32 @@ class BackendDaemonTests final : public QObject {
         return {};
     }
 private slots:
+    /// Device commands remain bound to the selected drive and request ID. The
+    /// provider is injected so this test never starts a real network session.
+    void storageNetworkUsesSelectedDriveAndDeduplicatesCommands()
+    {
+        QTemporaryDir fixture(QDir::cleanPath(QStringLiteral(SOCIETY_TEST_DIRECTORY)+"/../../.device-ipc-XXXXXX"));
+        QVERIFY(fixture.isValid());
+        const auto root=fixture.filePath("drive.societycontainer"); QVERIFY(QDir().mkdir(root));
+        QVERIFY(iiSocietyContainer::SocietyDrive::create(root));
+        const auto broker=fixture.filePath("broker"); QVERIFY(QDir().mkdir(broker));
+        QVERIFY(QFile::setPermissions(broker,QFileDevice::ReadOwner|QFileDevice::WriteOwner|QFileDevice::ExeOwner));
+        int commands=0;
+        ModelBackendServer server(nullptr,[](QLocalSocket *){return true;});
+        server.selectContainer(root);
+        server.setStorageNetwork([&]{return QJsonObject{{"container",root},{"devices",QJsonArray{}}};},
+            [&](const QJsonObject &request){++commands;return QJsonObject{{"accepted",request.value("peer")=="known"}};});
+        QVERIFY(server.listen(broker));
+        QLocalSocket socket; socket.connectToServer(societyBackendAddress(broker)); QVERIFY(socket.waitForConnected(5000));
+        QVERIFY(request(socket,{{"id","sub"},{"op","storageNetworkSubscribe"},{"container",root}}).value("accepted").toBool());
+        const QJsonObject wrong{{"id","wrong"},{"op","storageNetworkBrowse"},{"container",fixture.filePath("other")},{"peer","known"}};
+        QVERIFY(!request(socket,wrong).value("accepted").toBool()); QCOMPARE(commands,0);
+        const QJsonObject browse{{"id","browse"},{"op","storageNetworkBrowse"},{"container",root},{"peer","known"}};
+        QVERIFY(request(socket,browse).value("accepted").toBool()); QCOMPARE(commands,1);
+        QVERIFY(request(socket,browse).value("accepted").toBool()); QCOMPARE(commands,1);
+        server.setStorageNetwork({},{});
+        QVERIFY(!request(socket,{{"id","offline"},{"op","storageNetworkBrowse"},{"container",root},{"peer","known"}}).value("accepted").toBool());
+    }
     // The daemon must reject legacy content-index requests before obtaining an
     // embedding provider, even when a caller requests explicit indexing.
     void fileContentEmbeddingRequestsAreDisabled()

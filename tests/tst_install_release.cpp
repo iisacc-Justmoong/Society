@@ -13,9 +13,9 @@ int main(int argc, char **argv) {
     EnvironmentAppsModel available({}, catalog, Platform::MacOSArm64, {}, [](const QString &) { return QString{}; });
     const auto release = available.installRelease("congregation");
     CTEST_CHECK(!release.isEmpty());
-    CTEST_COMPARE(release.value("version").toString(), QString("0.1.1"));
-    CTEST_COMPARE(release.value("sizeBytes").toLongLong(), qint64(42781857));
-    CTEST_COMPARE(release.value("sha256").toByteArray(), QByteArray("33e9b11d537b84dca800c26b2065daf0568118c3fe47312b856981feaa220dfa"));
+    CTEST_COMPARE(release.value("version").toString(), QString("0.2.0"));
+    CTEST_COMPARE(release.value("sizeBytes").toLongLong(), qint64(141459694));
+    CTEST_COMPARE(release.value("sha256").toByteArray(), QByteArray("cc6eae963d6c6e7c21100a8553cf0aa77e758dab3666b5e1ab7a950da16f5415"));
     CTEST_CHECK(available.installRelease("unknown").isEmpty());
     CTEST_CHECK(available.installRelease("congregation.installer").isEmpty());
     EnvironmentAppsModel installed({}, catalog, Platform::MacOSArm64, {}, [](const QString &) { return QStringLiteral("/Applications/Existing.app"); });

@@ -1,0 +1,202 @@
+import vm NativeFilesViewModel
+
+HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spacing: 0, alignment: .top) {
+    ScrollView(id: "storage-sidebar", width: vm.navigationWidth, height: vm.storageHeight) {
+        VStack(width: vm.navigationWidth, padding: Metric.space12, spacing: Metric.space8, alignment: .leading) {
+            Label(text: "My storage", style: .caption)
+            for (section in vm.storageSections, key: section.id, id: "storage-sections", spacing: 0) {
+                ListItem(id: "storage-section", type: .Navigation, label: section.name, iconName: section.icon, iconSource: vm.storageIconSource,
+                         width: vm.navigationWidth - Metric.space24, selected: section.selected, showChevron: false,
+                         onClick: callback(vm.storageSectionAction(section.id)))
+            }
+            Label(text: "Other devices", style: .caption)
+            LabelButton(text: "Manage devices…", onClick: vm.openDevicesPanel)
+            if (!vm.hasDevices) { Label(text: "No other devices", style: .caption) }
+            for (target in vm.deviceTargets, key: target.id, id: "storage-devices", spacing: 0) {
+                ListItem(type: .Navigation, label: target.name, iconName: target.icon, iconSource: vm.storageIconSource,
+                         width: vm.navigationWidth - Metric.space24, selected: target.selected, showChevron: false,
+                         onClick: callback(vm.deviceAction(target.id)))
+            }
+            Label(text: "Guild", style: .caption)
+            if (!vm.hasGuilds) { Label(text: "Guild storage unavailable", style: .caption) }
+            for (target in vm.guildTargets, key: target.id, id: "storage-guilds", spacing: 0) {
+                ListItem(type: .Navigation, label: target.name, iconName: target.icon, iconSource: vm.storageIconSource,
+                         width: vm.navigationWidth - Metric.space24, selected: target.selected, showChevron: false,
+                         onClick: callback(vm.guildAction(target.id)))
+            }
+            Label(text: "Organization", style: .caption)
+            if (!vm.hasOrganizations) { Label(text: "Organization storage unavailable", style: .caption) }
+            for (target in vm.organizationTargets, key: target.id, id: "storage-organizations", spacing: 0) {
+                ListItem(type: .Navigation, label: target.name, iconName: target.icon, iconSource: vm.storageIconSource,
+                         width: vm.navigationWidth - Metric.space24, selected: target.selected, showChevron: false,
+                         onClick: callback(vm.organizationAction(target.id)))
+            }
+        }
+    }
+    VStack(width: vm.tableWidth, height: vm.storageHeight, spacing: 0, alignment: .leading) {
+        if (vm.remoteActive) {
+            VStack(width: vm.tableWidth, height: vm.tableHeight, spacing: Metric.space12, padding: Metric.space12, alignment: .leading) {
+                Label(text: vm.remoteTitle, style: .title2)
+                Label(text: vm.remotePath, style: .caption)
+                Label(text: vm.remoteStatus, style: .description)
+                LabelButton(text: "Up", enabled: vm.remoteCanUp, onClick: vm.remoteUp)
+                ScrollView(width: vm.remoteListWidth, height: vm.remoteListHeight) {
+                    VStack(width: vm.remoteListWidth, spacing: 0, alignment: .leading) {
+                        for (entry in vm.remoteEntries, key: entry.id, id: "storage-remote-entries", spacing: 0) {
+                            ListItem(type: .Navigation, label: entry.name, iconName: entry.icon, iconSource: vm.storageIconSource,
+                                     width: vm.remoteListWidth, showChevron: entry.directory,
+                                     onClick: callback(vm.remoteAction(entry.id)))
+                        }
+                    }
+                }
+                HStack(spacing: Metric.space8, alignment: .center) {
+                    LabelButton(text: "Previous", visible: vm.remoteCanPrevious, onClick: vm.remotePrevious)
+                    LabelButton(text: "Next", visible: vm.remoteCanMore, onClick: vm.remoteMore)
+                }
+            }
+        } else if (vm.photosOverview) {
+            if (vm.photoAvailable) {
+                NativeView(id: "storage-photos", source: vm.photoSource, width: vm.tableWidth, height: vm.tableHeight)
+            } else {
+                Label(text: "Photo library unavailable", style: .description)
+            }
+        } else if (vm.modelsOverview) {
+            VStack(width: vm.tableWidth, height: vm.tableHeight, spacing: Metric.space12, alignment: .leading) {
+                HStack(spacing: Metric.space12, alignment: .center) {
+                    Label(text: "Models", style: .title2)
+                    LabelButton(text: "Import models…", enabled: vm.canImportModels, onClick: vm.chooseModels)
+                }
+                Label(text: vm.catalogStatus, style: .caption)
+                import nav NativeFilesNavigation
+                for (item in vm.modelCards, key: item.id, id: "storage-model-cards", itemHeight: 280,
+                     itemWidth: 256, spacing: Metric.space8, width: vm.tableWidth, height: vm.modelListHeight,
+                     navigation: nav, selectionMode: .single) {
+                    Card(id: "storage-model-card", type: .Model, title: item.title, description: item.description,
+                         rows: item.rows, footnote: item.footnote, statusText: item.status,
+                         selectable: true, showMenu: false, showAction: false,
+                         onClick: callback(vm.modelAction(item.id)))
+                }
+            }
+        } else if (vm.gridActive) {
+            VStack(spacing: 0) {
+                import nav NativeFilesNavigation
+                for (item in vm.gridRows, key: item.id, id: "storage-grid", itemHeight: Metric.size140,
+                     itemWidth: Metric.size140, spacing: Metric.space8, width: vm.tableWidth, height: vm.tableHeight,
+                     navigation: nav, selectionMode: .multiple, onSelectionChanged: vm.gridSelected,
+                     onActivate: vm.gridActivated) {
+                    VStack(spacing: Metric.space8, padding: Metric.space8, alignment: .leading) {
+                        Label(text: item.name, style: .body)
+                        Label(text: item.kind, style: .caption)
+                        Label(text: item.size, style: .caption)
+                        CheckBox(checked: nav.is_selected(item.id), enabled: false)
+                    }
+                }
+                ContextMenu(targetId: "storage-grid", accessibilityName: "File actions") {
+                    ContextMenuItem(label: "Open", hasChildItems: false, enabled: vm.canOpen, onClick: vm.openSelected)
+                    ContextMenuItem(label: "Rename…", hasChildItems: false, enabled: vm.canRename, onClick: vm.showRename)
+                    ContextMenuItem(label: "Duplicate", hasChildItems: false, enabled: vm.canDuplicate, onClick: vm.duplicateSelected)
+                    ContextMenuItem(label: "Move to…", hasChildItems: false, enabled: vm.canMove, onClick: vm.showMove)
+                    ContextMenuItem(label: "Move to Deleted", hasChildItems: false, enabled: vm.canTrash, onClick: vm.trashSelected)
+                    ContextMenuItem(label: "Put back", hasChildItems: false, enabled: vm.canRestore, onClick: vm.restoreSelected)
+                    ContextMenuItem(label: "Delete permanently…", hasChildItems: false, enabled: vm.canRemove, onClick: vm.showRemove)
+                    ContextMenuItem(label: "List view", hasChildItems: false, onClick: vm.showList)
+                }
+            }
+        } else {
+            VStack(spacing: 0) {
+                Table(id: "storage-table", model: vm.controller, modelRevision: vm.revision,
+                      width: vm.tableWidth, height: vm.tableHeight,
+                      editable: false, sortingEnabled: false, onSelectionChanged: vm.selected,
+                      cellContext: "cell", columnViews: [
+                          TableColumn(key: "name", cell: HStack(spacing: Metric.space8, alignment: .center) {
+                              Image(iconName: cell.value_type, iconSource: vm.storageIconSource, iconSize: 18)
+                              Label(text: cell.text, style: .body)
+                          })
+                      ])
+                ContextMenu(targetId: "storage-table", accessibilityName: "File actions") {
+                    ContextMenuItem(label: "Open", hasChildItems: false, enabled: vm.canOpen, onClick: vm.openSelected)
+                    ContextMenuItem(label: "Up", hasChildItems: false, enabled: vm.canUp, onClick: vm.up)
+                    ContextMenuItem(label: "New folder…", hasChildItems: false, enabled: vm.canCreateFolder, onClick: vm.showCreateFolder)
+                    ContextMenuItem(label: "Import files…", hasChildItems: false, enabled: vm.canImportFiles, onClick: vm.chooseFiles)
+                    ContextMenuItem(label: "Import models…", hasChildItems: false, enabled: vm.canImportModels, onClick: vm.chooseModels)
+                    ContextMenuItem(label: "Rename…", hasChildItems: false, enabled: vm.canRename, onClick: vm.showRename)
+                    ContextMenuItem(label: "Duplicate", hasChildItems: false, enabled: vm.canDuplicate, onClick: vm.duplicateSelected)
+                    ContextMenuItem(label: "Move to…", hasChildItems: false, enabled: vm.canMove, onClick: vm.showMove)
+                    ContextMenuItem(label: "Move to Deleted", hasChildItems: false, enabled: vm.canTrash, onClick: vm.trashSelected)
+                    ContextMenuItem(label: "Put back", hasChildItems: false, enabled: vm.canRestore, onClick: vm.restoreSelected)
+                    ContextMenuItem(label: "Delete permanently…", hasChildItems: false, enabled: vm.canRemove, onClick: vm.showRemove)
+                    ContextMenuItem(label: "Sort by name", hasChildItems: false, onClick: vm.sortName)
+                    ContextMenuItem(label: "Sort by date", hasChildItems: false, onClick: vm.sortDate)
+                    ContextMenuItem(label: "Sort by kind", hasChildItems: false, onClick: vm.sortKind)
+                    ContextMenuItem(label: "Sort by size", hasChildItems: false, onClick: vm.sortSize)
+                    ContextMenuItem(label: "Grid view", hasChildItems: false, onClick: vm.showGrid)
+                    ContextMenuItem(label: "Refresh", hasChildItems: false, onClick: vm.refresh)
+                    ContextMenuItem(label: "Reconnect", hasChildItems: false, enabled: vm.canReconnect, onClick: vm.reconnect)
+                }
+            }
+        }
+        HStack(width: vm.tableWidth, height: Metric.space32, spacing: Metric.space8, alignment: .center) {
+            Label(id: "storage-status", text: vm.status, style: .caption)
+            Label(text: vm.activity, style: .caption)
+            LabelButton(text: "Previous", enabled: vm.canPrevious, onClick: vm.previous)
+            LabelButton(text: "Next", enabled: vm.canNext, onClick: vm.next)
+            LabelButton(text: "Reconnect", visible: vm.canReconnect, onClick: vm.reconnect)
+        }
+        Modal(title: "Rename", open: vm.renameOpen, showIcon: false, buttonCount: 2,
+              primaryText: "Rename", secondaryText: "Cancel", onPrimaryClicked: vm.renameSelected,
+              onSecondaryClicked: vm.closeRename, onCanceled: vm.closeRename, onClosed: vm.closeRename) {
+            InputField(text: vm.renameDraft, onEdited: vm.renameEdited)
+        }
+        Modal(title: "New folder", open: vm.folderOpen, showIcon: false, buttonCount: 2,
+              primaryText: "Create", secondaryText: "Cancel", onPrimaryClicked: vm.createFolder,
+              onSecondaryClicked: vm.closeCreateFolder, onCanceled: vm.closeCreateFolder, onClosed: vm.closeCreateFolder) {
+            InputField(text: vm.folderDraft, onEdited: vm.folderEdited)
+        }
+        Modal(title: "Move to", open: vm.moveOpen, showIcon: false, buttonCount: 2,
+              primaryText: "Move", secondaryText: "Cancel", onPrimaryClicked: vm.moveSelected,
+              onSecondaryClicked: vm.closeMove, onCanceled: vm.closeMove, onClosed: vm.closeMove) {
+            InputField(text: vm.moveDraft, placeholder: "Destination path", onEdited: vm.moveEdited)
+        }
+        Modal(title: "Delete permanently", open: vm.removeOpen, showIcon: false, buttonCount: 2,
+              primaryText: "Delete", secondaryText: "Cancel", onPrimaryClicked: vm.removeSelected,
+              onSecondaryClicked: vm.closeRemove, onCanceled: vm.closeRemove, onClosed: vm.closeRemove) {
+            Label(text: vm.removePrompt, style: .body)
+        }
+        Sheet(id: "storage-device-settings", title: "Devices", open: vm.devicesPanelOpen, presentation: .automatic,
+              scrollContent: true, dismissOnEscape: true, onCanceled: vm.closeDevicesPanel) {
+            VStack(alignment: .stretch, spacing: Metric.space12) {
+                Label(text: vm.deviceStatus, style: .description)
+                PushButton(text: "Sign in to iisacc", visible: !vm.deviceSignedIn, onClick: vm.openDeviceAccount)
+                PushButton(text: "Sync now", enabled: vm.deviceSignedIn, onClick: vm.syncDevices)
+                Label(text: "Your Society server", style: .header)
+                InputField(text: vm.serverDraft, placeholder: "wss://server.example/society", onEdited: vm.serverEdited)
+                HStack(spacing: Metric.space8, alignment: .center) {
+                    PushButton(text: "Connect to server", enabled: vm.deviceSignedIn, onClick: vm.connectServer)
+                    LabelButton(text: "Use nearby discovery", enabled: vm.deviceSignedIn, onClick: vm.useNearbyDevices)
+                }
+                Label(text: "Nearby devices", style: .header)
+                for (nearby in vm.nearbyTargets, key: nearby.id, id: "storage-nearby", spacing: 0) {
+                    ListItem(type: .Navigation, label: nearby.name, iconName: nearby.icon, iconSource: vm.storageIconSource,
+                             showChevron: false, onClick: callback(vm.nearbyAction(nearby.id)))
+                }
+                Label(text: vm.pairingStatus, style: .description)
+                Label(text: vm.pairingVerification, style: .header)
+                PushButton(text: "Accept pairing request", visible: vm.pairingInvited, onClick: vm.acceptPairing)
+                PushButton(text: "Codes match — allow connection", visible: vm.pairingCanConfirm, onClick: vm.confirmPairing)
+                Image(source: vm.pairingImage, visible: vm.pairingHasQr, width: 216, height: 216, fit: .Contain, allowEmpty: true,
+                      accessibilityName: "One-time Society pairing QR code")
+                Label(text: vm.pairingExpiry, visible: vm.pairingHasQr, style: .caption)
+                HStack(spacing: Metric.space8, alignment: .center) {
+                    PushButton(text: "Show pairing QR code", onClick: vm.showPairingQr)
+                    LabelButton(text: "Copy pairing link", visible: vm.pairingHasQr, onClick: vm.copyPairingLink)
+                }
+                InputField(text: vm.pairingDraft, placeholder: "Pairing link", onEdited: vm.pairingEdited)
+                HStack(spacing: Metric.space8, alignment: .center) {
+                    PushButton(text: "Connect with link", onClick: vm.joinPairing)
+                    LabelButton(text: "Cancel pairing", onClick: vm.cancelPairing)
+                    LabelButton(text: "Close", onClick: vm.closeDevicesPanel)
+                }
+            }
+        }
+    }
+}

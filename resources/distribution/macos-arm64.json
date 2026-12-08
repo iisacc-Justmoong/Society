@@ -4,11 +4,11 @@
   "products": [
     {
       "id": "congregation",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "minimumSystemVersion": "12.0",
-      "sizeBytes": 42781857,
-      "sha256": "33e9b11d537b84dca800c26b2065daf0568118c3fe47312b856981feaa220dfa",
-      "url": "https://downloads.iisacc.com/archive/congregation/macos-arm64/0.1.1/iisacc-Congregation-Beta-0.1.1-20261124.pkg",
+      "sizeBytes": 141459694,
+      "sha256": "cc6eae963d6c6e7c21100a8553cf0aa77e758dab3666b5e1ab7a950da16f5415",
+      "url": "https://downloads.iisacc.com/archive/congregation/macos-arm64/0.2.0/Congregation.pkg",
       "published": true
     },
     {

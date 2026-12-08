@@ -24,20 +24,25 @@ void SocietyAccountUpdateFeed::cancel() noexcept {
 }
 
 void SocietyAccountUpdateFeed::check(std::string product, std::string platform, std::string current, Completion done) {
-    request(std::move(product), std::move(platform), "check", std::move(current), {}, {}, std::move(done));
+    request(std::move(product), std::move(platform), "check", std::move(current), {}, {}, {}, std::move(done));
 }
 void SocietyAccountUpdateFeed::grant(std::string product, std::string platform, std::string version,
                                     std::string requestId, Completion done) {
-    request(std::move(product), std::move(platform), "grant", std::move(version), {}, std::move(requestId), std::move(done));
+    request(std::move(product), std::move(platform), "grant", std::move(version), {}, {}, std::move(requestId), std::move(done));
 }
 void SocietyAccountUpdateFeed::grantIncremental(std::string product, std::string platform, std::string version,
         std::string baseVersion, std::string requestId, Completion done) {
     request(std::move(product), std::move(platform), "grant", std::move(version), std::move(baseVersion),
-            std::move(requestId), std::move(done));
+            "iiudlt1", std::move(requestId), std::move(done));
+}
+void SocietyAccountUpdateFeed::grantApplicationDelta(std::string product, std::string platform, std::string version,
+        std::string baseVersion, std::string requestId, Completion done) {
+    request(std::move(product), std::move(platform), "grant", std::move(version), std::move(baseVersion),
+            "iiapp1", std::move(requestId), std::move(done));
 }
 
 void SocietyAccountUpdateFeed::request(std::string product, std::string platform, std::string action,
-        std::string version, std::string baseVersion, std::string requestId, Completion done) {
+        std::string version, std::string baseVersion, std::string format, std::string requestId, Completion done) {
     if (reply_ || product != "society" || !account_) {
         if (done) done({}, "Society account update service unavailable");
         return;
@@ -50,7 +55,7 @@ void SocietyAccountUpdateFeed::request(std::string product, std::string platform
     input.insert(action == "check" ? "currentVersion" : "version", QString::fromStdString(version));
     if (action == "grant") input.insert("requestId", QString::fromStdString(requestId));
     if (!baseVersion.empty()) {
-        input.insert("deltaFrom", QString::fromStdString(baseVersion)); input.insert("deltaFormat", "iiudlt1");
+        input.insert("deltaFrom", QString::fromStdString(baseVersion)); input.insert("deltaFormat", QString::fromStdString(format));
     }
     const auto payload = QJsonDocument(QJsonObject{
         {"query", "mutation AccountUpdates($input: JSON!) { accountUpdates(input: $input) }"},

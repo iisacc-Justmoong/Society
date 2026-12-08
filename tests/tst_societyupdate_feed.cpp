@@ -47,10 +47,17 @@ private slots:
             QCOMPARE(model.latestVersion(), QStringLiteral("0.2.0"));
             QCOMPARE(server.updateRequests.size(), 2);
         }
+        finished = false;
+        feed.grantApplicationDelta("society", "macos-arm64", "0.2.0", "0.1.0",
+            "ec027e9f-5625-441f-9cf8-77cbac492dcb", [&](auto body, auto) { value = std::move(body); finished = true; });
+        QTRY_VERIFY(finished); QVERIFY(value);
+        QCOMPARE(server.updateRequests.size(), 3);
+        QCOMPARE(server.updateRequests.last().value("deltaFrom").toString(), QString("0.1.0"));
+        QCOMPARE(server.updateRequests.last().value("deltaFormat").toString(), QString("iiapp1"));
         server.updateHang = true; finished = false;
         feed.grant("society", "macos-arm64", "0.2.0", "ec027e9f-5625-441f-9cf8-77cbac492dcb",
                    [&](auto, auto) { finished = true; });
-        QTRY_COMPARE(server.updateRequests.size(), 3);
+        QTRY_COMPARE(server.updateRequests.size(), 4);
         QCOMPARE(server.updateRequests.last().value("action").toString(), QString("grant"));
         feed.cancel(); QTest::qWait(30); QVERIFY(!finished);
     }
