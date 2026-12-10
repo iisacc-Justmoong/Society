@@ -127,7 +127,9 @@ void AccountController::withBrokerAccount(QObject *scope, std::function<void(Acc
 }
 void AccountController::prewarmLocalLicenses()
 {
-    withBrokerAccount(this, [](AccountController *account) {
+    withBrokerAccount(this, [broker=QPointer<AccountController>(this)](AccountController *account) {
+        // SOC-4: logout clears license verification state; a new session resumes paused verifiers.
+        if (broker) broker->syncLicenseVerifiers(account);
         if (account && account->signedIn()) {
             auto *licenses=account->manager()->licenseManager();
             if (licenses->authorizationToken().isEmpty() && !licenses->busy()) licenses->ensure();

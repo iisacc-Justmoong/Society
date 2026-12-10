@@ -558,6 +558,13 @@ def remove_signing_temporaries(app):
     """Discard incomplete native-tool output inside the generated bundle only."""
     removed = []
     candidates = list(app.rglob("*.cstemp"))
+    # lipo can leave its own random-suffixed output if a deployment is killed
+    # while thinning. Remove only a hidden temporary with a matching original
+    # beside it; unrelated resources must remain untouched.
+    for path in app.rglob(".*.thin*"):
+        match = re.fullmatch(r"\.(.+)\.thin(?:-[A-Za-z0-9]{6})?", path.name)
+        if match and (path.parent / match.group(1)).is_file():
+            candidates.append(path)
     macos = app / "Contents/MacOS"
     if macos.is_dir():
         candidates += [path for path in macos.glob("*.XXXXXX") if is_native_tool_temporary(path)]

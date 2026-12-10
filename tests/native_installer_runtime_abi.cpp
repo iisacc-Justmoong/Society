@@ -3,24 +3,27 @@
 
 #include <cstdio>
 #include <string>
+#include <utility>
 
-// A regular non-package resource makes pkgutil reject verification. This
-// exercises the installer's Core timer boundary without opening Installer.app,
-// installing a product, or accessing a network service.
+// With one argument a non-package fixture must be rejected. With a package,
+// product and version, this same headless verifier can assess a release without
+// opening Installer.app, installing a product, or accessing an account session.
 int main(int argc, char **argv) {
-    if (argc != 2) return 2;
+    if (argc != 2 && argc != 4) return 2;
     ii::runtime::EventLoop loop;
     iisacc::updates::native::Installer verifier(loop);
     bool completed = false;
     bool accepted = false;
-    verifier.verify(argv[1], "congregation", "0.1.1", [&](bool valid, std::string) {
+    std::string detail;
+    verifier.verify(argv[1], argc == 4 ? argv[2] : "congregation", argc == 4 ? argv[3] : "0.1.1", [&](bool valid, std::string message) {
         completed = true;
         accepted = valid;
+        detail = std::move(message);
         loop.request_stop();
     });
     if (!completed) loop.run();
-    if (!completed || accepted) {
-        std::fputs("The installer did not safely reject the invalid package\n", stderr);
+    if (!completed || accepted != (argc == 4)) {
+        std::fprintf(stderr, "Unexpected installer verification result: %s\n", detail.c_str());
         return 1;
     }
     return 0;

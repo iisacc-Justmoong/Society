@@ -1,0 +1,12 @@
+#pragma once
+
+// The 0.6.1 compatibility SDK predates the module-name forwarding header.
+// Its public headers remain owned and versioned by iiWebServer.
+#include <NetworkTypes.h>
+#include <NetworkTransport.h>
+#include <iiWebServer.h>
+#include <WebServer.h>
+#include <PairingLink.h>
+#include <LanPeer.h>
+#include <Transfer.h>
+#include <StorageBridge.h>

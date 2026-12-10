@@ -1,4 +1,4 @@
-"""Check which network and process implementations Society actually binds.
+"""Check the network and app-image implementations Society actually binds.
 
 The executable is inspected as data: no application, installer, or network
 service is started. macOS uses two-level symbol namespaces, so an undefined
@@ -24,10 +24,11 @@ def main() -> int:
             print(f"Society does not bind {name} to its selected iiNetwork implementation:", file=sys.stderr)
             print("\n".join(matches) if matches else "symbol missing", file=sys.stderr)
             return 1
-    for name in ("ii::process::Process::start(", "ii::process::Process::communicate("):
+    for name in ("iisacc::updates::native::restore_application(",
+                 "iisacc::updates::native::verify_mac_bundle_trust("):
         matches = [line for line in lines if name in line]
-        if not matches or any("(undefined)" in line and "(from libiiSDKCore)" not in line for line in matches):
-            print(f"Society does not bind {name} to its selected iiSDKCore implementation:", file=sys.stderr)
+        if not matches or any("(undefined)" in line for line in matches):
+            print(f"Society does not bind {name} to its selected iiUpdateManager implementation:", file=sys.stderr)
             print("\n".join(matches) if matches else "symbol missing", file=sys.stderr)
             return 1
     return 0

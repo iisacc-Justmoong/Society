@@ -35,6 +35,7 @@
 #include "backend/runtime/appbootstrap.h"
 
 #include <QDir>
+#include <QSet>
 #include <QFileInfo>
 #include <QAbstractItemModel>
 #include <QColor>
@@ -103,9 +104,59 @@ static bool clickNavigationSegment(QQuickWindow *window, int index)
     return true;
 }
 
+// QML components that remain in the Society module live under this directory.
+static QString societyQmlPath(const QString &relative)
+{
+    return QDir(QString::fromUtf8(SOCIETY_QML_DIRECTORY)).filePath(relative);
+}
+
+// App/Society/Main.qml, the QML application window, was retired on 2026-12-06
+// when the native Apps window became the Society host. These cases drive that
+// whole window and are skipped until they are ported to the native window.
+static bool needsRetiredQmlWindow(const char *function)
+{
+    static const QSet<QByteArray> functions{
+        "calendarWorkspaceRoutesEditsAndRendersFiveDesigns",
+        "cloudFilesControllerReachesStorage",
+        "dashboardKeepsStorageAndPromptState",
+        "dashboardListsShowAtMostTwentyFiles",
+        "dashboardLoadsLocalFilesWhileNetworkMirrorIsPending",
+        "driveWindowOpensFilesAndNavigatesSections",
+        "environmentPagesPairingAndResponsiveLayout",
+        "filesStartEmptyAndPhotosShowsImagesAndVideos",
+        "globalToolbarMatchesFigmaAndRoutesActions",
+        "globalToolbarShowsOnlyTheSelectedSegmentBackground",
+        "mobileShellOpensWithoutAccountContainerOrHost",
+        "mobileStorageKeepsSectionsActionsAndGalleryReachable",
+        "mobileViewsShareDesktopContentAndKeepState",
+        "modelCardRenameUpdatesFileCompanionsAndView",
+        "modelsBrowsePhysicalFoldersInListAndGrid",
+        "noticeKeepsFigmaGeometry",
+        "onboardingDoesNotRestoreTheSavedLegacyImage",
+        "onboardingRecoversInvalidInitialPath",
+        "onboardingStartsWithoutAContainer",
+        "panelsRevealApplicationWindowBackground",
+        "preferencesDriveLocationAndWindowLifecycle",
+        "preferencesOffersUpdateCheckWithoutSigningIn",
+        "preloadedModelsAreSharedAndHeavyToolViewsAreDeferred",
+        "sidebarMatchesFigmaAndRoutesDynamicTargets",
+        "spaceSegmentOpensContainerAndRestoresTab",
+        "storageSectionsUseFullHeightWithoutCommonFooter",
+        "storageTabOpensFilesDirectly",
+        "synchronizationPreservesFileModelSelectionAndScroll",
+        "tasksSegmentOpensExistingTools",
+        "toolbarAvatarTracksAccountProfileAndFallback",
+        "toolbarSharesWindowControlsRow",
+        "unvisitedTabsAreDeferredAndKeepTheirStateAfterNavigation",
+        "viewAllRecentFilesOpensStorageList",
+        "windowUsesFrameworkChromeAndContent",
+    };
+    return !QFileInfo::exists(societyQmlPath(QStringLiteral("Main.qml"))) && functions.contains(function);
+}
+
 static void loadSociety(QQmlApplicationEngine &engine)
 {
-    engine.load(QUrl::fromLocalFile(QString::fromUtf8(SOCIETY_QML_FILE)));
+    engine.load(QUrl::fromLocalFile(societyQmlPath("Main.qml")));
     if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0))) {
         LegacyNavigationBridge::install(window);
 #ifdef SOCIETY_NATIVE_UPDATES
@@ -143,6 +194,11 @@ class SocietyDriveTest final : public QObject
 {
     Q_OBJECT
 private slots:
+    void init()
+    {
+        if (needsRetiredQmlWindow(QTest::currentTestFunction()))
+            QSKIP("Requires the QML application window retired on 2026-12-06");
+    }
     void modelCardRenameUpdatesFileCompanionsAndView() {
         QTemporaryDir fixture(SOCIETY_TEST_DIRECTORY "/model-rename-view-XXXXXX.societycontainer");
         QVERIFY(fixture.isValid());
@@ -485,7 +541,7 @@ private slots:
         QQmlEngine engine;
         engine.addImportPath(QString::fromUtf8(SOCIETY_LVRS_QML_IMPORT_PATH));
         QQmlComponent component(&engine);
-        const auto base = QUrl::fromLocalFile(QFileInfo(QStringLiteral(SOCIETY_QML_FILE)).dir().filePath("NotificationFixture.qml"));
+        const auto base = QUrl::fromLocalFile(societyQmlPath("NotificationFixture.qml"));
         component.setData(R"QML(
 import QtQuick
 import Society 1.0
@@ -616,7 +672,7 @@ Window {
         QVERIFY(!local.reloadFromDisk()); QVERIFY(!local.hasDrive());
         QQmlEngine onboardingEngine;
         onboardingEngine.addImageProvider(QStringLiteral("society-preview"), new iiSocietyContainer::PreviewProvider);
-        QQmlComponent onboardingComponent(&onboardingEngine, QUrl::fromLocalFile(QFileInfo(QStringLiteral(SOCIETY_QML_FILE)).dir().filePath("OnboardingView.qml")));
+        QQmlComponent onboardingComponent(&onboardingEngine, QUrl::fromLocalFile(societyQmlPath("OnboardingView.qml")));
         NetworkDriveController network;
         QScopedPointer<QObject> onboarding(onboardingComponent.createWithInitialProperties({{"drive", QVariant::fromValue(&local)}, {"network", QVariant::fromValue(&network)}}));
         QVERIFY2(onboarding, qPrintable(onboardingComponent.errorString()));
@@ -722,7 +778,7 @@ Window {
             : std::make_unique<NetworkDriveController>();
         QQmlEngine engine; engine.addImportPath(QString::fromUtf8(SOCIETY_LVRS_QML_IMPORT_PATH));
         engine.addImageProvider(QStringLiteral("society-preview"), new iiSocietyContainer::PreviewProvider);
-        QQmlComponent component(&engine, QUrl::fromLocalFile(QFileInfo(QStringLiteral(SOCIETY_QML_FILE)).dir().filePath("OnboardingView.qml")));
+        QQmlComponent component(&engine, QUrl::fromLocalFile(societyQmlPath("OnboardingView.qml")));
         QScopedPointer<QObject> object(component.createWithInitialProperties({{"drive", QVariant::fromValue(&drive)},
             {"network", QVariant::fromValue(network.get())}}));
         QVERIFY2(object, qPrintable(component.errorString()));
@@ -828,7 +884,14 @@ Window {
                 const QFileInfo folder(package + '/' + name);
                 QVERIFY(folder.isDir()); QVERIFY(!folder.isSymLink());
             }
-            QVERIFY(QDir(package + "/Models").entryList(entries).isEmpty());
+            // iiSocietyContainer's new-drive layout pre-creates the 23 empty model
+            // type folders (SDK docs/Models.md); creation adds no model files.
+            const auto modelEntries = QDir(package + "/Models").entryInfoList(entries, QDir::Name);
+            QCOMPARE(modelEntries.size(), 23);
+            for (const auto &type : modelEntries) {
+                QVERIFY2(type.isDir() && !type.isSymLink(), qPrintable(type.fileName()));
+                QVERIFY2(QDir(type.filePath()).entryList(entries).isEmpty(), qPrintable(type.fileName()));
+            }
             QFile manifest(package + "/.society-drive.json");
             QVERIFY(manifest.open(QIODevice::ReadOnly));
             const auto identity = QJsonDocument::fromJson(manifest.readAll()).object();
@@ -940,7 +1003,7 @@ Window {
         QQmlApplicationEngine reopened;
         reopened.addImageProvider(QStringLiteral("society-preview"), new iiSocietyContainer::PreviewProvider);
         reopened.addImportPath(QString::fromUtf8(SOCIETY_LVRS_QML_IMPORT_PATH));
-        reopened.load(QUrl::fromLocalFile(QString::fromUtf8(SOCIETY_QML_FILE)));
+        reopened.load(QUrl::fromLocalFile(societyQmlPath("Main.qml")));
         QCOMPARE(reopened.rootObjects().size(), 1);
         QTRY_VERIFY_WITH_TIMEOUT(!reopened.rootObjects().first()->property("onboardingRequired").toBool(), 60000);
         QCOMPARE(reopened.rootObjects().first()->findChild<DriveController *>("driveController")->identifier(), drive->identifier());
@@ -1251,7 +1314,7 @@ Window {
         connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) {
             for (const auto &error : errors) warnings.append(error.toString());
         });
-        const auto directory = QFileInfo(QString::fromUtf8(SOCIETY_QML_FILE)).dir();
+        const QDir directory(QString::fromUtf8(SOCIETY_QML_DIRECTORY));
         QQmlComponent component(&engine, QUrl::fromLocalFile(directory.filePath("Dashboard/DashboardSidebar.qml")));
         const QVariantList memberships{
             QVariantMap{{"id", "1"}, {"name", "GuildName"}},
@@ -1364,7 +1427,7 @@ Window {
         });
         engine.addImageProvider(QStringLiteral("society-preview"), new iiSocietyContainer::PreviewProvider);
         engine.addImportPath(QString::fromUtf8(SOCIETY_LVRS_QML_IMPORT_PATH));
-        const auto directory = QFileInfo(QString::fromUtf8(SOCIETY_QML_FILE)).dir();
+        const QDir directory(QString::fromUtf8(SOCIETY_QML_DIRECTORY));
         QQmlComponent component(&engine, QUrl::fromLocalFile(directory.filePath("Dashboard/Dashboard.qml")));
         DashboardFiles files;
         StorageNavigation navigation;
@@ -1426,7 +1489,7 @@ Window {
         QQmlEngine engine;
         engine.addImageProvider(QStringLiteral("society-preview"), new iiSocietyContainer::PreviewProvider);
         engine.addImportPath(QString::fromUtf8(SOCIETY_LVRS_QML_IMPORT_PATH));
-        const auto directory = QFileInfo(QString::fromUtf8(SOCIETY_QML_FILE)).dir();
+        const QDir directory(QString::fromUtf8(SOCIETY_QML_DIRECTORY));
         QQmlComponent component(&engine, QUrl::fromLocalFile(directory.filePath("Dashboard/Dashboard.qml")));
         QScopedPointer<QObject> object(component.createWithInitialProperties({
             {"width", 1440}, {"height", 900}, {"viewModel", QVariant::fromValue(&files)},
@@ -1785,7 +1848,7 @@ Window {
         QQmlApplicationEngine engine;
         engine.addImageProvider(QStringLiteral("society-preview"), new iiSocietyContainer::PreviewProvider);
         engine.addImportPath(QString::fromUtf8(SOCIETY_LVRS_QML_IMPORT_PATH));
-        engine.load(QUrl::fromLocalFile(QFileInfo(QString::fromUtf8(SOCIETY_QML_FILE)).dir().filePath("../../tests/FileGridHarness.qml")));
+        engine.load(QUrl::fromLocalFile(societyQmlPath("../../tests/FileGridHarness.qml")));
         QCOMPARE(engine.rootObjects().size(), 1);
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first()); QVERIFY(window);
         auto *view = window->findChild<QQuickItem *>("fileGridView"); QVERIFY(view);
@@ -2519,7 +2582,7 @@ Window {
         engine.addImageProvider(QStringLiteral("society-preview"), new iiSocietyContainer::PreviewProvider);
         engine.addImportPath(QString::fromUtf8(SOCIETY_LVRS_QML_IMPORT_PATH));
         QQmlComponent component(&engine, QUrl::fromLocalFile(
-            QFileInfo(QString::fromUtf8(SOCIETY_QML_FILE)).dir().filePath("Dashboard/Dashboard.qml")));
+            societyQmlPath("Dashboard/Dashboard.qml")));
         for (int i = 1; i <= 2; ++i) {
             QFile document(fixture.filePath(QString("Files/Launch-%1.txt").arg(i)));
             QVERIFY(document.open(QIODevice::WriteOnly)); document.write("existing at view creation"); document.close();
@@ -2829,7 +2892,7 @@ Window {
         connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) {
             for (const auto &error : errors) warnings.append(error.toString());
         });
-        QQmlComponent component(&engine, QUrl::fromLocalFile(QFileInfo(QStringLiteral(SOCIETY_QML_FILE)).dir().filePath("Dashboard/Dashboard.qml")));
+        QQmlComponent component(&engine, QUrl::fromLocalFile(societyQmlPath("Dashboard/Dashboard.qml")));
         QQuickWindow window; window.setColor(QColor("#1e1e1e")); window.resize(1440, 1000);
         QScopedPointer<QObject> object(component.createWithInitialProperties({{"width", 1440}, {"height", 1000},
             {"viewModel", QVariant::fromValue(&files)}, {"calendarModel", QVariant::fromValue(&calendar)}}));
@@ -2928,7 +2991,7 @@ Window {
         connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) {
             for (const auto &error : errors) warnings.append(error.toString());
         });
-        const auto dashboardPath = QFileInfo(QString::fromUtf8(SOCIETY_QML_FILE)).dir().filePath("Dashboard/Dashboard.qml");
+        const auto dashboardPath = societyQmlPath("Dashboard/Dashboard.qml");
         QQmlComponent component(&engine, QUrl::fromLocalFile(dashboardPath));
         QQuickWindow window;
         window.setColor(QColor("#1e1e1e"));
@@ -3074,7 +3137,7 @@ Window {
         QQmlEngine engine;
         engine.addImageProvider(QStringLiteral("society-preview"), new iiSocietyContainer::PreviewProvider);
         engine.addImportPath(QString::fromUtf8(SOCIETY_LVRS_QML_IMPORT_PATH));
-        const auto path = QFileInfo(QString::fromUtf8(SOCIETY_QML_FILE)).dir().filePath("Tools/ToolsView.qml");
+        const auto path = societyQmlPath("Tools/ToolsView.qml");
         QQmlComponent component(&engine, QUrl::fromLocalFile(path));
         QScopedPointer<QObject> object(component.createWithInitialProperties({{"width", width}, {"height", 600}}));
         QVERIFY2(object, qPrintable(component.errorString()));
@@ -4571,7 +4634,18 @@ Window {
     void environmentCatalogueDoesNotInventInstallationsOrLicenses()
     {
         EnvironmentAppsModel catalogue;
-        QCOMPARE(catalogue.apps().size(), 9);
+        // Nine products are listed. An installed product with a published macOS
+        // package also gets a separate ".installer" row, so the total depends on
+        // what this device has installed.
+        QStringList installedIds;
+        int productRows = 0;
+        for (const auto &value : catalogue.apps()) {
+            const auto app = value.toMap();
+            if (app.contains("distributionId")) continue;
+            ++productRows;
+            if (app.value("installed").toBool()) installedIds << app.value("id").toString();
+        }
+        QCOMPARE(productRows, 9);
         const auto society = catalogue.apps().first().toMap();
         QVERIFY(society.value("installed").toBool());
         QSignalSpy requested(&catalogue, &EnvironmentAppsModel::societyRequested);
@@ -4583,7 +4657,15 @@ Window {
             QVERIFY(app.value("id").toString() != "vincent");
             if (app.value("id").toString() == "society") continue;
             QCOMPARE(app.value("license").toString(), QString("License not verified"));
-            if (!app.value("installed").toBool()) QVERIFY(!app.value("actionEnabled").toBool());
+            if (app.contains("distributionId")) {
+                QCOMPARE(app.value("id").toString(), app.value("distributionId").toString() + ".installer");
+                QVERIFY(installedIds.contains(app.value("distributionId").toString()));
+                QVERIFY(!app.value("installed").toBool());
+                continue;
+            }
+            // Only a validated published package may enable an uninstalled product.
+            if (!app.value("installed").toBool() && app.value("publishedVersion").toString().isEmpty())
+                QVERIFY(!app.value("actionEnabled").toBool());
         }
     }
 

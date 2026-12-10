@@ -86,18 +86,40 @@ ApplicationWindow(title: "Society", width: 1100, height: 720, minimumWidth: 480,
             SearchField(id: "apps010-toolbar-search", text: vm.toolbarQuery, placeholder: "Search", width: vm.toolbarSearchWidth,
                         accessibilityName: "Search", onEdited: vm.searchChanged)
             IconButton(id: "apps010-notifications", iconName: "notifications", iconSource: vm.iconSource,
-                       accessibilityName: "Notifications", onClick: vm.openNotifications)
+                       accessibilityName: vm.notificationsLabel, onClick: vm.openNotifications)
             AbstractButton(id: "apps010-toolbar-account", width: 40, height: 40, tone: .borderless,
                            accessibilityName: vm.accountLabel, enabled: vm.accountReady, onClick: vm.openAccount) {
                 Avatar(size: .Medium)
             }
         }
     }
-    Popover(id: "apps010-notifications-popover", width: 300, height: 96, accessibilityName: "Notifications",
+    Popover(id: "apps010-notifications-popover", width: 320, height: vm.notificationsHeight, accessibilityName: "Notifications",
             motionEnabled: false) {
-        VStack(spacing: Metric.space12, alignment: .leading) {
-            Label(text: "Notifications", style: .header)
-            Label(text: "Notifications are not available yet.", style: .description)
+        VStack(id: "apps010-notifications-content", width: 288, spacing: Metric.space12, alignment: .leading) {
+            HStack(id: "apps010-notifications-header", width: 288, height: 28, alignment: .center) {
+                Label(text: "Notifications", style: .header)
+                Spacer()
+                LabelButton(id: "apps010-notifications-clear", text: "Clear all", visible: vm.hasNotifications,
+                            onClick: vm.clearNotifications)
+            }
+            Label(id: "apps010-notifications-empty", text: "No notifications.", style: .description,
+                  visible: !vm.hasNotifications)
+            ScrollView(id: "apps010-notifications-scroll", visible: vm.hasNotifications, width: 288,
+                       height: vm.notificationsListHeight) {
+                VStack(width: 288, spacing: Metric.space12, alignment: .leading) {
+                    for (entry in vm.notifications, key: entry.id, id: "apps010-notification-rows", spacing: Metric.space12) {
+                        HStack(width: 288, spacing: Metric.space8, alignment: .top) {
+                            VStack(width: 248, spacing: Metric.space4, alignment: .leading) {
+                                Label(text: entry.source, style: .caption)
+                                Label(id: "apps010-notification-message", text: entry.message, style: .description)
+                            }
+                            IconButton(id: "apps010-notification-dismiss", iconName: "generalclose", iconSource: vm.iconSource,
+                                       tone: .borderless, accessibilityName: "Dismiss notification",
+                                       onClick: callback(vm.dismissNotification(entry.id)))
+                        }
+                    }
+                }
+            }
         }
     }
 }) {

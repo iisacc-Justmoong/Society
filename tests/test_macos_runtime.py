@@ -97,6 +97,23 @@ class RuntimeDeploymentTests(unittest.TestCase):
         self.assertTrue(self.executable.is_file())
         self.assertTrue(helper.is_file())
 
+    def test_interrupted_thinning_temporaries_do_not_enter_the_signed_bundle(self):
+        plugin = self.app / "Contents/PlugIns/imageformats/libqpdf.dylib"
+        self.link_input(plugin, "thinning-source", b"original")
+        temporary = plugin.with_name("." + plugin.name + ".thin")
+        interrupted = plugin.with_name("." + plugin.name + ".thin-ApOsBK")
+        unrelated = plugin.with_name(".other.dylib.thin-AbCd12")
+        self.link_input(temporary, "thinning-temporary", b"partial")
+        self.link_input(interrupted, "thinning-interrupted", b"partial")
+        self.link_input(unrelated, "unrelated-thinning-name", b"preserve")
+        removed = deployment.remove_signing_temporaries(self.app)
+        self.assertIn(str(temporary.relative_to(self.app)), removed)
+        self.assertIn(str(interrupted.relative_to(self.app)), removed)
+        self.assertFalse(temporary.exists())
+        self.assertFalse(interrupted.exists())
+        self.assertEqual(plugin.read_bytes(), b"original")
+        self.assertEqual(unrelated.read_bytes(), b"preserve")
+
     def test_license_daemon_shares_app_signing_identifier(self):
         self.link(self.library(self.root / "vendor", "choice", 3), 3)
         helper = self.executable.with_name("SocietyDaemon")

@@ -27,6 +27,7 @@ NetworkDriveController::NetworkDriveController(DiscoveryService *service, QHostA
 NetworkDriveController::NetworkDriveController(Mode deviceMode, DiscoveryService *service, QHostAddress bindAddress, QObject *parent)
     : QObject(parent), m_remote([this](const auto &peer, const auto &payload) { return request(peer, payload); }),
       m_sync([this](const auto &peer, const auto &payload) { return request(peer, payload); }),
+      m_upload([this](const auto &peer, const auto &payload) { return request(peer, payload); }),
       m_photos(new iiPhotoLibrary::PhotoController([this](const auto &peer, const auto &payload) { return request(peer, payload); }, this)), m_nearby(service, bindAddress),
       m_automatic(&m_nearby, &m_local, [this] { return startLocalHost(true); },
           [this](const QString &link) { return joinLocalHost(link, true); }, [this] { stopTransport(); }),
@@ -56,6 +57,18 @@ NetworkDriveController::NetworkDriveController(Mode deviceMode, DiscoveryService
     });
     connect(&m_remote, &iiSocietyHelper::Sync::RemoteFiles::entriesChanged, this, &NetworkDriveController::entriesChanged);
     connect(&m_remote, &iiSocietyHelper::Sync::RemoteFiles::downloadFinished, this, &NetworkDriveController::downloadFinished);
+    connect(&m_upload, &iiSocietyHelper::Sync::RemoteUpload::stateChanged, this, [this] {
+        if (m_upload.busy() && !m_upload.status().isEmpty()) m_status = m_upload.status();
+        emit stateChanged();
+    });
+    connect(&m_upload, &iiSocietyHelper::Sync::RemoteUpload::uploadFinished, this, [this] {
+        ++m_uploadSent;
+        if (m_uploadQueue.isEmpty()) { m_status = tr("Sent %n file(s) to the device.", nullptr, m_uploadSent); emit stateChanged(); }
+        else QTimer::singleShot(0, this, &NetworkDriveController::startNextUpload);
+    });
+    connect(&m_upload, &iiSocietyHelper::Sync::RemoteUpload::uploadFailed, this, [this](const QString &message) {
+        m_uploadQueue.clear(); fail(message);
+    });
     connect(&m_sync, &iiSocietyHelper::Sync::Controller::changed, this, [this] {
         // Content retries do not revoke an authenticated, ready host. Only
         // authority/protocol mismatches invalidate this connection milestone;
@@ -204,7 +217,7 @@ NetworkDriveController::~NetworkDriveController() {
     // Members emit their final stop signals before QObject clears external
     // QPointers. No UI may inspect the already-destroyed discovery member then.
     m_local.disconnect(); m_peer.disconnect(); m_nearby.disconnect();
-    m_sync.disconnect(); m_remote.disconnect();
+    m_sync.disconnect(); m_remote.disconnect(); m_upload.disconnect();
 }
 void NetworkDriveController::shutdownForProcessExit() {
     if (m_exitShutdown) return;
@@ -572,7 +585,7 @@ void NetworkDriveController::setRuntimeEnabled(bool enabled) {
 void NetworkDriveController::setContainerPath(const QString &path) {
     if (m_container != path) m_namespace = {};
     if (path == m_container) return;
-    m_remote.reset();
+    m_remote.reset(); cancelUploads();
 #if !defined(Q_OS_IOS) && !defined(Q_OS_ANDROID) && !defined(Q_OS_WASM) && !defined(SOCIETY_CLIENT_ONLY)
     m_generationHost.close();
 #endif
@@ -666,7 +679,8 @@ bool NetworkDriveController::startLocalHost(bool automatic) {
     else disconnectSessionImpl(false);
     QString error; m_storage = iiSocietyContainer::SharedStorage::open(m_container, &error);
     if (!m_storage) { fail(error.isEmpty() ? tr("Open a Society container before pairing.") : error); return false; }
-    const auto files = iiSocietyHelper::Sync::filesHandler(m_storage->drive().rootPath());
+    const auto files = iiSocietyHelper::Sync::uploadingFilesHandler(m_storage->drive().rootPath(),
+        iiSocietyHelper::Sync::filesHandler(m_storage->drive().rootPath()));
     const auto bindAddress = iiWebServer::Address::parse(m_localBindAddress.toString().toStdString());
     if (!bindAddress) { fail(tr("The local listen address is invalid.")); return false; }
     m_localActive = true;
@@ -732,7 +746,8 @@ bool NetworkDriveController::startSessionImpl(iiWebServer::PeerOptions options, 
     if (!host) options.localHostingEnabled = false;
     options.metadata = m_storage ? QJsonObject{{"containerId", m_storage->drive().identifier()}, {"section", "files"}} : QJsonObject();
     options.metadata.insert("deviceId", options.peerId);
-    const auto files = m_storage ? iiSocietyHelper::Sync::filesHandler(m_storage->drive().rootPath()) : iiWebServer::RequestHandler();
+    const auto files = m_storage ? iiSocietyHelper::Sync::uploadingFilesHandler(m_storage->drive().rootPath(),
+        iiSocietyHelper::Sync::filesHandler(m_storage->drive().rootPath())) : iiWebServer::RequestHandler();
     m_status = tr("Connecting to your devices…"); emit entriesChanged();
     const bool ok = m_peer.start(options, [this, files](const QString &peer, const QJsonObject &request) {
         if (!signedIn() || m_peer.accountId() != m_account->manager()->account()->sub()
@@ -770,7 +785,7 @@ void NetworkDriveController::stopTransport() {
     m_photos->configure(m_container, m_runtimeEnabled && !m_suspended && containerReady()
         && qEnvironmentVariableIntValue("SOCIETY_DISABLE_PHOTOS") != 1);
     emit transportStopped();
-    m_sync.close(); m_verifiedSyncPeers.clear(); m_remote.reset(); m_storage.reset();
+    m_sync.close(); m_verifiedSyncPeers.clear(); m_remote.reset(); cancelUploads(); m_storage.reset();
     m_localActive = false; m_local.stop(); m_peer.stop(); emit entriesChanged(); emit hostsChanged();
 }
 QJsonObject NetworkDriveController::handleGeneration(const QString &peer, const QJsonObject &request) {
@@ -861,5 +876,38 @@ void NetworkDriveController::downloadToFiles(const QString &path) {
     download(path, QUrl::fromLocalFile(target));
 }
 void NetworkDriveController::response(const QString &id, const QJsonObject &result, const QString &transport) {
-    m_sync.receive(id, result); m_remote.receive(id, result, transport); m_photos->receive(id, result);
+    m_sync.receive(id, result); m_remote.receive(id, result, transport); m_upload.receive(id, result, transport);
+    m_photos->receive(id, result);
 }
+bool NetworkDriveController::uploadFiles(const QString &host, const QStringList &files) {
+    if (uploading() || host.isEmpty() || files.isEmpty() || files.size() > 64) return false;
+    QString error;
+    const auto storage = m_container.isEmpty() ? std::nullopt
+        : iiSocietyContainer::SharedStorage::open(m_container, &error, true);
+    if (!storage) { fail(tr("Open a Society container before sending files.")); return false; }
+    const auto root = storage->filePath(iiSocietyContainer::StoreSection::Files, {}, &error);
+    QStringList checked;
+    for (const auto &file : files) {
+        const auto target = QDir::cleanPath(file);
+        const auto relative = QDir(root).relativeFilePath(target);
+        const auto confined = root.isEmpty() || relative.startsWith("../") ? QString{}
+            : storage->filePath(iiSocietyContainer::StoreSection::Files, relative, &error);
+        const QFileInfo info(target);
+        if (confined.isEmpty() || confined != target || target == root || !info.isFile() || info.isSymLink()) {
+            fail(tr("Only files in this container's Files can be sent.")); return false;
+        }
+        checked << target;
+    }
+    m_uploadHost = host; m_uploadQueue = checked; m_uploadSent = 0;
+    startNextUpload();
+    return true;
+}
+void NetworkDriveController::startNextUpload() {
+    if (m_upload.busy() || m_uploadQueue.isEmpty()) return;
+    const auto file = m_uploadQueue.takeFirst();
+    if (!m_upload.upload(m_uploadHost, file, QFileInfo(file).fileName())) {
+        m_uploadQueue.clear(); fail(tr("This file cannot be sent to the device.")); return;
+    }
+    emit stateChanged();
+}
+void NetworkDriveController::cancelUploads() { m_uploadQueue.clear(); m_upload.cancel(); }

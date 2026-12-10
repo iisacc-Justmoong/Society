@@ -42,6 +42,9 @@ ii::core::Result<void> buildAppsAccountView(ii::gui::WidgetBuilder &builder, ii:
     // descendant of the application window.
     auto slot = builder.content_host(parent, "apps010-account-host", {});
     if (!slot) return std::unexpected(slot.error());
+    // The closed sheet has no input target. Let pointer events reach the Apps
+    // tree underneath; an open modal sheet still owns the input route.
+    if (auto result = slot->set_content_input_passthrough(true); !result) return result;
     return slot->set_content([model = std::move(model), strings = std::move(strings)](ii::gui::WidgetBuilder &child) {
         const auto factories = lvui::native::BackendFactories{}.with_app_strings(strings)
             .with<Backend>([model] { return Backend(model); });

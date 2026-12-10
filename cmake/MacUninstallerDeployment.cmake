@@ -1,3 +1,23 @@
+# Mark only builds containing the worker entry point. The signed capability
+# prevents a newer Society from launching an older uninstaller as a worker.
+function(society_mark_macos_update_worker target)
+    get_target_property(plist "${target}" MACOSX_BUNDLE_INFO_PLIST)
+    if(NOT plist OR plist MATCHES "-NOTFOUND$")
+        set(plist "${CMAKE_ROOT}/Modules/MacOSXBundleInfo.plist.in")
+    endif()
+    file(READ "${plist}" contents)
+    string(FIND "${contents}" "<dict>" position)
+    if(position LESS 0)
+        message(FATAL_ERROR "The update worker Info.plist has no root dictionary")
+    endif()
+    math(EXPR position "${position} + 6")
+    string(SUBSTRING "${contents}" 0 ${position} before)
+    string(SUBSTRING "${contents}" ${position} -1 after)
+    set(output "${CMAKE_CURRENT_BINARY_DIR}/${target}-UpdateWorker.plist.in")
+    file(WRITE "${output}" "${before}\n<key>IISaccSocietyUpdateWorker</key><integer>1</integer>\n${after}")
+    set_target_properties("${target}" PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${output}")
+endfunction()
+
 # Prepare the independent Uninstaller bundle before iiSDKBuilder packages it.
 # The caller supplies tools and signing inputs; selected SDK targets are the
 # same dependencies used by the application, so duplicate installed SDKs do

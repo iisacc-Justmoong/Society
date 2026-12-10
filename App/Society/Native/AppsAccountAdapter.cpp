@@ -59,6 +59,7 @@ AppsAccountAdapter::AppsAccountAdapter(Manager *manager, Publish publish, OpenEx
     connect(manager, &Manager::loadingChanged, this, changed);
     connect(manager, &Manager::restoringSessionChanged, this, changed);
     connect(manager, &Manager::authenticatedChanged, this, changed);
+    connect(manager, &Manager::deviceInfoChanged, this, changed);
     connect(manager, &Manager::loginSessionChanged, this, changed);
     connect(manager, &Manager::loginChallengeChanged, this, changed);
     connect(manager, &Manager::signUpChallengeChanged, this, changed);

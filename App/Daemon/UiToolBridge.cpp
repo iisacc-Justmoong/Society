@@ -30,6 +30,7 @@ a::ToolResult societyUiToolCall(const QString &brokerDirectory, const QString &n
     if (socket.write(frame)!=frame.size() || (socket.bytesToWrite() && !socket.waitForBytesWritten(qMax(1,timeoutMs-int(elapsed.elapsed())))))
         return {QStringLiteral("The Society window connection was interrupted."),{},true};
     QByteArray input;
+    bool reportedPending = false;
     while (elapsed.elapsed()<timeoutMs && socket.state()==QLocalSocket::ConnectedState) {
         context.cancellation.throwIfCancelled();
         if (!socket.bytesAvailable()) socket.waitForReadyRead(50);
@@ -43,7 +44,15 @@ a::ToolResult societyUiToolCall(const QString &brokerDirectory, const QString &n
             if (error.error!=QJsonParseError::NoError || !document.isObject())
                 return {QStringLiteral("Invalid Society window response."),{},true};
             const auto response=document.object();
-            if (response.value("id").toString()!=id || response.value("type")!="result") continue;
+            if (response.value("id").toString()!=id) continue;
+            if (response.value("type")=="uiPending" && name==QStringLiteral("AskUserQuestion")) {
+                if (!reportedPending && context.progress) {
+                    reportedPending = true;
+                    context.progress({{"progress",1},{"message",QStringLiteral("Waiting for a response from the Society window.")}});
+                }
+                continue;
+            }
+            if (response.value("type")!="result") continue;
             if (!response.value("accepted").toBool())
                 return {response.value("error").toString(QStringLiteral("The Society window is unavailable.")),{},true};
             const auto result=response.value("result").toObject();

@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/AgentIntegration.md",
-    "sha256": "5e42a117428088c672bb648e64daf0e609a3eedfd073d9924fb36d5f21811bc8",
-    "bytes": 5960,
-    "line_count": 77,
+    "sha256": "009dd90eaa93afd47f3d5681457abe6d2481c10f8ba99029d8d09874cb4c895c",
+    "bytes": 7555,
+    "line_count": 92,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -159,6 +159,104 @@
       "start_line": 75,
       "end_line": 77,
       "raw": "이 연결은 SDK 설치와 앱 링크·번들 빌드의 범위이다. 앞선 Nemotron 인사 검증의\n모델별 메모리 설정은 iiLocalLLM의 호스트 API에 있으며, 이번 연결만으로 새로운\n앱 채팅 화면이나 자동 대형 모델 로드를 추가하지 않는다.\n"
+    },
+    {
+      "id": "b000020",
+      "kind": "blank",
+      "start_line": 78,
+      "end_line": 78,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 79,
+      "end_line": 79,
+      "raw": "## 2026-12-10 네이티브 창 연결 상태\n",
+      "level": 2,
+      "title": "2026-12-10 네이티브 창 연결 상태",
+      "id": "b000021"
+    },
+    {
+      "id": "b000022",
+      "kind": "blank",
+      "start_line": 80,
+      "end_line": 80,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 81,
+      "end_line": 81,
+      "raw": "데몬의 MCP 엔드포인트와 파일·모델 도구는 화면과 독립적으로 실행된다. macOS LVUI Apps 창은 인증된 UI 브리지를 등록하고 실제 Storage 뷰모델을 상태 조회와 탐색에 연결한다. 사용자 질문은 SDK의 `UserQuestionsSheet.lvui`와 `QuestionInbox`에 연결하며, 기존 QML 리소스는 호환 자산으로 남는다. 격리된 실제 창의 `SocietyMcpTests` 직접 실행은 준비·정리 포함 6건 모두 통과했다. Generation History 링크, 질문 대기·취소 중 다른 명령의 처리, 저장소 탐색과 컨테이너 밖 경로 거부, MCP 비활성화가 포함된다. 인증된 UI 브리지 시험도 대기 신호와 취소를 확인했다. 전체 회귀와 이 로컬 수정의 공개는 아직 완료되지 않았다.\n",
+      "id": "b000023"
+    },
+    {
+      "id": "b000024",
+      "kind": "blank",
+      "start_line": 82,
+      "end_line": 82,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 83,
+      "end_line": 83,
+      "raw": "---\n",
+      "id": "b000025"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 84,
+      "end_line": 86,
+      "raw": "수정: Codex (GPT-6) · 2026-12-10 18:02 KST · LVUI 창의 UI MCP 연결 미완료 상태를 명시\n수정: Codex (GPT-6) · 2026-12-10 19:39 KST · 네이티브 UI 브리지 구현과 실제 확인된 시험 범위 갱신\n수정: Codex (GPT-6) · 2026-12-10 19:51 KST · 실제 네이티브 창 MCP 회귀 결과 갱신\n",
+      "id": "b000026"
+    },
+    {
+      "id": "b000027",
+      "kind": "blank",
+      "start_line": 87,
+      "end_line": 87,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 88,
+      "end_line": 88,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000028"
+    },
+    {
+      "id": "b000029",
+      "kind": "blank",
+      "start_line": 89,
+      "end_line": 89,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 90,
+      "end_line": 92,
+      "raw": "- 변경: Codex | 2026-12-10T18:02:40+09:00 | 데몬 MCP와 네이티브 창 UI 브리지의 현재 연결 범위를 구분한다.\n- 변경: Codex | 2026-12-10T19:39:00+09:00 | 네이티브 창 연결 구현과 검증 완료·미완료 범위를 갱신한다.\n- 변경: Codex | 2026-12-10T19:51:00+09:00 | 격리된 실제 창의 MCP 시험 결과와 남은 전체 회귀 범위를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-10T18:02:40+09:00 | 데몬 MCP와 네이티브 창 UI 브리지의 현재 연결 범위를 구분한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-10T19:39:00+09:00 | 네이티브 창 연결 구현과 검증 완료·미완료 범위를 갱신한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-10T19:51:00+09:00 | 격리된 실제 창의 MCP 시험 결과와 남은 전체 회귀 범위를 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000030"
     }
   ],
   "outline": [
@@ -169,6 +267,22 @@
       "title": "설치된 iiMultimodalAgent 연결",
       "anchor": "설치된-iimultimodalagent-연결",
       "start_line": 1
+    },
+    {
+      "block_id": "b000021",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-10 네이티브 창 연결 상태",
+      "anchor": "2026-12-10-네이티브-창-연결-상태",
+      "start_line": 79
+    },
+    {
+      "block_id": "b000028",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 88
     }
   ],
   "indexes": {
@@ -181,9 +295,51 @@
         "context": "paragraph"
       },
       {
+        "block_id": "b000007",
+        "line": 19,
+        "text": "정확히 요구하도록 기록한다. 기존 전역 Helper 설치본은 보존한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000015",
+        "line": 46,
+        "text": "정리에서도 보존한다. ONNX Runtime은 iiDecision이 선택한 API 버전을 포함한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000015",
+        "line": 50,
+        "text": "iiLocalDiffusion 설치본은 보존한다. OpenSSL 3.6.4 Crypto도 SDK 경로에 설치하여",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
         "block_id": "b000015",
         "line": 53,
         "text": "`lib/` 디렉터리에 설치해야 한다. 배포기는 커널 파일을 앱 `Resources/`로 복사하고",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000015",
+        "line": 56,
+        "text": "`SOCIETY_MLX_RUNTIME_DIR`로 명시적으로 선택할 수 있다. 두 파일이 모두 존재해야",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000015",
+        "line": 62,
+        "text": "명시한 실제 GPU 배열 계산도 별도로 검증한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000017",
+        "line": 69,
+        "text": "컨테이너로 실행하여 MCP와 질문 연결을 검증한다. 런타임 검사는 개발 환경의",
         "basis": "lexical_match",
         "context": "paragraph"
       },
@@ -213,7 +369,7 @@
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

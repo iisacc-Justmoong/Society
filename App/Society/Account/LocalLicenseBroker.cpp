@@ -1,9 +1,11 @@
 #include "AccountController.h"
+#include "LicenseBrokerProtocol.h"
 #include <iiSocietyHelper>
 #include <QLocalSocket>
 #include <cerrno>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
@@ -15,7 +17,11 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#elif defined(Q_OS_WIN)
+#include "../../Shared/LocalBackendPeer.h"
+#include "WindowsLicensePipe.h"
 #endif
+namespace broker_protocol = society::license::broker;
 namespace {
 #if defined(Q_OS_UNIX)
 QString brokerDirectory(const QString &directory) {
@@ -37,6 +43,26 @@ bool currentUser(QLocalSocket* socket) {
 #else
     (void)socket;return false;
 #endif
+}
+#elif defined(Q_OS_WIN)
+// Windows keeps the verification state and the single-instance lock under the
+// per-user local app data folder; the broker itself is a per-user named pipe.
+QString brokerDirectory(const QString &directory) {
+    const auto configured=qEnvironmentVariable("SOCIETY_LOCAL_BROKER_DIR");
+    if(!directory.isEmpty())return directory;
+    if(!configured.isEmpty())return configured;
+    const auto local=qEnvironmentVariable("LOCALAPPDATA");
+    return local.isEmpty()?QString{}:QDir::fromNativeSeparators(local)+"/"+QString::fromLatin1(broker_protocol::WindowsDirectoryName.data(),qsizetype(broker_protocol::WindowsDirectoryName.size()));
+}
+bool prepareBrokerDirectory(const QString &base) {
+    if(base.isEmpty()||!QDir::isAbsolutePath(base)||!QDir().mkpath(base))return false;
+    QFile::setPermissions(base,QFileDevice::ReadOwner|QFileDevice::WriteOwner|QFileDevice::ExeOwner);
+    return QFileInfo(base).isDir()&&!QFileInfo(base).isSymLink();
+}
+// Same user and local machine (LocalBackendPeer), plus the Store package allowlist.
+bool currentUser(QLocalSocket* socket) {
+    if(!socket||!societyBackendPeerSameUser(socket))return false;
+    return broker_protocol::licensePeerAllowed(reinterpret_cast<HANDLE>(socket->socketDescriptor()));
 }
 #endif
 void respond(QLocalSocket* socket, const QJsonObject& value) {
@@ -67,10 +93,11 @@ bool AccountController::startLocalHelperBroker(const QString &directory) {
 #endif
 }
 bool AccountController::startLocalLicenseBroker(const QString &directory, bool startHelper) {
-#if defined(Q_OS_UNIX)
+#if defined(Q_OS_UNIX) || defined(Q_OS_WIN)
     if(localBroker_.isListening())return true;
     const auto base=brokerDirectory(directory);
     if(!prepareBrokerDirectory(base))return false;
+#if defined(Q_OS_UNIX)
     const auto lockPath=QFile::encodeName(base+"/broker.lock");
     const int lock=::open(lockPath.constData(),O_RDWR|O_CREAT|O_NOFOLLOW,0600);struct stat lockStat{};
     if(lock<0)return false;
@@ -86,23 +113,40 @@ bool AccountController::startLocalLicenseBroker(const QString &directory, bool s
     struct stat sock{};
     if(::lstat(encodedPath.constData(),&sock)<0 || !S_ISSOCK(sock.st_mode)||sock.st_uid!=::geteuid()||::chmod(encodedPath.constData(),0600)<0){localBroker_.close();::close(lock);return false;}
     localBrokerLock_=lock;
+#else
+    // An exclusively opened lock file keeps a second daemon of this user out;
+    // a reachable pipe of the same name means another broker already serves it.
+    const auto lockPath=QDir::toNativeSeparators(base+"/broker.lock").toStdWString();
+    const auto lock=CreateFileW(lockPath.c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
+    if(lock==INVALID_HANDLE_VALUE)return false;
+    const auto pipeName=QString::fromStdWString(broker_protocol::currentUserPipeName());
+    if(pipeName.isEmpty()){CloseHandle(lock);return false;}
+    {QLocalSocket probe;probe.connectToServer(pipeName);if(probe.waitForConnected(100)){probe.disconnectFromServer();CloseHandle(lock);return false;}}
+    localBroker_.setSocketOptions(QLocalServer::UserAccessOption);
+    if(!localBroker_.listen(pipeName)){CloseHandle(lock);return false;}
+    localBrokerLockHandle_=lock;
+#endif
+    if(licenseVerificationDirectory_.isEmpty())licenseVerificationDirectory_=base+"/verification";
+#if defined(Q_OS_UNIX)
     if (startHelper && !startLocalHelperBroker(base)) { stopLocalLicenseBroker(); return false; }
+#else
+    (void)startHelper; // The helper service is Unix-socket only; Windows serves the broker pipe alone.
+#endif
     connect(&localBroker_,&QLocalServer::newConnection,this,[this]{
         while(auto* socket=localBroker_.nextPendingConnection()) {
-            if(!currentUser(socket)||localRequests_>=16){socket->disconnectFromServer();socket->deleteLater();continue;}
+            if(!currentUser(socket)||localRequests_>=broker_protocol::MaxConnections){socket->disconnectFromServer();socket->deleteLater();continue;}
             ++localRequests_;
             socket->setReadBufferSize(65540);
             connect(socket,&QObject::destroyed,this,[this]{--localRequests_;});
             connect(socket,&QLocalSocket::disconnected,socket,&QObject::deleteLater);
-            QTimer::singleShot(10000,socket,[socket]{if(socket->state()!=QLocalSocket::UnconnectedState)socket->abort();});
+            QTimer::singleShot(broker_protocol::AbortMilliseconds,socket,[socket]{if(!socket->property("subscriber").toBool()&&socket->state()!=QLocalSocket::UnconnectedState)socket->abort();});
             connect(socket,&QLocalSocket::readyRead,this,[this,socket]{
                 if(socket->property("handled").toBool())return;
                 auto bytes=socket->property("bytes").toByteArray()+socket->readAll();socket->setProperty("bytes",bytes);
-                if(bytes.size()<4)return;
-                const auto* b=reinterpret_cast<const unsigned char*>(bytes.constData());
-                const quint32 n=(quint32(b[0])<<24)|(quint32(b[1])<<16)|(quint32(b[2])<<8)|quint32(b[3]);
-                if(n==0||n>4096||bytes.size()>int(n+4)){socket->abort();return;}
-                if(bytes.size()<int(n+4))return;
+                std::uint32_t n=0;
+                const auto frame=broker_protocol::inspectFrame(reinterpret_cast<const unsigned char*>(bytes.constData()),std::size_t(bytes.size()),n);
+                if(frame==broker_protocol::FrameState::Invalid){socket->abort();return;}
+                if(frame==broker_protocol::FrameState::Incomplete)return;
                 socket->setProperty("handled",true);
                 QJsonParseError error;const auto parsed=QJsonDocument::fromJson(bytes.mid(4),&error);
                 if(error.error!=QJsonParseError::NoError||!parsed.isObject()){socket->abort();return;}
@@ -111,8 +155,12 @@ bool AccountController::startLocalLicenseBroker(const QString &directory, bool s
                 static const QHash<QString,QString> apps{{"congregation","com.iisacc.congregation.painter"},{"dreamscapes","com.iisacc.dreamscapes"}};
                 static const QRegularExpression nonce("\\A[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\\z");
                 if(!apps.contains(product)||input.value("appId")!=apps.value(product)||!nonce.match(requestId).hasMatch()
-                    || (!operation.isEmpty() && operation!="local-license-v2" && operation!="update")) { respond(socket,{{"allowed",false},{"code","invalid_app_request"},{"requestId",requestId}});return; }
-                QTimer::singleShot(750,socket,[socket,requestId]{respond(socket,{{"code","verification_unavailable"},{"requestId",requestId}});});
+                    || !broker_protocol::knownOperation(operation.toStdString())) { respond(socket,{{"allowed",false},{"code","invalid_app_request"},{"requestId",requestId}});return; }
+                // SOC-4: clients that report edition/appVersion receive the server's signed verification.
+                if(broker_protocol::usesVerification(operation.toStdString(),input.contains("edition")||input.contains("appVersion"))) {
+                    handleLicenseVerification(socket,input);return;
+                }
+                QTimer::singleShot(broker_protocol::FallbackMilliseconds,socket,[socket,requestId]{respond(socket,{{"code","verification_unavailable"},{"requestId",requestId}});});
                 withBrokerAccount(socket, [broker=QPointer<AccountController>(this),socket=QPointer<QLocalSocket>(socket),input,product,requestId](AccountController *account) {
                     if (!socket) return;
                     if (!account || !account->signedIn() || input.value("deviceId").toString()!=account->manager()->deviceInfo().value("id").toString()) {
@@ -138,8 +186,11 @@ bool AccountController::startLocalLicenseBroker(const QString &directory, bool s
                         const bool allowed=checked->allows(product);
                         if (input.value("operation") != "update") {
                             if (input.value("operation") == "local-license-v2") {
-                                respond(socket,{{"requestId",requestId},{"localToken",QString::fromLatin1(token)},
-                                    {"code",token.isEmpty()?checked->code():"local_token"}});return;
+                                QJsonObject legacy{{"requestId",requestId},{"localToken",QString::fromLatin1(token)},
+                                    {"code",token.isEmpty()?checked->code():"local_token"}};
+                                // Additive field: older clients ignore unknown members.
+                                if(broker){const auto status=broker->licenseStatusJson(product);if(!status.isEmpty())legacy.insert("status",status);}
+                                respond(socket,legacy);return;
                             }
                             respond(socket,{{"allowed",allowed},{"requestId",requestId},{"licenseToken",QString::fromLatin1(token)},
                                 {"code",token.isEmpty()?checked->code():allowed?"licensed":"license_not_owned"}});return;
@@ -193,6 +244,7 @@ bool AccountController::startLocalLicenseBroker(const QString &directory, bool s
         }
     });
     if(signedIn())manager()->licenseManager()->ensure();
+    startPersistedLicenseVerifiers();
     return true;
 #else
     (void)directory;(void)startHelper;return false;
@@ -203,6 +255,8 @@ void AccountController::stopLocalLicenseBroker() {
     localBroker_.close();
 #if defined(Q_OS_UNIX)
     if(localBrokerLock_>=0){::close(localBrokerLock_);localBrokerLock_=-1;}
+#elif defined(Q_OS_WIN)
+    if(localBrokerLockHandle_){CloseHandle(localBrokerLockHandle_);localBrokerLockHandle_=nullptr;}
 #endif
 }
 QString AccountController::localHelperBrokerPath() const { return localHelper_ ? localHelper_->path() : QString{}; }

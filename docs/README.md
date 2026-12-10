@@ -88,4 +88,6 @@ Markdown is the maintained human source. Agent JSON is a structured, source-trac
 - Document: [`resources/Appicon/README.md`](../resources/Appicon/README.md); Agent JSON: [JSON](Mirrors/Resources/Appicon/README.agent.json)
 - Document: [`docs/NotificationCenter.md`](NotificationCenter.md); Agent JSON: [JSON](NotificationCenter.agent.json)
 - Document: [`docs/Uninstallation.md`](Uninstallation.md); Agent JSON: [JSON](Uninstallation.agent.json)
+- Document: [`docs/Society-1.0-Plan.md`](Society-1.0-Plan.md); Agent JSON: [JSON](Society-1.0-Plan.agent.json)
+- Document: [`docs/SDK-Requests-Storage-Selection.md`](SDK-Requests-Storage-Selection.md); Agent JSON: [JSON](SDK-Requests-Storage-Selection.agent.json)
 <!-- workspace-docs:document-map:end -->

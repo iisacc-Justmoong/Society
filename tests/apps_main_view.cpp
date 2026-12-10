@@ -116,6 +116,10 @@ int main() {
                 ++dragRequests;
                 return true;
             };
+            vm.clearNotifications = [&vm] { (void)vm.execute({.kind = AppsMainCommand::Kind::clearNotifications}); };
+            vm.dismissNotification = [&vm](const std::string &id) {
+                return [&vm, id] { (void)vm.execute({.kind = AppsMainCommand::Kind::dismissNotification, .id = id}); };
+            };
             vm.openNotifications = [&view] {
                 const auto anchor = take(view->find("apps010-notifications"));
                 const auto popup = take(view->find("apps010-notifications-popover"));
@@ -160,6 +164,39 @@ int main() {
     good(take(view->find("apps010-notifications")).activate());
     check(!take(take(view->find("apps010-notifications-popover")).snapshot()).opened,
           "the notifications control must close its popover");
+    good(take(view->find("apps010-notifications")).activate());
+    good(view->paint({1100, 720}));
+    check(take(take(view->find("apps010-notifications-empty")).snapshot()).visible &&
+          !take(take(view->find("apps010-notifications-clear")).snapshot()).visible,
+          "an empty notification list must show its empty notice without Clear all");
+    (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::operation, .text = "The package could not be verified.",
+                                    .id = "dreamscapes", .phase = AppsInstallPhase::failed});
+    (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::operation, .id = "dreamscapes", .phase = AppsInstallPhase::idle});
+    good(view->paint({1100, 720}));
+    check(scope->backend_0.notifications.get().size() == 1 && scope->backend_0.notificationsLabel.get() == "Notifications, 1",
+          "a failed installation must appear in the notification list and the button name");
+    check(!take(take(view->find("apps010-notifications-empty")).snapshot()).visible &&
+          take(take(view->find("apps010-notifications-clear")).snapshot()).visible,
+          "a non-empty list must replace the empty notice with Clear all");
+    const auto popover = take(take(view->find("apps010-notifications-popover")).snapshot());
+    check(popover.opened && popover.bounds.height >= 96, "the popover must stay open and grow for its rows");
+    const auto firstId = scope->backend_0.notifications.get().front().id;
+    const auto notificationRows = take(view->find("apps010-notification-rows"));
+    check(take(take(notificationRows.keyed_content_item(firstId, "apps010-notification-message")).snapshot()).text ==
+          "The package could not be verified.", "a row must render the notification message");
+    good(take(notificationRows.keyed_content_item(firstId, "apps010-notification-dismiss")).activate());
+    check(scope->backend_0.notifications.get().empty(), "dismissing a row must remove that notification");
+    (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::operation, .text = "The app could not be opened.",
+                                    .id = "congregation", .phase = AppsInstallPhase::openFailed});
+    (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::operation, .id = "congregation", .phase = AppsInstallPhase::idle});
+    good(view->paint({1100, 720}));
+    good(take(view->find("apps010-notifications-clear")).activate());
+    check(scope->backend_0.notifications.get().empty() && !scope->backend_0.hasNotifications.get(),
+          "Clear all must empty the notification list");
+    good(view->paint({1100, 720}));
+    check(take(take(view->find("apps010-notifications-popover")).snapshot()).opened,
+          "clearing the list must keep the popover open");
+    good(take(view->find("apps010-notifications")).activate());
     good(take(view->find("apps010-toolbar-search.editor")).focus());
     good(view->input({.kind = ii::gui::WidgetInputKind::text, .text = "Canvas"}));
     check(scope->backend_0.query.get() == "Canvas" && scope->backend_0.visibleProducts.get().size() == 1,
@@ -186,9 +223,9 @@ int main() {
     good(take(branch.content_item("detail@3/apps010-action")).activate());
     check(effects.size() == 1 && effects.back().kind == AppsMainEffect::Kind::install,
           "the displayed action must dispatch the selected product");
-    (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::operation, .text = "Opening the system installer",
+    (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::operation, .text = "Starting the update worker",
                                     .id = "dreamscapes", .phase = AppsInstallPhase::handingOff});
-    check(take(take(branch.content_item("detail@3/apps010-status")).snapshot()).text == "Opening installer" &&
+    check(take(take(branch.content_item("detail@3/apps010-status")).snapshot()).text == "Starting update" &&
           !take(take(branch.content_item("detail@3/apps010-action")).snapshot()).visible,
           "the rendered handoff-in-progress state must prevent a duplicate install");
     (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::operation, .id = "dreamscapes", .phase = AppsInstallPhase::idle});

@@ -81,7 +81,7 @@ private slots:
         previousContainer = qgetenv("SOCIETY_CONTAINER_PATH");
         const auto drive = iiSocietyContainer::SocietyDrive::createAt(m_root.path()); QVERIFY(drive);
         packageRoot = drive->sectionPath(iiSocietyContainer::StoreSection::Models);
-        QVERIFY(QDir().mkdir(packageRoot + "/Checkpoint")); packageRoot += "/Checkpoint";
+        QVERIFY(QDir().mkpath(packageRoot + "/Checkpoint")); packageRoot += "/Checkpoint";
         qputenv("SOCIETY_CONTAINER_PATH", drive->rootPath().toUtf8());
         qmlRegisterType<ModelPackagingController>("Society", 1, 0, "ModelPackagingController");
         qmlRegisterType<MergeModelCatalog>("Society", 1, 0, "MergeModelCatalog");

@@ -8,7 +8,9 @@
 #include <functional>
 #include <utility>
 namespace iiSocietyHelper { class LocalService; }
+namespace society::license { class LicenseVerifier; }
 class QTcpSocket;
+class QLocalSocket;
 class AccountController : public AccountSession
 {
     Q_OBJECT
@@ -48,6 +50,12 @@ class AccountController : public AccountSession
     bool startLocalHelperBroker(const QString &directory = {});
     QString localLicenseBrokerPath() const { return localBroker_.fullServerName(); }
     QString localHelperBrokerPath() const;
+    // SOC-4 asynchronous license re-verification (one verifier per product).
+    society::license::LicenseVerifier *licenseVerifier(const QString &product);
+    QJsonObject licenseStatusJson(const QString &product) const;
+    void setLicenseVerificationDirectory(const QString &directory);
+    // kid -> raw Ed25519 public key; empty uses the production key set.
+    void setLicenseVerificationKeys(const QHash<QString, QByteArray> &keys);
   signals:
     void licensesChanged();
     void connectionsChanged();
@@ -64,6 +72,9 @@ class AccountController : public AccountSession
     QString connectionsCode_ = "sign_in_required";
     QTcpServer licenseBroker_;
     int localBrokerLock_ = -1;
+#if defined(Q_OS_WIN)
+    void *localBrokerLockHandle_ = nullptr;
+#endif
     int localRequests_ = 0;
     QLocalServer localBroker_;
     std::unique_ptr<iiSocietyHelper::LocalService> localHelper_;
@@ -78,5 +89,15 @@ class AccountController : public AccountSession
     QByteArray brokerRevision_;
     QList<BrokerWaiter> brokerWaiters_;
     bool brokerRestoring_ = false;
+    void handleLicenseVerification(QLocalSocket *, const QJsonObject &);
+    void startPersistedLicenseVerifiers();
+    void syncLicenseVerifiers(AccountController *account);
+    void publishLicenseStatus(const QString &product);
+    struct LicenseSubscriber { QPointer<QLocalSocket> socket; QString product, requestId; };
+    QHash<QString, QPointer<society::license::LicenseVerifier>> licenseVerifiers_;
+    QList<LicenseSubscriber> licenseSubscribers_;
+    QHash<QString, QByteArray> licenseVerificationKeys_;
+    QString licenseVerificationDirectory_;
+    QByteArray licenseVerificationBinding_;
     quint64 brokerGeneration_ = 0;
 };

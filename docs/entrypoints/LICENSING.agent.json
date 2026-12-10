@@ -10,26 +10,26 @@
   },
   "source": {
     "path": "LICENSING.md",
-    "sha256": "629af7be7391f3cda4d302ef93b8f164fde800b301464da5aadcd13f3c1d0082",
-    "bytes": 483,
-    "line_count": 9,
+    "sha256": "4c1cb52ba4fd3960e7dea2d5c80b1f9c1b9622f51ca58233ee4e6e9613eeff43",
+    "bytes": 704,
+    "line_count": 5,
     "encoding": "utf-8",
     "language": "ko"
   },
   "document": {
-    "title": "라이선스 정책",
+    "title": "Society Licensing",
     "role": "guide",
     "authority": "markdown_source"
   },
   "blocks": [
     {
-      "id": "b000001",
       "kind": "heading",
       "start_line": 1,
       "end_line": 1,
-      "raw": "# 라이선스 정책\n",
+      "raw": "# Society Licensing\n",
       "level": 1,
-      "title": "라이선스 정책"
+      "title": "Society Licensing",
+      "id": "b000001"
     },
     {
       "id": "b000002",
@@ -39,39 +39,28 @@
       "raw": "\n"
     },
     {
-      "id": "b000003",
-      "kind": "paragraph",
+      "kind": "list",
       "start_line": 3,
-      "end_line": 3,
-      "raw": "SPDX-License-Identifier: AGPL-3.0-only\n"
-    },
-    {
-      "id": "b000004",
-      "kind": "blank",
-      "start_line": 4,
-      "end_line": 4,
-      "raw": "\n"
-    },
-    {
-      "id": "b000005",
-      "kind": "paragraph",
-      "start_line": 5,
-      "end_line": 6,
-      "raw": "이 저장소의 자체 애플리케이션 코드와 문서는 GNU Affero General Public License\n버전 3만을 적용하여 배포한다. 전체 조건은 [LICENSE](LICENSE)에 명시되어 있다.\n"
-    },
-    {
-      "id": "b000006",
-      "kind": "blank",
-      "start_line": 7,
-      "end_line": 7,
-      "raw": "\n"
-    },
-    {
-      "id": "b000007",
-      "kind": "paragraph",
-      "start_line": 8,
-      "end_line": 9,
-      "raw": "독립적으로 관리되는 공개 iiSDK 라이브러리는 각 저장소의 MIT 라이선스를 따른다.\n제3자 코드, 라이브러리, 폰트, 도구와 모델 가중치는 각각의 라이선스를 유지한다.\n"
+      "end_line": 5,
+      "raw": "- **Application:** [iisacc End User License Agreement](LICENSE) applies to new releases of the application where iisacc holds the relevant rights. The [official EULA](https://iisacc.com/BuisnessInfo/EULA) is published on iisacc.com.\n- **Models:** [Model License Notice](MODEL_LICENSES.md) records model-specific third-party terms separately. It does not replace the application EULA or grant additional rights in a model.\n- **Previous releases and components:** Previously distributed copies retain the terms and rights under which they were supplied. Independently licensed SDK modules, third-party code, fonts, tools, and other materials retain their applicable terms and notices.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "**Application:** [iisacc End User License Agreement](LICENSE) applies to new releases of the application where iisacc holds the relevant rights. The [official EULA](https://iisacc.com/BuisnessInfo/EULA) is published on iisacc.com.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "**Models:** [Model License Notice](MODEL_LICENSES.md) records model-specific third-party terms separately. It does not replace the application EULA or grant additional rights in a model.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "**Previous releases and components:** Previously distributed copies retain the terms and rights under which they were supplied. Independently licensed SDK modules, third-party code, fonts, tools, and other materials retain their applicable terms and notices.",
+          "checked": null
+        }
+      ],
+      "id": "b000003"
     }
   ],
   "outline": [
@@ -79,8 +68,8 @@
       "block_id": "b000001",
       "parent_id": null,
       "level": 1,
-      "title": "라이선스 정책",
-      "anchor": "라이선스-정책",
+      "title": "Society Licensing",
+      "anchor": "society-licensing",
       "start_line": 1
     }
   ],
@@ -89,17 +78,31 @@
     "commands": [],
     "links": [
       {
-        "block_id": "b000005",
-        "label": "LICENSE",
+        "block_id": "b000003",
+        "label": "iisacc End User License Agreement",
         "target": "LICENSE",
         "kind": "relative",
-        "line": 6
+        "line": 3
+      },
+      {
+        "block_id": "b000003",
+        "label": "official EULA",
+        "target": "https://iisacc.com/BuisnessInfo/EULA",
+        "kind": "external",
+        "line": 3
+      },
+      {
+        "block_id": "b000003",
+        "label": "Model License Notice",
+        "target": "MODEL_LICENSES.md",
+        "kind": "relative",
+        "line": 4
       }
     ],
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

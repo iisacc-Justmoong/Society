@@ -1,5 +1,6 @@
 #include "Society/Native/AppsMainViewModel.h"
 
+#include <algorithm>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -22,10 +23,10 @@ int main() {
     (void)vm.execute({.kind = Command::Kind::accountState, .text = "Sign in", .accountReady = true});
     check(vm.execute({.kind = Command::Kind::accountAction}).kind == Effect::Kind::account,
           "opening the account is an explicit effect");
-    (void)vm.execute({.kind = Command::Kind::accountState, .text = "Account", .accountReady = true});
-    check(vm.accountLabel.get() == "Account", "an authenticated session changes the account entry label");
+    (void)vm.execute({.kind = Command::Kind::accountState, .text = "Account", .accountReady = true, .accountAuthenticated = true});
+    check(vm.accountLabel.get() == "Account" && vm.accountAuthenticated.get(), "an authenticated session changes the account entry label");
     (void)vm.execute({.kind = Command::Kind::accountState, .text = "Sign in", .accountReady = true});
-    check(vm.accountLabel.get() == "Sign in", "logout restores the sign-in entry");
+    check(vm.accountLabel.get() == "Sign in" && !vm.accountAuthenticated.get(), "logout restores the sign-in entry");
 
     Command catalogue{.kind = Command::Kind::catalogue};
     catalogue.products = {
@@ -44,6 +45,28 @@ int main() {
     (void)vm.execute({.kind = Command::Kind::search, .text = "  CANVAS "});
     check(vm.visibleProducts.get().size() == 1 && vm.selectedId.get() == "congregation", "search matches a case-folded description");
     check(vm.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::open, "installed products dispatch open");
+    catalogue.products[1].updateAvailable = true;
+    catalogue.products[1].action = "Update";
+    catalogue.products[1].status = "Update available";
+    (void)vm.execute(catalogue);
+    check(vm.actionText.get() == "Update" && vm.detailFootnote.get().find("Quit") != std::string::npos,
+          "an available update tells the user to quit the app before proceeding");
+    check(vm.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::update,
+          "an installed update offer requests an update rather than launching the product");
+    (void)vm.execute({.kind = Command::Kind::operation, .text = "Checking for updates", .id = "congregation", .phase = Phase::checkingUpdate});
+    check(!vm.actionVisible.get() && vm.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::none,
+          "a release recheck does not offer an unsupported cancellation");
+    (void)vm.execute({.kind = Command::Kind::operation, .text = "The update was scheduled.", .id = "congregation", .phase = Phase::handedOff});
+    check(vm.detailStatus.get() == "Update scheduled" && vm.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::refresh,
+          "a scheduled update does not claim application completed");
+    (void)vm.execute({.kind = Command::Kind::operation, .text = "Quit the app first.", .id = "congregation", .phase = Phase::failed});
+    check(vm.actionText.get() == "Try again" && vm.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::update,
+          "an update failure remains retryable without opening the old app");
+    (void)vm.execute({.kind = Command::Kind::operation, .id = "congregation", .phase = Phase::idle});
+    catalogue.products[1].updateAvailable = false;
+    catalogue.products[1].action = "Open";
+    catalogue.products[1].status = "Installed";
+    (void)vm.execute(catalogue);
     (void)vm.execute({.kind = Command::Kind::installed});
     (void)vm.execute({.kind = Command::Kind::search, .text = "dream"});
     check(vm.visibleProducts.get().empty() && vm.selectedId.get().empty(), "installed filtering and search cannot retain a hidden selection");
@@ -56,13 +79,13 @@ int main() {
     (void)vm.execute({.kind = Command::Kind::operation, .text = "Downloading · 48%", .id = "dreamscapes", .phase = Phase::downloading});
     check(vm.detailStatus.get() == "Downloading · 48%" && vm.actionText.get() == "Cancel", "download state is visible and cancellable");
     check(vm.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::cancel, "cancel is an explicit effect");
-    (void)vm.execute({.kind = Command::Kind::operation, .text = "Verifying package", .id = "dreamscapes", .phase = Phase::verifying});
+    (void)vm.execute({.kind = Command::Kind::operation, .text = "Verifying app", .id = "dreamscapes", .phase = Phase::verifying});
     check(!vm.actionVisible.get(), "verification does not expose a duplicate install action");
-    (void)vm.execute({.kind = Command::Kind::operation, .text = "Opening the system installer", .id = "dreamscapes", .phase = Phase::handingOff});
-    check(vm.detailStatus.get() == "Opening installer" && !vm.actionVisible.get(),
-          "opening the verified installer remains distinct from verification and installation");
-    (void)vm.execute({.kind = Command::Kind::operation, .text = "Complete setup in the system installer.", .id = "dreamscapes", .phase = Phase::handedOff});
-    check(vm.detailStatus.get() == "Installer opened" && vm.actionText.get() == "Check again", "handoff is not presented as completed installation");
+    (void)vm.execute({.kind = Command::Kind::operation, .text = "Starting the update worker", .id = "dreamscapes", .phase = Phase::handingOff});
+    check(vm.detailStatus.get() == "Starting update" && !vm.actionVisible.get(),
+          "starting the update worker remains distinct from completed application");
+    (void)vm.execute({.kind = Command::Kind::operation, .text = "The update was scheduled.", .id = "dreamscapes", .phase = Phase::handedOff});
+    check(vm.detailStatus.get() == "Update scheduled" && vm.actionText.get() == "Check again", "scheduling is not presented as completed installation");
     check(vm.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::refresh, "checking again only requests observation");
     (void)vm.execute({.kind = Command::Kind::installed});
     check(vm.visibleProducts.get().size() == 1 && vm.visibleProducts.get()[0].id == "congregation", "handoff must not fabricate an installation");
@@ -119,4 +142,57 @@ int main() {
     (void)vm.execute(catalogue);
     check(vm.detailStatus.get() == "Installation failed" && vm.actionText.get() == "Open",
           "a partial app observed after failure must not erase the failure");
+
+    // Local notifications derive from observed events and never act on them.
+    {
+        AppsMainViewModel notices;
+        check(!notices.hasNotifications.get() && notices.notificationsHeight.get() == 96,
+              "the notification list starts empty with the compact popover height");
+        Command observed{.kind = Command::Kind::catalogue};
+        observed.products = {
+            {"dreamscapes", "Dreamscapes", "Images", "Available", "Install", "iisacc", false, true},
+            {"congregation", "Congregation", "Canvas", "Installed", "Open", "iisacc", true, true}};
+        (void)notices.execute(observed);
+        check(notices.notifications.get().empty(), "apps already on the device at startup are not announced");
+        observed.products[0].installed = true;
+        observed.products[0].status = "Installed";
+        check(notices.execute(observed).kind == Effect::Kind::none, "a notification is not an effect");
+        check(notices.notifications.get().size() == 1 &&
+              notices.notifications.get().front().message == "Dreamscapes was installed on this device.",
+              "a newly observed installation is announced once");
+        (void)notices.execute(observed);
+        check(notices.notifications.get().size() == 1, "an unchanged catalogue does not repeat a notice");
+        observed.products[1].updateAvailable = true;
+        observed.products[1].status = "Update 0.3.0 available";
+        (void)notices.execute(observed);
+        check(notices.notifications.get().front().source == "Congregation" &&
+              notices.notifications.get().front().message == "Update 0.3.0 available.",
+              "an update offer is announced newest first with its version");
+        (void)notices.execute({.kind = Command::Kind::operation, .text = "Verification failed.", .id = "congregation", .phase = Phase::failed});
+        check(notices.notifications.get().size() == 3 && notices.notifications.get().front().message == "Verification failed.",
+              "a failed operation is announced with the product name");
+        (void)notices.execute({.kind = Command::Kind::accountState, .text = "Account", .accountReady = true, .accountAuthenticated = true});
+        (void)notices.execute({.kind = Command::Kind::accountState, .text = "Sign in", .accountReady = true});
+        check(notices.notifications.get().front().source == "Society account", "signing out is announced");
+        Command license{.kind = Command::Kind::license, .text = "Dreamscapes", .id = "dreamscapes"};
+        license.license = society::notifications::AppsLicenseState::licensed;
+        const auto before = notices.notifications.get().size();
+        (void)notices.execute(license);
+        check(notices.notifications.get().size() == before, "the first successful license check is not news");
+        license.license = society::notifications::AppsLicenseState::notOwned;
+        (void)notices.execute(license);
+        check(notices.notifications.get().front().message == "This Society account has no Dreamscapes license.",
+              "losing a license is announced");
+        check(notices.notificationsLabel.get() == "Notifications, " + std::to_string(notices.notifications.get().size()),
+              "the button's accessible name includes the count");
+        check(notices.notificationsHeight.get() <= notices.bodyHeight.get() && notices.notificationsListHeight.get() > 0,
+              "the popover height is bounded by the window body");
+        const auto id = notices.notifications.get().back().id;
+        (void)notices.execute({.kind = Command::Kind::dismissNotification, .id = id});
+        check(std::none_of(notices.notifications.get().begin(), notices.notifications.get().end(),
+                           [&](const auto &entry) { return entry.id == id; }), "dismiss removes only the selected row");
+        (void)notices.execute({.kind = Command::Kind::clearNotifications});
+        check(notices.notifications.get().empty() && !notices.hasNotifications.get() && notices.notificationsHeight.get() == 96,
+              "clear all empties the list and restores the empty height");
+    }
 }

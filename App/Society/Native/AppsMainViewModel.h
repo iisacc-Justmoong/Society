@@ -4,6 +4,8 @@
 #include <iiGUI>
 #include <iiSDKCore>
 
+#include "../Notifications/AppsNotificationFeed.h"
+
 #include <functional>
 #include <memory>
 #include <string>
@@ -16,28 +18,36 @@ struct AppsMainProduct final {
     bool installed = false, available = false;
     std::shared_ptr<const ii::gui::RasterImage> icon;
     bool selected = false, hasIcon = false;
+    bool updateAvailable = false;
     friend bool operator==(const AppsMainProduct &, const AppsMainProduct &) = default;
 };
 
+/// A visible notification row. The feed assigns a stable, unique id.
+using AppsMainNotification = society::notifications::AppsNotificationEntry;
+
 /// The installer reports stages independently of whether an app is installed.
-enum class AppsInstallPhase { idle, downloading, verifying, installing, handingOff, handedOff, storeOpened, failed, openFailed };
+enum class AppsInstallPhase { idle, checkingUpdate, downloading, verifying, installing, handingOff, handedOff, storeOpened, failed, openFailed };
 
 /// A single input to the UI-thread state transition. Callers own all external
 /// work and pass value snapshots; unused fields carry no authority.
 struct AppsMainCommand final {
     enum class Kind { catalogue, unavailable, search, all, installed, select, operation, primaryAction, resize, refresh,
-                      accountState, accountAction, appsPage, storagePage, storageSearch };
+                      accountState, accountAction, appsPage, storagePage, storageSearch,
+                      license, dismissNotification, clearNotifications };
     Kind kind = Kind::catalogue;
     std::vector<AppsMainProduct> products;
     std::string text, id;
     AppsInstallPhase phase = AppsInstallPhase::idle;
     double width = 0, height = 0;
     bool accountReady = false;
+    bool accountAuthenticated = false;
+    /// Used only by Kind::license; text carries the product display name.
+    society::notifications::AppsLicenseState license = society::notifications::AppsLicenseState::unknown;
 };
 
 /// A requested effect, returned to the external coordinator without executing it.
 struct AppsMainEffect final {
-    enum class Kind { none, install, open, cancel, refresh, account };
+    enum class Kind { none, install, update, open, cancel, refresh, account };
     Kind kind = Kind::none;
     std::string productId;
 };
@@ -58,7 +68,7 @@ struct AppsMainViewModel final {
     ii::core::Observable<bool> allActive{true}, installedActive{false}, hasProducts{false};
     ii::core::Observable<bool> hasSelection{false}, detailHasIcon{false}, actionVisible{false};
     ii::core::Observable<bool> compact{false}, canBrowse{false}, canRetryCatalogue{false};
-    ii::core::Observable<bool> accountReady{false};
+    ii::core::Observable<bool> accountReady{false}, accountAuthenticated{false};
     ii::core::Observable<bool> appsPage{true}, storagePage{false};
     ii::core::Observable<double> viewportWidth{1100}, viewportHeight{720}, bodyHeight{664};
     ii::core::Observable<double> contentWidth{842}, catalogWidth{380}, detailWidth{390};
@@ -67,6 +77,11 @@ struct AppsMainViewModel final {
     // when the window is narrow. The toolbar itself owns no platform controls.
     ii::core::Observable<double> toolbarLeadingWidth{661};
     ii::core::Observable<double> toolbarDragWidth{537}, toolbarSearchWidth{300};
+    // Local notification list shown by the toolbar popover, newest first.
+    ii::core::Observable<std::vector<AppsMainNotification>> notifications;
+    ii::core::Observable<bool> hasNotifications{false};
+    ii::core::Observable<std::string> notificationsLabel{"Notifications"};
+    ii::core::Observable<double> notificationsHeight{96}, notificationsListHeight{0};
     std::shared_ptr<const lvui::IconSource> iconSource;
     std::shared_ptr<ii::gui::NativeViewSource> storageSource;
 
@@ -78,6 +93,9 @@ struct AppsMainViewModel final {
     std::function<void()> showAppsPage = [] {}, showStoragePage = [] {};
     std::function<ii::core::Result<bool>(const ii::gui::WidgetInput &)> dragWindow;
     std::function<void(const std::string &)> searchChanged;
+    std::function<void()> clearNotifications = [] {};
+    std::function<std::function<void()>(const std::string &)> dismissNotification =
+        [](const std::string &) { return std::function<void()>([] {}); };
     std::function<std::function<void()>(const std::string &)> selectProduct;
 
     /// Apply one input and return any requested effect. No I/O is performed.
@@ -91,4 +109,5 @@ private:
     std::string operationId_, operationMessage_;
     AppsInstallPhase phase_ = AppsInstallPhase::idle;
     std::string storageSearch_;
+    society::notifications::AppsNotificationFeed feed_;
 };

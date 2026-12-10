@@ -1,4 +1,5 @@
 #pragma once
+#include <tuple>
 #include "PairingCredentialsFixture.h"
 #include "LicenseTokenFixture.h"
 #include <QCryptographicHash>
@@ -25,6 +26,9 @@ public:
     std::function<QJsonObject(const QJsonObject&)> cloudFiles;
     QList<QJsonObject> cloudRequests;
     QList<QJsonObject> updateRequests;
+    // SOC-4 fake license verification endpoint: returns {status, body, retryAfter}.
+    std::function<std::tuple<int, QByteArray, int>(const QJsonObject&)> licenseVerify;
+    QList<QJsonObject> verifyRequests;
     std::function<QJsonObject(const QJsonObject&)> updateResponse;
     bool updateHang = false;
     QList<QJsonObject> sessionRequests() const {
@@ -63,6 +67,14 @@ public:
                         return;
                     }
                     const auto wire = QJsonDocument::fromJson(bytes.mid(offset + 4, length)).object();
+                    if (bytes.startsWith("POST /api/account/license/verify ") && licenseVerify) {
+                        verifyRequests.append(wire);
+                        const auto [status, body, retryAfter] = licenseVerify(wire);
+                        socket->write("HTTP/1.1 " + QByteArray::number(status) + " Response\r\nContent-Type: application/json\r\nConnection: close\r\n"
+                            + (retryAfter > 0 ? "Retry-After: " + QByteArray::number(retryAfter) + "\r\n" : QByteArray())
+                            + "Content-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
+                        socket->disconnectFromHost();return;
+                    }
                     if(bytes.startsWith("POST /Account/GraphQL ") && wire.value("query").toString().contains("accountUpdates(input: $input)")) {
                         const auto input=wire.value("variables").toObject().value("input").toObject();updateRequests.append(input);
                         if (updateHang) return;

@@ -24,5 +24,6 @@
     <file alias="grid.svg">../../../resources/apps/grid.svg</file>
     <file alias="search.svg">../../../resources/apps/search.svg</file>
     <file alias="notifications.svg">../../../resources/titlebar/notifications.svg</file>
+    <file alias="generalclose.svg">WorkspaceIcons/generalclose.svg</file>
   </qresource>
 </RCC>

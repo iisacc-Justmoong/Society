@@ -1,4 +1,6 @@
 #include "native_link.h"
+#include "../App/Society/Native/NativePhotoLibrary.h"
+#include "../App/Society/Native/NativePhotoPreparation.h"
 #include <iiPhotoLibrary>
 #include <QFile>
 #include <QResource>
@@ -120,6 +122,43 @@ struct Fixture {
 class PhotosTest : public QObject {
     Q_OBJECT
 private slots:
+    void nativePhotoPreparationUsesTheSelectedContainerAndReportsMissingOriginals() {
+        Fixture f;
+        const auto root=f.temporary.path()+"/drive.societycontainer";
+        f.library->add("native-original.jpg","selected original bytes");
+        QVERIFY2(f.store->importLibrary(),qPrintable(f.store->errorString()));
+        const auto records=f.store->catalog(); QCOMPARE(records.size(),1);
+        const auto id=records.first().toObject().value("id").toString();
+        using Preparation=society::native::NativePhotoPreparation;
+        const auto opened=Preparation::execute(root,id,Preparation::Purpose::open,f.library);
+        QVERIFY2(opened.error.isEmpty(),qPrintable(opened.error)); QCOMPARE(opened.paths.size(),1);
+        QFile original(opened.paths.first()); QVERIFY(original.open(QIODevice::ReadOnly));
+        QCOMPARE(original.readAll(),QByteArray("selected original bytes"));
+        const auto copied=Preparation::execute(root,id,Preparation::Purpose::copy,f.library);
+        QVERIFY2(copied.error.isEmpty(),qPrintable(copied.error)); QCOMPARE(copied.paths.size(),1);
+        QFile copy(copied.paths.first()); QVERIFY(copy.open(QIODevice::ReadOnly));
+        QCOMPARE(copy.readAll(),QByteArray("selected original bytes"));
+        const auto missing=Preparation::execute(root,QString(64,'e'),Preparation::Purpose::open,f.library);
+        QVERIFY(missing.paths.isEmpty()); QVERIFY(!missing.error.isEmpty());
+        const auto wrong=Preparation::execute(root+"/missing",id,Preparation::Purpose::open,f.library);
+        QVERIFY(wrong.paths.isEmpty()); QVERIFY(!wrong.error.isEmpty());
+    }
+    void nativePhotoLibraryDispatchesAuthorizationAndRenewsCancelledProviders() {
+        Fixture f;
+        std::vector<std::shared_ptr<Library>> providers;
+        std::function<void()> hostTask;
+        society::native::NativePhotoLibrary library(
+            [&] { auto next=std::make_shared<Library>(f.temporary.path()+"/native"); providers.push_back(next); return next; },
+            [&](std::function<void()> task) { hostTask=std::move(task); return true; },
+            [](std::shared_ptr<PhotoLibrary> provider,std::function<void()> done) { provider->authorize(std::move(done)); });
+        bool completed=false;
+        library.authorize([&] { completed=true; });
+        QCOMPARE(providers.size(),std::size_t(1)); QCOMPARE(providers.front()->authorizations,0);
+        QVERIFY(bool(hostTask)); hostTask(); QCOMPARE(providers.front()->authorizations,1);
+        QVERIFY(!completed); providers.front()->authorizationFinished(); QVERIFY(completed);
+        library.cancel(); QVERIFY(providers.front()->cancelled.load()); QCOMPARE(providers.size(),std::size_t(2));
+        QVERIFY(!providers.back()->cancelled.load()); QCOMPARE(library.access(),Access::Full);
+    }
     void sdkQmlIsBundledWithTheApplication() {
         QVERIFY(QResource(":/qt/qml/iiPhotoLibrary/qmldir").isValid());
         QVERIFY(QResource(":/qt/qml/iiPhotoLibrary/PhotosView.qml").isValid());

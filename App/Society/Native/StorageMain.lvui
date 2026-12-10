@@ -65,26 +65,32 @@ HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spa
                 HStack(spacing: Metric.space12, alignment: .center) {
                     Label(text: "Models", style: .title2)
                     LabelButton(text: "Import models…", enabled: vm.canImportModels, onClick: vm.chooseModels)
+                    LabelButton(text: "Cancel import", visible: vm.canCancelModelImport, onClick: vm.cancelModelImport)
+                    LabelButton(text: "Import history", visible: vm.hasModelJobs, onClick: vm.toggleModelHistory)
                 }
                 Label(text: vm.catalogStatus, style: .caption)
+                Label(text: vm.modelImportStatus, style: .caption)
                 import nav NativeFilesNavigation
                 for (item in vm.modelCards, key: item.id, id: "storage-model-cards", itemHeight: 280,
                      itemWidth: 256, spacing: Metric.space8, width: vm.tableWidth, height: vm.modelListHeight,
                      navigation: nav, selectionMode: .single) {
                     Card(id: "storage-model-card", type: .Model, title: item.title, description: item.description,
                          rows: item.rows, footnote: item.footnote, statusText: item.status,
-                         selectable: true, showMenu: false, showAction: false,
-                         onClick: callback(vm.modelAction(item.id)))
+                         selectable: true, showMenu: true, showAction: false,
+                         onClick: callback(vm.modelAction(item.id)), onMenuRequested: callback(vm.modelMenuAction(item.id)))
                 }
             }
         } else if (vm.gridActive) {
             VStack(spacing: 0) {
                 import nav NativeFilesNavigation
-                for (item in vm.gridRows, key: item.id, id: "storage-grid", itemHeight: Metric.size140,
+                for (item in vm.gridRows, key: item.id, id: "storage-grid", itemHeight: 180,
                      itemWidth: Metric.size140, spacing: Metric.space8, width: vm.tableWidth, height: vm.tableHeight,
-                     navigation: nav, selectionMode: .multiple, onSelectionChanged: vm.gridSelected,
+                     navigation: nav, selectionMode: .multiple, onSelectionChanged: vm.gridSelected, onEditCommand: vm.editCommand,
                      onActivate: vm.gridActivated) {
                     VStack(spacing: Metric.space8, padding: Metric.space8, alignment: .leading) {
+                        Image(id: "storage-grid-thumbnail", visible: item.hasThumbnail, source: item.thumbnail, width: 124, height: 56,
+                              fit: .Cover, cornerRadius: Metric.radius8, allowEmpty: true, accessibilityName: item.name)
+                        Image(visible: !item.hasThumbnail, iconName: item.icon, iconSource: vm.storageIconSource, iconSize: 32)
                         Label(text: item.name, style: .body)
                         Label(text: item.kind, style: .caption)
                         Label(text: item.size, style: .caption)
@@ -93,6 +99,11 @@ HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spa
                 }
                 ContextMenu(targetId: "storage-grid", accessibilityName: "File actions") {
                     ContextMenuItem(label: "Open", hasChildItems: false, enabled: vm.canOpen, onClick: vm.openSelected)
+                    ContextMenuItem(label: "Copy", hasChildItems: false, enabled: vm.canCopyFiles, onClick: vm.copySelected)
+                    ContextMenuItem(label: "Paste", hasChildItems: false, enabled: vm.canPasteFiles, onClick: vm.pasteFiles)
+                    ContextMenuItem(label: "Show in file manager", hasChildItems: false, enabled: vm.canRevealFile, onClick: vm.revealSelected)
+                    ContextMenuItem(label: "Share…", hasChildItems: false, enabled: vm.canShareFiles, onClick: vm.shareSelected)
+                    ContextMenuItem(label: "Send to device…", hasChildItems: false, enabled: vm.canSendToDevice, onClick: vm.showSendToDevice)
                     ContextMenuItem(label: "Rename…", hasChildItems: false, enabled: vm.canRename, onClick: vm.showRename)
                     ContextMenuItem(label: "Duplicate", hasChildItems: false, enabled: vm.canDuplicate, onClick: vm.duplicateSelected)
                     ContextMenuItem(label: "Move to…", hasChildItems: false, enabled: vm.canMove, onClick: vm.showMove)
@@ -106,7 +117,7 @@ HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spa
             VStack(spacing: 0) {
                 Table(id: "storage-table", model: vm.controller, modelRevision: vm.revision,
                       width: vm.tableWidth, height: vm.tableHeight,
-                      editable: false, sortingEnabled: false, onSelectionChanged: vm.selected,
+                      editable: false, sortingEnabled: false, onSelectionChanged: vm.selected, onEditCommand: vm.editCommand,
                       cellContext: "cell", columnViews: [
                           TableColumn(key: "name", cell: HStack(spacing: Metric.space8, alignment: .center) {
                               Image(iconName: cell.value_type, iconSource: vm.storageIconSource, iconSize: 18)
@@ -115,6 +126,12 @@ HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spa
                       ])
                 ContextMenu(targetId: "storage-table", accessibilityName: "File actions") {
                     ContextMenuItem(label: "Open", hasChildItems: false, enabled: vm.canOpen, onClick: vm.openSelected)
+                    ContextMenuItem(label: "Copy", hasChildItems: false, enabled: vm.canCopyFiles, onClick: vm.copySelected)
+                    ContextMenuItem(label: "Paste", hasChildItems: false, enabled: vm.canPasteFiles, onClick: vm.pasteFiles)
+                    ContextMenuItem(label: "Select all", hasChildItems: false, enabled: vm.canSelectAll, onClick: vm.selectAll)
+                    ContextMenuItem(label: "Show in file manager", hasChildItems: false, enabled: vm.canRevealFile, onClick: vm.revealSelected)
+                    ContextMenuItem(label: "Share…", hasChildItems: false, enabled: vm.canShareFiles, onClick: vm.shareSelected)
+                    ContextMenuItem(label: "Send to device…", hasChildItems: false, enabled: vm.canSendToDevice, onClick: vm.showSendToDevice)
                     ContextMenuItem(label: "Up", hasChildItems: false, enabled: vm.canUp, onClick: vm.up)
                     ContextMenuItem(label: "New folder…", hasChildItems: false, enabled: vm.canCreateFolder, onClick: vm.showCreateFolder)
                     ContextMenuItem(label: "Import files…", hasChildItems: false, enabled: vm.canImportFiles, onClick: vm.chooseFiles)
@@ -136,7 +153,12 @@ HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spa
             }
         }
         HStack(width: vm.tableWidth, height: Metric.space32, spacing: Metric.space8, alignment: .center) {
-            Label(id: "storage-status", text: vm.status, style: .caption)
+            Label(id: "storage-status", visible: !vm.inspectorVisible, text: vm.status, style: .caption)
+            Label(id: "storage-inspector-title", visible: vm.inspectorVisible, text: vm.inspectorTitle, style: .caption)
+            Label(id: "storage-inspector-kind", visible: vm.inspectorVisible, text: vm.inspectorKind, style: .caption)
+            Label(id: "storage-inspector-size", visible: vm.inspectorVisible, text: vm.inspectorSize, style: .caption)
+            Label(id: "storage-inspector-modified", visible: vm.inspectorVisible, text: vm.inspectorModified, style: .caption)
+            Label(id: "storage-inspector-path", visible: vm.inspectorVisible, text: vm.inspectorPath, style: .caption)
             Label(text: vm.activity, style: .caption)
             LabelButton(text: "Previous", enabled: vm.canPrevious, onClick: vm.previous)
             LabelButton(text: "Next", enabled: vm.canNext, onClick: vm.next)
@@ -161,6 +183,47 @@ HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spa
               primaryText: "Delete", secondaryText: "Cancel", onPrimaryClicked: vm.removeSelected,
               onSecondaryClicked: vm.closeRemove, onCanceled: vm.closeRemove, onClosed: vm.closeRemove) {
             Label(text: vm.removePrompt, style: .body)
+        }
+        Sheet(id: "storage-send", title: "Send to device", open: vm.sendOpen, presentation: .automatic,
+              scrollContent: true, dismissOnEscape: true, onCanceled: vm.closeSendToDevice) {
+            VStack(alignment: .stretch, spacing: Metric.space8) {
+                Label(text: "The selected files are copied to the device's Files. Existing files are never replaced.", style: .caption)
+                for (target in vm.deviceTargets, key: target.id, id: "storage-send-devices", spacing: 0) {
+                    LabelButton(text: target.name, onClick: callback(vm.sendAction(target.id)))
+                }
+                LabelButton(text: "Cancel", onClick: vm.closeSendToDevice)
+            }
+        }
+        Sheet(id: "storage-model-actions", title: vm.modelMenuTitle, open: vm.modelMenuOpen, presentation: .automatic,
+              scrollContent: true, dismissOnEscape: true, onCanceled: vm.closeModelMenu) {
+            VStack(alignment: .stretch, spacing: Metric.space8) {
+                PushButton(text: "Open", onClick: vm.openMenuModel)
+                Label(text: "Move to category", style: .header)
+                for (category in vm.modelCategories, key: category.id, id: "storage-model-categories", spacing: 0) {
+                    LabelButton(text: category.name, enabled: vm.canImportModels, onClick: callback(vm.modelCategoryAction(category.id)))
+                }
+                LabelButton(text: "Close", onClick: vm.closeModelMenu)
+            }
+        }
+        Sheet(id: "storage-model-history", title: "Import history", open: vm.modelHistoryOpen, presentation: .automatic,
+              scrollContent: true, dismissOnEscape: true, onCanceled: vm.closeModelHistory) {
+            VStack(alignment: .stretch, spacing: Metric.space12) {
+                for (job in vm.modelJobs, key: job.id, id: "storage-model-jobs", spacing: Metric.space8) {
+                    VStack(alignment: .leading, spacing: Metric.space8) {
+                        Label(text: job.summary, style: .body)
+                        Label(text: job.detail, style: .caption)
+                        HStack(spacing: Metric.space8, alignment: .center) {
+                            LabelButton(text: "Details", onClick: callback(vm.modelJobAction(job.id)))
+                            LabelButton(text: "Retry failed", visible: job.canRetry, onClick: callback(vm.modelRetryAction(job.id)))
+                        }
+                    }
+                }
+                for (item in vm.modelJobItems, key: item.id, id: "storage-model-job-items", spacing: Metric.space8) {
+                    Label(text: item.label, style: .caption)
+                }
+                LabelButton(text: "Show more items", visible: vm.hasMoreModelItems, onClick: vm.loadMoreModelItems)
+                LabelButton(text: "Close", onClick: vm.closeModelHistory)
+            }
         }
         Sheet(id: "storage-device-settings", title: "Devices", open: vm.devicesPanelOpen, presentation: .automatic,
               scrollContent: true, dismissOnEscape: true, onCanceled: vm.closeDevicesPanel) {

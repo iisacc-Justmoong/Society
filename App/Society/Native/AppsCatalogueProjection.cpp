@@ -2,30 +2,59 @@
 
 #include <QVersionNumber>
 
+namespace {
+/// Reject a partial parse: malformed input cannot produce an update offer.
+QVersionNumber strictVersion(const QString &text, int requiredSegments = 0) {
+    qsizetype suffix = 0;
+    const auto version = QVersionNumber::fromString(text, &suffix);
+    if (version.isNull() || suffix != text.size() ||
+        (requiredSegments && version.segmentCount() != requiredSegments)) return {};
+    return version;
+}
+}
+
 std::vector<AppsMainProduct> AppsCatalogueProjection::execute(const AppsCatalogueInput &input) const {
     std::vector<AppsMainProduct> products;
     QSet<QString> seen;
     for (const auto &entry : input.entries) {
         const auto value = entry.toMap();
         const auto id = value.value("id").toString();
-        if (id.isEmpty() || id == QLatin1String("society") || id.endsWith(QLatin1String(".installer")) ||
+        if (id.isEmpty() || (id == QLatin1String("society") && !input.includeSociety) || id.endsWith(QLatin1String(".installer")) ||
             seen.contains(id)) continue;
         const bool installed = value.value("installed").toBool();
-        bool available = value.value("actionEnabled").toBool();
+        // Managed installs require an app image; a separate installer or Store
+        // listing must not enable the in-app Install action.
+        bool available = value.value("managedInstallAvailable", value.value("actionEnabled")).toBool();
         if (!input.knownIds.contains(id) && !installed && !available) continue;
         seen.insert(id);
         const auto minimumText = input.minimumVersions.value(id);
+        bool unsupportedSystem = false;
         if (!installed && !minimumText.isEmpty()) {
             const auto minimum = QVersionNumber::fromString(minimumText);
             const auto current = QVersionNumber::fromString(input.systemVersion);
-            available = available && !minimum.isNull() && !current.isNull() && QVersionNumber::compare(current, minimum) >= 0;
+            unsupportedSystem = minimum.isNull() || current.isNull() || QVersionNumber::compare(current, minimum) < 0;
+            available = available && !unsupportedSystem;
         }
-        const auto action = installed ? QStringLiteral("Open") : available ? QStringLiteral("Install") : QString{};
-        const auto status = installed ? QStringLiteral("Installed") : available ? QStringLiteral("Available")
-            : !minimumText.isEmpty() ? QStringLiteral("Requires macOS %1 or later").arg(minimumText) : QStringLiteral("Not available");
+        auto update = installed ? input.updateVersions.value(id) : QString{};
+        if (installed && update.isEmpty()) {
+            const auto local = strictVersion(input.installedVersions.value(id), 3);
+            const auto publishedText = value.value("publishedVersion").toString();
+            const auto published = strictVersion(publishedText, 3);
+            const auto minimum = strictVersion(value.value("minimumSystemVersion").toString());
+            const auto system = strictVersion(input.systemVersion);
+            if (!local.isNull() && !published.isNull() && !minimum.isNull() && !system.isNull() &&
+                QVersionNumber::compare(system, minimum) >= 0 && QVersionNumber::compare(published, local) > 0)
+                update = publishedText;
+        }
+        const auto action = !update.isEmpty() ? QStringLiteral("Update") : installed
+            ? (id == QLatin1String("society") ? QString{} : QStringLiteral("Open"))
+            : available ? QStringLiteral("Install") : QString{};
+        const auto status = !update.isEmpty() ? QStringLiteral("Update %1 available").arg(update) : installed ? QStringLiteral("Installed") : available ? QStringLiteral("Available")
+            : unsupportedSystem ? QStringLiteral("Requires macOS %1 or later").arg(minimumText) : QStringLiteral("Not available");
         products.push_back({id.toStdString(), value.value("name").toString().toStdString(),
             value.value("description").toString().toStdString(), status.toStdString(), action.toStdString(),
             value.value("publisher").toString().toStdString(), installed, available, input.icons.value(id)});
+        products.back().updateAvailable = !update.isEmpty();
     }
     return products;
 }

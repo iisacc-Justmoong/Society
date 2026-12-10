@@ -4,10 +4,28 @@ function(society_use_local_macos_runtime_packages root)
     if(NOT APPLE OR NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         return()
     endif()
+    # The AOT compiler, headers and native library are one versioned unit.
+    # Prefer the product-local package when it contains the Storage editing
+    # contract; never override an explicitly selected LVUI component.
+    set(lvui_root "${root}/LVUI-rows-stage")
+    if(EXISTS "${lvui_root}/lib/cmake/LVUI/LVUIConfig.cmake" AND
+            EXISTS "${lvui_root}/bin/lvui-compile" AND
+            EXISTS "${lvui_root}/include/LVUI/EditCommand.h" AND
+            NOT DEFINED LVUI_DIR AND NOT DEFINED SOCIETY_NAV_LVUI_DIR AND
+            NOT DEFINED SOCIETY_NATIVE_LVUI_DIR AND NOT DEFINED LVUI_HOST_COMPILER)
+        set(LVUI_DIR "${lvui_root}/lib/cmake/LVUI" CACHE PATH "Society matching LVUI package" FORCE)
+        set(SOCIETY_NAV_LVUI_DIR "${LVUI_DIR}" CACHE PATH "Society navigation LVUI package" FORCE)
+        set(SOCIETY_NATIVE_LVUI_DIR "${LVUI_DIR}" CACHE PATH "Society helper LVUI package" FORCE)
+        set(LVUI_HOST_COMPILER "${lvui_root}/bin/lvui-compile" CACHE FILEPATH "Society matching LVUI compiler" FORCE)
+    endif()
     # A staged iiGUI rebuilt against this product's Core must be selected as a
     # unit, including the helper tools and codec packages. Explicit caller
     # choices remain authoritative and are checked by the execution ABI probe.
     set(iigui_root "${root}/iiGUI-core-compatible")
+    if("${LVUI_DIR}" STREQUAL "${lvui_root}/lib/cmake/LVUI" AND
+            EXISTS "${root}/iiGUI-rows-stage/lib/cmake/iiGUI/iiGUIConfig.cmake")
+        set(iigui_root "${root}/iiGUI-rows-stage")
+    endif()
     if(EXISTS "${iigui_root}/lib/cmake/iiGUI/iiGUIConfig.cmake" AND
             (NOT DEFINED iiGUI_DIR OR "${iiGUI_DIR}" MATCHES "-NOTFOUND$") AND
             (NOT DEFINED SOCIETY_NAV_IIGUI_PREFIX OR "${SOCIETY_NAV_IIGUI_PREFIX}" MATCHES "-NOTFOUND$"))
@@ -23,6 +41,14 @@ function(society_use_local_macos_runtime_packages root)
                 set(${variable} "${candidate}" CACHE PATH "Society matching ${package} package" FORCE)
             endif()
         endforeach()
+    endif()
+    # Embedded Society model packages require iiLocalLLM's bounded GGUF range
+    # reader. Prefer the matching local package while retaining an explicitly
+    # selected package and the existing fallback for other configurations.
+    set(embedded_llm "${root}/iiLocalLLM-embedded-range/lib/cmake/iiLocalLLM")
+    if(EXISTS "${embedded_llm}/iiLocalLLMConfig.cmake" AND
+            (NOT DEFINED iiLocalLLM_DIR OR "${iiLocalLLM_DIR}" MATCHES "-NOTFOUND$"))
+        set(iiLocalLLM_DIR "${embedded_llm}" CACHE PATH "Society embedded-GGUF iiLocalLLM package" FORCE)
     endif()
     foreach(entry IN ITEMS
             "iiLocalDiffusion|iiLocalDiffusion-apple"

@@ -25,9 +25,42 @@ int main() {
                     {"installed", false}, {"actionEnabled", false}}};
     const auto result = AppsCatalogueProjection{}.execute(input);
     check(result.size() == 2, "the view contains product entries, not Society, duplicate installers or placeholders");
+    input.includeSociety = true;
+    const auto selfIncluded = AppsCatalogueProjection{}.execute(input);
+    check(selfIncluded.size() == 3 && selfIncluded.front().id == "society", "an explicitly managed Society bundle is visible");
+    input.includeSociety = false;
     check(result[0].id == "dreamscapes" && result[0].action == "Install" && result[0].available,
           "a published native package is an installable product");
     check(result[1].installed && result[1].action == "Open", "an observed installation remains openable");
+    input.updateVersions.insert(QStringLiteral("congregation"), QStringLiteral("1.0.2"));
+    const auto update = AppsCatalogueProjection{}.execute(input);
+    check(update[1].installed && update[1].updateAvailable && update[1].action == "Update" &&
+          update[1].status.find("1.0.2") != std::string::npos,
+          "an authenticated release offer exposes an update for an installed product");
+    input.updateVersions.clear();
+    input.entries[1] = QVariantMap{{"id", "dreamscapes"}, {"name", "Dreamscapes"},
+        {"installed", true}, {"actionEnabled", true}, {"publishedVersion", "0.2.1"},
+        {"minimumSystemVersion", "27.2"}};
+    input.installedVersions.insert(QStringLiteral("dreamscapes"), QStringLiteral("0.1.1"));
+    input.systemVersion = QStringLiteral("27.2.1");
+    auto hint = AppsCatalogueProjection{}.execute(input);
+    check(hint[0].action == "Update" && hint[0].updateAvailable && hint[0].status.find("0.2.1") != std::string::npos,
+          "a compatible newer published release is visible before authentication");
+    check(hint[1].action == "Open", "an unrelated installed app cannot inherit another product's version");
+    input.updateVersions.insert(QStringLiteral("dreamscapes"), QStringLiteral("0.3.0"));
+    check(AppsCatalogueProjection{}.execute(input)[0].status.find("0.3.0") != std::string::npos,
+          "an authenticated live offer takes precedence over the packaged hint");
+    input.updateVersions.clear();
+    input.installedVersions[QStringLiteral("dreamscapes")] = QStringLiteral("0.2.1");
+    check(AppsCatalogueProjection{}.execute(input)[0].action == "Open", "the same version is not an update");
+    input.installedVersions[QStringLiteral("dreamscapes")] = QStringLiteral("0.2.10");
+    check(AppsCatalogueProjection{}.execute(input)[0].action == "Open", "version components are compared numerically");
+    input.installedVersions[QStringLiteral("dreamscapes")] = QStringLiteral("0.1.1-invalid");
+    check(AppsCatalogueProjection{}.execute(input)[0].action == "Open", "a malformed installed version cannot offer an update");
+    input.installedVersions[QStringLiteral("dreamscapes")] = QStringLiteral("0.1.1");
+    input.systemVersion = QStringLiteral("26.9");
+    check(AppsCatalogueProjection{}.execute(input)[0].action == "Open", "an incompatible system cannot offer an update");
+    input.installedVersions.clear();
     const auto agentCatalog = AppsMainAgentCatalog{}.execute(result);
     check(agentCatalog.size() == 2 && agentCatalog[0].toObject().value("id").toString() == "dreamscapes" &&
           agentCatalog[0].toObject().value("available").toBool() && !agentCatalog[0].toObject().value("installed").toBool() &&
@@ -47,4 +80,9 @@ int main() {
           "a package requiring a newer system must not be presented as installable");
     input.systemVersion = QStringLiteral("27.2");
     check(AppsCatalogueProjection{}.execute(input)[0].available, "a compatible system may use the published package");
+    input.entries[1] = QVariantMap{{"id", "dreamscapes"}, {"name", "Dreamscapes"},
+        {"installed", false}, {"actionEnabled", true}, {"managedInstallAvailable", false}};
+    const auto installerOnly = AppsCatalogueProjection{}.execute(input);
+    check(!installerOnly[0].available && installerOnly[0].status == "Not available",
+          "an external installer does not enable managed install or claim a system incompatibility");
 }

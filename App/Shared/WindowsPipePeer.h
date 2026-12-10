@@ -9,6 +9,7 @@
 #endif
 #include <windows.h>
 #include <string>
+#include <string_view>
 
 namespace society::peer {
 
@@ -32,6 +33,34 @@ namespace society::peer {
     if (!ok || !length) return {};
     path.resize(length);
     return path;
+}
+
+// Package family name of the identified process (MSIX/Store identity). Empty for
+// unpackaged or inaccessible processes. Resolved at run time so the header keeps
+// its Vista baseline; GetPackageFamilyName exists from Windows 8.
+[[nodiscard]] inline std::wstring processPackageFamilyName(DWORD pid) {
+    using Query = LONG (WINAPI *)(HANDLE, UINT32 *, PWSTR);
+    static const auto query = reinterpret_cast<Query>(reinterpret_cast<void *>(
+        GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetPackageFamilyName")));
+    if (!query || !pid) return {};
+    const auto process=OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,FALSE,pid);
+    if (!process) return {};
+    UINT32 length=0; std::wstring name;
+    if (query(process,&length,nullptr)==ERROR_INSUFFICIENT_BUFFER && length>1 && length<=256) {
+        name.resize(length);
+        if (query(process,&length,name.data())==ERROR_SUCCESS && length>0) name.resize(length-1);
+        else name.clear();
+    }
+    CloseHandle(process);
+    return name;
+}
+
+// SOC-4 license pipe allowlist: only the single configured Store package family
+// (society::license::WindowsStorePackageFamilyName) may talk to the broker.
+[[nodiscard]] inline bool allowedLicensePeer(HANDLE pipe, std::wstring_view allowedFamily) {
+    if (allowedFamily.empty()) return false;
+    const auto family=processPackageFamilyName(pipePeerProcessId(pipe));
+    return !family.empty() && CompareStringOrdinal(family.c_str(),int(family.size()),allowedFamily.data(),int(allowedFamily.size()),TRUE)==CSTR_EQUAL;
 }
 
 }

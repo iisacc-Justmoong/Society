@@ -1,6 +1,7 @@
 #include "Society/Content/ContentIndex.h"
 #include "Society/Content/FileDiscovery.h"
 #include "Daemon/ContentIndexScheduler.h"
+#include "LegacyResourceFixture.h"
 #include <iiSocietyContainer>
 #include <iiFileProviderDatabase.h>
 #include <DirectoryMetadataIndex.h>
@@ -354,7 +355,7 @@ private slots:
         QVERIFY(write(root+"/Files/legacy.md.iisacc.json",legacy));
         QVERIFY(write(root+"/Files/valid.txt","a visible document"));
         QVERIFY(write(root+"/Files/owner.txt","original owner"));
-        { auto repo=storage->fileRepository(); (void)repo->observe("files/owner.txt"); }
+        { auto repo=storage->fileRepository(); society::test::seedHistoricalResource(*repo,root,"files/owner.txt"); }
         const auto metadata=root+"/.society-runtime/classifications/files/";
         QFile owner(metadata+"owner.txt.iisacc.json"); QVERIFY(owner.open(QIODevice::ReadOnly));
         const auto ownerBytes=owner.readAll(); owner.close(); QVERIFY(!ownerBytes.isEmpty());

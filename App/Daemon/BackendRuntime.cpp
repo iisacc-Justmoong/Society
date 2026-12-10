@@ -240,6 +240,23 @@ QJsonObject BackendRuntime::storageNetworkCommand(const QJsonObject &request) {
         } else return error(tr("Unknown pairing operation."));
         return {{"accepted",true}};
     }
+    if (operation=="storageNetworkUpload") {
+        const auto peer=request.value("peer").toString(); const auto values=request.value("files").toArray();
+        if (peer.isEmpty() || peer.size()>256 || values.isEmpty() || values.size()>64) return error(tr("Choose files to send."));
+        bool connected=false;
+        for (const auto &value:m_network->hosts()) if (value.toMap().value("peerId").toString()==peer) {connected=true;break;}
+        if (!connected) return error(tr("The device is disconnected."));
+        if (m_network->uploading()) return error(tr("Files are already being sent."));
+        QStringList files;
+        for (const auto &value:values) {
+            const auto file=value.toString();
+            if (file.isEmpty() || file.size()>4096 || file.contains(QChar::Null) || !QDir::isAbsolutePath(file)) return error(tr("Invalid file path."));
+            files<<file;
+        }
+        // NetworkDriveController confines every file to this container's Files.
+        if (!m_network->uploadFiles(peer,files)) return error(m_network->status());
+        return {{"accepted",true}};
+    }
     const auto peer=request.value("peer").toString(),path=request.value("path").toString(),cursor=request.value("cursor").toString();
     if (peer.isEmpty() || peer.size()>256 || path.size()>4096 || cursor.size()>512 || path.contains('\\') || path.contains(QChar::Null)
         || (!path.isEmpty() && (path.startsWith('/') || QDir::cleanPath(path)!=path || path==".." || path.startsWith("../"))))

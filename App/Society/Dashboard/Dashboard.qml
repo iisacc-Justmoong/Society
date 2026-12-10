@@ -98,9 +98,13 @@ LV.HStack {
     signal featureRequested(string feature)
     spacing: 0
     alignment: Qt.AlignTop
-    // DashboardFiles refreshes when its container path changes. Do not turn
-    // the initial binding and visibility changes into a second full scan.
-    Component.onCompleted: initialized = true
+    // DashboardFiles refreshes when its container path changes. A view created
+    // for an already loaded model reads the current store once; a model that is
+    // still loading is not scanned a second time.
+    Component.onCompleted: {
+        initialized = true
+        if (!viewModel.loading) viewModel.refresh()
+    }
     onVisibleChanged: {
         if (visible && initialized) {
             if (!viewModel.loading) viewModel.refresh()

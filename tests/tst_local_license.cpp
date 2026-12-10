@@ -13,8 +13,11 @@
 #include <QSettings>
 #include <QScopeGuard>
 #include <QUuid>
+#include <QDateTime>
+#include <QSysInfo>
 #include <QTest>
 #include <sys/stat.h>
+#include <openssl/evp.h>
 
 class LocalLicenseTests final : public QObject {
     Q_OBJECT
@@ -37,7 +40,121 @@ class LocalLicenseTests final : public QObject {
         }
         return size && bytes.size()>=int(size+4)?QJsonDocument::fromJson(bytes.mid(4,size)).object():QJsonObject{};
     }
+    // SOC-4: signs a verification payload with the deterministic fixture key (seed '1').
+    static QByteArray signVerification(const QJsonObject &payload) {
+        const auto b64=[](const QByteArray &v){return v.toBase64(QByteArray::Base64UrlEncoding|QByteArray::OmitTrailingEquals);};
+        const auto input=b64(QJsonDocument(QJsonObject{{"alg","EdDSA"},{"kid","fixture-verify"},{"typ","IISACC-LICENSE-VERIFY"}}).toJson(QJsonDocument::Compact))
+            +'.'+b64(QJsonDocument(payload).toJson(QJsonDocument::Compact));
+        auto key=license_fixture::key();
+        std::unique_ptr<EVP_MD_CTX,decltype(&EVP_MD_CTX_free)> ctx(EVP_MD_CTX_new(),EVP_MD_CTX_free);
+        EVP_DigestSignInit(ctx.get(),nullptr,nullptr,nullptr,key.get());
+        QByteArray sig(64,0);size_t n=64;
+        EVP_DigestSign(ctx.get(),reinterpret_cast<unsigned char*>(sig.data()),&n,reinterpret_cast<const unsigned char*>(input.constData()),size_t(input.size()));
+        return input+'.'+b64(sig);
+    }
+    static QJsonObject readFrame(QLocalSocket &socket, QByteArray &buffer, int timeoutMs=7000) {
+        QElapsedTimer elapsed;elapsed.start();
+        while(elapsed.elapsed()<timeoutMs) {
+            buffer+=socket.readAll();
+            if(buffer.size()>=4) {
+                const auto* b=reinterpret_cast<const unsigned char*>(buffer.constData());
+                const quint32 size=(quint32(b[0])<<24)|(quint32(b[1])<<16)|(quint32(b[2])<<8)|b[3];
+                if(buffer.size()>=int(size+4)){const auto frame=QJsonDocument::fromJson(buffer.mid(4,size)).object();buffer.remove(0,int(size+4));return frame;}
+            }
+            QTest::qWait(5);
+        }
+        return {};
+    }
 private slots:
+    void daemonReverifiesLicenseAndPushesStatus() {
+        AccountServer server;QVERIFY(server.server.listen(QHostAddress::LocalHost));MemorySessionStore tokenStore;
+        QString reason="none";
+        server.licenseVerify=[&](const QJsonObject &r)->std::tuple<int,QByteArray,int> {
+            const auto t=QDateTime::currentSecsSinceEpoch();
+            const QJsonObject payload{{"v",1},{"iss","https://iisacc.com"},{"aud","society-daemon"},{"productId",r["productId"]},
+                {"deviceId",r["device"].toObject()["id"]},{"installationId",QJsonValue()},{"sessionId",r["sessionId"]},{"nonce",r["nonce"]},
+                {"edition",r["edition"]},{"appVersion",r["appVersion"]},{"decision","licensed"},{"restrictedReason",reason},
+                {"license",QJsonObject{{"status","active"},{"status_reason",QJsonValue()},{"license_type","annual"},{"license_scope","1.x"},{"paid_through",double(t+86400*300)}}},
+                {"accountAppAccess",true},{"serverTime",double(t)},{"verifiedAt",double(t)},{"refreshAfter",double(t+86400)},{"validUntil",double(t+7*86400)}};
+            // The envelope decision is deliberately misleading: only the JWS counts.
+            return {200,QJsonDocument(QJsonObject{{"verification",QString::fromLatin1(signVerification(payload))},{"decision","revoked"}}).toJson(QJsonDocument::Compact),-1};
+        };
+        AccountController account(server.url());auto* licenses=account.manager()->licenseManager();
+        licenses->setTrustedKeys({{"fixture-owned-license",QByteArray::fromStdString(license_fixture::public_key())}});
+        account.setLicenseVerificationKeys({{"fixture-verify",QByteArray::fromStdString(license_fixture::public_key())}});
+        QVERIFY(licenses->setTokenStore(&tokenStore));QVERIFY(account.login("builder@example.com","FixtureOnly1!"));QTRY_VERIFY(account.signedIn());
+        QVERIFY(licenses->ensure());QTRY_COMPARE(account.licensesCode(),QString("verified"));
+        QTemporaryDir dir(brokerTemplate());QVERIFY(dir.isValid());
+        QVERIFY(account.startLocalLicenseBroker(dir.path()));
+        const auto deviceId=account.manager()->deviceInfo().value("id").toString();
+        QJsonObject input{{"productId","dreamscapes"},{"appId","com.iisacc.dreamscapes"},{"deviceId",deviceId},
+            {"requestId","0b5f6a3e-8f0e-4c55-9a7d-2a51c1f0e001"},{"operation","local-license-v2"},{"edition","direct"},{"appVersion","1.2.0"}};
+        auto first=request(account.localLicenseBrokerPath(),input);
+        QVERIFY2(first.value("code")=="verification_pending"||first.value("code")=="local_token",qPrintable(first.value("code").toString()));
+        QTRY_COMPARE_WITH_TIMEOUT(request(account.localLicenseBrokerPath(),input).value("code").toString(),QString("local_token"),10000);
+        auto verified=request(account.localLicenseBrokerPath(),input);
+        QCOMPARE(verified.value("localToken").toString().split('.').size(),3);
+        QCOMPARE(verified.value("status").toObject().value("state").toString(),QString("verified"));
+        QCOMPARE(verified.value("status").toObject().value("restricted").toBool(),false);
+        QVERIFY(!verified.value("accountToken").toString().isEmpty());
+        QCOMPARE(server.verifyRequests.size(),1);
+        const auto sent=server.verifyRequests.first();
+        QCOMPARE(sent.value("device").toObject().value("id").toString(),deviceId);
+        QCOMPARE(sent.value("edition").toString(),QString("direct"));QCOMPARE(sent.value("appVersion").toString(),QString("1.2.0"));
+        QVERIFY(!sent.value("sessionId").toString().isEmpty());
+        // Store edition is Windows only.
+        auto store=input;store.insert("edition","store");
+        if(QSysInfo::productType()!="windows")QCOMPARE(request(account.localLicenseBrokerPath(),store).value("code").toString(),QString("invalid_app_request"));
+        // Legacy clients get only an additive status member.
+        auto legacy=input;legacy.remove("edition");legacy.remove("appVersion");
+        const auto legacyResult=request(account.localLicenseBrokerPath(),legacy);
+        QCOMPARE(legacyResult.value("code").toString(),QString("local_token"));
+        QVERIFY(legacyResult.value("status").isObject());
+#ifdef SOCIETY_LOCAL_CLIENT_PROBE
+        // Compatibility: an already-built (old SDK) Congregation client must ignore the new status member.
+        auto congregation=input;congregation.insert("productId","congregation");congregation.insert("appId","com.iisacc.congregation.painter");
+        (void)request(account.localLicenseBrokerPath(),congregation);   // creates the congregation verifier
+        auto legacyCongregation=congregation;legacyCongregation.remove("edition");legacyCongregation.remove("appVersion");
+        QVERIFY(request(account.localLicenseBrokerPath(),legacyCongregation).value("status").isObject());
+        {
+            const auto probe=qEnvironmentVariable("SOCIETY_TEST_CLIENT_PROBE",QStringLiteral(SOCIETY_LOCAL_CLIENT_PROBE));
+            QProcess product;product.start(probe,{account.localLicenseBrokerPath(),deviceId});
+            QVERIFY(product.waitForStarted(3000));QTRY_COMPARE_WITH_TIMEOUT(product.state(),QProcess::NotRunning,15000);
+            const auto output=product.readAllStandardOutput();
+            QCOMPARE(product.exitCode(),0);QVERIFY(output.contains("licensed"));
+        }
+#endif
+        // Subscribe, then a 2.x client connects: immediate reverify, licensed + major_not_covered => restricted.
+        QLocalSocket subscriber;subscriber.connectToServer(account.localLicenseBrokerPath());QVERIFY(subscriber.waitForConnected(2000));
+        auto subscribe=input;subscribe.insert("operation","license-subscribe");subscribe.insert("requestId","0b5f6a3e-8f0e-4c55-9a7d-2a51c1f0e002");
+        subscriber.write(frame(subscribe));subscriber.flush();QByteArray buffer;
+        const auto initial=readFrame(subscriber,buffer);
+        QCOMPARE(initial.value("code").toString(),QString("license_status"));
+        reason="major_not_covered";
+        QTRY_VERIFY(server.verifyRequests.size()>=2);   // congregation verification (compat block) settles first
+        QTest::qWait(200);
+        const auto before=server.verifyRequests.size();
+        auto upgraded=input;upgraded.insert("appVersion","2.0.0");
+        (void)request(account.localLicenseBrokerPath(),upgraded);
+        QTRY_COMPARE(server.verifyRequests.size(),before+1);
+        QCOMPARE(server.verifyRequests.last().value("appVersion").toString(),QString("2.0.0"));
+        QJsonObject pushed;
+        for(int i=0;i<5&&pushed.value("status").toObject().value("restrictedReason")!="major_not_covered";++i)pushed=readFrame(subscriber,buffer,3000);
+        QCOMPARE(pushed.value("status").toObject().value("restrictedReason").toString(),QString("major_not_covered"));
+        QCOMPARE(pushed.value("status").toObject().value("restricted").toBool(),true);
+        QCOMPARE(subscriber.state(),QLocalSocket::ConnectedState);   // exempt from the 10 s request timeout path
+        // Refresh button: reverify within limits; 429 is honoured.
+        server.licenseVerify=[](const QJsonObject&)->std::tuple<int,QByteArray,int>{return {429,"{}",3600};};
+        auto reverify=input;reverify.insert("operation","license-reverify");reverify.insert("appVersion","2.0.0");
+        QCOMPARE(request(account.localLicenseBrokerPath(),reverify).value("code").toString(),QString("reverify_started"));
+        QTRY_COMPARE(server.verifyRequests.size(),before+2);
+        QTRY_COMPARE(request(account.localLicenseBrokerPath(),upgraded).value("status").toObject().value("lastFailure").toString(),QString("rate_limited"));
+        const auto limited=request(account.localLicenseBrokerPath(),reverify);
+        QCOMPARE(limited.value("code").toString(),QString("rate_limited"));
+        QVERIFY(limited.value("retryAfter").toInt()>3500);
+        QCOMPARE(server.verifyRequests.size(),before+2);
+        subscriber.disconnectFromServer();
+    }
     void retiredVincentIsRejectedByBothBrokers() {
         QTemporaryDir dir(brokerTemplate()); QVERIFY(dir.isValid());
         AccountController account;

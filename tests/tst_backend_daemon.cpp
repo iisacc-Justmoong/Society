@@ -8,6 +8,7 @@
 #include "Daemon/ModelBackendServer.h"
 #include "Society/Semantics/SemanticRepository.h"
 #include "ContentEmbeddingFixture.h"
+#include "LegacyResourceFixture.h"
 #ifdef SOCIETY_AGENT_BACKEND
 #include "Daemon/ResidentGateway.h"
 #endif
@@ -763,6 +764,14 @@ private slots:
         for (const auto &v : page.value("entries").toArray()) names.insert(v.toObject().value("name").toString());
         for (const auto &v : later.value("entries").toArray()) names.insert(v.toObject().value("name").toString());
         QCOMPARE(names, QSet<QString>({"Folder", "alpha.txt", "beta.txt"}));
+        const auto resolved=call(first,"directoryResolve",{{"generation",generation},{"revision",rev},
+            {"paths",QJsonArray{"Files/Folder","Files/alpha.txt"}}});
+        QVERIFY2(resolved.value("accepted").toBool(),qPrintable(resolved.value("error").toString()));
+        QCOMPARE(resolved.value("paths").toArray(),QJsonArray({files+"/Folder",files+"/alpha.txt"}));
+        QVERIFY(!call(first,"directoryResolve",{{"generation",generation},{"revision",rev},
+            {"paths",QJsonArray{"Files/../Models"}}}).value("accepted").toBool());
+        QVERIFY(!call(first,"directoryResolve",{{"generation",generation},{"revision",rev},
+            {"paths",QJsonArray{"Files/alpha.txt","Files/alpha.txt"}}}).value("accepted").toBool());
         QVERIFY(!call(first,"directoryPage", {{"generation", generation},{"revision", rev},{"offset", 0},{"limit", 65}}).value("accepted").toBool());
         QVERIFY(!call(first,"directoryOpen", {{"path", "Files/../Models"}}).value("accepted").toBool());
         QVERIFY(!call(first,"directoryOpen", {{"path", "Files/redirect"}}).value("accepted").toBool());
@@ -780,6 +789,8 @@ private slots:
             return state.value("status").toString() == "ready" && state.value("count").toInt() == 4
                 && state.value("revision").toString() != rev; })(), 15000);
         QVERIFY(!call(first,"directoryPage", {{"generation", generation},{"revision", rev},{"offset", 0},{"limit", 2}}).value("accepted").toBool());
+        QVERIFY(!call(first,"directoryResolve",{{"generation",generation},{"revision",rev},
+            {"paths",QJsonArray{"Files/alpha.txt"}}}).value("accepted").toBool());
         const auto reopened = call(first,"directoryOpen", {{"path", "Models"}});
         QVERIFY(reopened.value("accepted").toBool());
         QVERIFY(!call(first,"directoryPage", {{"generation", generation},{"revision", rev},{"offset", 0},{"limit", 2}}).value("accepted").toBool());
@@ -967,9 +978,9 @@ private slots:
         QVERIFY(QFileInfo::exists(source));
         const auto classification = [&] { return container + "/.society-runtime/classifications/models/"
             + QDir(container + "/Models").relativeFilePath(imported()) + ".iisacc.json"; };
-        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(classification()), 20000);
-        QVERIFY(!QFileInfo::exists(imported() + ".iisacc.json"));
-        QFile copiedMetadata(classification());
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(imported() + ".iisacc.json"), 20000);
+        QVERIFY(!QFileInfo::exists(classification()));
+        QFile copiedMetadata(imported() + ".iisacc.json");
         QVERIFY(copiedMetadata.open(QIODevice::ReadOnly));
         QCOMPARE(QJsonDocument::fromJson(copiedMetadata.readAll()).object().value("metadata").toObject()
             .value("title").toString(), QStringLiteral("fixture"));
@@ -1216,8 +1227,8 @@ private slots:
         QFile file(root+"/Files/example.txt"); QVERIFY(file.open(QIODevice::WriteOnly)); file.write("example"); file.close();
         QFile copy(root+"/Files/copy.txt"); QVERIFY(copy.open(QIODevice::WriteOnly)); copy.write("example"); copy.close();
         const auto storage=iiSocietyContainer::SharedStorage::open(root); QVERIFY(storage);
-        { auto repository=storage->fileRepository(); (void)repository->observe("files/example.txt");
-          (void)repository->observe("files/copy.txt"); }
+        { auto repository=storage->fileRepository(); society::test::seedHistoricalResource(*repository,root,"files/example.txt");
+          society::test::seedHistoricalResource(*repository,root,"files/copy.txt"); }
         { SemanticRepository semantic(root,"urn:user:fixture");
           (void)semantic.putRelation("files/copy.txt","example:derivedFrom","files/example.txt",{},
                                      semantic.read("files/copy.txt").value("revision").toString()); }

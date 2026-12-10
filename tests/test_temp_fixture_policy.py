@@ -33,8 +33,10 @@ class TempFixturePolicy(unittest.TestCase):
 
     def test_bundled_resource_probe_does_not_generate_a_manifest_in_build(self):
         cmake = (TESTS.parent / 'CMakeLists.txt').read_text()
+        native_probe = (TESTS / 'tst_bundled_resources.cpp').read_text()
         self.assertFalse('lvrs-embedded-resources.txt' in cmake, 'test inputs must not be written into build/')
-        self.assertIn('"${LVRS_QML_IMPORT_PATH}/LVRS"', cmake)
+        self.assertNotIn('lvrs-embedded-resources.txt', native_probe)
+        self.assertIn('tests/tst_bundled_resources.cpp', cmake)
 
     def test_deployment_report_is_not_left_in_the_build_directory(self):
         cmake = (TESTS.parent / 'CMakeLists.txt').read_text()

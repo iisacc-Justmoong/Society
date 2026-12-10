@@ -68,6 +68,7 @@ int main(int argc, char **argv) {
     ii::runtime::EventLoop loop;
     ii::runtime::FrameLoop frames(loop);
     std::shared_ptr<View::Scope> scope;
+    int installedClicks = 0;
     auto view = take(ii::gui::PaintView::create(std::make_shared<Device>(), [&](ii::gui::WidgetBuilder &builder) {
         auto root = builder.zstack({}, "apps010-root", {.alignment = ii::gui::StackAlignment::stretch});
         if (!root) return ii::core::Result<void>(std::unexpected(root.error()));
@@ -78,7 +79,7 @@ int main(int argc, char **argv) {
             vm.openAccount = [model] { (void)model->update.send({.screen = Screen::login}); };
             vm.openNotifications = [] {};
             vm.dragWindow = [](const ii::gui::WidgetInput &) -> ii::core::Result<bool> { return false; };
-            vm.showAll = [] {}; vm.showInstalled = [] {}; vm.primaryAction = [] {}; vm.retryCatalogue = [] {};
+            vm.showAll = [] {}; vm.showInstalled = [&] { ++installedClicks; }; vm.primaryAction = [] {}; vm.retryCatalogue = [] {};
             vm.searchChanged = [](const std::string &) {};
             vm.selectProduct = [](const std::string &) { return [] {}; };
         }, &scope);
@@ -87,8 +88,18 @@ int main(int argc, char **argv) {
     }, View::appearance(), ii::gui::PaintViewServices{.events = &loop, .frames = &frames}));
     (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::resize, .width = 1100, .height = 720});
     good(view->paint({1100, 720}));
+    const auto installed = take(take(view->find("apps010-installed")).snapshot());
+    const auto x = installed.bounds.x + installed.bounds.width / 2;
+    const auto y = installed.bounds.y + installed.bounds.height / 2;
+    good(view->input({.kind = ii::gui::WidgetInputKind::pointer_down, .x = x, .y = y, .buttons = 1}));
+    good(view->input({.kind = ii::gui::WidgetInputKind::pointer_up, .x = x, .y = y}));
+    check(installedClicks == 1, "the closed account overlay must not intercept a pointer click on the Apps sidebar");
     auto accountEntry = take(view->find("apps010-account"));
-    good(accountEntry.activate());
+    const auto account = take(accountEntry.snapshot());
+    const auto accountX = account.bounds.x + account.bounds.width / 2;
+    const auto accountY = account.bounds.y + account.bounds.height / 2;
+    good(view->input({.kind = ii::gui::WidgetInputKind::pointer_down, .x = accountX, .y = accountY, .buttons = 1}));
+    good(view->input({.kind = ii::gui::WidgetInputKind::pointer_up, .x = accountX, .y = accountY}));
     good(view->paint({1100, 720}));
     auto accountHost = take(view->find("apps010-account-host"));
     auto sheet = take(accountHost.content_item("accountDialog"));
@@ -113,5 +124,9 @@ int main(int argc, char **argv) {
     check(model->loginPassword.get().empty(), "the presentation model must clear the visible password after submission");
     good(take(sheet.popup_content("close")).activate());
     check(!model->open.get(), "close must dismiss the account sheet");
+    good(view->paint({1100, 720}));
+    good(view->input({.kind = ii::gui::WidgetInputKind::pointer_down, .x = x, .y = y, .buttons = 1}));
+    good(view->input({.kind = ii::gui::WidgetInputKind::pointer_up, .x = x, .y = y}));
+    check(installedClicks == 2, "closing the account sheet must restore pointer input to the Apps sidebar");
     good(view->close());
 }

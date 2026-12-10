@@ -49,6 +49,12 @@ class SourceLayoutTests(unittest.TestCase):
         self.assertEqual("tests/verify_macos_runtime.py" in post_build.group(1),
                          option.group(1) == "ON")
 
+    @staticmethod
+    def society_qml_module_block():
+        text = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
+        start = text.index("qt_add_qml_module(Society")
+        return text[start:text.index("\n)", start)]
+
     def test_generated_qml_aliases_keep_the_existing_resource_urls(self):
         resource = ROOT / "build/.qt/rcc/Society_raw_qml_0.qrc"
         if not resource.is_file():
@@ -68,7 +74,15 @@ class SourceLayoutTests(unittest.TestCase):
             self.assertEqual(alias, "App/" + relative.as_posix())
             self.assertTrue(source.is_file(), source)
             aliases[alias] = source
-        self.assertIn("App/Main.qml", aliases)
+        # Main.qml was retired with the QML host on 2026-12-06. The module keeps
+        # serving every QML file CMake still declares at its existing URL.
+        declared = {
+            "App/" + Path(name).relative_to("App/Society").as_posix()
+            for name in re.findall(r"App/Society/[\w/]+\.qml", self.society_qml_module_block())
+        }
+        self.assertTrue(declared)
+        self.assertTrue(declared <= set(aliases), sorted(declared - set(aliases)))
+        self.assertIn("App/SocietyView.qml", aliases)
         self.assertIn("App/Dashboard/Dashboard.qml", aliases)
 
     def test_project_header_includes_resolve(self):

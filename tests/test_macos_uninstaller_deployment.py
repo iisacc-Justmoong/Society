@@ -1,6 +1,7 @@
 """Exercise the uninstaller's packaging contract without launching an app."""
 
 import json
+import plistlib
 from pathlib import Path
 import subprocess
 import sys
@@ -45,6 +46,7 @@ foreach(pair IN ITEMS "LVUI::Native|lvui" "iiSDKCore::iiSDKCore|core" "iiSDKCore
   set_target_properties(${{target}} PROPERTIES IMPORTED_LOCATION "${{CMAKE_SOURCE_DIR}}/${{name}}.dylib")
 endforeach()
 include([=[{POLICY}]=])
+society_mark_macos_update_worker(SocietyUninstaller)
 society_stage_macos_uninstaller(SocietyUninstaller
   PYTHON "${{Python3_EXECUTABLE}}" DEPLOY_SCRIPT "${{CMAKE_SOURCE_DIR}}/deploy.py"
   VERIFY_SCRIPT "${{CMAKE_SOURCE_DIR}}/verify.py" MACDEPLOYQT "${{CMAKE_SOURCE_DIR}}/macdeployqt"
@@ -61,6 +63,8 @@ society_stage_macos_uninstaller(SocietyUninstaller
         built = subprocess.run(["cmake", "--build", str(build), "--target", "SocietyUninstaller"],
                                capture_output=True, text=True, timeout=120)
         self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+        with (build / "SocietyUninstaller.app/Contents/Info.plist").open("rb") as stream:
+            self.assertEqual(plistlib.load(stream)["IISaccSocietyUpdateWorker"], 1)
         return source
 
     def test_distribution_stages_and_verifies_selected_sdk_runtimes(self):

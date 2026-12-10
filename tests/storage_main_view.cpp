@@ -51,6 +51,9 @@ int main() {
             vm.storageIconSource=std::make_shared<Icons>();
             vm.setStorageSections({{"files","Files","Files","database"},{"photos","Photos","Photos","fileTypesimage"}, {"models","Models","Models","warehouse"}});
             vm.setModelCards({{"model-1","Example","Language","1 GB","",{{"Format","GGUF"}},true}},"");
+            std::vector<NativeStorageCategory> categories;
+            for (int index=0;index<23;++index) categories.push_back({"category-"+std::to_string(index),"Category "+std::to_string(index)});
+            vm.setModelCategories(std::move(categories));
             vm.modelAction=[&](const std::string &id) {return [&,id] {openedModel=id;};};
             vm.storageSectionAction=[&vm](const std::string &id) { return [&vm,id] { vm.activateStorageSection(id); }; };
             vm.onRequest=[&](ii::core::Value request) { sent.push_back(std::move(request)); return true; };
@@ -99,8 +102,14 @@ int main() {
     const auto photoBranch=take(remoteBranch.content_item("@lvui/conditional/39"));
     const auto modelBranch=take(photoBranch.content_item("@lvui/conditional/43"));
     const auto cards=take(modelBranch.content_item("storage-model-cards"));
-    good(take(cards.keyed_content_item("model-1", "storage-model-card")).activate());
+    good(take(cards.keyed_content_item("model-1", "storage-model-card.surface")).activate());
     check(openedModel=="model-1", "the rendered LVUI model card activates its supplied catalog identity");
+    good(take(cards.keyed_content_item("model-1", "storage-model-card.menu")).activate());
+    check(scope->backend_0.modelMenuOpen.get(), "the rendered model card opens its actions");
+    good(view->paint({1100,664}));
+    failures=take(scope->binding_diagnostics->failures());
+    if (!failures.empty()) throw std::runtime_error("model actions binding: "+failures.front().failure.error.message);
+    scope->backend_0.closeModelMenu();
     good(take(sections.keyed_content_item("photos", "storage-section")).activate());
     const auto current=scope;
     good(embedded->root().set_visible(false));

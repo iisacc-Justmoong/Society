@@ -574,8 +574,15 @@ private slots:
             QTRY_VERIFY_WITH_TIMEOUT(!backend.snapshot().value("busy").toBool(),30000);
             QVERIFY(backend.snapshot().value("retryable").toBool());
         }
-        const auto cached=root+"/.society-runtime/agent/models/"+selected.mid(8)+"/model.gguf";
-        QFile prepared(cached); QVERIFY(prepared.open(QIODevice::ReadOnly)); QCOMPARE(prepared.readAll(),gguf);
+        const auto cached=root+"/.society-runtime/agent/models/"+selected.mid(8);
+        // The reference and manifest describe a bounded range in the original
+        // package; preparing an iisaccson model must never extract its weights.
+        QVERIFY(!QFileInfo::exists(cached+"/model.gguf"));
+        QFile prepared(cached+"/reference.json"); QVERIFY(prepared.open(QIODevice::ReadOnly));
+        const auto reference=QJsonDocument::fromJson(prepared.readAll()).object();
+        QCOMPARE(reference.value("format").toString(),QStringLiteral("society.embedded-gguf"));
+        QCOMPARE(reference.value("size").toInteger(),qint64(gguf.size()));
+        QCOMPARE(reference.value("sha256").toString(),QString::fromLatin1(QCryptographicHash::hash(gguf,QCryptographicHash::Sha256).toHex()));
         QVERIFY(original.open(QIODevice::ReadOnly)); QCOMPARE(original.readAll(),originalBytes); original.close();
         {
             WorkspaceAgentBackend backend;

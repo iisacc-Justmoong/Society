@@ -45,7 +45,7 @@ public:
         }
         CTEST_COMPARE(opened, (QList<QUrl>{
             QUrl("https://downloads.iisacc.com/archive/congregation/macos-arm64/0.2.0/Congregation.pkg"),
-            QUrl("https://downloads.iisacc.com/archive/dreamscapes/macos-arm64/0.1.1/iisacc-Dreamscapes-Beta-0.1.1-20261124.pkg")}));
+            QUrl("https://downloads.iisacc.com/archive/dreamscapes/macos-arm64/0.2.1/iisacc-Dreamscapes-0.2.1-macos-arm64.pkg")}));
     }
 
     void installedProductsRetainOpenAndOfferSeparateDownloads()
@@ -62,7 +62,9 @@ public:
             CTEST_CHECK(!installer.value("installed").toBool());
             CTEST_CHECK(installer.value("actionEnabled").toBool());
             CTEST_COMPARE(installer.value("action").toString(), QString("Download"));
-            const auto version = id == QStringLiteral("congregation") ? QStringLiteral("0.2.0") : QStringLiteral("0.1.1");
+            const auto version = id == QStringLiteral("congregation") ? QStringLiteral("0.2.0") : QStringLiteral("0.2.1");
+            CTEST_COMPARE(entry(model, id).value("publishedVersion").toString(), version);
+            CTEST_CHECK(!entry(model, id).value("minimumSystemVersion").toString().isEmpty());
             CTEST_CHECK(installer.value("status").toString().contains(version));
             CTEST_CHECK(model.open(id)); // The injected opener records the path; no app is launched.
             CTEST_CHECK(model.open(id + QStringLiteral(".installer")));
@@ -124,8 +126,8 @@ public:
         CTEST_COMPARE(products.size(), 2);
         CTEST_COMPARE(products.value("congregation").value("sizeBytes").toInteger(), qint64(141459694));
         CTEST_COMPARE(products.value("congregation").value("sha256").toString(), QString("cc6eae963d6c6e7c21100a8553cf0aa77e758dab3666b5e1ab7a950da16f5415"));
-        CTEST_COMPARE(products.value("dreamscapes").value("sizeBytes").toInteger(), qint64(47629527));
-        CTEST_COMPARE(products.value("dreamscapes").value("sha256").toString(), QString("e713ac69803aa63c556fe2a4dea0c860d0f2775a8f01199f1565cfa295522f5e"));
+        CTEST_COMPARE(products.value("dreamscapes").value("sizeBytes").toInteger(), qint64(64786186));
+        CTEST_COMPARE(products.value("dreamscapes").value("sha256").toString(), QString("ad45258f0e20edaf6e5caa02a017d31581fcbcc818d501426bdd8d43e3923edd"));
     }
 
     void nativeModelIncludesDownloadRegardlessOfInstallation()

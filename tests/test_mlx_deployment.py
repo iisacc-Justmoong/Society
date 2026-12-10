@@ -1,6 +1,7 @@
 """Check MLX's macOS load commands and its matching packaged Metal library."""
 from pathlib import Path
 import hashlib
+import os
 import re
 import subprocess
 import sys
@@ -8,7 +9,8 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BUNDLE = ROOT / "build/bin/Society.app"
+BUNDLE = Path(os.environ.get("SOCIETY_MLX_TEST_BUNDLE", ROOT / "build/bin/Society.app"))
+CACHE = Path(os.environ.get("SOCIETY_MLX_TEST_CACHE", ROOT / "build/CMakeCache.txt"))
 
 
 def minimum_macos(binary, architecture):
@@ -47,7 +49,7 @@ class MlxDeploymentTests(unittest.TestCase):
                                      "MLX requires a newer macOS than Society")
 
     def test_metal_library_matches_the_selected_mlx_build(self):
-        cache = (ROOT / "build/CMakeCache.txt").read_text(encoding="utf-8")
+        cache = CACHE.read_text(encoding="utf-8")
         match = re.search(r"^SOCIETY_MLX_RUNTIME_DIR:PATH=(.+)$", cache, re.MULTILINE)
         if not match or not match.group(1):
             self.skipTest("No explicit MLX runtime directory was selected")

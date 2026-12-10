@@ -1,4 +1,5 @@
 #include "Daemon/SuggestedCatalog.h"
+#include "LegacyResourceFixture.h"
 #include <iiSocietyContainer>
 #include <iiFileProvider>
 #include <QDir>
@@ -11,7 +12,7 @@ using namespace society::suggested;
 class SuggestedCatalogTest final : public QObject {
     Q_OBJECT
 private slots:
-    void readsIndexedEvidenceAndRejectsChangedFiles() {
+    void readsHistoricalIndexedEvidenceAndRejectsChangedFiles() {
         QTemporaryDir fixture(QStringLiteral(SOCIETY_TEST_DIRECTORY)+"/suggested-XXXXXX");
         QVERIFY(fixture.isValid());
         const auto root=fixture.filePath("drive.societycontainer"); QVERIFY(QDir().mkdir(root));
@@ -29,9 +30,11 @@ private slots:
         iiFileProvider::FileMetadata draft; draft.fields={{"workflow.status","draft"}};
         iiFileProvider::FileMetadata done; done.fields={{"workflow.status","published"}};
         iiFileProvider::FileMetadata estimate; estimate.fields={{"workflow.status","draft"},{"workflow.status.source","ai"}};
-        (void)repo->observe("files/draft.md",draft); (void)repo->observe("files/done.md",done);
-        (void)repo->observe("files/tasks.md"); (void)repo->observe("files/unknown.txt");
-        (void)repo->observe("files/estimate.md",estimate); repo.reset();
+        society::test::seedHistoricalResource(*repo,root,"files/draft.md",draft);
+        society::test::seedHistoricalResource(*repo,root,"files/done.md",done);
+        society::test::seedHistoricalResource(*repo,root,"files/tasks.md");
+        society::test::seedHistoricalResource(*repo,root,"files/unknown.txt");
+        society::test::seedHistoricalResource(*repo,root,"files/estimate.md",estimate); repo.reset();
         const auto scan=SuggestedCatalog::scan(root.toStdString(),64);
         QVERIFY2(scan.error.empty(),scan.error.c_str()); QVERIFY(!scan.pending); QCOMPARE(scan.items.size(),std::size_t(5));
         const auto find=[&](const std::string &name) -> Candidate {

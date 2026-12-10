@@ -8,6 +8,7 @@
 #include "MobileSyncActivity.h"
 #include <iiPhotoLibrary>
 #include <iiSocietyContainer>
+#include <iiSocietyHelper/Sync/RemoteUpload.h>
 #include <QPointer>
 #include <QSet>
 #if !defined(Q_OS_IOS) && !defined(Q_OS_ANDROID) && !defined(Q_OS_WASM) && !defined(SOCIETY_CLIENT_ONLY)
@@ -128,6 +129,11 @@ public:
     Q_INVOKABLE void browse(const QString &host, const QString &path = {}, const QString &cursor = {});
     Q_INVOKABLE void download(const QString &path, const QUrl &destination);
     Q_INVOKABLE void downloadToFiles(const QString &path);
+    // Send regular files from this container's Files to one authorized
+    // device's Files, one after another under their own names. Existing
+    // names on the device are never replaced.
+    bool uploadFiles(const QString &host, const QStringList &files);
+    bool uploading() const { return m_upload.busy() || !m_uploadQueue.isEmpty(); }
 signals:
     void connectionChanged();
     void configurationChanged();
@@ -156,6 +162,8 @@ private:
     void stopTransport();
     void disconnectSessionImpl(bool remember);
     void response(const QString &id, const QJsonObject &result, const QString &transport);
+    void startNextUpload();
+    void cancelUploads();
     void fail(const QString &message);
     void updateDiscovery();
     void requestAccountPairingCredentials();
@@ -181,6 +189,10 @@ private:
     iiWebServer::LanPeer m_local;
     iiSocietyHelper::Sync::RemoteFiles m_remote;
     iiSocietyHelper::Sync::Controller m_sync;
+    iiSocietyHelper::Sync::RemoteUpload m_upload;
+    QStringList m_uploadQueue;
+    QString m_uploadHost;
+    int m_uploadSent = 0;
     iiPhotoLibrary::PhotoController *m_photos;
     QSet<QString> m_verifiedSyncPeers;
     NearbyDevices m_nearby;

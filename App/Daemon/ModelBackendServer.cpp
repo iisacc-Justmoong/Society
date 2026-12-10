@@ -799,7 +799,11 @@ void ModelBackendServer::receive(QLocalSocket *socket, const QJsonObject &reques
         }
         const auto call=QUuid::createUuid().toString(QUuid::WithoutBraces);
         m_uiCalls.insert(call,{socket,id});
-        send(m_uiSocket,{{"type","uiInvoke"},{"id",call},{"tool",name},{"arguments",request.value("arguments")}}); return;
+        send(m_uiSocket,{{"type","uiInvoke"},{"id",call},{"tool",name},{"arguments",request.value("arguments")}});
+        // Only an authenticated, connected window receives a pending notice.
+        // The caller must still wait for the window's actual answer or error.
+        if (name == "AskUserQuestion") send(socket,{{"type","uiPending"},{"id",id}});
+        return;
     }
     if (operation=="uiResult") {
         const auto it=m_uiCalls.find(id);
@@ -808,7 +812,7 @@ void ModelBackendServer::receive(QLocalSocket *socket, const QJsonObject &reques
         send(call.caller,{{"type","result"},{"id",call.requestId},{"accepted",true},{"result",request.value("result")}}); return;
     }
     const auto bytes = QJsonDocument(request).toJson(QJsonDocument::Compact);
-    const bool directoryOperation = operation == "directoryOpen" || operation == "directoryState" || operation == "directoryPage" || operation == "directoryActivate";
+    const bool directoryOperation = operation == "directoryOpen" || operation == "directoryState" || operation == "directoryPage" || operation == "directoryActivate" || operation == "directoryResolve";
     auto *directory = directoryOperation ? socket->findChild<NativeDirectorySession *>() : nullptr;
     if (directory) if (const auto previous = directory->cachedReply(id)) {
         if (previous->first != bytes) { socket->abort(); return; }
@@ -861,7 +865,11 @@ void ModelBackendServer::receive(QLocalSocket *socket, const QJsonObject &reques
         if (!directory) error = QStringLiteral("The directory session is unavailable.");
         else if (operation == "directoryOpen") accepted = directory->open(m_selected, request, &error);
         else if (operation == "directoryActivate") accepted = directory->activate(request, &error);
-        else if (operation == "directoryState") {
+        else if (operation == "directoryResolve") {
+            const auto resolved=directory->resolve(request,&error);
+            accepted=error.isEmpty();
+            if (accepted) for (auto it=resolved.constBegin();it!=resolved.constEnd();++it) reply.insert(it.key(),it.value());
+        } else if (operation == "directoryState") {
             accepted = directory->valid();
             if (!accepted) error = QStringLiteral("No directory is open.");
         } else {
@@ -870,7 +878,7 @@ void ModelBackendServer::receive(QLocalSocket *socket, const QJsonObject &reques
             if (accepted) for (auto it = page.constBegin(); it != page.constEnd(); ++it) reply.insert(it.key(), it.value());
         }
         reply.insert("accepted", accepted);
-        if (directory && directory->valid() && operation != "directoryPage") reply.insert("directory", directory->state());
+        if (directory && directory->valid() && operation != "directoryPage" && operation != "directoryResolve") reply.insert("directory", directory->state());
         if (!accepted) reply.insert("error", error);
     } else if (operation=="fileOperation") {
         using Kind=iiSocietyContainer::FileJobService::Kind;

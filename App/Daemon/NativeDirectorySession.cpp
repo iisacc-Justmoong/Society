@@ -3,6 +3,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QSet>
 #include <QTimer>
 #include <QUuid>
 #include <cmath>
@@ -145,6 +146,31 @@ QJsonObject NativeDirectorySession::page(const QJsonObject &arguments, QString *
     }
     return {{"generation", m_generation}, {"revision", m_revision}, {"offset", offset},
             {"count", m_model.rowCount()}, {"entries", entries}};
+}
+
+QJsonObject NativeDirectorySession::resolve(const QJsonObject &arguments, QString *error) const
+{
+    if (!valid() || m_model.status()!=iiSocietyContainer::StorageDirectoryModel::Ready
+        || arguments.value("generation").toString()!=m_generation || arguments.value("revision").toString()!=m_revision
+        || !arguments.value("paths").isArray()) {
+        fail(error,tr("The selected directory changed.")); return {};
+    }
+    const auto requested=arguments.value("paths").toArray();
+    if (requested.isEmpty() || requested.size()>64) { fail(error,tr("Invalid file selection.")); return {}; }
+    const auto folder=m_drive->resolvePath(m_path);
+    if (folder.isEmpty() || m_model.folder().toLocalFile()!=folder) { fail(error,tr("The directory is no longer available.")); return {}; }
+    QSet<QString> seen; QJsonArray paths;
+    for (const auto &value:requested) {
+        if (!value.isString()) { fail(error,tr("Invalid file selection.")); return {}; }
+        const auto relative=value.toString(), absolute=m_drive->resolvePath(relative);
+        if (absolute.isEmpty() || seen.contains(relative)) { fail(error,tr("The selected file is unavailable.")); return {}; }
+        bool listed=false;
+        for (int i=0;i<m_model.rowCount();++i)
+            if (m_model.entry(i).value("filePath").toString()==absolute) { listed=true; break; }
+        if (!listed) { fail(error,tr("The selected file is no longer in this directory.")); return {}; }
+        seen.insert(relative); paths.append(absolute);
+    }
+    return {{"generation",m_generation},{"revision",m_revision},{"paths",paths}};
 }
 
 bool NativeDirectorySession::activate(const QJsonObject &arguments, QString *error)

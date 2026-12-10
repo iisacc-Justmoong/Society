@@ -1,6 +1,7 @@
 #pragma once
 
 #include "NativeFilesViewModel.h"
+#include "NativePhotoLibrary.h"
 #include "PhotoPreviewLoader.h"
 #include <iiPhotoLibrary/PhotoController.h>
 #include <iiPhotoLibrary/PhotoViewModel.h>
@@ -16,13 +17,17 @@ public:
     struct Snapshot final {
         std::string container, status;
         std::vector<NativeStorageModelCard> models;
+        std::vector<NativeStorageCategory> categories;
         iiPhotoLibrary::presentation::PhotoState photos;
     };
     using Publish=std::function<void(Snapshot)>;
     using ModelReady=std::function<void(std::string,std::string,bool)>;
+    using PhotoReady=std::function<void(std::string,iiPhotoLibrary::presentation::PhotoUse,std::vector<std::string>)>;
     /// Borrows the account for the lifetime of this worker-owned service;
     /// callbacks receive owned values and must not access GUI objects directly.
-    NativeStorageServices(AccountController *account, Publish publish, ModelReady ready, QObject *parent=nullptr);
+    NativeStorageServices(AccountController *account, Publish publish, ModelReady ready,
+                          PhotoReady photoReady, society::native::NativePhotoLibrary::Dispatch hostDispatch,
+                          QObject *parent=nullptr);
     /// Select a validated local drive; an invalid or replaced drive clears the
     /// catalog and gallery instead of opening an arbitrary filesystem path.
     void setContainer(const std::string &container);
@@ -56,6 +61,9 @@ private:
     society::native::PhotoPreviewLoader *loader_;
     Publish publish_;
     ModelReady ready_;
+    PhotoReady photoReady_;
     QString container_;
-    bool photoVisible_=false, scheduled_=false;
+    QString photoMessage_;
+    std::uint64_t photoGeneration_=0;
+    bool photoVisible_=false, scheduled_=false, preparingPhoto_=false;
 };

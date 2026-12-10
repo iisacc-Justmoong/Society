@@ -125,6 +125,10 @@ private slots:
             m::HttpClient client(clientOptions);
             const auto call=[&](const QString &name,QJsonObject args={}) {return client.callTool(name,args);};
             if (!call("open_section",{{"key","files"}}).value("isError").toBool()) throw std::runtime_error("unverified UI was accepted");
+            bool unverifiedProgress=false;
+            const auto unverified=client.callTool("AskUserQuestion",question(),{},[&](const auto &){unverifiedProgress=true;});
+            if (!unverified.value("isError").toBool() || unverifiedProgress)
+                throw std::runtime_error("an unverified window reported a pending question");
             trusted.store(true);
             bool connected=false;
             for (int i=0;i<100;++i) {
@@ -179,14 +183,17 @@ private slots:
         QCOMPARE(other.exitStatus(),QProcess::NormalExit); QCOMPARE(other.exitCode(),0);
         answer.store(false);
         iiMultimodalAgent::CancellationToken cancel;
-        auto pending=std::async(std::launch::async,[endpoint,cancel] {
+        std::atomic<bool> pendingProgress{false};
+        auto pending=std::async(std::launch::async,[endpoint,cancel,&pendingProgress] {
             try {
                 m::HttpOptions options; options.endpoint=endpoint.endpoint; options.bearerToken=[token=endpoint.bearerToken]{return token;};
-                m::HttpClient client(options); const auto result=client.callTool("AskUserQuestion",question(),cancel); client.close();
+                m::HttpClient client(options); const auto result=client.callTool("AskUserQuestion",question(),cancel,
+                    [&](const auto &){pendingProgress.store(true);}); client.close();
                 return result.value("isError").toBool();
             } catch (const std::exception &) {return true;}
         });
         QTRY_VERIFY_WITH_TIMEOUT(!inbox.requests().isEmpty(),10000);
+        QTRY_VERIFY_WITH_TIMEOUT(pendingProgress.load(),10000);
         auto whilePending=std::async(std::launch::async,[endpoint] {
             m::HttpOptions options; options.endpoint=endpoint.endpoint; options.bearerToken=[token=endpoint.bearerToken]{return token;};
             m::HttpClient client(options); const auto result=client.callTool("open_section",{{"key","files"}}); client.close();

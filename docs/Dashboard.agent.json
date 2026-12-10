@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/Dashboard.md",
-    "sha256": "11dd7fc8572903e17a0c9262223521acb5881d0876463c3634ca6f6a016400c0",
-    "bytes": 35843,
-    "line_count": 274,
+    "sha256": "1c38c930efdd7ddfe27358fd62031da0b47eb7a278e523d76781969ad700fc30",
+    "bytes": 36154,
+    "line_count": 278,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -267,11 +267,11 @@
       "raw": "\n"
     },
     {
-      "id": "b000029",
       "kind": "paragraph",
       "start_line": 50,
       "end_line": 50,
-      "raw": "`DashboardFiles`는 iiSocietyContainer의 유효한 드라이브에서 `Files/`와 `Generation History/`만 조회한다. Recent files는 `Files/` 및 그 하위 폴더의 파일만 표시하고, Generation history는 `Generation History/` 바로 아래의 이미지 파일만 표시한다. 두 목록은 출처가 분리되어 있어 생성 이미지가 더 최신이어도 Recent files에 섞이지 않으며, `Files/`가 비어 있으면 Recent files도 빈 상태이다. `Files/` 안의 이미지는 다른 파일과 동일하게 Recent files에 포함한다. Photos·Models·Deleted·Asset Library 등 다른 영역은 두 목록의 조회 대상이 아니다. QtConcurrent 작업 스레드에서 파일을 읽고 수정 시각 내림차순으로 정렬하며, 데스크톱·모바일 모두 각 목록의 상한은 20개이다. 검색은 각 영역의 전체 스냅샷에 먼저 적용한 뒤 최신 20개까지 표시하므로, 처음 표시되지 않은 파일도 검색할 수 있다. `View all files`로 여는 Storage 전체 목록에는 이 대시보드 상한을 적용하지 않는다. 이력의 JSON과 이전 앱별 하위 폴더, 심볼릭 링크, 숨김 파일은 제외한다. 빈 경로·상대 경로는 작업 디렉터리를 열지 않는다. 컨테이너가 바뀌면 진행 중 조회를 취소하고 이전 결과를 폐기한다. `Dashboard`는 필수 `DashboardFiles viewModel`을 주입받고 생성될 때 현재 저장소를 다시 조회한다. 경로가 같은 뷰모델로 화면을 재생성해도 최신 스냅샷을 읽으며, 앱 재실행·Dashboard 복귀·창 재활성화·모델 가져오기 완료 시에도 갱신한다. 조회 경로는 로컬 드라이브에 직접 연결하므로 네트워크 준비 신호를 기다리지 않는다. 다만 SDK가 아직 공개하지 않은 초기 복제본(`isReady() == false`)은 표시하지 않는다. 뷰모델은 manifest와 대상 디렉터리·파일을 감시해 추가·수정·삭제와 원자적 교체를 150 ms 단위로 모아 다시 조회한다. 컨테이너 전환 시 감시·예약 갱신과 이전 작업을 해제하며, 조회 중 중복 요청은 다음 조회 한 번으로 합친다. 내용이 같은 스냅샷은 목록을 교체하지 않는다. 화면 제목은 `Recent files`, `Generation history`이며 저장 디렉터리명 `Generation History`는 유지한다. 별도 인덱스·프롬프트·생성 요청 파일을 드라이브에 쓰지 않는다.\n"
+      "raw": "`DashboardFiles`는 iiSocietyContainer의 유효한 드라이브에서 `Files/`와 `Generation History/`만 조회한다. Recent files는 `Files/` 및 그 하위 폴더의 파일만 표시하고, Generation history는 `Generation History/` 바로 아래의 이미지 파일만 표시한다. 두 목록은 출처가 분리되어 있어 생성 이미지가 더 최신이어도 Recent files에 섞이지 않으며, `Files/`가 비어 있으면 Recent files도 빈 상태이다. `Files/` 안의 이미지는 다른 파일과 동일하게 Recent files에 포함한다. Photos·Models·Deleted·Asset Library 등 다른 영역은 두 목록의 조회 대상이 아니다. QtConcurrent 작업 스레드에서 파일을 읽고 수정 시각 내림차순으로 정렬하며, 데스크톱·모바일 모두 각 목록의 상한은 20개이다. 검색은 각 영역의 전체 스냅샷에 먼저 적용한 뒤 최신 20개까지 표시하므로, 처음 표시되지 않은 파일도 검색할 수 있다. `View all files`로 여는 Storage 전체 목록에는 이 대시보드 상한을 적용하지 않는다. 이력의 JSON과 이전 앱별 하위 폴더, 심볼릭 링크, 숨김 파일은 제외한다. 빈 경로·상대 경로는 작업 디렉터리를 열지 않는다. 컨테이너가 바뀌면 진행 중 조회를 취소하고 이전 결과를 폐기한다. `Dashboard`는 필수 `DashboardFiles viewModel`을 주입받고 생성될 때 현재 저장소를 다시 조회한다. 단, 뷰모델이 이미 조회 중이면 같은 조회를 한 번 더 시작하지 않는다. 경로가 같은 뷰모델로 화면을 재생성해도 최신 스냅샷을 읽으며, 앱 재실행·Dashboard 복귀·창 재활성화·모델 가져오기 완료 시에도 갱신한다. 조회 경로는 로컬 드라이브에 직접 연결하므로 네트워크 준비 신호를 기다리지 않는다. 다만 SDK가 아직 공개하지 않은 초기 복제본(`isReady() == false`)은 표시하지 않는다. 뷰모델은 manifest와 대상 디렉터리·파일을 감시해 추가·수정·삭제와 원자적 교체를 150 ms 단위로 모아 다시 조회한다. 컨테이너 전환 시 감시·예약 갱신과 이전 작업을 해제하며, 조회 중 중복 요청은 다음 조회 한 번으로 합친다. 내용이 같은 스냅샷은 목록을 교체하지 않는다. 화면 제목은 `Recent files`, `Generation history`이며 저장 디렉터리명 `Generation History`는 유지한다. 별도 인덱스·프롬프트·생성 요청 파일을 드라이브에 쓰지 않는다.\n",
+      "id": "b000029"
     },
     {
       "id": "b000030",
@@ -475,11 +475,18 @@
       "id": "b000058",
       "kind": "blank",
       "start_line": 79,
-      "end_line": 80,
-      "raw": "\n\n"
+      "end_line": 79,
+      "raw": "\n"
     },
     {
       "id": "b000059",
+      "kind": "blank",
+      "start_line": 80,
+      "end_line": 80,
+      "raw": "\n"
+    },
+    {
+      "id": "b000060",
       "kind": "heading",
       "start_line": 81,
       "end_line": 81,
@@ -488,28 +495,28 @@
       "title": "iiCalendarIntegration 대시보드"
     },
     {
-      "id": "b000060",
+      "id": "b000061",
       "kind": "blank",
       "start_line": 82,
       "end_line": 82,
       "raw": "\n"
     },
     {
-      "id": "b000061",
+      "id": "b000062",
       "kind": "paragraph",
       "start_line": 83,
       "end_line": 88,
       "raw": "[Figma 62:2386](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=62-2386)의\n월간 캘린더와 일별 상세 패널을 대시보드 최상단에 구현했다. 1440 px 데스크톱에서\n사이드바 교체 후 캘린더는 803×370, 상세 패널은 355×370이며 간격은 10이다. 부모의 콘텐츠 여백 24와\n캘린더 내부 여백 10을 사용한다. 캘린더 영역의 가용 폭이 700 미만이면 370 높이의\n두 패널을 세로 배치하고 기존 대시보드 전체 스크롤로 캘린더와 파일 목록에 접근한다.\n글꼴·버튼·체크박스·아이콘은 설치된 LVRS를 사용한다. 테마의 녹색 강조색을 유지한다.\n"
     },
     {
-      "id": "b000062",
+      "id": "b000063",
       "kind": "blank",
       "start_line": 89,
       "end_line": 89,
       "raw": "\n"
     },
     {
-      "id": "b000063",
+      "id": "b000064",
       "kind": "list",
       "start_line": 90,
       "end_line": 102,
@@ -548,56 +555,56 @@
       ]
     },
     {
-      "id": "b000064",
+      "id": "b000065",
       "kind": "blank",
       "start_line": 103,
       "end_line": 103,
       "raw": "\n"
     },
     {
-      "id": "b000065",
+      "id": "b000066",
       "kind": "paragraph",
       "start_line": 104,
       "end_line": 108,
       "raw": "`DashboardCalendar`는 Society의 Qt 표현 계층이다. SDK는 Qt/QML에 의존하지 않으며,\nQML에서 JavaScript Date나 부동소수점 epoch로 일정을 계산하지 않는다. 정확한 시각과\nrevision은 문자열로 전달하여 18자리 초 소수부·64비트 정수가 손실되지 않는다.\n기본 시간대는 생성 시 OS 시간대이며 `timeZone`·`calendarSystem` C++/QML 속성으로\n변경할 수 있다. 현재 디자인의 기본 화면은 Gregorian 달력이며 역법 선택 UI는 추가하지 않았다.\n"
     },
     {
-      "id": "b000066",
+      "id": "b000067",
       "kind": "blank",
       "start_line": 109,
       "end_line": 109,
       "raw": "\n"
     },
     {
-      "id": "b000067",
+      "id": "b000068",
       "kind": "paragraph",
       "start_line": 110,
       "end_line": 114,
       "raw": "조회는 QtConcurrent에서 실행한다. 컨테이너·날짜 변경 시 이전 요청의 결과를 폐기하고\n중복 요청은 다음 한 번으로 합친다. 대시보드가 활성인 동안 30초마다, 대시보드 복귀 시\n갱신한다. 컨테이너가 최초 복제를 마치면 파일 모델의 갱신을 통해 다시 연결한다.\n일별 총수와 첨부파일은 SDK의 중복 제거 규칙을 사용한다. SDK 조회 한도를 초과하면\n오류를 표시하며 결과를 조용히 잘라내지 않는다.\n"
     },
     {
-      "id": "b000068",
+      "id": "b000069",
       "kind": "blank",
       "start_line": 115,
       "end_line": 115,
       "raw": "\n"
     },
     {
-      "id": "b000069",
+      "id": "b000070",
       "kind": "paragraph",
       "start_line": 116,
       "end_line": 123,
       "raw": "SQLite 경로는 선택한 `.societycontainer/.society-runtime/calendar/<SHA256(containerId)>.sqlite`이다.\n외부 AppData 경로나 환경 변수 지정 디렉터리에 새 일정 파일을 생성하지 않는다.\n드라이브 경로 이동 후에도 동일 식별자의 데이터는 유지하고 다른 컨테이너의 일정은 격리한다.\nSQLite/WAL 파일을 일반 파일 동기화에 넣지 않으며 **현재 일정은 기기 로컬 데이터**이다.\n외부 캘린더 공급자, OS 일정 가져오기, 원격 일정 동기화는 이 구현에 포함되지 않는다.\n일정 생성·편집은 아래 독립 Calendar 작업 화면에서 제공한다.\n기존 SDK 소비자는 `databasePath`의 `iiCalendarIntegration::Store::put`으로 이벤트·\n할 일·활동·메모·알림·첨부를 기록하고 `refresh()`로 화면에 반영할 수 있다.\n"
     },
     {
-      "id": "b000070",
+      "id": "b000071",
       "kind": "blank",
       "start_line": 124,
       "end_line": 124,
       "raw": "\n"
     },
     {
-      "id": "b000071",
+      "id": "b000072",
       "kind": "heading",
       "start_line": 125,
       "end_line": 125,
@@ -606,42 +613,42 @@
       "title": "독립 Calendar 작업 화면"
     },
     {
-      "id": "b000072",
+      "id": "b000073",
       "kind": "blank",
       "start_line": 126,
       "end_line": 126,
       "raw": "\n"
     },
     {
-      "id": "b000073",
+      "id": "b000074",
       "kind": "paragraph",
       "start_line": 127,
       "end_line": 129,
       "raw": "Dashboard 사이드바의 **Calendar**는 홈의 작은 월간 위젯과 별개인 작업 화면을 연다.\nHome으로 돌아가면 기존 파일·생성 기록과 작은 위젯을 그대로 사용할 수 있다. Activity는\n기존 활동 목록을 연다. 사이드바 아이템의 trailing chevron은 표시하지 않는다.\n"
     },
     {
-      "id": "b000074",
+      "id": "b000075",
       "kind": "blank",
       "start_line": 130,
       "end_line": 130,
       "raw": "\n"
     },
     {
-      "id": "b000075",
+      "id": "b000076",
       "kind": "paragraph",
       "start_line": 131,
       "end_line": 136,
       "raw": "기준 Figma는 Week `623:4007`, Day `623:4008`, Month `623:4009`, Year `623:4010`,\nQuick add `623:4011`이다. 1600×960 창에서 전역 툴바 56, 사이드바 204, 간격 16을\n유지하며 작업 영역은 1380 폭이다. 작업 헤더는 64 높이이며 왼쪽 컨텍스트 248,\n중앙 가변 영역, 오른쪽 상세 288을 사용한다. 배경 패널을 추가하지 않고\nLVRS ApplicationWindow 및 Theme 토큰과 LVRS 입력·버튼·체크박스·세그먼트를 사용한다.\n창이 좁아지면 캘린더·작업 목록과 이벤트 상세를 Drawer로 열고, 편집 폼은 창 안에서 스크롤한다.\n"
     },
     {
-      "id": "b000076",
+      "id": "b000077",
       "kind": "blank",
       "start_line": 137,
       "end_line": 137,
       "raw": "\n"
     },
     {
-      "id": "b000077",
+      "id": "b000078",
       "kind": "list",
       "start_line": 138,
       "end_line": 161,
@@ -685,28 +692,28 @@
       ]
     },
     {
-      "id": "b000078",
+      "id": "b000079",
       "kind": "blank",
       "start_line": 162,
       "end_line": 162,
       "raw": "\n"
     },
     {
-      "id": "b000079",
+      "id": "b000080",
       "kind": "paragraph",
       "start_line": 163,
       "end_line": 169,
       "raw": "`CalendarWorkspace`는 `DashboardCalendar`와 iiCalendarIntegration Store를 조합하는 GUI 표현 계층이다.\n날짜·시간대·반복·저장 검증은 SDK가 처리하며 QML에는 날짜 문자열·분 단위 배치 자료를 전달한다.\n비동기 조회는 비활성 화면에서 중단하고 세대 번호로 이전 요청의 결과를 폐기한다.\nHome에서는 작업 화면을 생성하지 않으며 날짜·보기·시간대가 같으면 그리드 자료를 재사용한다.\n월간 조회는 앞뒤 달의 42칸 전체를 포함하고, 일정 투영은 실제 일정과 겹치는 날짜로 계산 범위를 제한한다.\n캘린더 목록은 저장소의 실제 calendarId에서 구성하며 최초 Personal만 빈 기본 목록으로 제공한다.\nFigma 예시 일정·가짜 참여자·캘린더는 실제 사용자 저장소에 넣지 않는다.\n"
     },
     {
-      "id": "b000080",
+      "id": "b000081",
       "kind": "blank",
       "start_line": 170,
       "end_line": 170,
       "raw": "\n"
     },
     {
-      "id": "b000081",
+      "id": "b000082",
       "kind": "heading",
       "start_line": 171,
       "end_line": 171,
@@ -715,28 +722,28 @@
       "title": "빌드와 검증"
     },
     {
-      "id": "b000082",
+      "id": "b000083",
       "kind": "blank",
       "start_line": 172,
       "end_line": 172,
       "raw": "\n"
     },
     {
-      "id": "b000083",
+      "id": "b000084",
       "kind": "paragraph",
       "start_line": 173,
       "end_line": 175,
       "raw": "먼저 `SDK/iiCalendarIntegration` README대로 SDK를 빌드·테스트하고 `build/install`에 설치한다.\nSociety의 기존 CMake 설정에 다음 패키지 경로를 추가한다(크로스 빌드는 대상 플랫폼용\nICU·SQLite·iiCalendarIntegration 설치본을 사용해야 한다).\n"
     },
     {
-      "id": "b000084",
+      "id": "b000085",
       "kind": "blank",
       "start_line": 176,
       "end_line": 176,
       "raw": "\n"
     },
     {
-      "id": "b000085",
+      "id": "b000086",
       "kind": "fenced_code",
       "start_line": 177,
       "end_line": 183,
@@ -746,42 +753,42 @@
       "closed": true
     },
     {
-      "id": "b000086",
+      "id": "b000087",
       "kind": "blank",
       "start_line": 184,
       "end_line": 184,
       "raw": "\n"
     },
     {
-      "id": "b000087",
+      "id": "b000088",
       "kind": "paragraph",
       "start_line": 185,
       "end_line": 190,
       "raw": "`Society.Calendar`는 실제 SQLite 데이터의 월간 표시, 고정밀 시각 전달, 완료 상태 재열기,\nrevision 충돌, 잘못된 날짜·시간대, DST 전환일, 컨테이너별 격리와 오래된 응답 폐기를 검사한다.\n`SocietyDriveTests dashboardCalendarMatchesFigmaAndNavigates`는 실제 Dashboard QML의\nFigma 치수, 점·날짜 선택, 전체 목록·뒤로 이동, 작업 완료, 첨부 경계, 월·일·오늘 이동,\n390/760 px 세로 배치를 검사한다. `build/calendar-dashboard.png`와\n`build/calendar-dashboard-mobile.png`에 테스트 창을 캡처한다.\n"
     },
     {
-      "id": "b000088",
+      "id": "b000089",
       "kind": "blank",
       "start_line": 191,
       "end_line": 191,
       "raw": "\n"
     },
     {
-      "id": "b000089",
+      "id": "b000090",
       "kind": "paragraph",
       "start_line": 192,
       "end_line": 197,
       "raw": "`Society.CalendarWorkspace`는 실제 Main/Dashboard를 열어 Calendar 진입, Day/Week/Month/Year\n전환, 새 일정 생성·재편집·삭제, Home 복귀 및 760/390 폭의 편집 창을 검증한다.\nmacOS Cocoa에서 실행하고 `SOCIETY_CALENDAR_SCREENSHOT_DIR`를 `build/` 내부 경로로 지정하면\n각 보기와 Quick add, 좁은 창의 실제 렌더링을 저장한다. 자동 실행기가 앱 활성 권한을 갖지 않는 경우를\n위해 테스트에서 표현 계층을 명시적으로 활성화하며 실제 앱의 비활성 시 갱신 중단 정책은 유지한다.\n실행 예시는 다음과 같다.\n"
     },
     {
-      "id": "b000090",
+      "id": "b000091",
       "kind": "blank",
       "start_line": 198,
       "end_line": 198,
       "raw": "\n"
     },
     {
-      "id": "b000091",
+      "id": "b000092",
       "kind": "fenced_code",
       "start_line": 199,
       "end_line": 203,
@@ -791,56 +798,63 @@
       "closed": true
     },
     {
-      "id": "b000092",
+      "id": "b000093",
       "kind": "blank",
       "start_line": 204,
       "end_line": 204,
       "raw": "\n"
     },
     {
-      "id": "b000093",
+      "id": "b000094",
       "kind": "paragraph",
       "start_line": 205,
       "end_line": 206,
       "raw": "서로 다른 SDK 설치본을 개발 중인 셸에서는 빌드에 선택한 iiFileProvider::Native 라이브러리 디렉터리를\n`DYLD_LIBRARY_PATH`에 지정한 후 직접 테스트를 실행한다. CTest는 선택된 패키지 경로를 자동으로 지정한다.\n"
     },
     {
-      "id": "b000094",
+      "id": "b000095",
       "kind": "blank",
       "start_line": 207,
-      "end_line": 208,
-      "raw": "\n\n"
+      "end_line": 207,
+      "raw": "\n"
     },
     {
-      "id": "b000095",
+      "id": "b000096",
+      "kind": "blank",
+      "start_line": 208,
+      "end_line": 208,
+      "raw": "\n"
+    },
+    {
+      "id": "b000097",
       "kind": "paragraph",
       "start_line": 209,
       "end_line": 214,
       "raw": "2026-09-19 검증에서 SDK CTest 9/9, Society Calendar 데이터 통합 테스트,\n대시보드 회귀 실행 13/13이 통과했다. macOS Cocoa 네이티브 창에서도 같은 캘린더\n인터랙션을 검증하고 Retina 캡처를 저장했다. 모바일 크기는 macOS 호스트에서의\n반응형 레이아웃 검사이며 iOS/Android 실기기 검증을 의미하지 않는다.\n전체 `Society_qmllint`는 기존 SDK 래퍼의 기반 타입 메타데이터 경고를 출력하지만,\n추가한 Calendar QML 파일에서는 경고가 발생하지 않았다.\n"
     },
     {
-      "id": "b000096",
+      "id": "b000098",
       "kind": "blank",
       "start_line": 215,
       "end_line": 215,
       "raw": "\n"
     },
     {
-      "id": "b000097",
+      "id": "b000099",
       "kind": "paragraph",
       "start_line": 216,
       "end_line": 219,
       "raw": "최종 `build/bin/Society.app`는 서명 검증과 `Society.MacRuntimeLaunch`를 통과했다.\n개발용 DYLD/QML 검색 경로 없이 GUI 실행 파일 776개, 데몬 765개, QML 시작 단계\n810개의 동적 라이브러리가 번들 내부 또는 macOS 시스템 경로에서만 로드되었다.\n컨테이너가 없는 시작도 성공했다. 실행 증거는 `build/calendar-runtime-evidence.log`이다.\n"
     },
     {
-      "id": "b000098",
+      "id": "b000100",
       "kind": "blank",
       "start_line": 220,
       "end_line": 220,
       "raw": "\n"
     },
     {
-      "id": "b000099",
+      "id": "b000101",
       "kind": "heading",
       "start_line": 221,
       "end_line": 221,
@@ -849,112 +863,112 @@
       "title": "대시보드 사이드바 821:1703"
     },
     {
-      "id": "b000100",
+      "id": "b000102",
       "kind": "blank",
       "start_line": 222,
       "end_line": 222,
       "raw": "\n"
     },
     {
-      "id": "b000101",
+      "id": "b000103",
       "kind": "paragraph",
       "start_line": 223,
       "end_line": 228,
       "raw": "[Figma 821:1703](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=821-1703)의\n`DashboardSidebar.qml`은 폭 170 px를 사용하며 바깥 여백 없이 첫 행을 `(0, 0)`에 놓는다.\n행은 너비 170 px, 높이 32 px이고 그룹 사이는 8 px다. 각 행의 18 px 아이콘 슬롯은\n왼쪽 12 px에, 레이블은 왼쪽 38 px에 시작한다. 그룹 제목은 보이지 않으며 행 사이는\n추가 간격·구분선·카드 없이 이어진다. 사이드바는 투명하고 LVRS Navigation ListItem과\nBody 텍스트를 사용한다.\n"
     },
     {
-      "id": "b000102",
+      "id": "b000104",
       "kind": "blank",
       "start_line": 229,
       "end_line": 229,
       "raw": "\n"
     },
     {
-      "id": "b000103",
+      "id": "b000105",
       "kind": "paragraph",
       "start_line": 230,
       "end_line": 234,
       "raw": "Workspace는 LVRS의 `workspace` 폴더 아이콘을 사용한다. Workspace와 Projects의\n선택 배경은 Figma와 같이 LVUI `Accent/Green/Selected` 색을 사용한다. Projects·Calendar·Activity·People·\nOrganization 아이콘은 해당 Figma SVG export를 `App/Society/Dashboard/icons/`에 보존한다.\nGuild 깃발은 같은 Figma 컴포넌트의 `SDK/LVRS/resources/iconset/flag-asset.svg` 원본이다.\n기존 아이콘 리소스를 사용하므로 네트워크 연결이 필요하지 않다.\n"
     },
     {
-      "id": "b000104",
+      "id": "b000106",
       "kind": "blank",
       "start_line": 235,
       "end_line": 235,
       "raw": "\n"
     },
     {
-      "id": "b000105",
+      "id": "b000107",
       "kind": "paragraph",
       "start_line": 236,
       "end_line": 240,
       "raw": "Guilds·Organization은 `StorageNavigation`의 계정별 실제 목록을 사용한다. 항목 선택은\n기존 workspace 요청으로 전달한다. 데이터가 없으면 빈 상태를 표시하며 Figma의\n`GuildName` 3개는 검증 픽스처에서만 사용한다. Projects는 프로젝트 화면을 열고 People은\n기존 기능 안내창을 연다. 모바일 탐색 시트도 같은 사이드바와 목록을 사용하며 선택 후 닫힌다.\n좁은 높이에서 세로 스크롤과 키보드 포커스에 따른 자동 스크롤을 지원한다.\n"
     },
     {
-      "id": "b000106",
+      "id": "b000108",
       "kind": "blank",
       "start_line": 241,
       "end_line": 241,
       "raw": "\n"
     },
     {
-      "id": "b000107",
+      "id": "b000109",
       "kind": "paragraph",
       "start_line": 242,
       "end_line": 246,
       "raw": "`Society.DashboardSidebar`는 참조 프레임의 170×844 치수와 그룹·아이콘·레이블 위치,\nWorkspace와 Projects의 선택 상태, 실제 클릭과 Space, 좁은 높이에서의 포커스 접근,\n동적 목록 제거를 검사한다. 필요할 때 `SOCIETY_DASHBOARD_SIDEBAR_SCREENSHOT_PATH`로 이미지를 저장할 수 있다.\n`dashboardSidebarOpensCalendarAndAccountMemberships`는 Calendar·Activity 본문 연결과\n실제 계정 목록 선택·계정 해제 후 항목 제거를 검사한다.\n"
     },
     {
-      "id": "b000108",
+      "id": "b000110",
       "kind": "blank",
       "start_line": 247,
       "end_line": 247,
       "raw": "\n"
     },
     {
-      "id": "b000109",
+      "id": "b000111",
       "kind": "paragraph",
       "start_line": 248,
       "end_line": 249,
       "raw": "2026-09-19의 204×844 사이드바 검사와 캡처는 이전 Figma 시안에 대한 과거 증거다.\n이 결과는 현재 170 px 시안이나 설치된 앱의 검증을 뜻하지 않는다.\n"
     },
     {
-      "id": "b000110",
+      "id": "b000112",
       "kind": "blank",
       "start_line": 250,
       "end_line": 250,
       "raw": "\n"
     },
     {
-      "id": "b000111",
+      "id": "b000113",
       "kind": "paragraph",
       "start_line": 251,
       "end_line": 251,
       "raw": "QuickGenerate 복원 회귀 테스트는 `ctest --test-dir build -R \"^Society.QuickGenerate$\" --output-on-failure`로 실행한다.\n"
     },
     {
-      "id": "b000112",
+      "id": "b000114",
       "kind": "blank",
       "start_line": 252,
       "end_line": 252,
       "raw": "\n"
     },
     {
-      "id": "b000113",
+      "id": "b000115",
       "kind": "paragraph",
       "start_line": 253,
       "end_line": 256,
       "raw": "macOS 배포 도중 서명이 중단되어 생긴 `*.cstemp` 파일은 생성된 앱 번들 안에서만 정리한다.\n배포 잠금 획득 후 helper·라이브러리를 수집하기 전과 서명 직전에 정리하여 임시 실행파일이\n배포 대상으로 다시 들어가지 않도록 한다. `tests/test_macos_runtime.py`는 남은 임시 파일을\n포함한 실제 Mach-O 픽스처의 서명·실행 성공과 번들 외부 파일 보존을 검사한다.\n"
     },
     {
-      "id": "b000114",
+      "id": "b000116",
       "kind": "blank",
       "start_line": 257,
       "end_line": 257,
       "raw": "\n"
     },
     {
-      "id": "b000115",
+      "id": "b000117",
       "kind": "heading",
       "start_line": 258,
       "end_line": 258,
@@ -963,46 +977,83 @@
       "title": "2026-10-23 Calendar 구현 검증"
     },
     {
-      "id": "b000116",
+      "id": "b000118",
       "kind": "blank",
       "start_line": 259,
       "end_line": 259,
       "raw": "\n"
     },
     {
-      "id": "b000117",
+      "id": "b000119",
       "kind": "paragraph",
       "start_line": 260,
       "end_line": 265,
       "raw": "Day·Week·Month·Year·Quick add를 실제 Calendar 작업 화면으로 연결하였다.\n`Society.Calendar`의 데이터 통합 검사 14항목과 `Society.CalendarWorkspace`가 통과하였다.\n네이티브 Cocoa 창에서 5개 보기·생성·재편집·삭제·Home 복귀·760/390 폭을 확인하였다.\n기존 사이드바 2개 및 작은 캘린더 회귀도 통과하였다. 기존 Home 상태 유지 검사는\nCocoa 자동 실행기의 전면 활성화 조건을 만족하지 못해 별도 offscreen 실행으로 통과를 확인하였다.\n이 환경에서는 기존 Qt Labs 메뉴·글꼴 경고가 발생하며 Calendar 추가 QML의 정적 검사 경고는 0개이다.\n"
     },
     {
-      "id": "b000118",
+      "id": "b000120",
       "kind": "blank",
       "start_line": 266,
       "end_line": 266,
       "raw": "\n"
     },
     {
-      "id": "b000119",
+      "id": "b000121",
       "kind": "paragraph",
       "start_line": 267,
       "end_line": 271,
       "raw": "배포 회귀 10개, 앱 서명, 개발용 경로를 제거한 GUI·QML·데몬 실행 및 번들 구성을 검증하였다.\n최종 번들은 310,297,224바이트이며 버전은 `0.1.0`으로 유지하였다.\n이전 설치본을 `build/calendar-implementation/previous/Society.app`에 보존한 뒤\n`/Applications/Society.app`을 원자적으로 교체하였다. 설치 앱에서도 각 보기와 새 일정 창을\n직접 열어 확인하고 편집 창은 저장하지 않고 닫았다. 예시 일정은 임시 테스트 컨테이너에만 기록하였다.\n"
     },
     {
-      "id": "b000120",
+      "id": "b000122",
       "kind": "blank",
       "start_line": 272,
       "end_line": 272,
       "raw": "\n"
     },
     {
-      "id": "b000121",
+      "id": "b000123",
       "kind": "paragraph",
       "start_line": 273,
       "end_line": 274,
       "raw": "실행 캡처·로그·설치 해시 및 검증 목록은 `build/calendar-implementation/`에 있다.\n`verification.json`은 소스 해시와 각 검증의 환경·결과를, `installation.json`은 설치본과 백업 경로를 기록한다.\n"
+    },
+    {
+      "id": "b000124",
+      "kind": "blank",
+      "start_line": 275,
+      "end_line": 275,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 276,
+      "end_line": 276,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000125"
+    },
+    {
+      "id": "b000126",
+      "kind": "blank",
+      "start_line": 277,
+      "end_line": 277,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 278,
+      "end_line": 278,
+      "raw": "- 변경: Grok Bot (Society 관리자) | 2026-12-09T21:10:00+09:00 | 생성 시 재조회 복원(2026-11-10 fc572e0에서 빠진 동작), 조회 중에는 중복 조회하지 않음 기록\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Grok Bot (Society 관리자) | 2026-12-09T21:10:00+09:00 | 생성 시 재조회 복원(2026-11-10 fc572e0에서 빠진 동작), 조회 중에는 중복 조회하지 않음 기록",
+          "checked": null
+        }
+      ],
+      "id": "b000127"
     }
   ],
   "outline": [
@@ -1039,7 +1090,7 @@
       "start_line": 74
     },
     {
-      "block_id": "b000059",
+      "block_id": "b000060",
       "parent_id": "b000003",
       "level": 2,
       "title": "iiCalendarIntegration 대시보드",
@@ -1047,23 +1098,23 @@
       "start_line": 81
     },
     {
-      "block_id": "b000071",
-      "parent_id": "b000059",
+      "block_id": "b000072",
+      "parent_id": "b000060",
       "level": 3,
       "title": "독립 Calendar 작업 화면",
       "anchor": "독립-calendar-작업-화면",
       "start_line": 125
     },
     {
-      "block_id": "b000081",
-      "parent_id": "b000059",
+      "block_id": "b000082",
+      "parent_id": "b000060",
       "level": 3,
       "title": "빌드와 검증",
       "anchor": "빌드와-검증",
       "start_line": 171
     },
     {
-      "block_id": "b000099",
+      "block_id": "b000101",
       "parent_id": "b000003",
       "level": 2,
       "title": "대시보드 사이드바 821:1703",
@@ -1071,12 +1122,20 @@
       "start_line": 221
     },
     {
-      "block_id": "b000115",
-      "parent_id": "b000099",
+      "block_id": "b000117",
+      "parent_id": "b000101",
       "level": 3,
       "title": "2026-10-23 Calendar 구현 검증",
       "anchor": "2026-10-23-calendar-구현-검증",
       "start_line": 258
+    },
+    {
+      "block_id": "b000125",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 276
     }
   ],
   "indexes": {
@@ -1092,6 +1151,20 @@
         "block_id": "b000009",
         "line": 16,
         "text": "브랜드 색상을 대체하지 않는다. 배경 유리 효과는 LVRS 창의",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000009",
+        "line": 19,
+        "text": "실제 안내창의 크기·글자·색상·배경 캡처 경로와 확인 버튼 닫기를 검증한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000019",
+        "line": 33,
+        "text": "데스크톱 콘텐츠를 창 위쪽에서 바로 시작하고, `nativeTitleBarHeight`를 상단 바 높이에 연결해 macOS의 실제 창 버튼과 탭·검색·알림·계정 버튼의 중심을 맞춘다. 214×22 px 세그먼트는 행의 세로 중앙에 배치한다. `nativeTitleBarControlsRect` 오른쪽에 8 px 여백을 두어 탭과 창 버튼이 겹치지 않도록 한다. 전체 화면에서는 네이티브 버튼 예약 폭을 없애며, 복귀와 크기 변경은 LVRS가 처리한다. `windowDragHandleHeight`는 같은 행 전체를 덮고 `windowDragExclusionItems`로 탭·검색·알림·계정·Storage actions 영역을 제외하여 클릭과 입력을 보존한다. 좁은 창에서는 검색창이 숨겨진다. 모바일은 기존 안전 영역과 내비게이션 구조를 유지한다. [모바일 레이아웃](MobileViews.md)을 참조한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
@@ -1126,75 +1199,96 @@
       {
         "block_id": "b000029",
         "line": 50,
-        "text": "`DashboardFiles`는 iiSocietyContainer의 유효한 드라이브에서 `Files/`와 `Generation History/`만 조회한다. Recent files는 `Files/` 및 그 하위 폴더의 파일만 표시하고, Generation history는 `Generation History/` 바로 아래의 이미지 파일만 표시한다. 두 목록은 출처가 분리되어 있어 생성 이미지가 더 최신이어도 Recent files에 섞이지 않으며, `Files/`가 비어 있으면 Recent files도 빈 상태이다. `Files/` 안의 이미지는 다른 파일과 동일하게 Recent files에 포함한다. Photos·Models·Deleted·Asset Library 등 다른 영역은 두 목록의 조회 대상이 아니다. QtConcurrent 작업 스레드에서 파일을 읽고 수정 시각 내림차순으로 정렬하며, 데스크톱·모바일 모두 각 목록의 상한은 20개이다. 검색은 각 영역의 전체 스냅샷에 먼저 적용한 뒤 최신 20개까지 표시하므로, 처음 표시되지 않은 파일도 검색할 수 있다. `View all files`로 여는 Storage 전체 목록에는 이 대시보드 상한을 적용하지 않는다. 이력의 JSON과 이전 앱별 하위 폴더, 심볼릭 링크, 숨김 파일은 제외한다. 빈 경로·상대 경로는 작업 디렉터리를 열지 않는다. 컨테이너가 바뀌면 진행 중 조회를 취소하고 이전 결과를 폐기한다. `Dashboard`는 필수 `DashboardFiles viewModel`을 주입받고 생성될 때 현재 저장소를 다시 조회한다. 경로가 같은 뷰모델로 화면을 재생성해도 최신 스냅샷을 읽으며, 앱 재실행·Dashboard 복귀·창 재활성화·모델 가져오기 완료 시에도 갱신한다. 조회 경로는 로컬 드라이브에 직접 연결하므로 네트워크 준비 신호를 기다리지 않는다. 다만 SDK가 아직 공개하지 않은 초기 복제본(`isReady() == false`)은 표시하지 않는다. 뷰모델은 manifest와 대상 디렉터리·파일을 감시해 추가·수정·삭제와 원자적 교체를 150 ms 단위로 모아 다시 조회한다. 컨테이너 전환 시 감시·예약 갱신과 이전 작업을 해제하며, 조회 중 중복 요청은 다음 조회 한 번으로 합친다. 내용이 같은 스냅샷은 목록을 교체하지 않는다. 화면 제목은 `Recent files`, `Generation history`이며 저장 디렉터리명 `Generation History`는 유지한다. 별도 인덱스·프롬프트·생성 요청 파일을 드라이브에 쓰지 않는다.",
+        "text": "`DashboardFiles`는 iiSocietyContainer의 유효한 드라이브에서 `Files/`와 `Generation History/`만 조회한다. Recent files는 `Files/` 및 그 하위 폴더의 파일만 표시하고, Generation history는 `Generation History/` 바로 아래의 이미지 파일만 표시한다. 두 목록은 출처가 분리되어 있어 생성 이미지가 더 최신이어도 Recent files에 섞이지 않으며, `Files/`가 비어 있으면 Recent files도 빈 상태이다. `Files/` 안의 이미지는 다른 파일과 동일하게 Recent files에 포함한다. Photos·Models·Deleted·Asset Library 등 다른 영역은 두 목록의 조회 대상이 아니다. QtConcurrent 작업 스레드에서 파일을 읽고 수정 시각 내림차순으로 정렬하며, 데스크톱·모바일 모두 각 목록의 상한은 20개이다. 검색은 각 영역의 전체 스냅샷에 먼저 적용한 뒤 최신 20개까지 표시하므로, 처음 표시되지 않은 파일도 검색할 수 있다. `View all files`로 여는 Storage 전체 목록에는 이 대시보드 상한을 적용하지 않는다. 이력의 JSON과 이전 앱별 하위 폴더, 심볼릭 링크, 숨김 파일은 제외한다. 빈 경로·상대 경로는 작업 디렉터리를 열지 않는다. 컨테이너가 바뀌면 진행 중 조회를 취소하고 이전 결과를 폐기한다. `Dashboard`는 필수 `DashboardFiles viewModel`을 주입받고 생성될 때 현재 저장소를 다시 조회한다. 단, 뷰모델이 이미 조회 중이면 같은 조회를 한 번 더 시작하지 않는다. 경로가 같은 뷰모델로 화면을 재생성해도 최신 스냅샷을 읽으며, 앱 재실행·Dashboard 복귀·창 재활성화·모델 가져오기 완료 시에도 갱신한다. 조회 경로는 로컬 드라이브에 직접 연결하므로 네트워크 준비 신호를 기다리지 않는다. 다만 SDK가 아직 공개하지 않은 초기 복제본(`isReady() == false`)은 표시하지 않는다. 뷰모델은 manifest와 대상 디렉터리·파일을 감시해 추가·수정·삭제와 원자적 교체를 150 ms 단위로 모아 다시 조회한다. 컨테이너 전환 시 감시·예약 갱신과 이전 작업을 해제하며, 조회 중 중복 요청은 다음 조회 한 번으로 합친다. 내용이 같은 스냅샷은 목록을 교체하지 않는다. 화면 제목은 `Recent files`, `Generation history`이며 저장 디렉터리명 `Generation History`는 유지한다. 별도 인덱스·프롬프트·생성 요청 파일을 드라이브에 쓰지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000063",
+        "block_id": "b000064",
         "line": 102,
         "text": "날짜별 빈 상태를 표시하며 사용자 데이터베이스에 데모를 자동 삽입하지 않는다.",
         "basis": "lexical_match",
         "context": "list"
       },
       {
-        "block_id": "b000065",
+        "block_id": "b000066",
         "line": 105,
         "text": "QML에서 JavaScript Date나 부동소수점 epoch로 일정을 계산하지 않는다. 정확한 시각과",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000069",
+        "block_id": "b000070",
         "line": 117,
         "text": "외부 AppData 경로나 환경 변수 지정 디렉터리에 새 일정 파일을 생성하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000073",
+        "block_id": "b000074",
         "line": 129,
         "text": "기존 활동 목록을 연다. 사이드바 아이템의 trailing chevron은 표시하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000077",
+        "block_id": "b000078",
         "line": 155,
         "text": "완전한 자연어 처리나 외부 AI 호출은 사용하지 않는다.",
         "basis": "lexical_match",
         "context": "list"
       },
       {
-        "block_id": "b000077",
+        "block_id": "b000078",
+        "line": 159,
+        "text": "시간 입력을 바꾸지 않은 제목·메모 편집은 기존 초 이하 시각, DST의 중복 시각 및 복수 알림을 보존한다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000078",
         "line": 160,
         "text": "참가자는 로컬 일정 정보로 기록하며 초대 메일을 발송하지 않는다. 알림 설정은 저장되는",
         "basis": "lexical_match",
         "context": "list"
       },
       {
-        "block_id": "b000077",
+        "block_id": "b000078",
         "line": 161,
         "text": "일정 속성이며 이 화면에서 OS 알림 예약·외부 캘린더 동기화를 새로 제공하지 않는다.",
         "basis": "lexical_match",
         "context": "list"
       },
       {
-        "block_id": "b000083",
+        "block_id": "b000084",
         "line": 175,
         "text": "ICU·SQLite·iiCalendarIntegration 설치본을 사용해야 한다).",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000095",
+        "block_id": "b000090",
+        "line": 193,
+        "text": "전환, 새 일정 생성·재편집·삭제, Home 복귀 및 760/390 폭의 편집 창을 검증한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000097",
         "line": 212,
         "text": "반응형 레이아웃 검사이며 iOS/Android 실기기 검증을 의미하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000109",
+        "block_id": "b000105",
+        "line": 232,
+        "text": "Organization 아이콘은 해당 Figma SVG export를 `App/Society/Dashboard/icons/`에 보존한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000111",
         "line": 249,
         "text": "이 결과는 현재 170 px 시안이나 설치된 앱의 검증을 뜻하지 않는다.",
         "basis": "lexical_match",
@@ -1203,12 +1297,12 @@
     ],
     "commands": [
       {
-        "block_id": "b000085",
+        "block_id": "b000086",
         "language": "sh",
         "code": "cmake -S . -B build \\\n  -DiiCalendarIntegration_DIR=/Volumes/Workspace/SDK/iiCalendarIntegration/build/install/lib/cmake/iiCalendarIntegration \\\n  -DICU_ROOT=/Volumes/Workspace/SDK/iiCalendarIntegration/resources/dependencies/icu/install\ncmake --build build --target Society SocietyCalendarTests SocietyDriveTests Society_qmllint --parallel 8\nctest --test-dir build -R '^Society.Calendar$' --output-on-failure\n"
       },
       {
-        "block_id": "b000091",
+        "block_id": "b000092",
         "language": "sh",
         "code": "ctest --test-dir build -R '^Society.Calendar(Workspace)?$' --output-on-failure\nSOCIETY_CALENDAR_SCREENSHOT_DIR=\"$PWD/build/calendar-implementation/runtime\" \\\n  QT_QPA_PLATFORM=cocoa build/bin/SocietyDriveTests calendarWorkspaceRoutesEditsAndRendersFiveDesigns\n"
       }
@@ -1278,14 +1372,14 @@
         "line": 56
       },
       {
-        "block_id": "b000061",
+        "block_id": "b000062",
         "label": "Figma 62:2386",
         "target": "https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=62-2386",
         "kind": "external",
         "line": 83
       },
       {
-        "block_id": "b000101",
+        "block_id": "b000103",
         "label": "Figma 821:1703",
         "target": "https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=821-1703",
         "kind": "external",
@@ -1295,7 +1389,7 @@
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

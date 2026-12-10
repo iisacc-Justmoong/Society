@@ -43,7 +43,9 @@ void SocietyAccountUpdateFeed::grantApplicationDelta(std::string product, std::s
 
 void SocietyAccountUpdateFeed::request(std::string product, std::string platform, std::string action,
         std::string version, std::string baseVersion, std::string format, std::string requestId, Completion done) {
-    if (reply_ || product != "society" || !account_) {
+    // These are the product scopes accepted by the account update service.
+    // The server still checks the session, device, entitlement and release.
+    if (reply_ || (product != "society" && product != "dreamscapes" && product != "congregation") || !account_) {
         if (done) done({}, "Society account update service unavailable");
         return;
     }

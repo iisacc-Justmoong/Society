@@ -41,19 +41,26 @@ signals:
     void changed();
     void societyRequested();
 private:
-    // A published package is distinct from an installed app or a license grant.
-    struct MacOSPackage {
+    // The optional external package and managed app image are independent
+    // distribution channels, neither of which grants a product license.
+    struct MacOSRelease {
         QUrl url;
         QString version;
         QString minimumSystemVersion;
         QByteArray sha256;
         qint64 sizeBytes = 0;
+        // A separately published full application image is required for the
+        // Society-managed first install. The package remains a download only.
+        QUrl imageUrl;
+        QByteArray imageSha256;
+        qint64 imageSizeBytes = 0;
+        QString developerTeam;
     };
-    static QHash<QString, MacOSPackage> macosPackages(const QByteArray &distribution);
+    static QHash<QString, MacOSRelease> macosReleases(const QByteArray &distribution);
 
     QVariantList m_apps;
     QHash<QString, QUrl> m_storeLinks;
-    QHash<QString, MacOSPackage> m_macosPackages;
+    QHash<QString, MacOSRelease> m_macosReleases;
     DistributionPlatform m_platform = DistributionPlatform::Other;
     std::function<bool(const QUrl &)> m_openUrl;
     std::function<QString(const QString &)> m_installedAppPath;

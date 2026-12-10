@@ -17,6 +17,11 @@
 namespace m = iiMultimodalAgent::mcp;
 namespace a = iiMultimodalAgent::agent;
 namespace {
+// Keep each broker socket below the platform's Unix-domain path limit while
+// retaining test data under the resource state directory and isolating runs.
+QString fixtureTemplate(const QString &name) {
+    return QFileInfo(QStringLiteral(MCP_TEST_DIRECTORY)).dir().filePath(name + QStringLiteral("-XXXXXX"));
+}
 // The real executable owns the controllers; the test uses only its public MCP API.
 struct AppProcess : QProcess {
     QByteArray output;
@@ -42,6 +47,7 @@ struct AppProcess : QProcess {
         env.insert("SOCIETY_DISABLE_SESSION_RESTORE", "1");
         env.insert("SOCIETY_DISABLE_NATIVE_DRIVE", "1");
         env.insert("SOCIETY_DISABLE_PHOTOS", "1");
+        env.insert("SOCIETY_STARTUP_TRACE", "1");
         env.insert("IILOCALLLM_APP_ENDPOINTS", base + "/apps");
         env.insert("IILOCALLLM_DISABLE_APP_MCP", enabled ? "0" : "1");
         env.insert("QT_QPA_PLATFORM", "offscreen"); env.insert("QT_QUICK_BACKEND", "software");
@@ -64,14 +70,27 @@ struct AppProcess : QProcess {
             options.bearerToken=[token=endpoints.first().bearerToken]{return token;};
             options.initializeTimeoutMs=2000; options.requestTimeoutMs=2000;
             m::HttpClient client(options); const auto result=client.callTool("ui_status",{}); client.close();
-            return !result.value("isError").toBool();
+            const auto state=result.value("structuredContent").toObject();
+            return !result.value("isError").toBool() && state.value("has_drive").toBool()
+                && state.value("contents_available").toBool();
         } catch (const std::exception &) {return false;}
+    }
+    bool waitForUi(const QString &base) {
+        QElapsedTimer timer; timer.start();
+        while (timer.elapsed() < 30000 && state() != NotRunning && daemon.state() != NotRunning) {
+            if (uiReady(base)) return true;
+            QTest::qWait(100);
+        }
+        output += readAll();
+        output += daemon.readAll();
+        if (daemon.state() == NotRunning) output += "\nSociety test daemon exited before UI registration.\n";
+        return false;
     }
     bool waitForRoot() {
         QElapsedTimer timer; timer.start();
         while (state() != NotRunning && timer.elapsed() < 25000) {
             waitForReadyRead(100); output += readAll();
-            if (output.contains("bootstrap.entry.root-loaded")) return true;
+            if (output.contains("society.native.apps.ready")) return true;
         }
         return false;
     }
@@ -129,13 +148,13 @@ class McpTests : public QObject {
     Q_OBJECT
 private slots:
     void historyApplicationLinkOpensStorage() {
-        QTemporaryDir base(MCP_TEST_DIRECTORY "/mcp-history-link-XXXXXX"); QVERIFY(base.isValid());
+        QTemporaryDir base(fixtureTemplate("mcp-history")); QVERIFY(base.isValid());
         QVERIFY(QDir().mkpath(base.filePath("container.societycontainer")));
         QVERIFY(iiSocietyContainer::SocietyDrive::create(base.filePath("container.societycontainer")));
         AppProcess process; process.startApp(base.path(), true, {"society://generation-history"});
         QVERIFY(process.waitForStarted());
         QVERIFY2(process.waitForRoot(), process.output.constData());
-        QTRY_VERIFY_WITH_TIMEOUT(process.uiReady(base.path()),30000);
+        QVERIFY2(process.waitForUi(base.path()),process.output.constData());
 #ifdef Q_OS_MACOS
         QProcess mounts; mounts.start("/sbin/mount", {}); QVERIFY(mounts.waitForFinished());
         QVERIFY(!mounts.readAllStandardOutput().contains(base.filePath("container.societycontainer").toUtf8()));
@@ -149,12 +168,12 @@ private slots:
         QCOMPARE(state["current_path"].toString(), base.filePath("container.societycontainer/Generation History"));
     }
     void appQuestionsWaitForLocalUiAndCancelWithoutBlockingTools() {
-        QTemporaryDir base(MCP_TEST_DIRECTORY "/mcp-questions-XXXXXX"); QVERIFY(base.isValid()); base.setAutoRemove(false);
+        QTemporaryDir base(fixtureTemplate("mcp-questions")); QVERIFY(base.isValid()); base.setAutoRemove(false);
         QVERIFY(QDir().mkpath(base.filePath("container.societycontainer"))); QVERIFY(QDir().mkpath(base.filePath("tmp")));
         QVERIFY(iiSocietyContainer::SocietyDrive::create(base.filePath("container.societycontainer")));
         AppProcess process; process.startApp(base.path(), true); QVERIFY(process.waitForStarted());
         QVERIFY2(process.waitForRoot(), process.output.constData());
-        QTRY_VERIFY_WITH_TIMEOUT(process.uiReady(base.path()),30000);
+        QVERIFY2(process.waitForUi(base.path()),process.output.constData());
         const auto discovered=m::discoverLocalApplications(base.filePath("apps")); QCOMPARE(discovered.applications.size(),1);
         auto client=std::make_shared<m::HttpClient>(clientOptions(discovered.applications.first()));
         QCOMPARE(client->serverCapabilities()["experimental"].toObject()["iisacc/userQuestions"].toObject()["responseChannel"],"local-ui");
@@ -183,7 +202,7 @@ private slots:
         QVERIFY2(!process.output.contains("UserQuestionsSheet.qml:"),process.output.constData());
     }
     void actualNavigationAndDiscovery() {
-        QTemporaryDir base(MCP_TEST_DIRECTORY "/mcp-society-XXXXXX"); QVERIFY(base.isValid());
+        QTemporaryDir base(fixtureTemplate("mcp-society")); QVERIFY(base.isValid());
         base.setAutoRemove(false); // Evidence remains in build/, including failures.
         QVERIFY(QDir().mkpath(base.filePath("container.societycontainer")));
         const auto drive = iiSocietyContainer::SocietyDrive::create(base.filePath("container.societycontainer")); QVERIFY(drive);
@@ -193,7 +212,7 @@ private slots:
         second.write("Another entry for the explicit listing limit"); second.close();
         AppProcess process; process.startApp(base.path(), true); QVERIFY(process.waitForStarted());
         QVERIFY2(process.waitForRoot(), process.output.constData());
-        QTRY_VERIFY_WITH_TIMEOUT(process.uiReady(base.path()),30000);
+        QVERIFY2(process.waitForUi(base.path()),process.output.constData());
         const auto discovered = m::discoverLocalApplications(base.filePath("apps"));
         QCOMPARE(discovered.applications.size(), 1);
         const auto endpoint = discovered.applications.first();
@@ -211,7 +230,11 @@ private slots:
         QCOMPARE(toolNames, QSet<QString>({"status", "ui_status", "open_section", "navigate", "refresh",
             "list_entries", "file_job_submit", "file_job_status", "model_import_submit", "semantic_read", "semantic_relations", "semantic_set_metadata",
             "semantic_set_relation", "semantic_remove_relation", "semantic_rebind",
-            "iiLocalLLM.agent.permissions.get", "AskUserQuestion"}));
+            "iiLocalLLM.agent.permissions.get", "AskUserQuestion",
+            "workspace_agent_status", "workspace_agent_send", "workspace_agent_new", "workspace_agent_cancel", "workspace_agent_select",
+            "space_agent_status", "space_agent_send", "space_agent_cancel", "suggested_status", "suggested_refresh", "recent_status", "recent_refresh",
+            "resource_inspect", "resource_duplicate_candidates", "resource_compare_bytes", "resource_content_index", "resource_content_search",
+            "resource_content_policy", "resource_content_policy_set", "resource_search", "resource_lineage", "resource_cleanup_plan"}));
         const auto permissions = call(client, "iiLocalLLM.agent.permissions.get");
         QVERIFY(!permissions["isError"].toBool());
         const auto policy = permissions["structuredContent"].toObject();
@@ -239,6 +262,11 @@ private slots:
             foundFixture |= entry.toObject()["name"] == "mcp-fixture.bin";
         QVERIFY(foundFixture);
         QVERIFY(!QJsonDocument(response).toJson().contains("Fixture contents"));
+#ifdef Q_OS_UNIX
+        const auto escaped = base.filePath("container.societycontainer/Asset Library/outside-link");
+        QVERIFY(QFile::link(base.path(), escaped));
+        QVERIFY(call(client, "navigate", {{"path", escaped}})["isError"].toBool());
+#endif
         response = call(client, "navigate", {{"path", base.path()}}); QVERIFY(response["isError"].toBool());
         QCOMPARE(call(client, "ui_status")["structuredContent"].toObject()["current_path"].toString(), base.filePath("container.societycontainer/Asset Library"));
         QVERIFY(call(client, "open_section", {{"key", "unknown"}})["isError"].toBool());
@@ -271,7 +299,7 @@ private slots:
         connections.refresh(); QVERIFY(connections.status().isEmpty()); QVERIFY(registry->definitions().isEmpty());
     }
     void disabledAppDoesNotAdvertise() {
-        QTemporaryDir base(MCP_TEST_DIRECTORY "/mcp-disabled-XXXXXX"); QVERIFY(base.isValid());
+        QTemporaryDir base(fixtureTemplate("mcp-disabled")); QVERIFY(base.isValid());
         QVERIFY(QDir().mkpath(base.filePath("container.societycontainer")));
         QVERIFY(iiSocietyContainer::SocietyDrive::create(base.filePath("container.societycontainer")));
         AppProcess process; process.startApp(base.path(), false); QVERIFY(process.waitForStarted());

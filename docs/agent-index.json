@@ -14,21 +14,21 @@
       "document_id": "urn:iisacc:document:e8d5bb8c34e9ead09c97715802a40b312b5105e23c0a0d473fa7a93b8583c6b2",
       "source": "AGENT.md",
       "agent_json": "docs/Entrypoints/AGENT.agent.json",
-      "source_sha256": "4cfb37b95fa8781e2c48feb2464684fc798f342ba4f76ccffa577ea3ed32e3d1",
+      "source_sha256": "b746701556e0344b00f0c832d768f414c5574c115210b84f4b467f0ca6083ef0",
       "role": "instructions"
     },
     {
       "document_id": "urn:iisacc:document:6f9d6c6311a30e62a88b1daaaef5b103a11d89b466e222897d9c16a21ead5a68",
       "source": "LICENSING.md",
       "agent_json": "docs/Entrypoints/LICENSING.agent.json",
-      "source_sha256": "629af7be7391f3cda4d302ef93b8f164fde800b301464da5aadcd13f3c1d0082",
+      "source_sha256": "4c1cb52ba4fd3960e7dea2d5c80b1f9c1b9622f51ca58233ee4e6e9613eeff43",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:a8e949809ff94f51752856b9cbb45c547abeab4dc549b1d63d72e710bbc83abe",
       "source": "README.md",
       "agent_json": "docs/Entrypoints/README.agent.json",
-      "source_sha256": "1906a4a291510b9d47660ef5df684183f03e84b6541b32d4f98a3b2ba71e9097",
+      "source_sha256": "636eca0a8c2ebb2b77eb3b4e40f51f8d4e1708731ce10fc4bb4d01bde959c7e5",
       "role": "overview"
     },
     {
@@ -56,7 +56,7 @@
       "document_id": "urn:iisacc:document:edddfd24ab315e12dc0778619b31665f6d3f4c55aefc5152391281c5c9cd256a",
       "source": "docs/AgentIntegration.md",
       "agent_json": "docs/AgentIntegration.agent.json",
-      "source_sha256": "5e42a117428088c672bb648e64daf0e609a3eedfd073d9924fb36d5f21811bc8",
+      "source_sha256": "009dd90eaa93afd47f3d5681457abe6d2481c10f8ba99029d8d09874cb4c895c",
       "role": "guide"
     },
     {
@@ -70,7 +70,7 @@
       "document_id": "urn:iisacc:document:9828f1e89315f112f48b64792064bacc2b35e817f2de39a2418bc3edda3376a0",
       "source": "docs/AppsMainWindow.md",
       "agent_json": "docs/AppsMainWindow.agent.json",
-      "source_sha256": "b80357011d8445cb00a0f664211c437e07503371412ef1b9de8dc71f25441a8e",
+      "source_sha256": "7a09169ce32f112207a5ab5579b915a229cd4f5e5c9ab1fadfa0d7d467f27b3e",
       "role": "guide"
     },
     {
@@ -119,7 +119,7 @@
       "document_id": "urn:iisacc:document:575156b377c0dc0fdbb52a097a6e94da7e63a176434e94052b0b82888139c97a",
       "source": "docs/Dashboard.md",
       "agent_json": "docs/Dashboard.agent.json",
-      "source_sha256": "11dd7fc8572903e17a0c9262223521acb5881d0876463c3634ca6f6a016400c0",
+      "source_sha256": "1c38c930efdd7ddfe27358fd62031da0b47eb7a278e523d76781969ad700fc30",
       "role": "guide"
     },
     {
@@ -133,7 +133,7 @@
       "document_id": "urn:iisacc:document:e8821a5715f4ec76776afd0faebbcfd5e9372d0bf41ff2df58113cf826961acc",
       "source": "docs/Environment.md",
       "agent_json": "docs/Environment.agent.json",
-      "source_sha256": "635f8c7484f32c771af4242218a964cf8a48c311c81a7b3b34cf849da38fa445",
+      "source_sha256": "39658f6ba9bbd3c1be9f8785838ccf8a917e52c92520baf4142f1ec5e0e2636f",
       "role": "guide"
     },
     {
@@ -252,7 +252,7 @@
       "document_id": "urn:iisacc:document:a6e7b3ebe8b76ddf50dff11c79a78afcd0e81004d480e0424542fdd5763df975",
       "source": "docs/Mcp.md",
       "agent_json": "docs/Mcp.agent.json",
-      "source_sha256": "67863cb5c7482c34ea8c6ae73b5af1d3f542645faa0dcb6f91fc2a6b9c5c5b03",
+      "source_sha256": "a4d4c7bb84aa345636153cf8b5eb0ea585e8c822bc892dfeaf3673ac4e86a25d",
       "role": "guide"
     },
     {
@@ -315,7 +315,7 @@
       "document_id": "urn:iisacc:document:eed96e5f4f1e4f059e3335c3c5d956b1f3c8ebc3885350633576c3a1d163e7d8",
       "source": "docs/NativeApps.md",
       "agent_json": "docs/NativeApps.agent.json",
-      "source_sha256": "baceaa006808a2ff7471b1cb47c5dd1ba9d6830c5d5cd42abe336b147c1c8b97",
+      "source_sha256": "bfdcea4e452f72b6ff6e96f24aac119ad6e4dc87378ec126740823d1ec6e8b22",
       "role": "guide"
     },
     {
@@ -350,7 +350,7 @@
       "document_id": "urn:iisacc:document:6c6c8beef7569345d0f3265d7f92b0a131be4133e6bcda017f19e31d8b8e315a",
       "source": "docs/NativeStorageView.md",
       "agent_json": "docs/NativeStorageView.agent.json",
-      "source_sha256": "3764a24d6481ba310068f1d154d56f918225c073b4ef62f3a07e98fa55d6ed7f",
+      "source_sha256": "f78964db23e9c8b54710735f784201c33e8e0b5c5d50a842eb04440143a5cc6e",
       "role": "guide"
     },
     {
@@ -434,7 +434,7 @@
       "document_id": "urn:iisacc:document:9f69a2237202a745dc22cf0edb4cb6bbd8f6324ffe79195b6cf3d485402be4ad",
       "source": "docs/Preferences.md",
       "agent_json": "docs/Preferences.agent.json",
-      "source_sha256": "2dc2fd22bb0a7346b314f5372ca02f5864a04e2b4653cc9a9127209bbef0a56a",
+      "source_sha256": "3c0cbf319c10e63708b3c15506480c104f794914656b67eda17c31efd0027947",
       "role": "guide"
     },
     {
@@ -455,7 +455,7 @@
       "document_id": "urn:iisacc:document:78dfb266327bfdb243e4d7e4156b75d50d4e5e4a4b11cfb9be3814e144c30fdd",
       "source": "docs/README.md",
       "agent_json": "docs/README.agent.json",
-      "source_sha256": "00633228d254f2b5a5bd599b16db2c2d657fc43e8da0f012bb083d4104bf3da1",
+      "source_sha256": "1c34b7ce23204b3db24702f50128754bbb020748e4036c023f01b86d2c04724b",
       "role": "overview"
     },
     {
@@ -518,7 +518,7 @@
       "document_id": "urn:iisacc:document:48be6bd59c27acf8c2e52bab2cf6d9e63a035000153da0d2557dcb66876fb402",
       "source": "docs/SingleAppBuild.md",
       "agent_json": "docs/SingleAppBuild.agent.json",
-      "source_sha256": "6bc736d2fd538c1afe1ab1c98cc2238efe9c1adc1a8f08137de9b68952c37810",
+      "source_sha256": "7f9d3dfe83e38c3a3afb2f6f8cb6ba4f2fb3c9ccf9e1271a7e3ceff695c4dffe",
       "role": "guide"
     },
     {
@@ -532,7 +532,7 @@
       "document_id": "urn:iisacc:document:30a545fdbef839fbe0b4cb663588613eb7f301c2e7792057c75304c90b8d4305",
       "source": "docs/SourceLayout.md",
       "agent_json": "docs/SourceLayout.agent.json",
-      "source_sha256": "6c84422aa93354a3f0ec94cd64429da8523d1ed7e9e2ed71727a701fe06197e1",
+      "source_sha256": "b1171398a20993877e63188f8fd15a62c98b59b92a3d67165a6eb8e71d690182",
       "role": "guide"
     },
     {
@@ -632,6 +632,27 @@
       "agent_json": "docs/Mirrors/Resources/Appicon/README.agent.json",
       "source_sha256": "28bb4396b3cf70d9c5662a22e05420f4317ffb3a409b82e5880f4f11a982a44e",
       "role": "overview"
+    },
+    {
+      "document_id": "urn:iisacc:document:621eeec4c9a6a861346b1acc9f30165634a19bb60c6589f94d8712508fef7c87",
+      "source": "docs/Society-1.0-Plan.md",
+      "agent_json": "docs/Society-1.0-Plan.agent.json",
+      "source_sha256": "5c81a7d5516e056a1ac8e8e496d7069de68fb4b871bef6588fa68acbf2fe84f1",
+      "role": "guide"
+    },
+    {
+      "document_id": "urn:iisacc:document:fc8522309ea0efc71de83ac9ca9f27d7d1202cca4ddc14b02472e15eb701ca26",
+      "source": "docs/Society-Windows-Distribution-Licensing.md",
+      "agent_json": "docs/Society-Windows-Distribution-Licensing.agent.json",
+      "source_sha256": "c89a87be3f7afecd17f3485986fa4229336f6ae589acde2909dd4fd0c86c7a57",
+      "role": "guide"
+    },
+    {
+      "document_id": "urn:iisacc:document:1acd2c6a6836c5d3b3dc2a751d16695aa1df2d5d982d2716240cdb8d0a6fcc68",
+      "source": "docs/SDK-Requests-Storage-Selection.md",
+      "agent_json": "docs/SDK-Requests-Storage-Selection.agent.json",
+      "source_sha256": "70ddb6a41de672788679dabf699441c5fda7ce0c6f38b5b92778b1d95d2ba38c",
+      "role": "guide"
     }
   ],
   "layout": {

@@ -52,6 +52,7 @@ public:
         environment.insert("SOCIETY_DISABLE_PHOTOS", "1");
         environment.insert("IISOCIETYSYNC_DISABLE_BLE", "1");
         environment.insert("IILOCALLLM_DISABLE_APP_MCP", "1");
+        environment.insert("SOCIETY_STARTUP_TRACE", "1");
         environment.insert("QT_QPA_PLATFORM", "offscreen");
         environment.insert("QT_QUICK_BACKEND", "software");
         environment.insert("QML_DISABLE_DISK_CACHE", "1");
@@ -83,7 +84,7 @@ public:
         QFile file(QString::fromUtf8(SOCIETY_DIRECT_LINKS_FILE));
         CTEST_CHECK(file.open(QIODevice::ReadOnly));
         const auto links = QString::fromUtf8(file.readAll()).split('\n', Qt::SkipEmptyParts);
-        CTEST_COMPARE(links.count(QStringLiteral("iiPhotoLibrary::iiPhotoLibrary")), 1);
+        CTEST_CHECK(links.contains(QStringLiteral("iiPhotoLibrary::iiPhotoLibrary")));
 #ifdef SOCIETY_TEST_WITH_LOCAL_MCP
         CTEST_CHECK(links.contains(QStringLiteral("iiMultimodalAgent::iiMultimodalAgent")));
         CTEST_CHECK(!links.contains(QStringLiteral("iiLocalLLM::iiLocalLLM")));

@@ -13,7 +13,15 @@ struct AppsCatalogueInput final {
     QSet<QString> knownIds;
     QHash<QString, std::shared_ptr<const ii::gui::RasterImage>> icons;
     QHash<QString, QString> minimumVersions;
+    // Only identities inspected at an allowed installation path belong here.
+    // These values allow a published release to be displayed before sign-in;
+    // they never authorize or initiate a download.
+    QHash<QString, QString> installedVersions;
+    // Versions are supplied only after an authenticated update check and
+    // comparison with the currently observed local application identity.
+    QHash<QString, QString> updateVersions;
     QString systemVersion;
+    bool includeSociety = false;
 };
 
 /// Projects the existing catalogue into 0.1.0 product values. This object

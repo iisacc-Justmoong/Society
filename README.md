@@ -13,11 +13,16 @@ Signing in does not itself grant a product license. The earlier 1.0-oriented
 features described below remain source and historical documentation; the new
 Storage view does not yet expose all of those features.
 
-On Apple silicon macOS, Society downloads and verifies the published package,
-then manages installation through the system package engine without opening a
-separate installer wizard. macOS may request administrator authorization; the
-app reports completion only after the installed product is detected. Windows
-does not yet have an in-app installation provider.
+On Apple silicon macOS, Society can download a catalogued `iiapp1` application
+image, verify its digest, Developer ID bundle identity and update capability,
+and publish it into the private `~/Applications/iisacc` directory. Product and
+Society updates prepare an application-tree delta and use a separate worker,
+cooperative launch locks and a durable recovery record to verify and exchange
+the app after it exits. The bundled catalogue has no managed images, and the
+published apps and older worker do not yet advertise this protocol; those
+releases cannot be automatically updated by this implementation. Windows
+in-app management and production release verification remain incomplete. See the
+[Society-managed app installation and incremental update contract](docs/AppsMainWindow.md#society가-직접-관리하는-앱-설치와-업데이트).
 
 All iisacc products use the same `.societycontainer` storage contract across
 platforms. Society discovers and adopts their shared logical disks, keeping
@@ -227,7 +232,7 @@ CLion also specifies the CMake build directory as `build/`. The execution target
 - `App/`: application entry point, Society views and controllers, daemon, and platform-specific sources. Project headers are resolved relative to this directory.
 - `docs/SourceLayout.md`: source layout, stable QML resource paths, and verification commands.
 - `App/Society/main.cpp`: LVRS runtime initialization and `Society.Main` QML load
-- `App/Society/Main.qml`: LVRS window, folder selection, 9 area, sidebar, path navigation, Finder connection UI
+- `App/Society/Main.qml`: retired on 2026-12-06; the native Apps window is the Society host. Legacy QML window cases in `SocietyDriveTests` are skipped (see `docs/SourceLayout.md`).
 - `App/Society/FileGridView.qml`: file list, preview, selection, empty state UI
 - `App/Society/Files/DirectoryLocation.h/.cpp`: local absolute path validation and file URL conversion
 - `App/Society/Files/ModelImporter.h/.cpp`: model classification, asynchronous copy, duplicate name handling, and progress status
@@ -364,3 +369,14 @@ The application disables Qt QML and GPU pipeline disk caches so framework startu
 - Human documentation: [documentation index](docs/README.md).
 - Structured agent documentation: [agent index](docs/agent-index.json).
 <!-- workspace-docs:readme:end -->
+
+---
+수정: Codex (OpenAI Codex) · 2026-12-09 21:21 KST · 앱 관리 확정 계약과 기존 구현의 차이 연결
+수정: Codex (OpenAI Codex) · 2026-12-09 22:09 KST · 직접 앱 이미지 설치와 증분 적용 미완료 상태 반영
+수정: Codex (OpenAI Codex) · 2026-12-10 07:46 KST · macOS 직접 업데이트 작업자와 배포 전제 반영
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-09T21:21:00+09:00 | 앱 관리 확정 계약과 현재 구현의 차이 명시
+- 변경: Codex | 2026-12-09T22:09:00+09:00 | 직접 앱 이미지 설치 경로, 배포 선행 조건과 업데이트 적용 한계 반영
+- 변경: Codex | 2026-12-10T07:46:41+09:00 | macOS 직접 업데이트 작업자와 배포 전제 반영

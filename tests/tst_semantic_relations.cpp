@@ -2,6 +2,7 @@
 #include "Society/Semantics/RelocationVerification.h"
 #include "Society/Semantics/SemanticRepository.h"
 #include "Society/Cleanup/CleanupPolicy.h"
+#include "LegacyResourceFixture.h"
 #include <iiFileProvider>
 #include <iiSocietyContainer>
 #include <ProviderPackage.h>
@@ -79,7 +80,8 @@ private slots:
         const auto storage=iiSocietyContainer::SharedStorage::open(fixture.path()); QVERIFY(storage);
         const auto path=QDir(fixture.path()).filePath("Files/asset.txt");
         iiFileProvider::native::File::create(std::filesystem::path(path.toStdString()), "asset");
-        { auto repository=storage->fileRepository(); (void)repository->observe("files/asset.txt"); }
+        { auto repository=storage->fileRepository();
+          society::test::seedHistoricalResource(*repository,fixture.path(),"files/asset.txt"); }
         SemanticRepository semantic(fixture.path(),"urn:user:artist");
         (void)semantic.putRelation("files/project.txt","example:uses","files/asset.txt",{},revision(semantic.read("files/project.txt")));
         const auto plan=society::cleanup::plan(fixture.path(),"Files/asset.txt",10);

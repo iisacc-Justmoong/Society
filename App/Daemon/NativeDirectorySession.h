@@ -18,6 +18,9 @@ public:
     bool valid() const { return m_drive.has_value(); }
     QJsonObject state() const;
     QJsonObject page(const QJsonObject &arguments, QString *error) const;
+    // Resolve only current, listed entries; the caller receives paths, not a
+    // capability to mutate them. Stale revisions and unlisted paths fail.
+    QJsonObject resolve(const QJsonObject &arguments, QString *error) const;
     bool activate(const QJsonObject &arguments, QString *error);
     std::optional<QPair<QByteArray, QJsonObject>> cachedReply(const QString &id) const;
     void rememberReply(const QString &id, const QByteArray &request, const QJsonObject &reply);

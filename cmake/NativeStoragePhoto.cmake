@@ -15,8 +15,16 @@ qt_add_resources(Society nativePhotoStrings PREFIX "/iiPhotoLibrary/native-strin
     FILES "${iiPhotoLibraryPresentation_STRINGS_DIR}/en.json" "${iiPhotoLibraryPresentation_STRINGS_DIR}/ko.json")
 target_sources(Society PRIVATE
     App/Society/Native/NativePhotoView.h App/Society/Native/NativePhotoView.cpp
+    App/Society/Native/NativePhotoPreparation.h App/Society/Native/NativePhotoPreparation.cpp
+    App/Society/Native/NativePhotoLibrary.h App/Society/Native/NativePhotoLibrary.cpp
     App/Society/Native/NativeStorageServices.h App/Society/Native/NativeStorageServices.cpp
     "${_society_native_photo_view}")
+if(APPLE AND NOT IOS)
+    target_sources(Society PRIVATE App/Society/Native/NativePhotoAuthorizationMac.mm)
+    target_link_libraries(Society PRIVATE "-framework Photos")
+else()
+    target_sources(Society PRIVATE App/Society/Native/NativePhotoAuthorization.cpp)
+endif()
 target_link_libraries(Society PRIVATE iiPhotoLibrary::iiPhotoLibrary iiPhotoLibrary::Presentation LVUI::Native iiGUI::iiGUI Qt6::Gui Qt6::Concurrent)
 target_include_directories(Society PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App" "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_definitions(Society PRIVATE SOCIETY_NATIVE_STORAGE_PHOTOS=1)

@@ -89,6 +89,7 @@ private slots:
     {
         QTemporaryDir target(SOCIETY_TEST_DIRECTORY "/apple-drive-XXXXXX.societycontainer");
         QVERIFY(iiSocietyContainer::SocietyDrive::create(target.path()));
+        const auto initialModelFiles = QDir(target.filePath("Models")).entryList(QDir::Files | QDir::Hidden);
         auto requested = std::make_shared<std::atomic_bool>(false);
         __block void (^reply)(NSURL *, BOOL, NSError *) = nil;
         NSItemProvider *provider = [NSItemProvider new];
@@ -109,13 +110,13 @@ private slots:
         QTRY_COMPARE(done.size(), 1);
         QVERIFY(!importer.busy());
         QVERIFY(QDir(target.filePath("Models/Other")).isEmpty());
-        QVERIFY(QDir(target.filePath("Models")).entryList(QDir::Files | QDir::Hidden).isEmpty());
+        QCOMPARE(QDir(target.filePath("Models")).entryList(QDir::Files | QDir::Hidden), initialModelFiles);
         QVERIFY(reply);
         reply(nil, NO, [NSError errorWithDomain:NSCocoaErrorDomain code:NSUserCancelledError userInfo:nil]);
         QTest::qWait(150);
         QCOMPARE(done.size(), 1);
         QVERIFY(QDir(target.filePath("Models/Other")).isEmpty());
-        QVERIFY(QDir(target.filePath("Models")).entryList(QDir::Files | QDir::Hidden).isEmpty());
+        QCOMPARE(QDir(target.filePath("Models")).entryList(QDir::Files | QDir::Hidden), initialModelFiles);
     }
 };
 

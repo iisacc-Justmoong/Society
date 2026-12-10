@@ -1,5 +1,6 @@
 #include "Society/Resources/ContainerResourceAdapter.h"
 #include "Society/Resources/ResourceInspection.h"
+#include "LegacyResourceFixture.h"
 #include <iiSocietyContainer>
 #include <DirectoryMetadataIndex.h>
 #include <QDir>
@@ -90,7 +91,7 @@ private slots:
         QVERIFY(iiSocietyContainer::SocietyDrive::create(root));
         const auto storage=iiSocietyContainer::SharedStorage::open(root); QVERIFY(storage);
         QFile file(root+"/Files/original.txt"); QVERIFY(file.open(QIODevice::WriteOnly)); QCOMPARE(file.write("one"),qint64(3)); file.close();
-        auto repository=storage->fileRepository(); (void)repository->observe("files/original.txt");
+        auto repository=storage->fileRepository(); society::test::seedHistoricalResource(*repository,root,"files/original.txt");
         const auto original=repository->resource("files/original.txt"); QVERIFY(original);
         repository->setReplica("files/original.txt",{"replica-a",original->contentRevision,"device-b:/copy"});
         const auto before=society::resources::project(*repository->resource("files/original.txt")); QVERIFY(before);
@@ -117,7 +118,7 @@ private slots:
         const auto storage=iiSocietyContainer::SharedStorage::open(root); QVERIFY(storage);
         const auto path=root+"/Files/example.txt";
         QFile original(path); QVERIFY(original.open(QIODevice::WriteOnly)); QCOMPARE(original.write("original"),qint64(8)); original.close();
-        auto repository=storage->fileRepository(); (void)repository->observe("files/example.txt"); repository.reset();
+        auto repository=storage->fileRepository(); society::test::seedHistoricalResource(*repository,root,"files/example.txt"); repository.reset();
         QVERIFY(society::resources::inspect(root,"Files/example.txt").error.isEmpty());
         QVERIFY(QFile::rename(path,root+"/Files/parked.txt"));
         QFile replacement(path); QVERIFY(replacement.open(QIODevice::WriteOnly)); QCOMPARE(replacement.write("new"),qint64(3)); replacement.close();
@@ -133,7 +134,7 @@ private slots:
         QVERIFY(QDir().mkpath(root+"/Models/Checkpoint"));
         QFile file(root+"/Models/Checkpoint/model.safetensors"); QVERIFY(file.open(QIODevice::WriteOnly));
         QCOMPARE(file.write("fixture"),qint64(7)); file.close();
-        auto repository=storage->fileRepository(); (void)repository->observe("models/Checkpoint/model.safetensors"); repository.reset();
+        auto repository=storage->fileRepository(); society::test::seedHistoricalResource(*repository,root,"models/Checkpoint/model.safetensors"); repository.reset();
         const auto result=society::resources::inspect(root,"Models/Checkpoint/model.safetensors");
         QVERIFY2(result.error.isEmpty(),qPrintable(result.error));
         QVERIFY(!result.snapshot.value("resource").toObject().value("id").toString().isEmpty());
@@ -157,8 +158,8 @@ private slots:
         {
             auto repository=storage->fileRepository();
             for (const auto &path:{"files/first.txt","files/equal.txt","files/different.txt","files/empty-a.txt","files/empty-b.txt"})
-                (void)repository->observe(path);
-            (void)repository->observe((QStringLiteral("files/")+unicodeName).toUtf8().toStdString());
+                society::test::seedHistoricalResource(*repository,root,path);
+            society::test::seedHistoricalResource(*repository,root,(QStringLiteral("files/")+unicodeName).toUtf8().toStdString());
         }
         const auto equal=society::resources::compareBytes(root,"Files/first.txt","Files/equal.txt",fixture.path());
         QVERIFY2(equal.error.isEmpty(),qPrintable(equal.error));
@@ -219,7 +220,7 @@ private slots:
         {
             auto repository=storage->fileRepository();
             for (const auto &path:{"files/reference.txt","files/copy.txt","files/stale.txt",
-                                   "files/different.txt","models/Other/copy.bin"}) (void)repository->observe(path);
+                                   "files/different.txt","models/Other/copy.bin"}) society::test::seedHistoricalResource(*repository,root,path);
             copyVersion=repository->lookup("files/copy.txt")->version;
         }
         QVERIFY(write("Files/stale.txt","changed after indexing"));
@@ -257,11 +258,12 @@ private slots:
         QVERIFY(!society::resources::duplicateCandidates(root,"Files/unindexed.txt",20,{}).error.isEmpty());
         QVERIFY(!society::resources::duplicateCandidates(root,"Files/reference.txt",0,{}).error.isEmpty());
         QVERIFY(write("Files/later.txt","same bytes"));
-        { auto repository=storage->fileRepository(); (void)repository->observe("files/later.txt"); }
+        { auto repository=storage->fileRepository(); society::test::seedHistoricalResource(*repository,root,"files/later.txt"); }
         QVERIFY(!society::resources::duplicateCandidates(root,"Files/reference.txt",1,firstCursor).error.isEmpty());
         QVERIFY(write("Files/reference.txt","new content"));
         QVERIFY(!society::resources::duplicateCandidates(root,"Files/reference.txt",20,firstCursor).error.isEmpty());
-        { auto repository=storage->fileRepository(); (void)repository->observe("files/reference.txt"); }
+        { auto repository=storage->fileRepository();
+          QVERIFY_THROWS_EXCEPTION(std::runtime_error,repository->observe("files/reference.txt")); }
         QVERIFY(!society::resources::duplicateCandidates(root,"Files/reference.txt",20,firstCursor).error.isEmpty());
         QFile copy(root+"/Files/copy.txt"); QVERIFY(copy.open(QIODevice::ReadOnly)); QCOMPARE(copy.readAll(),QByteArray("same bytes"));
     }
@@ -284,9 +286,10 @@ private slots:
             auto repository=storage->fileRepository();
             iiFileProvider::FileMetadata matching; matching.title="Launch campaign";
             matching.keywords={"approved"}; matching.collections={collection}; matching.rating=4;
-            (void)repository->observe("files/one.txt",matching); (void)repository->observe("files/two.txt",matching);
+            society::test::seedHistoricalResource(*repository,root,"files/one.txt",matching);
+            society::test::seedHistoricalResource(*repository,root,"files/two.txt",matching);
             iiFileProvider::FileMetadata other; other.title="Launch campaign";
-            (void)repository->observe("files/other.txt",other);
+            society::test::seedHistoricalResource(*repository,root,"files/other.txt",other);
             using namespace iiFileProvider;
             const OntologyQuery filter{iiSocietyContainer::FileRepository::fileClass,true,
                 {{"society:keyword",OntologyValue::text("approved")}}};

@@ -3,9 +3,11 @@
 #include "Society/Native/NativeWorkspaceSurface.h"
 #include "Society/Dashboard/ProjectRepository.h"
 #include "Society/Semantics/SemanticRepository.h"
+#include "Shared/LocalBackendPeer.h"
 #include <iiSocietyContainer>
 #include <QDir>
 #include <QDirIterator>
+#include <QElapsedTimer>
 #include <QClipboard>
 #include <QFile>
 #include <QFileInfo>
@@ -75,7 +77,13 @@ private slots:
             if (hadJobs) qputenv("SOCIETY_JOB_STATE_ROOT",oldJobs); else qunsetenv("SOCIETY_JOB_STATE_ROOT");
             if (hadAuto) qputenv("SOCIETY_DISABLE_BACKEND_AUTOSTART",oldAuto); else qunsetenv("SOCIETY_DISABLE_BACKEND_AUTOSTART");
         });
-        ModelBackendServer server; server.selectContainer(root); QVERIFY(server.listen(broker));
+        // This fixture hosts both the window adapter and daemon in this test
+        // process. Treat only that process as the verified UI peer; the daemon
+        // boundary test separately checks rejection of untrusted clients.
+        ModelBackendServer server(nullptr, [](QLocalSocket *socket) {
+            return societyBackendPeerPid(socket) == QCoreApplication::applicationPid();
+        });
+        server.selectContainer(root); QVERIFY(server.listen(broker));
         QQuickWindow window;
         WorkspaceIntegrationDashboard dashboard(window.contentItem()); dashboard.setObjectName("dashboardView"); dashboard.setSize({1200,760});
         WorkspaceIntegrationFiles files; files.containerPath=root; dashboard.files=&files; dashboard.root=root+"/Files";
@@ -114,7 +122,15 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(moved) && !QFileInfo::exists(renamed) && completed(),60000);
         QTRY_VERIFY_WITH_TIMEOUT(contains(moved),60000);
         vm->gridSelected({moved.toStdString()}); vm->invokeRibbon("trash")();
-        QTRY_VERIFY_WITH_TIMEOUT(!QFileInfo::exists(moved) && QFileInfo::exists(root+"/Deleted/renamed.txt") && completed(),60000);
+        const auto trashed = [&] {
+            return !QFileInfo::exists(moved) && QFileInfo::exists(root+"/Deleted/renamed.txt") && completed();
+        };
+        QElapsedTimer trashDeadline; trashDeadline.start();
+        while (!trashed() && !vm->hasOperationError.get() && trashDeadline.elapsed() < 60000) QTest::qWait(50);
+        const auto trashDiagnostic = QStringLiteral("source=%1 destination=%2 status=%3 error=%4")
+            .arg(QFileInfo::exists(moved)).arg(QFileInfo::exists(root+"/Deleted/renamed.txt"))
+            .arg(QString::fromStdString(vm->operationStatus.get()), QString::fromStdString(vm->operationError.get()));
+        QVERIFY2(trashed(), qPrintable(trashDiagnostic));
         vm->invokeRibbon("new-folder")(); QVERIFY(vm->folderOpen.get()); vm->folderEdited("NewFolder"); vm->createFolder();
         QTRY_VERIFY_WITH_TIMEOUT(QFileInfo(root+"/Files/NewFolder").isDir() && completed(),60000);
         vm->invokeRibbon("import")(); QVERIFY(vm->importOpen.get()); vm->importEdited(external.toStdString());

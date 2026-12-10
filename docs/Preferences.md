@@ -42,7 +42,9 @@ cmake --build build --target Society_qmllint
 
 ## Society 업데이트 확인
 
-macOS 데스크톱 환경설정의 LVUI **Software update** 영역에서 **Check for updates**를
+Society 자체 업데이트는 [Society가 직접 관리하는 증분 업데이트 계약](AppsMainWindow.md#society가-직접-관리하는-앱-설치와-업데이트)을 따른다. 현재 `SocietyUpdateController`는 앱 트리 변경분을 별도 위치에 준비하지만 실제 적용은 비활성화되어 있으므로 자체 업데이트는 미완료이다. 아래의 패키지 다운로드와 검사는 과거 구현·검증 기록이며 현재 확정된 업데이트 방식이 아니다.
+
+2026-11-30 당시 macOS 데스크톱 환경설정의 LVUI **Software update** 영역에서 **Check for updates**를
 누르면 현재 Society 버전과 플랫폼을 로그인된 기기 세션으로 `accountUpdates` 채널에
 전달한다. 중복 요청은 시작하지 않으며 로그인 필요, 미게시 및 통신 실패를 구분한다.
 새 버전이 있으면 **Download update**로 패키지를 명시적으로 요청할 수 있다. 크기와
@@ -51,13 +53,20 @@ SHA-256, 제품·버전, Apple 설치 패키지의 서명과 시스템 정책을
 
 다운로드는 설치 완료가 아니다. 현재 Society와 Daemon 등 세 앱의 종료와 재실행 차단,
 영속적 복구 및 롤백을 보장하는 독립 설치 코디네이터가 없으므로 자동 설치는 제공하지
-않는다. 현재 서버 소스 카탈로그에는 Society 릴리스가 없으며, 이 기능만으로 패키지가
-게시되거나 서버가 배포되지는 않는다. Windows, Linux 및 모바일 통합은 아직 제공하지
+않는다. 당시 서버 소스 카탈로그에는 Society 릴리스가 없었으며, 이 기능만으로 패키지가
+게시되거나 서버가 배포되지는 않았다. Windows, Linux 및 모바일 통합도 당시 제공하지
 않는다. 상태 디자인은 Figma의 [확인 전](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1335-87),
 [업데이트 발견](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1335-94),
 [진행 중](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1335-104)에 기록한다.
 
 `Society.Update`, `Society.UpdateFeed`, `Society.NativePreferencesUpdateView`와
 `Society.PreferencesUpdates`는 가짜 피드와 루프백 계정 서비스에서 확인 요청, 세션,
-중복 방지, 취소, LVUI 표시와 환경설정 연결을 검사한다. 실제 서비스·설치기·앱을
+중복 방지, 취소, LVUI 표시와 환경설정 연결을 검사했다. 실제 서비스·설치기·앱을
 실행한 검증은 아니다.
+
+---
+수정: Codex (OpenAI Codex) · 2026-12-09 21:21 KST · 자체 증분 업데이트 원칙과 기존 패키지 경로의 이력 구분
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-09T21:21:00+09:00 | 자체 업데이트의 앱 트리 준비와 실제 적용 미완료 상태 명시

@@ -1,11 +1,14 @@
 #include "NativeStorageServices.h"
+#include "NativePhotoPreparation.h"
 #include "Society/Account/AccountController.h"
 #include <SocietyDrive.h>
 #include <QAbstractItemModel>
 #include <QDir>
 #include <QFileInfo>
+#include <QFutureWatcher>
 #include <QTimer>
 #include <QUrl>
+#include <QtConcurrent/QtConcurrentRun>
 #include <algorithm>
 #include <limits>
 
@@ -27,12 +30,15 @@ iiPhotoLibrary::presentation::PhotoEntry entry(const QVariant &input) {
     return result;
 }
 }
-NativeStorageServices::NativeStorageServices(AccountController *account,Publish publish,ModelReady ready,QObject *parent)
+NativeStorageServices::NativeStorageServices(AccountController *account,Publish publish,ModelReady ready,
+                                             PhotoReady photoReady,society::native::NativePhotoLibrary::Dispatch hostDispatch,QObject *parent)
     :QObject(parent),account_(account),models_(new iiSocietyContainer::StorageModelCatalog(this)),
-     photos_(new iiPhotoLibrary::PhotoController([](const QString &,const QJsonObject &){return QString();},this)),
+     photos_(new iiPhotoLibrary::PhotoController([](const QString &,const QJsonObject &){return QString();},this,
+         std::make_shared<society::native::NativePhotoLibrary>([] {return iiPhotoLibrary::nativePhotoLibrary();},
+             std::move(hostDispatch),society::native::authorizeNativePhotoLibrary))),
      loader_(new society::native::PhotoPreviewLoader({.sourceBytes=32ull*1024*1024,.sourcePixels=64ull*1024*1024,
                                                      .maxInFlight=2,.maxQueued=254},this)),
-     publish_(std::move(publish)),ready_(std::move(ready)) {
+     publish_(std::move(publish)),ready_(std::move(ready)),photoReady_(std::move(photoReady)) {
     connect(models_,&iiSocietyContainer::StorageModelCatalog::modelsChanged,this,[this]{schedule();});
     connect(models_,&iiSocietyContainer::StorageModelCatalog::loadingChanged,this,[this]{schedule();});
     connect(models_,&iiSocietyContainer::StorageModelCatalog::downloadStatusChanged,this,[this]{schedule();});
@@ -57,6 +63,7 @@ NativeStorageServices::NativeStorageServices(AccountController *account,Publish 
 void NativeStorageServices::setContainer(const std::string &container) {
     const auto next=qt(container);
     if (container_==next) return;
+    ++photoGeneration_; photoMessage_.clear();
     container_=next;
     const auto drive=iiSocietyContainer::SocietyDrive::inspect(container_);
     models_->setDirectory(drive && drive->isReady()?drive->resolvePath("Models"):QString());
@@ -64,7 +71,7 @@ void NativeStorageServices::setContainer(const std::string &container) {
 }
 void NativeStorageServices::setPhotoVisible(bool visible) {
     if (photoVisible_==visible) return;
-    photoVisible_=visible; configurePhotos();
+    ++photoGeneration_; photoMessage_.clear(); photoVisible_=visible; configurePhotos();
 }
 void NativeStorageServices::configurePhotos() {
     // The daemon owns network synchronization. This short-lived local gallery
@@ -89,17 +96,21 @@ void NativeStorageServices::publish() {
         snapshot.models.push_back({.id=id,.title=text(row.value("name").toString()),.description=text(row.value("type").toString()),
             .footnote=text(row.value("sizeText").toString()),.status={},
             .rows={{"Architecture",text(row.value("architecture").toString())},{"Format",text(row.value("format").toString())},
-                   {"Precision",text(row.value("precision").toString())}},.available=true});
+                   {"Precision",text(row.value("precision").toString())}},.available=true,.path=text(row.value("path").toString())});
+    }
+    for (const auto &value:models_->categories()) {
+        const auto row=value.toMap();
+        snapshot.categories.push_back({text(row.value("key").toString()),text(row.value("title").toString())});
     }
     auto &state=snapshot.photos;
-    state.active=photos_->active(); state.busy=photos_->busy(); state.canShare=photos_->canShare();
-    state.access=text(photos_->access()); state.status=text(photos_->status());
+    state.active=photos_->active(); state.busy=photos_->busy() || preparingPhoto_; state.canShare=false;
+    state.access=text(photos_->access()); state.status=text(photoMessage_.isEmpty()?photos_->status():photoMessage_);
     auto *gallery=photos_->galleryModel(); state.entries.reserve(std::size_t(gallery->rowCount()));
     for (int row=0;row<gallery->rowCount();++row) state.entries.push_back(entry(gallery->data(gallery->index(row,0),Qt::UserRole)));
     if (publish_) publish_(std::move(snapshot));
 }
-void NativeStorageServices::photoConnect() { photos_->connectLibrary(); }
-void NativeStorageServices::photoRefresh() { photos_->refresh(); }
+void NativeStorageServices::photoConnect() { photoMessage_.clear(); photos_->connectLibrary(); }
+void NativeStorageServices::photoRefresh() { photoMessage_.clear(); photos_->refresh(); }
 void NativeStorageServices::photoAdd(const std::vector<std::string> &paths) {
     QList<QUrl> urls;
     for (const auto &path:paths) {
@@ -107,16 +118,49 @@ void NativeStorageServices::photoAdd(const std::vector<std::string> &paths) {
         if (url.isLocalFile()) urls.push_back(url);
         else if (QDir::isAbsolutePath(value)) urls.push_back(QUrl::fromLocalFile(value));
     }
-    if (!urls.isEmpty()) photos_->addFiles(urls);
+    if (!urls.isEmpty()) { photoMessage_.clear(); photos_->addFiles(urls); }
 }
 void NativeStorageServices::photoUse(iiPhotoLibrary::presentation::PhotoUse action,const std::string &id) {
     const auto value=qt(id);
     using iiPhotoLibrary::presentation::PhotoUse;
+    if (!photoVisible_ || !photos_->active() || photos_->busy() || preparingPhoto_ || value.isEmpty()) return;
+    bool present=false; auto *gallery=photos_->galleryModel();
+    for (int row=0;row<gallery->rowCount();++row)
+        if (gallery->data(gallery->index(row,0),Qt::UserRole).toMap().value("id").toString()==value) { present=true; break; }
+    if (!present) return;
+    photoMessage_.clear();
     switch(action) {
-    case PhotoUse::open: photos_->openPhoto(value); break;
-    case PhotoUse::copy: photos_->copyPhoto(value); break;
+    case PhotoUse::open:
+    case PhotoUse::copy: {
+        using Preparation=society::native::NativePhotoPreparation;
+        const auto container=container_; const auto generation=photoGeneration_;
+        const auto purpose=action==PhotoUse::open?Preparation::Purpose::open:Preparation::Purpose::copy;
+        auto *watcher=new QFutureWatcher<Preparation::Result>(this);
+        preparingPhoto_=true; photoMessage_=tr("Preparing the photo original…"); schedule();
+        connect(watcher,&QFutureWatcher<Preparation::Result>::finished,this,[this,watcher,container,generation,action] {
+            Preparation::Result result;
+            try { result=watcher->result(); } catch (...) { result.error=tr("Could not prepare the photo original."); }
+            watcher->deleteLater(); preparingPhoto_=false;
+            if (generation!=photoGeneration_ || container!=container_ || !photoVisible_ || !photos_->active()) { schedule(); return; }
+            photoMessage_=result.error;
+            if (result.error.isEmpty() && !result.paths.isEmpty() && photoReady_) {
+                std::vector<std::string> paths; paths.reserve(std::size_t(result.paths.size()));
+                for (const auto &path:result.paths) paths.push_back(text(path));
+                photoReady_(text(container),action,std::move(paths));
+            }
+            schedule();
+        });
+        try {
+            watcher->setFuture(QtConcurrent::run([container,value,purpose] {
+                return Preparation::execute(container,value,purpose,iiPhotoLibrary::nativePhotoLibrary());
+            }));
+        } catch (...) {
+            watcher->deleteLater(); preparingPhoto_=false; photoMessage_=tr("Could not prepare the photo original."); schedule();
+        }
+        break;
+    }
     case PhotoUse::duplicate: photos_->duplicatePhoto(value); break;
-    case PhotoUse::share: photos_->sharePhoto(value); break;
+    case PhotoUse::share: photoMessage_=tr("Sharing is not available in this window."); schedule(); break;
     case PhotoUse::trash: photos_->trashPhoto(value); break;
     }
 }

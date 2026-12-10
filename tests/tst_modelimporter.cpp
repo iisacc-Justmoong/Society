@@ -1,4 +1,5 @@
 #include "native_link.h"
+#include "LegacyResourceFixture.h"
 #include "Society/Files/ModelImporter.h"
 #include "Society/Jobs/JobStorage.h"
 #include <Job.h>
@@ -74,7 +75,8 @@ private slots:
         metadata.title = "Creator metadata"; metadata.description = "Keep this description";
         metadata.keywords = {"creative"};
         const auto repository = storage->fileRepository();
-        repository->observe(storage->managedFilePath(iiSocietyContainer::StoreSection::Models, "Other/model.safetensors"), metadata);
+        society::test::seedHistoricalResource(*repository,source.path(),
+            storage->managedFilePath(iiSocietyContainer::StoreSection::Models, "Other/model.safetensors"), metadata);
         QVERIFY(iiFileProvider::native::Presentation::waitForIdle(std::chrono::seconds(30)));
         ModelImporter importer;
         QSignalSpy finished(&importer, &ModelImporter::finished);
@@ -84,9 +86,10 @@ private slots:
         QVERIFY2(importer.errorString().isEmpty(), qPrintable(importer.errorString()));
         const auto imported = finished.first().at(1).toStringList();
         QCOMPARE(imported.size(), 1);
-        QVERIFY(!QFileInfo::exists(imported.first() + ".iisacc.json"));
-        QVERIFY(QFileInfo::exists(modelClassification(target.path(), imported.first())));
-        const auto document = QJsonDocument::fromJson(readFile(modelClassification(target.path(), imported.first()))).object();
+        // New models use the directory-owned adjacent metadata document.
+        QVERIFY(QFileInfo::exists(imported.first() + ".iisacc.json"));
+        QVERIFY(!QFileInfo::exists(modelClassification(target.path(), imported.first())));
+        const auto document = QJsonDocument::fromJson(readFile(imported.first() + ".iisacc.json")).object();
         const auto annotation = document.value("metadata").toObject();
         QCOMPARE(annotation.value("title").toString(), QStringLiteral("Creator metadata"));
         QCOMPARE(annotation.value("description").toString(), QStringLiteral("Keep this description"));
@@ -111,6 +114,11 @@ private slots:
                                      "Checkpoint/existing.safetensors", &error), qPrintable(error));
         const auto identity = drive->storageKind() == iiSocietyContainer::SocietyDrive::StorageKind::LogicalDisk
             ? drive->storageIdentifier() : drive->identifier();
+        // The directory-owned file catalog does not create the optional
+        // historical repository. Open it explicitly before contending its
+        // operation lease; do not create a partial ObjectStore by hand.
+        const auto leaseRepository = storage->fileRepository();
+        QVERIFY(leaseRepository);
         const auto operations = iiSocietyContainer::FileRepository::packagePath(
             std::filesystem::path(target.path().toStdU16String()), identity.toStdString()) / "operations";
         std::optional<iiFileProvider::TemporaryLease> held;
@@ -256,8 +264,9 @@ private slots:
         const auto storage = iiSocietyContainer::SharedStorage::open(target.path());
         QVERIFY(storage);
         const auto tracking = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "Other/first.safetensors");
-        QCOMPARE(tracking.value("resourceStatus").toString(), QString("working-copy-only"));
+        QCOMPARE(tracking.value("resourceStatus").toString(), QString("directory-metadata-only"));
         QVERIFY(!tracking.value("resource").toObject().value("id").toString().isEmpty());
+        QVERIFY(tracking.value("objectKey").toString().isEmpty());
         QVERIFY(tracking.value("sessionKey").toString().isEmpty());
         SocietyJobStorage owner(SocietyJobStorage::defaultDirectory());
         const auto store = owner.open(false); QVERIFY(store);
@@ -333,7 +342,7 @@ private slots:
         const auto storage = iiSocietyContainer::SharedStorage::open(target.path()); QVERIFY(storage);
         QString error;
         QVERIFY2(storage->recordFile(iiSocietyContainer::StoreSection::Models, "Checkpoint/style.safetensors", &error), qPrintable(error));
-        const auto originalKey = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "Checkpoint/style.safetensors").value("objectKey").toString();
+        const auto originalKey = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "Checkpoint/style.safetensors").value("resource").toObject().value("id").toString();
         QVERIFY(!originalKey.isEmpty());
         ModelImporter importer;
         importer.setContainerPath(target.path());
@@ -351,7 +360,7 @@ private slots:
         const auto store = iiSocietyContainer::ModelStore::open(target.path()); QVERIFY(store);
         QCOMPARE(store->resolve("Checkpoint/style.safetensors"), destination);
         const auto tracking = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "LoRA/style (1).safetensors");
-        QCOMPARE(tracking.value("objectKey").toString(), originalKey);
+        QCOMPARE(tracking.value("resource").toObject().value("id").toString(), originalKey);
         QTRY_VERIFY_WITH_TIMEOUT(!importer.busy(), 120000);
         QVERIFY(importer.recategorize(target.filePath("Files/outside.safetensors"), "LoRA"));
         QTRY_VERIFY_WITH_TIMEOUT(!importer.busy(), 120000);
@@ -375,11 +384,13 @@ private slots:
         QString error;
         QVERIFY2(storage->recordFile(iiSocietyContainer::StoreSection::Models, "Checkpoint/style.safetensors", &error), qPrintable(error));
         QVERIFY2(storage->recordFile(iiSocietyContainer::StoreSection::Models, "Checkpoint/style.preview.png", &error), qPrintable(error));
-        const auto original = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "Checkpoint/style.safetensors").value("objectKey").toString();
-        const auto companionId = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "Checkpoint/style.preview.png").value("objectKey").toString();
+        const auto original = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "Checkpoint/style.safetensors").value("resource").toObject().value("id").toString();
+        const auto companionId = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "Checkpoint/style.preview.png").value("resource").toObject().value("id").toString();
         QVERIFY(!original.isEmpty() && !companionId.isEmpty());
         const auto id = drive->storageKind() == iiSocietyContainer::SocietyDrive::StorageKind::LogicalDisk
             ? drive->storageIdentifier() : drive->identifier();
+        const auto leaseRepository = storage->fileRepository();
+        QVERIFY(leaseRepository);
         const auto operations = iiSocietyContainer::FileRepository::packagePath(
             std::filesystem::path(target.path().toStdU16String()), id.toUtf8().toStdString()) / "operations";
         std::optional<iiFileProvider::TemporaryLease> lock;
@@ -401,8 +412,8 @@ private slots:
         QCOMPARE(readFile(destination), bytes);
         QCOMPARE(readFile(destinationCompanion), QByteArray("preview"));
         QVERIFY(!QFileInfo::exists(source));
-        QCOMPARE(storage->fileTracking(iiSocietyContainer::StoreSection::Models, "LLM/style.safetensors").value("objectKey").toString(), original);
-        QCOMPARE(storage->fileTracking(iiSocietyContainer::StoreSection::Models, "LLM/style.preview.png").value("objectKey").toString(), companionId);
+        QCOMPARE(storage->fileTracking(iiSocietyContainer::StoreSection::Models, "LLM/style.safetensors").value("resource").toObject().value("id").toString(), original);
+        QCOMPARE(storage->fileTracking(iiSocietyContainer::StoreSection::Models, "LLM/style.preview.png").value("resource").toObject().value("id").toString(), companionId);
     }
 
     void categoryMoveDoesNotInheritAnEarlierModelsMetadata()
@@ -424,8 +435,10 @@ private slots:
         firstMetadata.title = "First model";
         iiFileProvider::FileMetadata secondMetadata;
         secondMetadata.title = "Second model";
-        repository->observe(storage->managedFilePath(iiSocietyContainer::StoreSection::Models, "Checkpoint/same.safetensors"), firstMetadata);
-        repository->observe(storage->managedFilePath(iiSocietyContainer::StoreSection::Models, "LoRA/same.safetensors"), secondMetadata);
+        society::test::seedHistoricalResource(*repository,target.path(),
+            storage->managedFilePath(iiSocietyContainer::StoreSection::Models, "Checkpoint/same.safetensors"), firstMetadata);
+        society::test::seedHistoricalResource(*repository,target.path(),
+            storage->managedFilePath(iiSocietyContainer::StoreSection::Models, "LoRA/same.safetensors"), secondMetadata);
         const auto secondId = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "LoRA/same.safetensors").value("objectKey").toString();
         QVERIFY(!secondId.isEmpty());
         ModelImporter importer;
@@ -459,6 +472,8 @@ private slots:
         QVERIFY2(storage->recordFile(iiSocietyContainer::StoreSection::Models, "Checkpoint/cancel.safetensors", &error), qPrintable(error));
         const auto id = drive->storageKind() == iiSocietyContainer::SocietyDrive::StorageKind::LogicalDisk
             ? drive->storageIdentifier() : drive->identifier();
+        const auto leaseRepository = storage->fileRepository();
+        QVERIFY(leaseRepository);
         const auto operations = iiSocietyContainer::FileRepository::packagePath(
             std::filesystem::path(target.path().toStdU16String()), id.toUtf8().toStdString()) / "operations";
         std::optional<iiFileProvider::TemporaryLease> lock;
@@ -496,9 +511,13 @@ private slots:
         const auto storage = iiSocietyContainer::SharedStorage::open(target.path()); QVERIFY(storage);
         QString error;
         QVERIFY2(storage->recordFile(iiSocietyContainer::StoreSection::Models, "Checkpoint/wait.safetensors", &error), qPrintable(error));
-        const auto original = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "Checkpoint/wait.safetensors").value("objectKey").toString();
+        const auto original = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "Checkpoint/wait.safetensors")
+                                  .value("resource").toObject().value("id").toString();
+        QVERIFY(!original.isEmpty());
         const auto id = drive->storageKind() == iiSocietyContainer::SocietyDrive::StorageKind::LogicalDisk
             ? drive->storageIdentifier() : drive->identifier();
+        const auto leaseRepository = storage->fileRepository();
+        QVERIFY(leaseRepository);
         const auto operations = iiSocietyContainer::FileRepository::packagePath(
             std::filesystem::path(target.path().toStdU16String()), id.toUtf8().toStdString()) / "operations";
         std::optional<iiFileProvider::TemporaryLease> lock;
@@ -516,7 +535,8 @@ private slots:
         QVERIFY2(importer.errorString().isEmpty(), qPrintable(importer.errorString()));
         QCOMPARE(moved.size(), 1);
         QCOMPARE(readFile(destination), bytes);
-        QCOMPARE(storage->fileTracking(iiSocietyContainer::StoreSection::Models, "LLM/wait.safetensors").value("objectKey").toString(), original);
+        QCOMPARE(storage->fileTracking(iiSocietyContainer::StoreSection::Models, "LLM/wait.safetensors")
+                     .value("resource").toObject().value("id").toString(), original);
     }
 
     void categoryMoveRecordsChangedContentBeforeMoving()
@@ -544,10 +564,17 @@ private slots:
         QCOMPARE(readFile(destination), updated);
         const auto after = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "LLM/modified.safetensors", &error);
         QVERIFY2(!after.isEmpty(), qPrintable(error));
-        QCOMPARE(after.value("objectKey"), before.value("objectKey"));
-        QCOMPARE(after.value("rawKey"), before.value("rawKey"));
-        QVERIFY(after.value("resource").toObject().value("contentRevision") !=
-                before.value("resource").toObject().value("contentRevision"));
+        const auto beforeResource = before.value("resource").toObject();
+        const auto afterResource = after.value("resource").toObject();
+        QVERIFY(!beforeResource.value("id").toString().isEmpty());
+        QCOMPARE(afterResource.value("id"), beforeResource.value("id"));
+        QCOMPARE(after.value("resourceStatus").toString(), QStringLiteral("directory-metadata-only"));
+        QVERIFY(after.value("objectKey").toString().isEmpty());
+        QVERIFY(afterResource.value("contentRevision").isUndefined());
+        // A lazily computed digest may be absent until indexing finishes, but
+        // the old digest must never be advertised as current after a change.
+        const auto digest = afterResource.value("hashes").toObject().value("sha256").toString();
+        QVERIFY(digest.isEmpty() || digest == QString::fromLatin1(QCryptographicHash::hash(updated, QCryptographicHash::Sha256).toHex()));
     }
 
     void reconcilesAnAlreadyMovedModelWithoutLosingIdentity()
@@ -564,16 +591,17 @@ private slots:
         QString error;
         QVERIFY2(storage->recordFile(iiSocietyContainer::StoreSection::Models, "Checkpoint/recover.safetensors", &error), qPrintable(error));
         const auto before = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "Checkpoint/recover.safetensors");
-        QVERIFY(!before.value("objectKey").toString().isEmpty());
+        const auto identity = before.value("resource").toObject().value("id").toString();
+        QVERIFY(!identity.isEmpty());
         const auto store = iiSocietyContainer::ModelStore::open(target.path(), &error); QVERIFY2(store, qPrintable(error));
         QCOMPARE(store->place(source, iiSocietyContainer::ModelType::LLM, &error), destination);
         QVERIFY2(storage->reconcileFiles(&error), qPrintable(error));
         const auto after = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "LLM/recover.safetensors", &error);
         QVERIFY2(!after.isEmpty(), qPrintable(error));
         QCOMPARE(after.value("status").toString(), QString("ready"));
-        QCOMPARE(after.value("objectKey"), before.value("objectKey"));
-        QCOMPARE(after.value("resource").toObject().value("contentRevision"),
-                 before.value("resource").toObject().value("contentRevision"));
+        QCOMPARE(after.value("resource").toObject().value("id").toString(), identity);
+        QCOMPARE(after.value("resourceStatus").toString(), QStringLiteral("directory-metadata-only"));
+        QVERIFY(after.value("objectKey").toString().isEmpty());
         QCOMPARE(readFile(destination), bytes);
         QVERIFY(!QFileInfo::exists(source));
     }
@@ -695,8 +723,9 @@ private slots:
             const auto storage = iiSocietyContainer::SharedStorage::open(target.path()); QVERIFY(storage);
             const auto tracking = storage->fileTracking(iiSocietyContainer::StoreSection::Models, "Other/" + name);
             QCOMPARE(tracking.value("status").toString(), "ready");
-            QCOMPARE(tracking.value("resourceStatus").toString(), "working-copy-only");
+            QCOMPARE(tracking.value("resourceStatus").toString(), "directory-metadata-only");
             QVERIFY(!tracking.value("resource").toObject().value("id").toString().isEmpty());
+            QVERIFY(tracking.value("objectKey").toString().isEmpty());
             QVERIFY(tracking.value("rawKey").toString().isEmpty());
             QVERIFY(tracking.value("sessionKey").toString().isEmpty());
         }
@@ -711,7 +740,7 @@ private slots:
         QVERIFY(iiSocietyContainer::SocietyDrive::create(target.path()));
         const auto path = source.filePath("weights.safetensor");
         writeFile(path, validModel("new weights"));
-        QVERIFY(QDir().mkdir(target.filePath("Models/Other")));
+        QVERIFY(QDir().mkpath(target.filePath("Models/Other")));
         writeFile(target.filePath("Models/Other/weights.safetensor"), "existing weights");
         QVERIFY(QDir().mkdir(target.filePath("Models/Other/weights (1).safetensor")));
         ModelImporter importer;
@@ -787,7 +816,7 @@ private slots:
         importer.setContainerPath(target.path());
         QSignalSpy done(&importer, &ModelImporter::finished);
         QVERIFY(importer.importFiles({QUrl::fromLocalFile(path)}));
-        QTRY_COMPARE(done.size(), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(done.size(), 1, 30000);
         QVERIFY(importer.errorString().contains("Download the complete file"));
         QVERIFY(done.first().at(1).toStringList().isEmpty());
         QVERIFY(entries(target.filePath("Models/Other")).isEmpty());
@@ -917,7 +946,7 @@ private slots:
         const auto header = QJsonDocument(tensors).toJson(QJsonDocument::Compact);
         QByteArray bytes(8, '\0'); qToLittleEndian(quint64(header.size()), bytes.data());
         bytes += header + QByteArray(offset, '\0');
-        QVERIFY(QDir().mkdir(target.filePath("Models/Other")));
+        QVERIFY(QDir().mkpath(target.filePath("Models/Other")));
         writeFile(target.filePath("Models/Other/old.safetensors"), bytes);
         ModelImporter importer;
         QSignalSpy organized(&importer, &ModelImporter::organized);

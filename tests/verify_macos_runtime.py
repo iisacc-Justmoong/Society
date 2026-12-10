@@ -52,24 +52,27 @@ def verify(bundle, gui=False, lazy_runtime_names=()):
     report["daemonLoaderLibraries"] = check_loaded(result.stderr, bundle, lazy_runtime_names)
     report["daemonPresentationLibraries"] = check_daemon_presentation(result.stderr)
     if gui:
-        with tempfile.TemporaryDirectory(prefix="gui-runtime-", dir=bundle.parent) as directory:
+        state_root = Path(__file__).resolve().parents[1] / "resources/.state"
+        state_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="gui-runtime-", dir=state_root) as directory:
             fixture = Path(directory)
             env.update({"SOCIETY_STORAGE_SETTINGS_PATH": str(fixture / "storage.json"),
                         "SOCIETY_HELPER_DIRECTORY": str(fixture / "helper"),
                         "SOCIETY_DISABLE_SESSION_RESTORE": "1", "SOCIETY_DISABLE_PHOTOS": "1",
-                        "IISOCIETYSYNC_DISABLE_BLE": "1", "QT_QPA_PLATFORM": "offscreen"})
+                        "IISOCIETYSYNC_DISABLE_BLE": "1", "QT_QPA_PLATFORM": "offscreen",
+                        "SOCIETY_STARTUP_TRACE": "1"})
             log_path = fixture / "launch.log"
             with log_path.open("w") as log:
                 process = subprocess.Popen([str(executable)], env=env, stdout=log, stderr=subprocess.STDOUT)
                 try:
                     deadline = time.monotonic() + 90
                     while time.monotonic() < deadline and process.poll() is None:
-                        if "bootstrap.entry.root-loaded" in log_path.read_text():
+                        if "society.native.apps.ready" in log_path.read_text():
                             break
                         time.sleep(0.1)
                     time.sleep(0.5)
                     output = log_path.read_text()
-                    assert process.poll() is None and "bootstrap.entry.root-loaded" in output, output[-7000:]
+                    assert process.poll() is None and "society.native.apps.ready" in output, output[-7000:]
                     assert "failed to load component" not in output.lower(), output[-7000:]
                     report["qmlLoaderLibraries"] = check_loaded(output, bundle, lazy_runtime_names)
                     report["noContainerStartup"] = not (fixture / "storage.json").exists()

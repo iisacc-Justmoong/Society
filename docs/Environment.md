@@ -4,6 +4,8 @@
 
 환경은 애플리케이션 기본 설정과 별개인 지속적인 기본 페이지이다. 아래 6개 프레임은 기존 환경 화면의 기준이며, 데스크톱 상단 Apps의 새 화면과 설치 동작은 [Apps 네이티브 화면](NativeApps.md)을 따른다.
 
+Society가 제품 앱을 직접 설치하고 증분 업데이트하는 확정 요구사항은 [Apps 메인 윈도우 계약](AppsMainWindow.md#society가-직접-관리하는-앱-설치와-업데이트)을 따른다. 아래의 시스템 패키지 엔진 및 스토어 연결은 기존 구현·배포 경로의 설명이며 그 요구사항의 완료가 아니다.
+
 - 프레임: 252:954; 페이지: 개요, 호스팅 및 동기화
 - 프레임: 252:1324; 페이지: 데스크톱/태블릿/스마트폰으로 그룹화된 장치
 - 프레임: 252:2676; 페이지: 앱 / 내 앱
@@ -37,12 +39,25 @@ EnvironmentAppsModel 는  Society 자체와 설치된  Dreamscapes / Congregatio
 
 이전 환경 화면의 Windows 앱 목록은 `resources/distribution/windows-store.json`에서 게시가 확인된 제품의 Microsoft Store 직접 링크를 읽는다. 링크는 HTTPS의 Microsoft Store 제품 경로만 허용하며, 링크 제공이 설치 상태나 계정 라이선스의 확인을 뜻하지 않는다. Dreamscapes와 Congregation 항목의 `published`는 현재 `false`이다. 현재 Apps 메인 창에는 Windows 앱 내 설치 제공자가 없으므로 게시 여부만으로 설치 동작을 제공하지 않는다. Society 자체는 기존 열기 동작을 유지한다.
 
-Apple Silicon macOS의 네이티브 Apps는 `resources/distribution/macos-arm64.json`에 게시된 Congregation과 Dreamscapes의 버전, 최소 macOS 버전, 크기, SHA-256 및 주소를 사용한다. 미설치 제품의 Install은 다운로드와 저장본·패키지 검증 뒤 앱이 시스템 패키지 엔진을 관리하며, 필요한 관리자 인증은 macOS가 요청한다. 기존 환경 화면의 Download 및 설치된 제품의 별도 설치 파일 항목은 브라우저 다운로드를 유지한다. 설치 성공은 패키지 작업과 설치 관찰로 확인하며 라이선스 소유를 뜻하지 않는다. 허용된 호스트와 제품·플랫폼·버전이 일치하는 HTTPS 패키지 경로만 사용한다.
+Apple Silicon macOS의 Apps는 `resources/distribution/macos-arm64.json`의 제품 정보와 선택적인 `applicationImage`를 사용한다. 직접 설치에는 제품·플랫폼·버전에 맞는 HTTPS의 `iiapp1` 앱 이미지와 크기·SHA-256, 고정 개발자 팀과 번들 신원 및 실행 잠금 지원 검증이 필요하다. 앱 이미지의 유효성은 선택적인 외부 패키지 다운로드와 독립적이다. Society가 이미지를 복원해 사용자 소유의 비공개 `~/Applications/iisacc`에 배치하며 시스템 패키지 엔진은 호출하지 않는다. 설치와 업데이트를 지원하는 범위, 기존 배포본과 실제 릴리스의 제한은 [Apps 메인 창 계약](AppsMainWindow.md)을 따른다. 현재 카탈로그에는 앱 이미지가 없으므로 미설치 제품의 앱 내 Install은 제공되지 않는다. 기존 환경 화면의 Download 및 별도 설치 파일 항목은 사용자가 선택하는 브라우저 다운로드 경로로 유지한다. 배포 정보와 설치 관찰은 라이선스 소유를 뜻하지 않는다.
 
-네이티브 Install은 저장본의 SHA-256과 크기를 확인하며, 브라우저의 일반 다운로드는 이 검사를 수행하지 않는다. 설치된 제품의 설치 파일 항목은 All apps의 항목 수에 별도로 포함된다. `Society.EnvironmentDistribution`과 `Society.EnvironmentStore`는 기존 다운로드 및 Windows Store 경로를 확인한다. 새 설치의 검증 범위와 제한은 [Apps 네이티브 화면](NativeApps.md)을 따른다.
+네이티브 Install은 저장본의 SHA-256과 크기 및 복원된 번들의 신원을 확인하며, 브라우저의 일반 다운로드는 이 검사를 수행하지 않는다. 설치된 제품의 설치 파일 항목은 All apps의 항목 수에 별도로 포함된다. `Society.EnvironmentDistribution`과 `Society.EnvironmentStore`는 기존 다운로드 및 Windows Store 경로를 확인한다. 현재 설치·증분 업데이트의 검증 범위와 제한은 [Apps 메인 창 계약](AppsMainWindow.md)을 따른다.
 
 <a id="verification"></a>
 
 ## 검증
 
 `SocietyDriveTests environmentPagesPairingAndResponsiveLayout` 는 1440, 1024, 760, 390 및 320px에서 페이지 라우팅, 장치 추가, 브라우징 격리, 컬렉션 전환, 검색, HTTPS 검증 및 데스크톱/모바일 레이아웃을 확인합니다. `environmentCatalogueDoesNotInventInstallationsOrLicenses` 는 알 수 없는 앱에 대한 실제 카탈로그 상태와 출시 거부를 확인합니다. 기존 데스크톱 대시보드, 모바일 내비게이션, 선호도 및 페어링 회귀 사항은 여전히 검증의 일부입니다. `SOCIETY_ENVIRONMENT_CAPTURE_DIR` 를 `build/` 하위의 경로로 설정하여 실제 개요 및 모든 6 채워진 디자인 픽스처 를 포착합니다. 픽스처 스크린샷은 시각적 확인이며 라이브 앱 라이선스 또는 원격 재고의 증거가 아닙니다.
+
+---
+수정: Codex (OpenAI Codex) · 2026-12-09 21:21 KST · 기존 배포 경로와 확정 앱 관리 요구사항 구분
+수정: Codex (OpenAI Codex) · 2026-12-09 22:09 KST · 앱 이미지 직접 설치 경로와 미게시 상태 반영
+수정: Codex (OpenAI Codex) · 2026-12-09 22:19 KST · 앱 이미지와 외부 패키지의 독립성 명시
+수정: Codex (OpenAI Codex) · 2026-12-10 07:46 KST · 관리 앱의 비공개 설치 위치와 잠금 계약 반영
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-09T21:21:00+09:00 | Society 직접 설치·증분 업데이트 계약을 기존 설치기 및 스토어 기록에 연결
+- 변경: Codex | 2026-12-09T22:09:00+09:00 | 패키지 엔진 설치 설명을 앱 이미지 직접 설치의 현재 상태로 갱신
+- 변경: Codex | 2026-12-09T22:19:00+09:00 | 패키지가 없는 앱 이미지 릴리스도 직접 설치 경로에서 처리하도록 반영
+- 변경: Codex | 2026-12-10T07:46:41+09:00 | 관리 앱의 비공개 설치 위치와 잠금 계약 반영

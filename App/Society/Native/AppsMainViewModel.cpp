@@ -25,27 +25,37 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
             if (phase_ == AppsInstallPhase::downloading) return {Effect::cancel, selected->id};
             if (phase_ == AppsInstallPhase::handedOff || phase_ == AppsInstallPhase::storeOpened) return {Effect::refresh, selected->id};
         }
-        return {selected->installed ? Effect::open : Effect::install, selected->id};
+        return {selected->updateAvailable ? Effect::update : selected->installed ? Effect::open : Effect::install, selected->id};
     }
     if (command.kind == Kind::refresh) return {Effect::refresh, {}};
     if (command.kind == Kind::accountAction)
         return {accountReady.get() ? Effect::account : Effect::none, {}};
+    const auto productName = [&](const std::string &id) {
+        const auto found = std::find_if(products_.begin(), products_.end(), [&](const auto &product) { return product.id == id; });
+        return found == products_.end() || found->name.empty() ? id : found->name;
+    };
     switch (command.kind) {
-    case Kind::catalogue:
+    case Kind::catalogue: {
         products_ = command.products;
+        std::vector<society::notifications::AppsProductObservation> observed;
+        observed.reserve(products_.size());
+        for (const auto &product : products_)
+            observed.push_back({product.id, product.name, product.status, product.installed, product.updateAvailable});
+        (void)feed_.observeCatalogue(observed);
         catalogueAvailable_ = true;
         // A bundle can appear before the package engine has finished writing it.
         // Only an inactive or completed handoff may be resolved by observation.
-        if (phase_ != AppsInstallPhase::failed && phase_ != AppsInstallPhase::downloading &&
+        if (phase_ != AppsInstallPhase::failed && phase_ != AppsInstallPhase::checkingUpdate && phase_ != AppsInstallPhase::downloading &&
             phase_ != AppsInstallPhase::verifying && phase_ != AppsInstallPhase::installing &&
             phase_ != AppsInstallPhase::handingOff && !operationId_.empty() && std::any_of(products_.begin(), products_.end(), [&](const auto &product) {
-                return product.id == operationId_ && product.installed;
+                return product.id == operationId_ && product.installed && !product.updateAvailable;
             })) {
             operationId_.clear();
             operationMessage_.clear();
             phase_ = AppsInstallPhase::idle;
         }
         break;
+    }
     case Kind::unavailable: catalogueAvailable_ = false; break;
     case Kind::search:
         query.set(command.text);
@@ -72,6 +82,8 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
         operationId_ = command.id;
         operationMessage_ = command.text;
         phase_ = command.phase;
+        if (command.phase == AppsInstallPhase::failed || command.phase == AppsInstallPhase::openFailed)
+            (void)feed_.observeFailure(productName(command.id), command.text);
         break;
     case Kind::resize:
         viewportWidth.set(std::max(0.0, command.width));
@@ -79,8 +91,16 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
         break;
     case Kind::accountState:
         accountReady.set(command.accountReady);
+        accountAuthenticated.set(command.accountReady && command.accountAuthenticated);
         if (!command.text.empty()) accountLabel.set(command.text);
+        (void)feed_.observeAccount(command.accountReady, command.accountReady && command.accountAuthenticated);
         break;
+    case Kind::license:
+        if (!command.id.empty())
+            (void)feed_.observeLicense(command.text.empty() ? productName(command.id) : command.text, command.id, command.license);
+        break;
+    case Kind::dismissNotification: (void)feed_.dismiss(command.id); break;
+    case Kind::clearNotifications: (void)feed_.clear(); break;
     case Kind::primaryAction:
     case Kind::refresh:
     case Kind::accountAction: break;
@@ -111,12 +131,12 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
         product.selected = product.id == selected;
         product.hasIcon = bool(product.icon);
         if (product.id == operationId_) {
-            if (phase_ == AppsInstallPhase::downloading || phase_ == AppsInstallPhase::verifying ||
+            if (phase_ == AppsInstallPhase::checkingUpdate || phase_ == AppsInstallPhase::downloading || phase_ == AppsInstallPhase::verifying ||
                 phase_ == AppsInstallPhase::installing || phase_ == AppsInstallPhase::handingOff)
                 product.status = operationMessage_;
-            else if (phase_ == AppsInstallPhase::handedOff) product.status = "Installer opened";
+            else if (phase_ == AppsInstallPhase::handedOff) product.status = "Update scheduled";
             else if (phase_ == AppsInstallPhase::storeOpened) product.status = "Store opened";
-            else if (phase_ == AppsInstallPhase::failed) product.status = "Installation failed";
+            else if (phase_ == AppsInstallPhase::failed) product.status = product.updateAvailable ? "Update not completed" : "Installation failed";
             else if (phase_ == AppsInstallPhase::openFailed) product.status = "Could not open app";
         }
     }
@@ -131,42 +151,53 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
     detailIcon.set(hasItem ? found->icon : std::shared_ptr<const ii::gui::RasterImage>{});
     detailHasIcon.set(hasItem && found->hasIcon);
     std::string status = hasItem && !found->installed && found->available ? "Ready to install" : hasItem ? found->status : "";
-    std::string explanation = hasItem && found->installed ? "This app is ready to open on this device."
+    std::string explanation = hasItem && found->id == "society" ? "Society is running on this device."
+        : hasItem && found->installed ? "This app is ready to open on this device."
         : hasItem && found->available ? "The latest release is available for this device."
         : hasItem ? found->status : "";
     std::string footnote = hasItem && found->installed ? "Only apps detected on this device are shown here."
         : hasItem && found->available ? "After verification, follow any system authorization prompts."
         : "Availability depends on the published release and platform.";
     std::string action = hasItem ? found->action : "";
-    bool showAction = hasItem && found->available;
-    const bool busy = phase_ == AppsInstallPhase::downloading || phase_ == AppsInstallPhase::verifying ||
+    if (hasItem && found->updateAvailable) {
+        explanation = "A newer release is available for this device.";
+        footnote = found->id == "society" ? "Quit Society after scheduling the update to let it finish."
+                                          : "Quit the app before Society applies its update.";
+    }
+    bool showAction = hasItem && found->available && !found->action.empty();
+    const bool busy = phase_ == AppsInstallPhase::checkingUpdate || phase_ == AppsInstallPhase::downloading || phase_ == AppsInstallPhase::verifying ||
         phase_ == AppsInstallPhase::installing || phase_ == AppsInstallPhase::handingOff;
     if (hasItem && found->id == operationId_) {
         switch (phase_) {
+        case AppsInstallPhase::checkingUpdate:
+            status = "Checking for updates"; explanation = "Checking the current release before retrying.";
+            footnote = "No application files have been changed yet."; action.clear(); showAction = false; break;
         case AppsInstallPhase::downloading:
             status = operationMessage_; explanation = "Downloading the release for this device.";
             footnote = "You can cancel while the download is in progress."; action = "Cancel"; showAction = true; break;
         case AppsInstallPhase::verifying:
-            status = "Verifying package"; explanation = "Checking the downloaded package before installation.";
+            status = "Verifying app"; explanation = "Checking the downloaded application before installation.";
             footnote = "Installation starts only after verification succeeds."; action.clear(); showAction = false; break;
         case AppsInstallPhase::installing:
-            status = operationMessage_; explanation = "Society is installing the verified app.";
-            footnote = "macOS may ask for administrator permission. Keep Society open until installation completes.";
+            status = operationMessage_; explanation = found->updateAvailable
+                ? "Society is applying the verified incremental update." : "Society is installing the verified app.";
+            footnote = "The app is available after verification and the operation complete.";
             action.clear(); showAction = false; break;
         case AppsInstallPhase::handingOff:
-            status = "Opening installer"; explanation = "Handing the verified package to the system installer.";
-            footnote = "Complete installation in the system installer."; action.clear(); showAction = false; break;
+            status = "Starting update"; explanation = "Starting Society's update worker.";
+            footnote = "The update is not complete until the installed app is verified."; action.clear(); showAction = false; break;
         case AppsInstallPhase::handedOff:
-            status = "Installer opened"; explanation = operationMessage_;
-            footnote = "Installation is confirmed only after this app is detected."; action = "Check again"; showAction = true; break;
+            status = "Update scheduled"; explanation = operationMessage_;
+            footnote = "The update is confirmed only after the installed version is checked."; action = "Check again"; showAction = true; break;
         case AppsInstallPhase::storeOpened:
             status = "Store opened"; explanation = operationMessage_;
             footnote = "Installation is confirmed only after this app is detected."; action = "Check again"; showAction = true; break;
         case AppsInstallPhase::failed:
-            status = "Installation failed"; explanation = operationMessage_;
-            footnote = found->installed ? "An app was found after the failed installation; check it before use."
+            status = found->updateAvailable ? "Update not completed" : "Installation failed"; explanation = operationMessage_;
+            footnote = found->updateAvailable ? "Quit the app before retrying. Installation is not yet confirmed."
+                : found->installed ? "An app was found after the failed installation; check it before use."
                 : "Installation stops if verification or authorization fails.";
-            action = found->installed ? "Open" : "Try again";
+            action = found->updateAvailable ? "Try again" : found->installed ? "Open" : "Try again";
             showAction = found->available; break;
         case AppsInstallPhase::openFailed:
             status = "Could not open app"; explanation = operationMessage_;
@@ -205,6 +236,18 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
     searchWidth.set(std::min(205.0, catalogWidth.get()));
     detailHeight.set(420.0);
     listHeight.set(std::max(104.0, std::min(height - 250.0, double(visible.size()) * 116.0)));
+
+    // The popover keeps its title and empty notice at the top. Rows scroll
+    // inside a list that never exceeds the window body.
+    const auto &entries = feed_.entries();
+    const auto count = entries.size();
+    hasNotifications.set(count > 0);
+    notificationsLabel.set(count == 0 ? "Notifications" : "Notifications, " + std::to_string(count));
+    const double maximum = std::max(96.0, std::min(420.0, bodyHeight.get() - 24.0));
+    const double wanted = count == 0 ? 96.0 : 32.0 + 28.0 + 12.0 + double(count) * 72.0;
+    notificationsHeight.set(std::min(maximum, wanted));
+    notificationsListHeight.set(count == 0 ? 0.0 : std::max(0.0, notificationsHeight.get() - 72.0));
+    notifications.set(entries);
     visibleProducts.set(std::move(visible));
     return {};
 }

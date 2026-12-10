@@ -113,7 +113,10 @@ private slots:
         QQuickWindow preview; preview.resize(1212, 844);
         browser->setParentItem(preview.contentItem()); preview.show();
         QVERIFY(QTest::qWaitForWindowExposed(&preview));
-        QTRY_COMPARE(browser->property("count").toInt(), 2);
+        const auto modelDirectories = QDir(models).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+        QVERIFY(modelDirectories.contains("Checkpoint"));
+        QVERIFY(modelDirectories.contains("LLM"));
+        QTRY_COMPARE(browser->property("count").toInt(), modelDirectories.size());
         QVERIFY(browser->property("listMode").toBool());
         auto *import = browser->findChild<QQuickItem *>("modelsImport"); QVERIFY(import);
         QSignalSpy imports(browser, SIGNAL(modelImportRequested())); QVERIFY(imports.isValid());
@@ -372,9 +375,14 @@ private slots:
         QCOMPARE(location.details().value("keywords").toList().size(), 2);
         QCOMPARE(location.details().value("fields").toMap().value("Client").toString(), "iisacc");
         QCOMPARE(location.details().value("managedStatus").toString(), "ready");
-        QCOMPARE(location.details().value("originalName").toString(), "brief.txt");
-        const auto originalChecksum = location.details().value("originalSha256").toString();
-        QCOMPARE(originalChecksum.size(), 64);
+        // A newly indexed file owns directory metadata, not a captured RAW
+        // original or a legacy work-session revision.
+        QVERIFY(location.details().value("originalName").toString().isEmpty());
+        QVERIFY(location.details().value("originalSha256").toString().isEmpty());
+        QVERIFY(location.details().value("rawKey").toString().isEmpty());
+        QFile original(root.filePath("Files/brief.txt"));
+        QVERIFY(original.open(QIODevice::ReadOnly));
+        QCOMPARE(original.readAll(), QByteArray::fromStdString(body));
         QVERIFY(location.details().value("previewSource").toUrl().toString().startsWith("data:image/"));
         QSignalSpy detailChanges(&location, &DirectoryLocation::detailsChanged);
         location.inspectFile(root.filePath("Files/brief.txt"), "revision-1");
@@ -408,11 +416,8 @@ private slots:
         QTRY_VERIFY(shows("Rating", "5 / 5"));
         QTRY_VERIFY(shows("Color label", "Green"));
         QTRY_VERIFY(shows("Client", "iisacc"));
-        QTRY_VERIFY(shows("Revision", "1"));
-        QTRY_VERIFY(shows("Original file", "brief.txt"));
-        QTRY_VERIFY(shows("Original checksum", originalChecksum));
-        QTRY_VERIFY(shows("Work session", "Capture inspector document"));
-        QTRY_VERIFY(shows("Application", "Society"));
+        QVERIFY(!shows("Original file", "brief.txt"));
+        QVERIFY(!shows("Work session", "Capture inspector document"));
         auto *preview = browser->findChild<QQuickItem *>("selectedFilePreview"); QVERIFY(preview);
         QVERIFY(preview->property("source").toUrl().toString().startsWith("image://society-preview/"));
         QTRY_COMPARE(preview->property("status").toInt(), 1); // Image.Ready, actual provider text preview.

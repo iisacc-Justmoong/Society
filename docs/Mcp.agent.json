@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/Mcp.md",
-    "sha256": "67863cb5c7482c34ea8c6ae73b5af1d3f542645faa0dcb6f91fc2a6b9c5c5b03",
-    "bytes": 11266,
-    "line_count": 119,
+    "sha256": "a4d4c7bb84aa345636153cf8b5eb0ea585e8c822bc892dfeaf3673ac4e86a25d",
+    "bytes": 12344,
+    "line_count": 135,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -191,88 +191,72 @@
       "raw": "\n"
     },
     {
-      "id": "b000017",
       "kind": "paragraph",
       "start_line": 53,
-      "end_line": 58,
-      "raw": "`AskUserQuestion`의 공개 입력에는 답변과 주석을 주입할 수 없다. 데몬은 요청의\n유효성을 확인한 뒤 연결된 화면의 QuestionInbox로 전달한다. 화면에서 확인한 답변만\n원래 요청에 반영한다. 도구 대기 중 다른 호출은 계속 처리하며 요청 취소·화면 종료는\n대기와 내부 요청을 해제한다. 화면 연결은 질문 대기와 화면 동작을 별도의 제한된\n작업 풀에서 처리한다. 기존 질문 화면은 아직 QML·LVRS이며 LVUI로의 시각\n이관은 별도 작업이다.\n"
+      "end_line": 60,
+      "raw": "`AskUserQuestion`의 공개 입력에는 답변과 주석을 주입할 수 없다. 데몬은 요청의\n유효성을 확인한 뒤 연결된 화면의 QuestionInbox로 전달한다. 화면에서 확인한 답변만\n원래 요청에 반영한다. 도구 대기 중 다른 호출은 계속 처리하며 요청 취소·화면 종료는\n대기와 내부 요청을 해제한다. 화면 연결은 질문 대기와 화면 동작을 별도의 제한된\n작업 풀에서 처리한다. 데몬이 인증된 창에 질문을 전달하도록 수락하면 진행 신호를\n한 번 보낸다. 이 신호는 질문의 응답이나 화면 표시 완료를 뜻하지 않는다. macOS\n네이티브 Apps 창은 SDK의 `UserQuestionsSheet.lvui`와 QuestionInbox를 사용한다.\n기존 QML 리소스는 호환 자산으로 남는다.\n",
+      "id": "b000017"
     },
     {
       "id": "b000018",
       "kind": "blank",
-      "start_line": 59,
-      "end_line": 59,
+      "start_line": 61,
+      "end_line": 61,
       "raw": "\n"
     },
     {
       "id": "b000019",
       "kind": "paragraph",
-      "start_line": 60,
-      "end_line": 63,
+      "start_line": 62,
+      "end_line": 65,
       "raw": "`Society.DaemonMcp`, `Society.LocalBackendPeerIdentity`, `Society.UiBridge`는\n창 없는 호출, 프로세스 식별, 등록 거절, 연결 해제, 질문 위조 거절과 취소를 격리된\n로컬 환경에서 검사한다. `Society.Mcp`는 GUI를 포함하는 별도 통합 검사이다. 이\n검사와 설치된 앱 또는 실제 운영체제 화면 검증은 구분한다.\n"
     },
     {
       "id": "b000020",
-      "kind": "blank",
-      "start_line": 64,
-      "end_line": 64,
-      "raw": "\n"
-    },
-    {
-      "level": 2,
-      "title": "과거 검증 기록",
-      "id": "b000021",
-      "kind": "heading",
-      "start_line": 65,
-      "end_line": 65,
-      "raw": "## 과거 검증 기록\n"
-    },
-    {
-      "id": "b000022",
       "kind": "blank",
       "start_line": 66,
       "end_line": 66,
       "raw": "\n"
     },
     {
-      "id": "b000023",
       "kind": "paragraph",
       "start_line": 67,
-      "end_line": 67,
-      "raw": "2026-09-15 최종 SDK 조합으로 macOS 전체 CTest 21/21(272.48초)을 통과했다. 새 패키지의 서명과 번들 내부 의존성을 검사한 뒤, Qwen3 8B가 만든 질문에 에이전트가 네이티브 앱 화면으로 입력한 임의 코드를 모델이 2턴·98토큰으로 정확히 반환했다. 코드는 최초 모델 입력에 없으며 도구 선택과 응답 형식은 검증 호스트가 제한했다. 첫 모델 실행은 화면 입력 전에 서버의 60초 기한으로 실패했으며 재검사는 통과했다. 서비스 등록 명령의 최초 30초 시간 초과는 등록 상태를 조회하고 재등록하여 enabled로 복구했다. 일반 iOS Release도 iPad 설치 영수증과 실행 프로세스를 확인했다. 교차 저장소 증거는 `SDK/iiLocalLLM/build/question-ui-apps/`의 최종 검사·패키지·UI·iPad 보고서에 보존한다.\n"
+      "end_line": 70,
+      "raw": "2026-12-10 macOS 로컬 빌드의 `SocietyMcpTests`를 직접 실행하여 준비와 정리를\n포함한 6건이 통과했다. 실제 앱 프로세스의 질문 대기·취소 중 별도 명령 처리,\n저장소 탐색과 경계 검사, 앱 링크와 MCP 비활성화를 확인했다. 이 결과는 최종\n전체 회귀 또는 공개 릴리스 검증이 아니다.\n",
+      "id": "b000021"
     },
     {
-      "id": "b000024",
+      "id": "b000022",
       "kind": "blank",
-      "start_line": 68,
-      "end_line": 68,
+      "start_line": 71,
+      "end_line": 71,
       "raw": "\n"
     },
     {
       "level": 2,
-      "title": "2026-09-24 SDK 재설치 기준",
-      "id": "b000025",
+      "title": "과거 검증 기록",
+      "id": "b000023",
       "kind": "heading",
-      "start_line": 69,
-      "end_line": 69,
-      "raw": "## 2026-09-24 SDK 재설치 기준\n"
+      "start_line": 72,
+      "end_line": 72,
+      "raw": "## 과거 검증 기록\n"
     },
     {
-      "id": "b000026",
+      "id": "b000024",
       "kind": "blank",
-      "start_line": 70,
-      "end_line": 70,
+      "start_line": 73,
+      "end_line": 73,
       "raw": "\n"
     },
     {
-      "id": "b000027",
+      "id": "b000025",
       "kind": "paragraph",
-      "start_line": 71,
+      "start_line": 74,
       "end_line": 74,
-      "raw": "당시 빌드는 iiLocalLLM 0.52 계열 설치본을 사용했다. 당시 MCP 통합 테스트는\n설치본과 실제 제품 프로세스를 연결하여 도구 호출, 인증, 경로 제한과\n호스트의 rules 기반 기본 권한 모드를 검증했다. 위의 2026-09-15\n검증 기록은 당시 0.36 계열에 대한 이력이며 현재 검증 결과와 구분한다.\n"
+      "raw": "2026-09-15 최종 SDK 조합으로 macOS 전체 CTest 21/21(272.48초)을 통과했다. 새 패키지의 서명과 번들 내부 의존성을 검사한 뒤, Qwen3 8B가 만든 질문에 에이전트가 네이티브 앱 화면으로 입력한 임의 코드를 모델이 2턴·98토큰으로 정확히 반환했다. 코드는 최초 모델 입력에 없으며 도구 선택과 응답 형식은 검증 호스트가 제한했다. 첫 모델 실행은 화면 입력 전에 서버의 60초 기한으로 실패했으며 재검사는 통과했다. 서비스 등록 명령의 최초 30초 시간 초과는 등록 상태를 조회하고 재등록하여 enabled로 복구했다. 일반 iOS Release도 iPad 설치 영수증과 실행 프로세스를 확인했다. 교차 저장소 증거는 `SDK/iiLocalLLM/build/question-ui-apps/`의 최종 검사·패키지·UI·iPad 보고서에 보존한다.\n"
     },
     {
-      "id": "b000028",
+      "id": "b000026",
       "kind": "blank",
       "start_line": 75,
       "end_line": 75,
@@ -280,59 +264,59 @@
     },
     {
       "level": 2,
-      "title": "동일 내용 후보 조회",
-      "id": "b000029",
+      "title": "2026-09-24 SDK 재설치 기준",
+      "id": "b000027",
       "kind": "heading",
       "start_line": 76,
       "end_line": 76,
-      "raw": "## 동일 내용 후보 조회\n"
+      "raw": "## 2026-09-24 SDK 재설치 기준\n"
     },
     {
-      "id": "b000030",
+      "id": "b000028",
       "kind": "blank",
       "start_line": 77,
       "end_line": 77,
       "raw": "\n"
     },
     {
-      "id": "b000031",
+      "id": "b000029",
       "kind": "paragraph",
       "start_line": 78,
-      "end_line": 82,
-      "raw": "`resource_duplicate_candidates`는 선택된 컨테이너의 관찰된 파일을 기준으로 같은\nSHA-256 관찰값을 가진 색인 후보를 반환하는 읽기 전용 도구이다. 응답의 `next`를\n그대로 전달하여 페이지를 이어 읽으며 빈 페이지가 마지막 페이지라는 보장은 없다.\n색인의 전체 범위와 현재 바이트의 일치는 확인되지 않으며, 이 응답은 삭제 또는\n물리적 중복 제거의 승인이 아니다. 자세한 범위는 자원 저장소 연결 문서를 따른다.\n"
+      "end_line": 81,
+      "raw": "당시 빌드는 iiLocalLLM 0.52 계열 설치본을 사용했다. 당시 MCP 통합 테스트는\n설치본과 실제 제품 프로세스를 연결하여 도구 호출, 인증, 경로 제한과\n호스트의 rules 기반 기본 권한 모드를 검증했다. 위의 2026-09-15\n검증 기록은 당시 0.36 계열에 대한 이력이며 현재 검증 결과와 구분한다.\n"
     },
     {
-      "id": "b000032",
+      "id": "b000030",
       "kind": "blank",
-      "start_line": 83,
-      "end_line": 83,
+      "start_line": 82,
+      "end_line": 82,
       "raw": "\n"
     },
     {
       "level": 2,
-      "title": "기존 색인 검색",
-      "id": "b000033",
+      "title": "동일 내용 후보 조회",
+      "id": "b000031",
       "kind": "heading",
-      "start_line": 84,
-      "end_line": 84,
-      "raw": "## 기존 색인 검색\n"
+      "start_line": 83,
+      "end_line": 83,
+      "raw": "## 동일 내용 후보 조회\n"
     },
     {
-      "id": "b000034",
+      "id": "b000032",
       "kind": "blank",
-      "start_line": 85,
-      "end_line": 85,
+      "start_line": 84,
+      "end_line": 84,
       "raw": "\n"
     },
     {
-      "id": "b000035",
+      "id": "b000033",
       "kind": "paragraph",
-      "start_line": 86,
+      "start_line": 85,
       "end_line": 89,
-      "raw": "`resource_search`는 현재 컨테이너의 파일명·분류 메타데이터 색인 또는 저장된 가상\n디렉터리를 읽는 도구이다. 결과의 자원 ID와 판본은 마지막 관찰이며, 내용 임베딩\n검색이나 전체 파일 범위의 완전성을 뜻하지 않는다. 조건과 cursor, 불완전 결과는\n자원 검색과 뷰 계약을 따른다.\n"
+      "raw": "`resource_duplicate_candidates`는 선택된 컨테이너의 관찰된 파일을 기준으로 같은\nSHA-256 관찰값을 가진 색인 후보를 반환하는 읽기 전용 도구이다. 응답의 `next`를\n그대로 전달하여 페이지를 이어 읽으며 빈 페이지가 마지막 페이지라는 보장은 없다.\n색인의 전체 범위와 현재 바이트의 일치는 확인되지 않으며, 이 응답은 삭제 또는\n물리적 중복 제거의 승인이 아니다. 자세한 범위는 자원 저장소 연결 문서를 따른다.\n"
     },
     {
-      "id": "b000036",
+      "id": "b000034",
       "kind": "blank",
       "start_line": 90,
       "end_line": 90,
@@ -340,216 +324,309 @@
     },
     {
       "level": 2,
-      "title": "기록된 관계 계보",
-      "id": "b000037",
+      "title": "기존 색인 검색",
+      "id": "b000035",
       "kind": "heading",
       "start_line": 91,
       "end_line": 91,
-      "raw": "## 기록된 관계 계보\n"
+      "raw": "## 기존 색인 검색\n"
     },
     {
-      "id": "b000038",
+      "id": "b000036",
       "kind": "blank",
       "start_line": 92,
       "end_line": 92,
       "raw": "\n"
     },
     {
-      "id": "b000039",
+      "id": "b000037",
       "kind": "paragraph",
       "start_line": 93,
-      "end_line": 93,
-      "raw": "로컬 MCP의 `resource_lineage`는 선택된 컨테이너의 `path`와 선택적인 `direction`, `depth`, `limit`으로 사용자 선언 관계를 제한적으로 추적한다. 같은 기능은 `society-cli resource lineage`와 Python `Client.resource_lineage`에서도 사용할 수 있다. 결과의 완전성은 미상이며, 관계의 끝점과 실제 종속성 또는 복구 가능성을 검증하거나 삭제를 승인하지 않는다. 이 조회는 의미 주소의 이동 복구와 Catalog 갱신을 수행하지 않는다.\n"
+      "end_line": 96,
+      "raw": "`resource_search`는 현재 컨테이너의 파일명·분류 메타데이터 색인 또는 저장된 가상\n디렉터리를 읽는 도구이다. 결과의 자원 ID와 판본은 마지막 관찰이며, 내용 임베딩\n검색이나 전체 파일 범위의 완전성을 뜻하지 않는다. 조건과 cursor, 불완전 결과는\n자원 검색과 뷰 계약을 따른다.\n"
+    },
+    {
+      "id": "b000038",
+      "kind": "blank",
+      "start_line": 97,
+      "end_line": 97,
+      "raw": "\n"
+    },
+    {
+      "level": 2,
+      "title": "기록된 관계 계보",
+      "id": "b000039",
+      "kind": "heading",
+      "start_line": 98,
+      "end_line": 98,
+      "raw": "## 기록된 관계 계보\n"
     },
     {
       "id": "b000040",
       "kind": "blank",
-      "start_line": 94,
-      "end_line": 94,
+      "start_line": 99,
+      "end_line": 99,
       "raw": "\n"
     },
     {
       "id": "b000041",
       "kind": "paragraph",
-      "start_line": 95,
-      "end_line": 95,
-      "raw": "조회는 SDK의 관찰 전용 열기 경로를 사용하며 기존 유지 관리 작업을 중단하지 않는다.\n"
+      "start_line": 100,
+      "end_line": 100,
+      "raw": "로컬 MCP의 `resource_lineage`는 선택된 컨테이너의 `path`와 선택적인 `direction`, `depth`, `limit`으로 사용자 선언 관계를 제한적으로 추적한다. 같은 기능은 `society-cli resource lineage`와 Python `Client.resource_lineage`에서도 사용할 수 있다. 결과의 완전성은 미상이며, 관계의 끝점과 실제 종속성 또는 복구 가능성을 검증하거나 삭제를 승인하지 않는다. 이 조회는 의미 주소의 이동 복구와 Catalog 갱신을 수행하지 않는다.\n"
     },
     {
       "id": "b000042",
       "kind": "blank",
-      "start_line": 96,
-      "end_line": 96,
+      "start_line": 101,
+      "end_line": 101,
+      "raw": "\n"
+    },
+    {
+      "id": "b000043",
+      "kind": "paragraph",
+      "start_line": 102,
+      "end_line": 102,
+      "raw": "조회는 SDK의 관찰 전용 열기 경로를 사용하며 기존 유지 관리 작업을 중단하지 않는다.\n"
+    },
+    {
+      "id": "b000044",
+      "kind": "blank",
+      "start_line": 103,
+      "end_line": 103,
       "raw": "\n"
     },
     {
       "level": 2,
       "title": "정리 계획과 삭제 제한",
-      "id": "b000043",
-      "kind": "heading",
-      "start_line": 97,
-      "end_line": 97,
-      "raw": "## 정리 계획과 삭제 제한\n"
-    },
-    {
-      "id": "b000044",
-      "kind": "blank",
-      "start_line": 98,
-      "end_line": 98,
-      "raw": "\n"
-    },
-    {
       "id": "b000045",
-      "kind": "paragraph",
-      "start_line": 99,
-      "end_line": 99,
-      "raw": "`resource_cleanup_plan`과 `society-cli resource cleanup-plan`, Python `Client.resource_cleanup_plan`은 기록된 자원·관계와 정책 보류 사유를 읽는다. 계획은 실행되거나 승인되지 않는다. 현재 공용 MCP와 헤드리스 CLI의 `trash`, `remove` 및 Deleted로 향하는 `move` 제출은 데몬에서 거부한다. Society 화면에서 사용자가 직접 요청하는 기존 작업은 이 제한과 별도이며, 자동 삭제는 검증·승인·실행 시 재확인을 갖춘 후속 경로가 필요하다.\n"
+      "kind": "heading",
+      "start_line": 104,
+      "end_line": 104,
+      "raw": "## 정리 계획과 삭제 제한\n"
     },
     {
       "id": "b000046",
       "kind": "blank",
-      "start_line": 100,
-      "end_line": 100,
+      "start_line": 105,
+      "end_line": 105,
       "raw": "\n"
     },
     {
       "id": "b000047",
       "kind": "paragraph",
-      "start_line": 101,
-      "end_line": 101,
-      "raw": "Windows에서는 로컬 파이프의 양끝을 구분해 OS가 제공하는 상대 프로세스와 사용자 토큰, 실행 파일 경로를 확인한다. 경로를 확인하지 못하면 화면 요청으로 신뢰하지 않는다. 이 구현의 Windows 빌드와 실제 파이프 동작은 별도 플랫폼 검증이 필요하다.\n"
+      "start_line": 106,
+      "end_line": 106,
+      "raw": "`resource_cleanup_plan`과 `society-cli resource cleanup-plan`, Python `Client.resource_cleanup_plan`은 기록된 자원·관계와 정책 보류 사유를 읽는다. 계획은 실행되거나 승인되지 않는다. 현재 공용 MCP와 헤드리스 CLI의 `trash`, `remove` 및 Deleted로 향하는 `move` 제출은 데몬에서 거부한다. Society 화면에서 사용자가 직접 요청하는 기존 작업은 이 제한과 별도이며, 자동 삭제는 검증·승인·실행 시 재확인을 갖춘 후속 경로가 필요하다.\n"
     },
     {
       "id": "b000048",
       "kind": "blank",
-      "start_line": 102,
-      "end_line": 102,
+      "start_line": 107,
+      "end_line": 107,
       "raw": "\n"
     },
     {
       "id": "b000049",
       "kind": "paragraph",
-      "start_line": 103,
-      "end_line": 103,
-      "raw": "Windows 파이프 어댑터의 독립 소스는 `x86_64-w64-mingw32-g++ -std=c++23 -Wall -Wextra -Werror -fsyntax-only tests/windows_pipe_peer_compile.cpp`로 교차 컴파일할 수 있다. Windows에서 `Society.WindowsPipePeer`는 실제 로컬 파이프 양끝의 상대 프로세스와 실행 파일 조회를 시험한다. 교차 컴파일 성공은 Windows 실행 성공을 뜻하지 않는다.\n"
+      "start_line": 108,
+      "end_line": 108,
+      "raw": "Windows에서는 로컬 파이프의 양끝을 구분해 OS가 제공하는 상대 프로세스와 사용자 토큰, 실행 파일 경로를 확인한다. 경로를 확인하지 못하면 화면 요청으로 신뢰하지 않는다. 이 구현의 Windows 빌드와 실제 파이프 동작은 별도 플랫폼 검증이 필요하다.\n"
     },
     {
       "id": "b000050",
       "kind": "blank",
-      "start_line": 104,
-      "end_line": 104,
+      "start_line": 109,
+      "end_line": 109,
+      "raw": "\n"
+    },
+    {
+      "id": "b000051",
+      "kind": "paragraph",
+      "start_line": 110,
+      "end_line": 110,
+      "raw": "Windows 파이프 어댑터의 독립 소스는 `x86_64-w64-mingw32-g++ -std=c++23 -Wall -Wextra -Werror -fsyntax-only tests/windows_pipe_peer_compile.cpp`로 교차 컴파일할 수 있다. Windows에서 `Society.WindowsPipePeer`는 실제 로컬 파이프 양끝의 상대 프로세스와 실행 파일 조회를 시험한다. 교차 컴파일 성공은 Windows 실행 성공을 뜻하지 않는다.\n"
+    },
+    {
+      "id": "b000052",
+      "kind": "blank",
+      "start_line": 111,
+      "end_line": 111,
       "raw": "\n"
     },
     {
       "level": 2,
       "title": "제한된 바이트 대조",
-      "id": "b000051",
-      "kind": "heading",
-      "start_line": 105,
-      "end_line": 105,
-      "raw": "## 제한된 바이트 대조\n"
-    },
-    {
-      "id": "b000052",
-      "kind": "blank",
-      "start_line": 106,
-      "end_line": 106,
-      "raw": "\n"
-    },
-    {
       "id": "b000053",
-      "kind": "paragraph",
-      "start_line": 107,
-      "end_line": 107,
-      "raw": "`resource_compare_bytes`는 `path`와 `otherPath`의 두 관찰된 파일을 각각 최대 64 MiB의 임시 스냅샷으로 확보하여 바이트를 비교한다. 두 스냅샷은 별도 시점에 만들어지며, 결과는 삭제·병합·복구 승인이 아니다. 한 데몬에서 비교는 동시에 한 건만 진행한다. 클라이언트 시간 초과 뒤에도 데몬 작업이 완료될 때까지 임시 자료가 유지될 수 있다. CLI와 Python의 사용법 및 강제 종료 시 한계는 자원 저장소 연결 문서를 따른다.\n"
+      "kind": "heading",
+      "start_line": 112,
+      "end_line": 112,
+      "raw": "## 제한된 바이트 대조\n"
     },
     {
       "id": "b000054",
       "kind": "blank",
-      "start_line": 108,
-      "end_line": 108,
+      "start_line": 113,
+      "end_line": 113,
+      "raw": "\n"
+    },
+    {
+      "id": "b000055",
+      "kind": "paragraph",
+      "start_line": 114,
+      "end_line": 114,
+      "raw": "`resource_compare_bytes`는 `path`와 `otherPath`의 두 관찰된 파일을 각각 최대 64 MiB의 임시 스냅샷으로 확보하여 바이트를 비교한다. 두 스냅샷은 별도 시점에 만들어지며, 결과는 삭제·병합·복구 승인이 아니다. 한 데몬에서 비교는 동시에 한 건만 진행한다. 클라이언트 시간 초과 뒤에도 데몬 작업이 완료될 때까지 임시 자료가 유지될 수 있다. CLI와 Python의 사용법 및 강제 종료 시 한계는 자원 저장소 연결 문서를 따른다.\n"
+    },
+    {
+      "id": "b000056",
+      "kind": "blank",
+      "start_line": 115,
+      "end_line": 115,
       "raw": "\n"
     },
     {
       "level": 2,
       "title": "기존 텍스트 내용 색인과 검색",
-      "id": "b000055",
-      "kind": "heading",
-      "start_line": 109,
-      "end_line": 109,
-      "raw": "## 기존 텍스트 내용 색인과 검색\n"
-    },
-    {
-      "id": "b000056",
-      "kind": "blank",
-      "start_line": 110,
-      "end_line": 110,
-      "raw": "\n"
-    },
-    {
       "id": "b000057",
-      "kind": "paragraph",
-      "start_line": 111,
-      "end_line": 111,
-      "raw": "기존 `resource_content_index`와 `resource_content_search` 호출은 파일 색인을 해시와 메타데이터로 제한하는 정책에 따라 명시적인 비활성 오류를 반환한다. 모델을 불러오거나 파일 본문을 읽어 새 임베딩을 만들지 않는다. 기존 파생 벡터 데이터는 이 정책 변경으로 지우지 않는다.\n"
+      "kind": "heading",
+      "start_line": 116,
+      "end_line": 116,
+      "raw": "## 기존 텍스트 내용 색인과 검색\n"
     },
     {
       "id": "b000058",
       "kind": "blank",
-      "start_line": 112,
-      "end_line": 112,
+      "start_line": 117,
+      "end_line": 117,
       "raw": "\n"
     },
     {
       "id": "b000059",
       "kind": "paragraph",
-      "start_line": 113,
-      "end_line": 113,
-      "raw": "파일 해시와 디렉터리 메타데이터의 SDK 계약과 Society 연동의 현재 한계는 `ResourceSearchAndViews.md`를 따른다.\n"
+      "start_line": 118,
+      "end_line": 118,
+      "raw": "기존 `resource_content_index`와 `resource_content_search` 호출은 파일 색인을 해시와 메타데이터로 제한하는 정책에 따라 명시적인 비활성 오류를 반환한다. 모델을 불러오거나 파일 본문을 읽어 새 임베딩을 만들지 않는다. 기존 파생 벡터 데이터는 이 정책 변경으로 지우지 않는다.\n"
     },
     {
       "id": "b000060",
       "kind": "blank",
-      "start_line": 114,
-      "end_line": 114,
+      "start_line": 119,
+      "end_line": 119,
+      "raw": "\n"
+    },
+    {
+      "id": "b000061",
+      "kind": "paragraph",
+      "start_line": 120,
+      "end_line": 120,
+      "raw": "파일 해시와 디렉터리 메타데이터의 SDK 계약과 Society 연동의 현재 한계는 `ResourceSearchAndViews.md`를 따른다.\n"
+    },
+    {
+      "id": "b000062",
+      "kind": "blank",
+      "start_line": 121,
+      "end_line": 121,
       "raw": "\n"
     },
     {
       "level": 2,
       "title": "자동 내용 색인 정책",
-      "id": "b000061",
-      "kind": "heading",
-      "start_line": 115,
-      "end_line": 115,
-      "raw": "## 자동 내용 색인 정책\n"
-    },
-    {
-      "id": "b000062",
-      "kind": "blank",
-      "start_line": 116,
-      "end_line": 116,
-      "raw": "\n"
-    },
-    {
       "id": "b000063",
-      "kind": "paragraph",
-      "start_line": 117,
-      "end_line": 117,
-      "raw": "`resource_content_policy`는 내용 임베딩이 비활성이라는 현재 상태를 반환하고, 이전에 설정된 프로필이 있으면 `configured`로 알린다. `resource_content_policy_set`의 활성화 요청은 거부한다. 비활성 요청은 현재 상태를 반환하며 기존 프로필이나 벡터를 삭제하지 않는다.\n"
+      "kind": "heading",
+      "start_line": 122,
+      "end_line": 122,
+      "raw": "## 자동 내용 색인 정책\n"
     },
     {
       "id": "b000064",
       "kind": "blank",
-      "start_line": 118,
-      "end_line": 118,
+      "start_line": 123,
+      "end_line": 123,
       "raw": "\n"
     },
     {
       "id": "b000065",
       "kind": "paragraph",
-      "start_line": 119,
-      "end_line": 119,
+      "start_line": 124,
+      "end_line": 124,
+      "raw": "`resource_content_policy`는 내용 임베딩이 비활성이라는 현재 상태를 반환하고, 이전에 설정된 프로필이 있으면 `configured`로 알린다. `resource_content_policy_set`의 활성화 요청은 거부한다. 비활성 요청은 현재 상태를 반환하며 기존 프로필이나 벡터를 삭제하지 않는다.\n"
+    },
+    {
+      "id": "b000066",
+      "kind": "blank",
+      "start_line": 125,
+      "end_line": 125,
+      "raw": "\n"
+    },
+    {
+      "id": "b000067",
+      "kind": "paragraph",
+      "start_line": 126,
+      "end_line": 126,
       "raw": "이전 프로필이 남아 있어도 데몬의 내용 임베딩 작업은 다시 시작되지 않는다. 이 정책은 기존 객체 저장소의 모든 기록 경로와 휴지통 최종 삭제가 이미 전환되었다는 뜻은 아니다.\n"
+    },
+    {
+      "id": "b000068",
+      "kind": "blank",
+      "start_line": 127,
+      "end_line": 127,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 128,
+      "end_line": 128,
+      "raw": "---\n",
+      "id": "b000069"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 129,
+      "end_line": 130,
+      "raw": "수정: Codex (GPT-6) · 2026-12-10 19:39 KST · 네이티브 질문 화면과 인증된 대기 신호 계약 갱신\n수정: Codex (GPT-6) · 2026-12-10 19:51 KST · 실제 앱 MCP 회귀 결과 기록\n",
+      "id": "b000070"
+    },
+    {
+      "id": "b000071",
+      "kind": "blank",
+      "start_line": 131,
+      "end_line": 131,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 132,
+      "end_line": 132,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000072"
+    },
+    {
+      "id": "b000073",
+      "kind": "blank",
+      "start_line": 133,
+      "end_line": 133,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 134,
+      "end_line": 135,
+      "raw": "- 변경: Codex | 2026-12-10T19:39:00+09:00 | LVUI 질문 화면과 데몬 진행 신호의 의미를 명시한다.\n- 변경: Codex | 2026-12-10T19:51:00+09:00 | 격리된 앱 프로세스의 MCP 회귀 결과와 한계를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-10T19:39:00+09:00 | LVUI 질문 화면과 데몬 진행 신호의 의미를 명시한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-10T19:51:00+09:00 | 격리된 앱 프로세스의 MCP 회귀 결과와 한계를 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000074"
     }
   ],
   "outline": [
@@ -570,76 +647,84 @@
       "start_line": 51
     },
     {
-      "block_id": "b000021",
+      "block_id": "b000023",
       "parent_id": "b000001",
       "level": 2,
       "title": "과거 검증 기록",
       "anchor": "과거-검증-기록",
-      "start_line": 65
+      "start_line": 72
     },
     {
-      "block_id": "b000025",
+      "block_id": "b000027",
       "parent_id": "b000001",
       "level": 2,
       "title": "2026-09-24 SDK 재설치 기준",
       "anchor": "2026-09-24-sdk-재설치-기준",
-      "start_line": 69
+      "start_line": 76
     },
     {
-      "block_id": "b000029",
+      "block_id": "b000031",
       "parent_id": "b000001",
       "level": 2,
       "title": "동일 내용 후보 조회",
       "anchor": "동일-내용-후보-조회",
-      "start_line": 76
+      "start_line": 83
     },
     {
-      "block_id": "b000033",
+      "block_id": "b000035",
       "parent_id": "b000001",
       "level": 2,
       "title": "기존 색인 검색",
       "anchor": "기존-색인-검색",
-      "start_line": 84
+      "start_line": 91
     },
     {
-      "block_id": "b000037",
+      "block_id": "b000039",
       "parent_id": "b000001",
       "level": 2,
       "title": "기록된 관계 계보",
       "anchor": "기록된-관계-계보",
-      "start_line": 91
+      "start_line": 98
     },
     {
-      "block_id": "b000043",
+      "block_id": "b000045",
       "parent_id": "b000001",
       "level": 2,
       "title": "정리 계획과 삭제 제한",
       "anchor": "정리-계획과-삭제-제한",
-      "start_line": 97
+      "start_line": 104
     },
     {
-      "block_id": "b000051",
+      "block_id": "b000053",
       "parent_id": "b000001",
       "level": 2,
       "title": "제한된 바이트 대조",
       "anchor": "제한된-바이트-대조",
-      "start_line": 105
+      "start_line": 112
     },
     {
-      "block_id": "b000055",
+      "block_id": "b000057",
       "parent_id": "b000001",
       "level": 2,
       "title": "기존 텍스트 내용 색인과 검색",
       "anchor": "기존-텍스트-내용-색인과-검색",
-      "start_line": 109
+      "start_line": 116
     },
     {
-      "block_id": "b000061",
+      "block_id": "b000063",
       "parent_id": "b000001",
       "level": 2,
       "title": "자동 내용 색인 정책",
       "anchor": "자동-내용-색인-정책",
-      "start_line": 115
+      "start_line": 122
+    },
+    {
+      "block_id": "b000072",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 132
     }
   ],
   "indexes": {
@@ -708,71 +793,78 @@
         "context": "paragraph"
       },
       {
-        "block_id": "b000023",
-        "line": 67,
+        "block_id": "b000017",
+        "line": 58,
+        "text": "한 번 보낸다. 이 신호는 질문의 응답이나 화면 표시 완료를 뜻하지 않는다. macOS",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000025",
+        "line": 74,
         "text": "2026-09-15 최종 SDK 조합으로 macOS 전체 CTest 21/21(272.48초)을 통과했다. 새 패키지의 서명과 번들 내부 의존성을 검사한 뒤, Qwen3 8B가 만든 질문에 에이전트가 네이티브 앱 화면으로 입력한 임의 코드를 모델이 2턴·98토큰으로 정확히 반환했다. 코드는 최초 모델 입력에 없으며 도구 선택과 응답 형식은 검증 호스트가 제한했다. 첫 모델 실행은 화면 입력 전에 서버의 60초 기한으로 실패했으며 재검사는 통과했다. 서비스 등록 명령의 최초 30초 시간 초과는 등록 상태를 조회하고 재등록하여 enabled로 복구했다. 일반 iOS Release도 iPad 설치 영수증과 실행 프로세스를 확인했다. 교차 저장소 증거는 `SDK/iiLocalLLM/build/question-ui-apps/`의 최종 검사·패키지·UI·iPad 보고서에 보존한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000035",
-        "line": 88,
+        "block_id": "b000037",
+        "line": 95,
         "text": "검색이나 전체 파일 범위의 완전성을 뜻하지 않는다. 조건과 cursor, 불완전 결과는",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000039",
-        "line": 93,
+        "block_id": "b000041",
+        "line": 100,
         "text": "로컬 MCP의 `resource_lineage`는 선택된 컨테이너의 `path`와 선택적인 `direction`, `depth`, `limit`으로 사용자 선언 관계를 제한적으로 추적한다. 같은 기능은 `society-cli resource lineage`와 Python `Client.resource_lineage`에서도 사용할 수 있다. 결과의 완전성은 미상이며, 관계의 끝점과 실제 종속성 또는 복구 가능성을 검증하거나 삭제를 승인하지 않는다. 이 조회는 의미 주소의 이동 복구와 Catalog 갱신을 수행하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000041",
-        "line": 95,
+        "block_id": "b000043",
+        "line": 102,
         "text": "조회는 SDK의 관찰 전용 열기 경로를 사용하며 기존 유지 관리 작업을 중단하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000045",
-        "line": 99,
+        "block_id": "b000047",
+        "line": 106,
         "text": "`resource_cleanup_plan`과 `society-cli resource cleanup-plan`, Python `Client.resource_cleanup_plan`은 기록된 자원·관계와 정책 보류 사유를 읽는다. 계획은 실행되거나 승인되지 않는다. 현재 공용 MCP와 헤드리스 CLI의 `trash`, `remove` 및 Deleted로 향하는 `move` 제출은 데몬에서 거부한다. Society 화면에서 사용자가 직접 요청하는 기존 작업은 이 제한과 별도이며, 자동 삭제는 검증·승인·실행 시 재확인을 갖춘 후속 경로가 필요하다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000047",
-        "line": 101,
+        "block_id": "b000049",
+        "line": 108,
         "text": "Windows에서는 로컬 파이프의 양끝을 구분해 OS가 제공하는 상대 프로세스와 사용자 토큰, 실행 파일 경로를 확인한다. 경로를 확인하지 못하면 화면 요청으로 신뢰하지 않는다. 이 구현의 Windows 빌드와 실제 파이프 동작은 별도 플랫폼 검증이 필요하다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000049",
-        "line": 103,
+        "block_id": "b000051",
+        "line": 110,
         "text": "Windows 파이프 어댑터의 독립 소스는 `x86_64-w64-mingw32-g++ -std=c++23 -Wall -Wextra -Werror -fsyntax-only tests/windows_pipe_peer_compile.cpp`로 교차 컴파일할 수 있다. Windows에서 `Society.WindowsPipePeer`는 실제 로컬 파이프 양끝의 상대 프로세스와 실행 파일 조회를 시험한다. 교차 컴파일 성공은 Windows 실행 성공을 뜻하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000057",
-        "line": 111,
+        "block_id": "b000059",
+        "line": 118,
         "text": "기존 `resource_content_index`와 `resource_content_search` 호출은 파일 색인을 해시와 메타데이터로 제한하는 정책에 따라 명시적인 비활성 오류를 반환한다. 모델을 불러오거나 파일 본문을 읽어 새 임베딩을 만들지 않는다. 기존 파생 벡터 데이터는 이 정책 변경으로 지우지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000063",
-        "line": 117,
+        "block_id": "b000065",
+        "line": 124,
         "text": "`resource_content_policy`는 내용 임베딩이 비활성이라는 현재 상태를 반환하고, 이전에 설정된 프로필이 있으면 `configured`로 알린다. `resource_content_policy_set`의 활성화 요청은 거부한다. 비활성 요청은 현재 상태를 반환하며 기존 프로필이나 벡터를 삭제하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000065",
-        "line": 119,
+        "block_id": "b000067",
+        "line": 126,
         "text": "이전 프로필이 남아 있어도 데몬의 내용 임베딩 작업은 다시 시작되지 않는다. 이 정책은 기존 객체 저장소의 모든 기록 경로와 휴지통 최종 삭제가 이미 전환되었다는 뜻은 아니다.",
         "basis": "lexical_match",
         "context": "paragraph"
@@ -783,8 +875,8 @@
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
-    "version": "1.0.0+manual-sync",
+    "generator": "codex-document-projection",
+    "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true
   }

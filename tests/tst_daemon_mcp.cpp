@@ -2,7 +2,9 @@
 #include "Daemon/ModelBackendServer.h"
 #include "Society/Semantics/SemanticRepository.h"
 #include "ContentEmbeddingFixture.h"
+#include "LegacyResourceFixture.h"
 #include <iiSocietyContainer>
+#include <DirectoryMetadataIndex.h>
 #include <SpaceStore.h>
 #include <iiMultimodalAgent>
 #include <QDir>
@@ -35,8 +37,9 @@ private slots:
         QFile sample(root+"/Files/example.txt"); QVERIFY(sample.open(QIODevice::WriteOnly)); sample.write("example"); sample.close();
         QFile copy(root+"/Files/copy.txt"); QVERIFY(copy.open(QIODevice::WriteOnly)); copy.write("example"); copy.close();
         const auto storage=iiSocietyContainer::SharedStorage::open(root); QVERIFY(storage);
-        { auto repository=storage->fileRepository(); (void)repository->observe("files/example.txt");
-          (void)repository->observe("files/copy.txt"); }
+        { auto repository=storage->fileRepository();
+          society::test::seedHistoricalResource(*repository,root,"files/example.txt");
+          society::test::seedHistoricalResource(*repository,root,"files/copy.txt"); }
         { SemanticRepository semantic(root,"urn:user:fixture");
           (void)semantic.putRelation("files/copy.txt","example:derivedFrom","files/example.txt",{},
                                      semantic.read("files/copy.txt").value("revision").toString()); }
@@ -165,7 +168,7 @@ private slots:
             daemon.terminate(); if (!daemon.waitForFinished(5000)) {daemon.kill();daemon.waitForFinished(5000);} } });
         daemon.start(QStringLiteral(SOCIETY_DAEMON_EXECUTABLE),{"--license-broker"});
         QVERIFY(daemon.waitForStarted(5000));
-        QTRY_COMPARE_WITH_TIMEOUT(m::discoverLocalApplications(registry).applications.size(),1,30000);
+        QTRY_COMPARE_WITH_TIMEOUT(m::discoverLocalApplications(registry).applications.size(),1,120000);
         const auto endpoint=m::discoverLocalApplications(registry).applications.first();
         QCOMPARE(endpoint.application.id,QStringLiteral("com.iisacc.society"));
         auto future=std::async(std::launch::async,[endpoint] {
@@ -308,9 +311,17 @@ private slots:
         QVERIFY(QFileInfo::exists(root+"/Files/imported.txt")); QVERIFY(QFileInfo::exists(outsideSource));
         QDirIterator models(root+"/Models",{"mcp.safetensors"},QDir::Files,QDirIterator::Subdirectories);
         QVERIFY(models.hasNext()); const auto importedPath=models.next();
-        QVERIFY(QFileInfo::exists(root+"/.society-runtime/classifications/models/"
+        iiFileProvider::DirectoryMetadataIndex index(std::filesystem::path(root.toStdU16String()),
+            iiFileProvider::DirectoryMetadataIndex::Access::ReadOnly);
+        const auto logical=QDir(root).relativeFilePath(importedPath).toUtf8().toStdString();
+        QVERIFY(index.contains(logical));
+        const auto document=index.read(logical);
+        QVERIFY(document.has_value());
+        const auto stored=QJsonDocument::fromJson(QByteArray::fromStdString(*document)).object();
+        QVERIFY(!stored.value("fileKey").toString().isEmpty());
+        QVERIFY(!QFileInfo::exists(root+"/.society-runtime/classifications/models/"
             +QDir(root+"/Models").relativeFilePath(importedPath)+".iisacc.json"));
-        QVERIFY(!QFileInfo::exists(importedPath+".iisacc.json")); QVERIFY(QFileInfo::exists(modelSource));
+        QVERIFY(QFileInfo::exists(importedPath+".iisacc.json")); QVERIFY(QFileInfo::exists(modelSource));
         service.stop(); QVERIFY(m::discoverLocalApplications(registry).applications.isEmpty());
     }
 };

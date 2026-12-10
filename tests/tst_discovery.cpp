@@ -122,6 +122,9 @@ private slots:
         desktop.setIdentity(scope, "desktop", "Desktop", "pc", true); phone.setIdentity(scope, "phone", "Phone", "phone", false);
         a.announceTo(b); b.announceTo(a);
         iiWebServer::LanPeer host, client; int fileReads = 0;
+        QObject::connect(&client, &iiWebServer::LanPeer::changed, &client, [&client] {
+            if (client.phase() == "error") qWarning() << "Loopback pairing failed:" << client.errorString();
+        });
         QVERIFY(host.startHost("desktop", "Desktop", [&](const auto &, const auto &) {
             ++fileReads; return QJsonObject{{"ok", true}, {"entries", QJsonArray()}};
         }, {"127.0.0.1"}, iiWebServer::Address::loopback()));
