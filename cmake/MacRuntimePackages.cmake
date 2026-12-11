@@ -1,3 +1,6 @@
+# Package discovery and each independently built helper share one minimum.
+include("${CMAKE_CURRENT_LIST_DIR}/IiGuiRequirements.cmake")
+
 # Prefer a product-local compatible runtime when one has been prepared.
 # Explicit caller-selected packages always take precedence.
 function(society_use_local_macos_runtime_packages root)
@@ -21,12 +24,29 @@ function(society_use_local_macos_runtime_packages root)
     # A staged iiGUI rebuilt against this product's Core must be selected as a
     # unit, including the helper tools and codec packages. Explicit caller
     # choices remain authoritative and are checked by the execution ABI probe.
-    set(iigui_root "${root}/iiGUI-core-compatible")
-    if("${LVUI_DIR}" STREQUAL "${lvui_root}/lib/cmake/LVUI" AND
-            EXISTS "${root}/iiGUI-rows-stage/lib/cmake/iiGUI/iiGUIConfig.cmake")
-        set(iigui_root "${root}/iiGUI-rows-stage")
+    set(iigui_candidates "${root}/iiGUI-focus-stage")
+    if("${LVUI_DIR}" STREQUAL "${lvui_root}/lib/cmake/LVUI")
+        list(APPEND iigui_candidates "${root}/iiGUI-rows-stage")
     endif()
-    if(EXISTS "${iigui_root}/lib/cmake/iiGUI/iiGUIConfig.cmake" AND
+    list(APPEND iigui_candidates "${root}/iiGUI-core-compatible")
+    set(iigui_root "")
+    foreach(candidate IN LISTS iigui_candidates)
+        set(config "${candidate}/lib/cmake/iiGUI/iiGUIConfig.cmake")
+        set(version_file "${candidate}/lib/cmake/iiGUI/iiGUIConfigVersion.cmake")
+        if(NOT EXISTS "${config}" OR NOT EXISTS "${version_file}")
+            continue()
+        endif()
+        # Read only the version declaration; do not execute a candidate's
+        # CMake code while deciding whether to prefer it over a newer SDK.
+        file(STRINGS "${version_file}" version_line REGEX "^set\\(PACKAGE_VERSION \"[0-9]+\\.[0-9]+\\.[0-9]+\"\\)")
+        if(version_line MATCHES "^set\\(PACKAGE_VERSION \"([0-9]+\\.[0-9]+\\.[0-9]+)\"\\)")
+            if("${CMAKE_MATCH_1}" VERSION_GREATER_EQUAL "${SOCIETY_MIN_IIGUI_VERSION}")
+                set(iigui_root "${candidate}")
+                break()
+            endif()
+        endif()
+    endforeach()
+    if(iigui_root AND
             (NOT DEFINED iiGUI_DIR OR "${iiGUI_DIR}" MATCHES "-NOTFOUND$") AND
             (NOT DEFINED SOCIETY_NAV_IIGUI_PREFIX OR "${SOCIETY_NAV_IIGUI_PREFIX}" MATCHES "-NOTFOUND$"))
         set(SOCIETY_NAV_IIGUI_PREFIX "${iigui_root}" CACHE PATH "Society matching iiGUI package" FORCE)

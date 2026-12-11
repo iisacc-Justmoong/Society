@@ -14,6 +14,11 @@
 /// Resolve the current Society bundle without following a caller-supplied path.
 [[nodiscard]] std::filesystem::path currentSocietyBundle() noexcept;
 
+/// Resolve the marked, dedicated product directory containing the current
+/// Society application. Shared parents and unmarked legacy layouts are not a
+/// product directory and must not be exchanged as one.
+[[nodiscard]] std::filesystem::path currentSocietyProductDirectory() noexcept;
+
 /// Construct macOS verification and process-observation ports. The callbacks
 /// authenticate the configured publisher and product, require the signed
 /// lifecycle capability and compare deterministic app-image identities.

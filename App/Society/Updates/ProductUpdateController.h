@@ -27,7 +27,7 @@ public:
     ProductUpdateController(std::unique_ptr<iisacc::updates::native::UpdateFeed> feed,
                             std::string product, std::string currentVersion,
                             Publish publish, std::filesystem::path installedApplication,
-                            QObject *parent = nullptr);
+                            QObject *parent = nullptr, bool productDirectory = false);
     /// Cancels the outstanding transfer before releasing the borrowed feed.
     ~ProductUpdateController() override;
     /// Admit one request on the owning thread; completions are asynchronous.
@@ -44,4 +44,5 @@ private:
     // A retry after a failed preparation must reauthorize the current release
     // before requesting another app-tree delta; a check never downloads.
     bool prepareAfterCheck_ = false;
+    bool productDirectory_ = false;
 };

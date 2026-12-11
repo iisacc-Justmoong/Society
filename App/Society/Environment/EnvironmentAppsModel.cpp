@@ -5,7 +5,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QSet>
 #include <QUrl>
+#include <QVersionNumber>
 #include <QDir>
 #include <filesystem>
 #include <array>
@@ -161,6 +163,7 @@ EnvironmentAppsModel::EnvironmentAppsModel(const QByteArray &windowsDistribution
                                            DistributionPlatform platform, std::function<bool(const QUrl &)> openUrl,
                                            std::function<QString(const QString &)> appPath, QObject *parent)
     : QObject(parent), m_storeLinks(storeLinks(windowsDistribution)), m_macosReleases(macosReleases(macosDistribution)),
+      m_trustedDeveloperTeam(QJsonDocument::fromJson(macosDistribution).object().value(QStringLiteral("developerTeam")).toString()),
       m_platform(platform), m_openUrl(std::move(openUrl)), m_installedAppPath(std::move(appPath))
 {
     refresh();
@@ -262,4 +265,50 @@ QVariantMap EnvironmentAppsModel::installRelease(const QString &id)
                 {"sizeBytes", release.imageSizeBytes}};
     }
     return {};
+}
+
+bool EnvironmentAppsModel::replaceMacOSDistribution(const QByteArray &distribution)
+{
+    // The network supplies only bytes. It cannot select the signing team,
+    // introduce a product or roll a previously accepted release backwards.
+    // Validate the complete snapshot before changing any visible state.
+    constexpr qsizetype maximumBytes = 256 * 1024;
+    if (m_platform != DistributionPlatform::MacOSArm64 || distribution.isEmpty() ||
+        distribution.size() > maximumBytes || m_macosReleases.isEmpty()) return false;
+    QJsonParseError error;
+    const auto document = QJsonDocument::fromJson(distribution, &error);
+    if (error.error != QJsonParseError::NoError || !document.isObject()) return false;
+    const auto root = document.object();
+    if (root.value(QStringLiteral("schema")).toInt() != 1 ||
+        root.value(QStringLiteral("platform")).toString() != QStringLiteral("macos-arm64") ||
+        root.value(QStringLiteral("developerTeam")).toString() != m_trustedDeveloperTeam ||
+        !QRegularExpression(QStringLiteral("^[A-Z0-9]{10}$")).match(m_trustedDeveloperTeam).hasMatch() ||
+        !root.value(QStringLiteral("products")).isArray()) return false;
+
+    const auto values = root.value(QStringLiteral("products")).toArray();
+    const auto candidate = macosReleases(distribution);
+    if (values.size() != m_macosReleases.size() || candidate.size() != m_macosReleases.size()) return false;
+    QSet<QString> seen;
+    for (const auto &value : values) {
+        if (!value.isObject()) return false;
+        const auto item = value.toObject();
+        const auto id = item.value(QStringLiteral("id")).toString();
+        if (!item.value(QStringLiteral("published")).isBool() || !item.value(QStringLiteral("published")).toBool() ||
+            seen.contains(id) || !m_macosReleases.contains(id) || !candidate.contains(id)) return false;
+        seen.insert(id);
+        const auto current = m_macosReleases.value(id);
+        const auto next = candidate.value(id);
+        if (next.imageUrl.isEmpty() || (item.contains(QStringLiteral("url")) && next.url.isEmpty())) return false;
+        const auto currentVersion = QVersionNumber::fromString(current.version);
+        const auto nextVersion = QVersionNumber::fromString(next.version);
+        if (currentVersion.isNull() || nextVersion.isNull() || currentVersion.toString() != current.version ||
+            nextVersion.toString() != next.version) return false;
+        const auto order = QVersionNumber::compare(nextVersion, currentVersion);
+        if (order < 0 || (order == 0 && !current.imageUrl.isEmpty() &&
+            (next.imageUrl != current.imageUrl || next.imageSha256 != current.imageSha256 ||
+             next.imageSizeBytes != current.imageSizeBytes))) return false;
+    }
+    m_macosReleases = candidate;
+    refresh();
+    return true;
 }

@@ -30,7 +30,7 @@ int main() {
     const auto big = frameHeader(0x01020304);
     check(big.size() == 4 && big[0] == 1 && big[1] == 2 && big[2] == 3 && big[3] == 4, "big-endian header");
 
-    for (const char *op : {"", "local-license-v2", "update", "license-reverify", "license-subscribe"})
+    for (const char *op : {"", "local-license-v2", "update", "license-reverify", "license-subscribe", "container-recover-v1", "container-select-v1", "container-local-v1"})
         check(knownOperation(op), op);
     check(!knownOperation("license-revoke") && !knownOperation("LOCAL-LICENSE-V2"), "unknown operation rejected");
     check(usesVerification("license-reverify", false) && usesVerification("license-subscribe", false), "reverify/subscribe use verification");

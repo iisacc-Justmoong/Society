@@ -97,6 +97,7 @@ QVariantMap describe(const QString &folder, const QString &path, bool prepare)
 }
 }
 QVariantMap DirectoryLocation::fileDetails(const QString &path) const { return describe(m_folderUrl.toLocalFile(), path, false); }
+QVariantMap DirectoryLocation::inspectDetails(const QString &folder, const QString &path) { return describe(folder, path, true); }
 void DirectoryLocation::inspectFile(const QString &path, const QString &revision)
 {
     if (!revision.isEmpty() && path == m_requestedPath && revision == m_requestedRevision)

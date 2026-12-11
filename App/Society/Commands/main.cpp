@@ -6,6 +6,10 @@
 #include <QJsonObject>
 #include <QSet>
 #include <QTextStream>
+#ifdef SOCIETY_PRODUCT_UPDATE_GATE
+#include <iiUpdateManager/ApplicationLifecycle.h>
+#include <filesystem>
+#endif
 
 namespace {
 int fail(const QString &error)
@@ -17,6 +21,11 @@ int fail(const QString &error)
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
+#ifdef SOCIETY_PRODUCT_UPDATE_GATE
+    auto productLease = iisacc::updates::native::protect_product_run(
+        std::filesystem::path(QCoreApplication::applicationFilePath().toUtf8().constData()), "society");
+    if (!productLease) return fail("Society product update is pending or unavailable.");
+#endif
     auto args=app.arguments(); args.removeFirst();
     if (args==QStringList{"--help"} || args==QStringList{"-h"}) {
         QTextStream(stdout) << "Usage: society-cli [--broker DIR] status\n"

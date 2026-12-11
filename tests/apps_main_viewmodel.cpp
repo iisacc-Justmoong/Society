@@ -42,6 +42,35 @@ int main() {
           "the reference toolbar reserves its leading region and the remaining window height");
     check(vm.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::install, "install requires an explicit action");
 
+    {
+        AppsMainViewModel removal;
+        (void)removal.execute(catalogue);
+        check(!removal.uninstallVisible.get(), "an uninstalled app has no remove action");
+        (void)removal.execute({.kind = Command::Kind::requestUninstall});
+        check(!removal.uninstallConfirmOpen.get(), "an unavailable remove action cannot open a confirmation");
+        (void)removal.execute({.kind = Command::Kind::select, .text = "congregation"});
+        check(removal.uninstallVisible.get(), "an installed product offers removal");
+        check(removal.execute({.kind = Command::Kind::requestUninstall}).kind == Effect::Kind::none &&
+              removal.uninstallConfirmOpen.get() && removal.uninstallTitle.get() == "Uninstall Congregation?",
+              "requesting removal opens a confirmation without removing the app");
+        (void)removal.execute({.kind = Command::Kind::cancelUninstall});
+        check(!removal.uninstallConfirmOpen.get() &&
+              removal.execute({.kind = Command::Kind::confirmUninstall}).kind == Effect::Kind::none,
+              "cancellation cannot remove the product");
+        (void)removal.execute({.kind = Command::Kind::requestUninstall});
+        (void)removal.execute({.kind = Command::Kind::select, .text = "dreamscapes"});
+        check(!removal.uninstallConfirmOpen.get() &&
+              removal.execute({.kind = Command::Kind::confirmUninstall}).kind == Effect::Kind::none,
+              "changing selection cancels a pending confirmation");
+        (void)removal.execute({.kind = Command::Kind::select, .text = "congregation"});
+        (void)removal.execute({.kind = Command::Kind::requestUninstall});
+        const auto effect = removal.execute({.kind = Command::Kind::confirmUninstall});
+        check(effect.kind == Effect::Kind::uninstall && effect.productId == "congregation" &&
+              !removal.uninstallConfirmOpen.get(), "only confirmation requests removal of the chosen product");
+        (void)removal.execute({.kind = Command::Kind::operation, .id = "dreamscapes", .phase = Phase::downloading});
+        check(!removal.uninstallVisible.get(), "removal is unavailable while another operation is active");
+    }
+
     (void)vm.execute({.kind = Command::Kind::search, .text = "  CANVAS "});
     check(vm.visibleProducts.get().size() == 1 && vm.selectedId.get() == "congregation", "search matches a case-folded description");
     check(vm.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::open, "installed products dispatch open");

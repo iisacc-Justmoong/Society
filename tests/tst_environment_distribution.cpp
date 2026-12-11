@@ -28,11 +28,26 @@ class EnvironmentDistributionTests final {
         return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
     }
 
+    // Preserve coverage of the distinct package-only channel after the
+    // production catalogue gains direct-install images.
+    static QByteArray packageOnlyCatalog()
+    {
+        auto root = QJsonDocument::fromJson(packagedCatalog()).object();
+        auto products = root.value("products").toArray();
+        for (qsizetype i = 0; i < products.size(); ++i) {
+            auto product = products.at(i).toObject();
+            product.remove("applicationImage");
+            products.replace(i, product);
+        }
+        root.insert("products", products);
+        return QJsonDocument(root).toJson();
+    }
+
 public:
     void uninstalledProductsOpenTheirPublishedDownloads()
     {
         QList<QUrl> opened;
-        EnvironmentAppsModel model({}, packagedCatalog(), Platform::MacOSArm64,
+        EnvironmentAppsModel model({}, packageOnlyCatalog(), Platform::MacOSArm64,
             [&opened](const QUrl &url) { opened.append(url); return true; },
             [](const QString &) { return QString{}; });
         for (const auto &id : {QStringLiteral("congregation"), QStringLiteral("dreamscapes")}) {
@@ -78,7 +93,7 @@ public:
 
     void rejectsUnpublishedInvalidAndCrossPlatformPackages()
     {
-        const auto valid = QJsonDocument::fromJson(packagedCatalog()).object();
+        const auto valid = QJsonDocument::fromJson(packageOnlyCatalog()).object();
         CTEST_CHECK(!valid.isEmpty());
         const auto original = valid.value("products").toArray().at(0).toObject();
         QList<QJsonObject> invalid;
@@ -128,6 +143,12 @@ public:
         CTEST_COMPARE(products.value("congregation").value("sha256").toString(), QString("cc6eae963d6c6e7c21100a8553cf0aa77e758dab3666b5e1ab7a950da16f5415"));
         CTEST_COMPARE(products.value("dreamscapes").value("sizeBytes").toInteger(), qint64(64786186));
         CTEST_COMPARE(products.value("dreamscapes").value("sha256").toString(), QString("ad45258f0e20edaf6e5caa02a017d31581fcbcc818d501426bdd8d43e3923edd"));
+        const auto congregationImage = products.value("congregation").value("applicationImage").toObject();
+        const auto dreamscapesImage = products.value("dreamscapes").value("applicationImage").toObject();
+        CTEST_COMPARE(congregationImage.value("sha256").toString(), QString("e2fb034bcaa225bad8dbdeaa3becd354d93231f05d0cf65451dbda94a1b157a7"));
+        CTEST_COMPARE(congregationImage.value("sizeBytes").toInteger(), qint64(325212864));
+        CTEST_COMPARE(dreamscapesImage.value("sha256").toString(), QString("bf786608f102a7b2f159a15b94361a2d42f3e193e71e98fe7098427787f1d2c5"));
+        CTEST_COMPARE(dreamscapesImage.value("sizeBytes").toInteger(), qint64(228046200));
     }
 
     void nativeModelIncludesDownloadRegardlessOfInstallation()
@@ -136,18 +157,89 @@ public:
         EnvironmentAppsModel model;
         for (const auto &id : {QStringLiteral("congregation"), QStringLiteral("dreamscapes")}) {
             const auto app = entry(model, id);
-            const auto download = app.value("installed").toBool() ? entry(model, id + QStringLiteral(".installer")) : app;
-            CTEST_COMPARE(download.value("action").toString(), QString("Download"));
-            CTEST_CHECK(download.value("actionEnabled").toBool());
+            if (app.value("installed").toBool()) {
+                const auto download = entry(model, id + QStringLiteral(".installer"));
+                CTEST_COMPARE(download.value("action").toString(), QString("Download"));
+                CTEST_CHECK(download.value("actionEnabled").toBool());
+            } else {
+                CTEST_COMPARE(app.value("action").toString(), QString("Install"));
+                CTEST_CHECK(app.value("managedInstallAvailable").toBool());
+                CTEST_CHECK(!model.installRelease(id).isEmpty());
+            }
         }
 #endif
     }
 
     void reportsBrowserOpenFailure()
     {
-        EnvironmentAppsModel model({}, packagedCatalog(), Platform::MacOSArm64,
+        EnvironmentAppsModel model({}, packageOnlyCatalog(), Platform::MacOSArm64,
             [](const QUrl &) { return false; }, [](const QString &) { return QString{}; });
         CTEST_CHECK(!model.open("congregation"));
+    }
+
+    void replacesOnlyCompleteTrustedRemoteCatalogues()
+    {
+        const auto baseline = packageOnlyCatalog();
+        auto root = QJsonDocument::fromJson(baseline).object();
+        auto products = root.value("products").toArray();
+        for (qsizetype i = 0; i < products.size(); ++i) {
+            auto item = products.at(i).toObject();
+            const auto id = item.value("id").toString();
+            const auto version = item.value("version").toString();
+            item.insert("applicationImage", QJsonObject{
+                {"format", "iiapp1"}, {"sizeBytes", 500},
+                {"sha256", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},
+                {"url", QString("https://downloads.iisacc.com/archive/%1/macos-arm64/%2/App.iiapp").arg(id, version)}});
+            products.replace(i, item);
+        }
+        root.insert("products", products);
+        EnvironmentAppsModel model({}, baseline, Platform::MacOSArm64, {}, [](const QString &) { return QString{}; });
+        CTEST_CHECK(model.replaceMacOSDistribution(QJsonDocument(root).toJson()));
+        const auto accepted = model.installRelease("congregation");
+        CTEST_COMPARE(accepted.value("format").toString(), QString("iiapp1"));
+        CTEST_COMPARE(model.installRelease("dreamscapes").value("sizeBytes").toLongLong(), qint64(500));
+
+        QList<QByteArray> invalid{QByteArray("{"), QByteArray(256 * 1024 + 1, 'x')};
+        auto wrongTeam = root; wrongTeam.insert("developerTeam", "AAAAAAAAAA");
+        invalid.append(QJsonDocument(wrongTeam).toJson());
+        auto unknown = root; auto unknownProducts = products; auto extra = products.at(0).toObject();
+        extra.insert("id", "unknown"); unknownProducts.append(extra); unknown.insert("products", unknownProducts);
+        invalid.append(QJsonDocument(unknown).toJson());
+        auto duplicate = root; auto duplicateProducts = products; duplicateProducts.append(products.at(0));
+        duplicate.insert("products", duplicateProducts); invalid.append(QJsonDocument(duplicate).toJson());
+        auto missing = root; auto missingProducts = products; missingProducts.removeAt(0);
+        missing.insert("products", missingProducts); invalid.append(QJsonDocument(missing).toJson());
+        for (const auto &key : {QStringLiteral("sha256"), QStringLiteral("url")}) {
+            auto altered = root; auto alteredProducts = products; auto item = alteredProducts.at(0).toObject();
+            auto image = item.value("applicationImage").toObject();
+            image.insert(key, key == "sha256" ? QStringLiteral("invalid") : QStringLiteral("https://evil.example/App.iiapp"));
+            item.insert("applicationImage", image); alteredProducts.replace(0, item); altered.insert("products", alteredProducts);
+            invalid.append(QJsonDocument(altered).toJson());
+        }
+        auto changedBytes = root; auto changedProducts = products; auto changed = changedProducts.at(0).toObject();
+        auto changedImage = changed.value("applicationImage").toObject();
+        changedImage.insert("sha256", "1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+        changed.insert("applicationImage", changedImage); changedProducts.replace(0, changed); changedBytes.insert("products", changedProducts);
+        invalid.append(QJsonDocument(changedBytes).toJson());
+        auto downgraded = root; auto downgradedProducts = products; auto old = downgradedProducts.at(0).toObject();
+        old.insert("version", "0.1.0"); old.remove("url"); old.remove("sha256"); old.remove("sizeBytes");
+        auto oldImage = old.value("applicationImage").toObject();
+        oldImage.insert("url", "https://downloads.iisacc.com/archive/congregation/macos-arm64/0.1.0/App.iiapp");
+        old.insert("applicationImage", oldImage); downgradedProducts.replace(0, old); downgraded.insert("products", downgradedProducts);
+        invalid.append(QJsonDocument(downgraded).toJson());
+        for (const auto &data : invalid) {
+            CTEST_CHECK(!model.replaceMacOSDistribution(data));
+            CTEST_COMPARE(model.installRelease("congregation"), accepted);
+        }
+        auto newer = root; auto newerProducts = products; auto next = newerProducts.at(0).toObject();
+        next.insert("version", "0.2.1"); next.remove("url"); next.remove("sha256"); next.remove("sizeBytes");
+        auto nextImage = next.value("applicationImage").toObject();
+        nextImage.insert("url", "https://downloads.iisacc.com/archive/congregation/macos-arm64/0.2.1/App.iiapp");
+        next.insert("applicationImage", nextImage); newerProducts.replace(0, next); newer.insert("products", newerProducts);
+        CTEST_CHECK(model.replaceMacOSDistribution(QJsonDocument(newer).toJson()));
+        CTEST_COMPARE(model.installRelease("congregation").value("version").toString(), QString("0.2.1"));
+        CTEST_CHECK(!model.replaceMacOSDistribution(QJsonDocument(root).toJson()));
+        CTEST_COMPARE(model.installRelease("congregation").value("version").toString(), QString("0.2.1"));
     }
 };
 
@@ -162,5 +254,6 @@ int main(int argc, char **argv)
     runner.run("packagedMetadataMatchesVerifiedReleases", [&] { tests.packagedMetadataMatchesVerifiedReleases(); });
     runner.run("nativeModelIncludesDownloadRegardlessOfInstallation", [&] { tests.nativeModelIncludesDownloadRegardlessOfInstallation(); });
     runner.run("reportsBrowserOpenFailure", [&] { tests.reportsBrowserOpenFailure(); });
+    runner.run("replacesOnlyCompleteTrustedRemoteCatalogues", [&] { tests.replacesOnlyCompleteTrustedRemoteCatalogues(); });
     return runner.result();
 }

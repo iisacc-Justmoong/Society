@@ -1,4 +1,4 @@
-# Preserve the app's existing Qt/File Provider plist and add local-network purpose.
+# Preserve the app's existing Qt/File Provider plist and add OS privacy purposes.
 function(society_add_network_privacy target)
     get_target_property(original "${target}" MACOSX_BUNDLE_INFO_PLIST)
     if(NOT original OR original MATCHES "-NOTFOUND$")
@@ -24,6 +24,7 @@ function(society_add_network_privacy target)
     if(NOT IOS)
         set(group "<key>SocietyAppGroup</key><string>${SOCIETY_MAC_APP_GROUP}</string>\n")
         string(APPEND group "<key>NSMicrophoneUsageDescription</key><string>Society uses the microphone when you choose to dictate a Space message.</string>\n<key>NSSpeechRecognitionUsageDescription</key><string>Society transcribes your Space message on this device when you enable dictation.</string>\n")
+        string(APPEND group "<key>NSAppleEventsUsageDescription</key><string>Society asks Finder to move the app you choose to the Trash when macOS requires administrator authorization.</string>\n")
     endif()
     file(WRITE "${output}" "${prefix}\n<key>NSLocalNetworkUsageDescription</key><string>Society discovers your signed-in devices and connects to them to access your container files on the local network.</string>\n<key>NSBonjourServices</key><array><string>_society-pair._udp</string></array>\n${group}${camera}${photos}${bluetooth}${suffix}")
     set_target_properties("${target}" PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${output}")

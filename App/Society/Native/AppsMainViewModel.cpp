@@ -17,7 +17,35 @@ std::string folded(std::string value) {
 AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
     using Kind = AppsMainCommand::Kind;
     using Effect = AppsMainEffect::Kind;
+    const auto busyNow = [&] {
+        return phase_ == AppsInstallPhase::checkingUpdate || phase_ == AppsInstallPhase::downloading ||
+            phase_ == AppsInstallPhase::verifying || phase_ == AppsInstallPhase::installing || phase_ == AppsInstallPhase::removing ||
+            phase_ == AppsInstallPhase::handingOff;
+    };
+    if (command.kind == Kind::cancelUninstall) {
+        pendingUninstallId_.clear(); uninstallConfirmOpen.set(false); return {};
+    }
+    if (command.kind == Kind::requestUninstall) {
+        const auto selected = std::find_if(visibleProducts.get().begin(), visibleProducts.get().end(),
+            [&](const auto &product) { return product.id == selectedId.get(); });
+        if (!uninstallVisible.get() || busyNow() || selected == visibleProducts.get().end()) return {};
+        pendingUninstallId_ = selected->id;
+        uninstallTitle.set("Uninstall " + selected->name + "?");
+        uninstallPrompt.set("The app moves to the Trash.\nYour files and settings remain on this Mac.");
+        uninstallConfirmOpen.set(true);
+        return {};
+    }
+    if (command.kind == Kind::confirmUninstall) {
+        const auto id = pendingUninstallId_;
+        const bool allowed = uninstallConfirmOpen.get() && !busyNow() && !id.empty() && id == selectedId.get() &&
+            std::any_of(visibleProducts.get().begin(), visibleProducts.get().end(), [&](const auto &product) {
+                return product.id == id && product.installed && (id == "congregation" || id == "dreamscapes");
+            });
+        pendingUninstallId_.clear(); uninstallConfirmOpen.set(false);
+        return allowed ? AppsMainEffect{Effect::uninstall, id} : AppsMainEffect{};
+    }
     if (command.kind == Kind::primaryAction) {
+        if (uninstallConfirmOpen.get()) return {};
         const auto selected = std::find_if(visibleProducts.get().begin(), visibleProducts.get().end(),
             [&](const auto &product) { return product.id == selectedId.get(); });
         if (selected == visibleProducts.get().end() || !actionVisible.get()) return {};
@@ -45,8 +73,8 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
         catalogueAvailable_ = true;
         // A bundle can appear before the package engine has finished writing it.
         // Only an inactive or completed handoff may be resolved by observation.
-        if (phase_ != AppsInstallPhase::failed && phase_ != AppsInstallPhase::checkingUpdate && phase_ != AppsInstallPhase::downloading &&
-            phase_ != AppsInstallPhase::verifying && phase_ != AppsInstallPhase::installing &&
+        if (phase_ != AppsInstallPhase::failed && phase_ != AppsInstallPhase::removeFailed && phase_ != AppsInstallPhase::checkingUpdate && phase_ != AppsInstallPhase::downloading &&
+            phase_ != AppsInstallPhase::verifying && phase_ != AppsInstallPhase::installing && phase_ != AppsInstallPhase::removing &&
             phase_ != AppsInstallPhase::handingOff && !operationId_.empty() && std::any_of(products_.begin(), products_.end(), [&](const auto &product) {
                 return product.id == operationId_ && product.installed && !product.updateAvailable;
             })) {
@@ -82,7 +110,7 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
         operationId_ = command.id;
         operationMessage_ = command.text;
         phase_ = command.phase;
-        if (command.phase == AppsInstallPhase::failed || command.phase == AppsInstallPhase::openFailed)
+        if (command.phase == AppsInstallPhase::failed || command.phase == AppsInstallPhase::removeFailed || command.phase == AppsInstallPhase::openFailed)
             (void)feed_.observeFailure(productName(command.id), command.text);
         break;
     case Kind::resize:
@@ -103,7 +131,10 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
     case Kind::clearNotifications: (void)feed_.clear(); break;
     case Kind::primaryAction:
     case Kind::refresh:
-    case Kind::accountAction: break;
+    case Kind::accountAction:
+    case Kind::requestUninstall:
+    case Kind::cancelUninstall:
+    case Kind::confirmUninstall: break;
     }
 
     allActive.set(!installedOnly_);
@@ -127,16 +158,24 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
     if (std::none_of(visible.begin(), visible.end(), [&](const auto &product) { return product.id == selected; }))
         selected = visible.empty() ? std::string{} : visible.front().id;
     selectedId.set(selected);
+    if (!pendingUninstallId_.empty() && (selected != pendingUninstallId_ ||
+        std::none_of(visible.begin(), visible.end(), [&](const auto &product) {
+            return product.id == pendingUninstallId_ && product.installed;
+        }))) {
+        pendingUninstallId_.clear();
+        uninstallConfirmOpen.set(false);
+    }
     for (auto &product : visible) {
         product.selected = product.id == selected;
         product.hasIcon = bool(product.icon);
         if (product.id == operationId_) {
             if (phase_ == AppsInstallPhase::checkingUpdate || phase_ == AppsInstallPhase::downloading || phase_ == AppsInstallPhase::verifying ||
-                phase_ == AppsInstallPhase::installing || phase_ == AppsInstallPhase::handingOff)
+                phase_ == AppsInstallPhase::installing || phase_ == AppsInstallPhase::removing || phase_ == AppsInstallPhase::handingOff)
                 product.status = operationMessage_;
             else if (phase_ == AppsInstallPhase::handedOff) product.status = "Update scheduled";
             else if (phase_ == AppsInstallPhase::storeOpened) product.status = "Store opened";
             else if (phase_ == AppsInstallPhase::failed) product.status = product.updateAvailable ? "Update not completed" : "Installation failed";
+            else if (phase_ == AppsInstallPhase::removeFailed) product.status = "Removal not completed";
             else if (phase_ == AppsInstallPhase::openFailed) product.status = "Could not open app";
         }
     }
@@ -166,7 +205,9 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
     }
     bool showAction = hasItem && found->available && !found->action.empty();
     const bool busy = phase_ == AppsInstallPhase::checkingUpdate || phase_ == AppsInstallPhase::downloading || phase_ == AppsInstallPhase::verifying ||
-        phase_ == AppsInstallPhase::installing || phase_ == AppsInstallPhase::handingOff;
+        phase_ == AppsInstallPhase::installing || phase_ == AppsInstallPhase::removing || phase_ == AppsInstallPhase::handingOff;
+    uninstallVisible.set(hasItem && found->installed && !busy &&
+                         (found->id == "congregation" || found->id == "dreamscapes"));
     if (hasItem && found->id == operationId_) {
         switch (phase_) {
         case AppsInstallPhase::checkingUpdate:
@@ -183,6 +224,9 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
                 ? "Society is applying the verified incremental update." : "Society is installing the verified app.";
             footnote = "The app is available after verification and the operation complete.";
             action.clear(); showAction = false; break;
+        case AppsInstallPhase::removing:
+            status = operationMessage_; explanation = "Society is moving the app to the Trash.";
+            footnote = "Your files and settings remain on this Mac."; action.clear(); showAction = false; break;
         case AppsInstallPhase::handingOff:
             status = "Starting update"; explanation = "Starting Society's update worker.";
             footnote = "The update is not complete until the installed app is verified."; action.clear(); showAction = false; break;
@@ -199,6 +243,10 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
                 : "Installation stops if verification or authorization fails.";
             action = found->updateAvailable ? "Try again" : found->installed ? "Open" : "Try again";
             showAction = found->available; break;
+        case AppsInstallPhase::removeFailed:
+            status = "Removal not completed"; explanation = operationMessage_;
+            footnote = "Your files and settings remain on this Mac.";
+            action = found->action; showAction = found->available; break;
         case AppsInstallPhase::openFailed:
             status = "Could not open app"; explanation = operationMessage_;
             footnote = "Check the installation and try again."; action = "Try again"; showAction = found->available; break;

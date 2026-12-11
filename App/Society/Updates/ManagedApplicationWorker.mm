@@ -1,22 +1,31 @@
 #include "ManagedApplicationWorker.h"
+#include "ManagedWorkerLoop.h"
 #include "ProductUpdateTargets.h"
+#include "Uninstaller/UninstallProcessPlatform.h"
+#include "Uninstaller/UninstallProcessSelection.h"
+#include "Shared/SocietyShutdownChannel.h"
 
 #include <iiUpdateManager/ApplicationImage.h>
 #include <iiUpdateManager/MacBundleTrust.h>
 #include <QCoreApplication>
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QThread>
 #import <AppKit/AppKit.h>
 
 #include <filesystem>
+#include <libproc.h>
 #include <cerrno>
 #include <pwd.h>
 #include <signal.h>
+#include <sys/proc_info.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
 
@@ -41,6 +50,10 @@ NSDictionary *bundleInfo(const fs::path &bundle) {
     id object = bytes ? [NSPropertyListSerialization propertyListWithData:bytes options:NSPropertyListImmutable
                                                                     format:nullptr error:nullptr] : nil;
     return [object isKindOfClass:[NSDictionary class]] ? object : nil;
+}
+bool capability(NSDictionary *info, NSString *key, NSInteger expected) {
+    id value = info[key];
+    return [value isKindOfClass:[NSNumber class]] && [(NSNumber *)value integerValue] == expected;
 }
 
 fs::path currentBundle() {
@@ -69,6 +82,13 @@ bool authorized(const ApplicationUpdateJob &job) {
     const auto parent = job.installed.parent_path();
     if (job.product == "society") {
         const auto bundle = currentBundle();
+        if (job.unit == ApplicationUpdateUnit::product_directory) {
+            const auto root = bundle.parent_path();
+            std::error_code error;
+            const auto marker = fs::symlink_status(root / ".iisdkbuilder-package", error);
+            return !bundle.empty() && root.filename() == "Society" && root == job.installed &&
+                !error && fs::is_regular_file(marker) && !fs::is_symlink(marker);
+        }
         return !bundle.empty() && parent == bundle.parent_path() && job.installed.filename() == "Society.app";
     }
     const auto home = accountHome();
@@ -83,9 +103,27 @@ bool verify(const ApplicationUpdateJob &job, const fs::path &bundle, MacBundleId
         if (!authorized(job)) return false;
         const auto &version = identity == MacBundleIdentity::Original ? job.baseVersion : job.targetVersion;
         const auto &expected = identity == MacBundleIdentity::Original ? job.baseImage : job.targetImage;
-        if (verify_mac_bundle_trust(bundle, {job.bundleIdentifier, version, job.developerTeam}) != MacBundleTrustResult::Verified)
-            return false;
-        if (!managedApplicationSupportsGate(bundle)) return false;
+        if (job.unit == ApplicationUpdateUnit::product_directory) {
+            for (const auto &[name, identifier] : {
+                    std::pair{"Society.app", "com.iisacc.society"},
+                    std::pair{"Daemon.app", "com.iisacc.society.daemon"},
+                    std::pair{"Uninstaller.app", "com.iisacc.society.uninstaller"}}) {
+                if (verify_mac_bundle_trust(bundle / name, {identifier, version, job.developerTeam}) != MacBundleTrustResult::Verified)
+                    return false;
+            }
+            NSDictionary *mainInfo = bundleInfo(bundle / "Society.app");
+            NSDictionary *daemonInfo = bundleInfo(bundle / "Daemon.app");
+            NSDictionary *workerInfo = bundleInfo(bundle / "Uninstaller.app");
+            if (!capability(mainInfo, @"IISaccSocietyUpdateGate", 1) ||
+                !capability(mainInfo, @"IISaccSocietyPackageGate", 2) ||
+                !capability(daemonInfo, @"IISaccSocietyPackageGate", 2) ||
+                !capability(workerInfo, @"IISaccSocietyUpdateWorker", 1) ||
+                !capability(workerInfo, @"IISaccSocietyPackageWorker", 2)) return false;
+        } else {
+            if (verify_mac_bundle_trust(bundle, {job.bundleIdentifier, version, job.developerTeam}) != MacBundleTrustResult::Verified)
+                return false;
+            if (!managedApplicationSupportsGate(bundle)) return false;
+        }
         QTemporaryDir scratch(text(job.gateDirectory / ".verify-XXXXXX"));
         if (!scratch.isValid() || !QFile::setPermissions(scratch.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner))
             return false;
@@ -98,6 +136,23 @@ bool verify(const ApplicationUpdateJob &job, const fs::path &bundle, MacBundleId
 bool stopped(const ApplicationUpdateJob &job) {
     @autoreleasepool {
         if (!authorized(job)) return false;
+        if (job.unit == ApplicationUpdateUnit::product_directory) {
+            const std::vector<fs::path> allowed{
+                job.installed / "Society.app/Contents/MacOS/Society",
+                job.installed / "Society.app/Contents/MacOS/SocietyDaemon",
+                job.installed / "Society.app/Contents/MacOS/SocietyContainerDaemon",
+                job.installed / "Society.app/Contents/MacOS/SocietyContainerDaemon.real",
+                job.installed / "Society.app/Contents/MacOS/SocietyModelChooser",
+                job.installed / "Society.app/Contents/MacOS/SocietyModelCalibrator",
+                job.installed / "Society.app/Contents/MacOS/SocietyNativeFiles",
+                job.installed / "Society.app/Contents/MacOS/society-cli",
+                job.installed / "Daemon.app/Contents/MacOS/Daemon",
+                job.installed / "Uninstaller.app/Contents/MacOS/Uninstaller"};
+            const auto snapshot = society::uninstall::observeSocietyProcesses(allowed);
+            if (!snapshot.ok) return false;
+            const auto selected = society::uninstall::selectSocietyProcesses(allowed, snapshot.processes, ::getpid());
+            return selected.ok && selected.processes.empty();
+        }
         NSString *identifier = [NSString stringWithUTF8String:job.bundleIdentifier.c_str()];
         return identifier && [NSRunningApplication runningApplicationsWithBundleIdentifier:identifier].count == 0;
     }
@@ -112,7 +167,10 @@ std::optional<fs::path> verifiedWorker() {
     NSDictionary *info = bundleInfo(worker);
     id capability = info[@"IISaccSocietyUpdateWorker"];
     id rawVersion = info[@"CFBundleShortVersionString"];
+    id productCapability = info[@"IISaccSocietyPackageWorker"];
+    const bool completeProduct = !currentSocietyProductDirectory().empty();
     if (![capability isKindOfClass:[NSNumber class]] || [(NSNumber *)capability integerValue] != 1 ||
+        (completeProduct && (![productCapability isKindOfClass:[NSNumber class]] || [(NSNumber *)productCapability integerValue] != 2)) ||
         ![rawVersion isKindOfClass:[NSString class]]) return {};
     const char *versionBytes = [(NSString *)rawVersion UTF8String];
     if (!versionBytes || verify_mac_bundle_trust(worker, {"com.iisacc.society.uninstaller", versionBytes, trustedTeam()})
@@ -121,6 +179,40 @@ std::optional<fs::path> verifiedWorker() {
     std::error_code error;
     if (!fs::is_regular_file(executable, error) || error) return {};
     return executable;
+}
+
+// Ask only this installation's daemon to stop through its existing same-user
+// shutdown channel. The worker never signals unrelated Society installations.
+bool requestProductDaemonStop(const fs::path &gate) {
+    const auto root = currentSocietyProductDirectory();
+    if (root.empty() || gate != root.parent_path() / ".iisacc-update/society") return true;
+    const std::vector<fs::path> allowed{
+        root / "Daemon.app/Contents/MacOS/Daemon",
+        root / "Society.app/Contents/MacOS/SocietyDaemon",
+        root / "Society.app/Contents/MacOS/SocietyContainerDaemon.real"};
+    const auto snapshot = society::uninstall::observeSocietyProcesses(allowed);
+    if (!snapshot.ok) return false;
+    const auto selected = society::uninstall::selectSocietyProcesses(allowed, snapshot.processes, ::getpid());
+    if (!selected.ok) return false;
+    const auto lifecycle = QDir(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation))
+        .filePath(QStringLiteral("iisacc/society-lifecycle"));
+    for (const auto &process : selected.processes) {
+        if (process.executable.filename() == "SocietyContainerDaemon.real") {
+            // The SDK monitor handles SIGTERM and owns an inherited update
+            // lease. Recheck its identity before requesting graceful exit.
+            char actual[PROC_PIDPATHINFO_MAXSIZE]{};
+            struct proc_bsdinfo info{};
+            const auto pid = static_cast<pid_t>(process.pid);
+            if (::proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, sizeof(info)) != sizeof(info) ||
+                info.pbi_uid != ::geteuid() || ::proc_pidpath(pid, actual, sizeof(actual)) <= 0 ||
+                fs::path(actual).lexically_normal() != process.executable) {
+                if (::kill(pid, 0) != 0 && errno == ESRCH) continue;
+                return false;
+            }
+            if (::kill(pid, SIGTERM) != 0 && errno != ESRCH) return false;
+        } else if (!society::uninstall::requestSocietyShutdown(lifecycle, process.pid).ok) return false;
+    }
+    return true;
 }
 }
 
@@ -132,7 +224,8 @@ bool managedApplicationSupportsGate(const std::filesystem::path &bundle) noexcep
     try {
         @autoreleasepool {
             id capability = bundleInfo(bundle)[@"IISaccSocietyUpdateGate"];
-            return [capability isKindOfClass:[NSNumber class]] && [(NSNumber *)capability integerValue] == 1;
+            return [capability isKindOfClass:[NSNumber class]] &&
+                ([(NSNumber *)capability integerValue] == 1 || [(NSNumber *)capability integerValue] == 2);
         }
     } catch (...) { return false; }
 }
@@ -141,6 +234,22 @@ std::filesystem::path currentSocietyBundle() noexcept {
     try {
         const auto bundle = currentBundle();
         return bundle.filename() == "Society.app" ? bundle : std::filesystem::path{};
+    } catch (...) { return {}; }
+}
+
+std::filesystem::path currentSocietyProductDirectory() noexcept {
+    try {
+        const auto bundle = currentBundle();
+        const auto root = bundle.parent_path();
+        if (bundle.empty() || root.filename() != "Society") return {};
+        std::error_code error;
+        const auto marker = fs::symlink_status(root / ".iisdkbuilder-package", error);
+        if (error || !fs::is_regular_file(marker) || fs::is_symlink(marker) ||
+            fs::canonical(root.parent_path(), error) != root.parent_path() || error) return {};
+        struct stat parent{};
+        if (::lstat(root.parent_path().c_str(), &parent) != 0 || !S_ISDIR(parent.st_mode) ||
+            parent.st_uid != ::geteuid() || (parent.st_mode & 0077) != 0) return {};
+        return root;
     } catch (...) { return {}; }
 }
 
@@ -165,22 +274,23 @@ bool launchManagedApplicationWorker(const std::filesystem::path &gate, bool wait
 int runManagedApplicationWorker(const std::filesystem::path &gate, long waitForPid) noexcept {
     try {
         const auto callbacks = managedApplicationCallbacks();
-        // Existing cooperative app processes may need time to quit. The gate
-        // blocks new launches while this independent worker waits.
-        for (int attempt = 0; attempt < 2400; ++attempt) {
-            if (waitForPid > 1) {
-                if (::kill(static_cast<pid_t>(waitForPid), 0) == 0 || errno == EPERM) {
-                    QThread::msleep(250);
-                    continue;
-                }
-                if (errno != ESRCH) return 1;
-                waitForPid = 0;
-            }
-            const auto result = run_application_update(gate, callbacks);
-            if (result == ApplicationUpdateOutcome::applied || result == ApplicationUpdateOutcome::no_job) return 0;
-            if (result != ApplicationUpdateOutcome::busy && result != ApplicationUpdateOutcome::waiting_for_exit) return 1;
-            QThread::msleep(250);
-        }
-    } catch (...) {}
+        const ManagedWorkerLoopServices services{
+            [&] { return requestProductDaemonStop(gate); },
+            [](long pid) -> std::optional<bool> {
+                if (::kill(static_cast<pid_t>(pid), 0) == 0 || errno == EPERM) return true;
+                if (errno == ESRCH) return false;
+                return std::nullopt;
+            },
+            [&] { return run_application_update(gate, callbacks); },
+            [] { QThread::msleep(250); }};
+        // New launches remain blocked by the external gate. An unconfirmed
+        // stop or process state must leave the durable transaction intact.
+        const auto result = runManagedWorkerLoop(waitForPid, 2400, services);
+        if (result == ManagedWorkerLoopResult::completed) return 0;
+        qWarning() << "Society update worker stopped without applying the transaction; reason"
+                   << static_cast<int>(result) << "gate" << text(gate);
+    } catch (...) {
+        qWarning() << "Society update worker failed before processing the transaction; gate" << text(gate);
+    }
     return 1;
 }

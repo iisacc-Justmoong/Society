@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "AGENT.md",
-    "sha256": "b746701556e0344b00f0c832d768f414c5574c115210b84f4b467f0ca6083ef0",
-    "bytes": 1887,
-    "line_count": 16,
+    "sha256": "30af5952a02938b01a88d51f1cf713bf67be13ff67ff2030d0b0f026ea76c806",
+    "bytes": 2852,
+    "line_count": 21,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -97,33 +97,31 @@
       "raw": "\n"
     },
     {
-      "kind": "thematic_break",
+      "kind": "paragraph",
       "start_line": 11,
       "end_line": 11,
-      "raw": "---\n",
+      "raw": "Society를 포함한 각 제품의 버전·증분·교체 단위는 해당 제품의 배포 디렉터리 전체이다. Society의 macOS 배포 단위에는 Society, Daemon, Uninstaller 앱과 나머지 배포 구성요소가 모두 포함된다. 잠금·복구 기록은 교체 대상 바깥에 두고 모든 실행 구성요소를 통제한 뒤 전체 디렉터리를 원자적으로 교환한다. 공유 부모의 다른 제품과 사용자 데이터는 보존하며 기존 단일 앱 업데이트 결과를 전체 디렉터리 갱신으로 간주하지 않는다. 상세 요구사항과 구현 상태는 [Apps 창 계약](docs/AppsMainWindow.md#제품-배포-디렉터리-전체-교체-계약)을 따른다.\n",
       "id": "b000011"
     },
     {
-      "kind": "paragraph",
+      "id": "b000012",
+      "kind": "blank",
       "start_line": 12,
       "end_line": 12,
-      "raw": "수정: Codex (OpenAI Codex) · 2026-12-09 21:21 KST · Society의 직접 관리 및 증분 업데이트 원칙 확정\n",
-      "id": "b000012"
-    },
-    {
-      "id": "b000013",
-      "kind": "blank",
-      "start_line": 13,
-      "end_line": 13,
       "raw": "\n"
     },
     {
-      "kind": "heading",
+      "kind": "thematic_break",
+      "start_line": 13,
+      "end_line": 13,
+      "raw": "---\n",
+      "id": "b000013"
+    },
+    {
+      "kind": "paragraph",
       "start_line": 14,
       "end_line": 14,
-      "raw": "## 작성·변경 기록\n",
-      "level": 2,
-      "title": "작성·변경 기록",
+      "raw": "수정: Codex (OpenAI Codex) · 2026-12-09 21:21 KST · Society의 직접 관리 및 증분 업데이트 원칙 확정\n",
       "id": "b000014"
     },
     {
@@ -134,18 +132,53 @@
       "raw": "\n"
     },
     {
-      "kind": "list",
+      "kind": "paragraph",
       "start_line": 16,
       "end_line": 16,
-      "raw": "- 변경: Codex | 2026-12-09T21:21:00+09:00 | Society가 제품 앱을 직접 관리하고 설치기 호출과 패키지 재설치 폴백을 금지하는 원칙 기록\n",
+      "raw": "수정: Codex (OpenAI Codex) · 2026-12-11 12:19 KST · 전체 제품 배포 디렉터리의 증분 교체 원칙을 기록한다.\n",
+      "id": "b000016"
+    },
+    {
+      "id": "b000017",
+      "kind": "blank",
+      "start_line": 17,
+      "end_line": 17,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 18,
+      "end_line": 18,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000018"
+    },
+    {
+      "id": "b000019",
+      "kind": "blank",
+      "start_line": 19,
+      "end_line": 19,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 20,
+      "end_line": 21,
+      "raw": "- 변경: Codex | 2026-12-09T21:21:00+09:00 | Society가 제품 앱을 직접 관리하고 설치기 호출과 패키지 재설치 폴백을 금지하는 원칙 기록\n- 변경: Codex | 2026-12-11T12:19:14+09:00 | 전체 제품 배포 디렉터리의 증분 교체 원칙을 기록한다.\n",
       "items": [
         {
           "marker": "-",
           "text": "변경: Codex | 2026-12-09T21:21:00+09:00 | Society가 제품 앱을 직접 관리하고 설치기 호출과 패키지 재설치 폴백을 금지하는 원칙 기록",
           "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-11T12:19:14+09:00 | 전체 제품 배포 디렉터리의 증분 교체 원칙을 기록한다.",
+          "checked": null
         }
       ],
-      "id": "b000016"
+      "id": "b000020"
     }
   ],
   "outline": [
@@ -166,12 +199,12 @@
       "start_line": 7
     },
     {
-      "block_id": "b000014",
+      "block_id": "b000018",
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
       "anchor": "작성변경-기록",
-      "start_line": 14
+      "start_line": 18
     }
   ],
   "indexes": {
@@ -184,8 +217,15 @@
         "context": "paragraph"
       },
       {
-        "block_id": "b000016",
-        "line": 16,
+        "block_id": "b000011",
+        "line": 11,
+        "text": "Society를 포함한 각 제품의 버전·증분·교체 단위는 해당 제품의 배포 디렉터리 전체이다. Society의 macOS 배포 단위에는 Society, Daemon, Uninstaller 앱과 나머지 배포 구성요소가 모두 포함된다. 잠금·복구 기록은 교체 대상 바깥에 두고 모든 실행 구성요소를 통제한 뒤 전체 디렉터리를 원자적으로 교환한다. 공유 부모의 다른 제품과 사용자 데이터는 보존하며 기존 단일 앱 업데이트 결과를 전체 디렉터리 갱신으로 간주하지 않는다. 상세 요구사항과 구현 상태는 [Apps 창 계약](docs/AppsMainWindow.md#제품-배포-디렉터리-전체-교체-계약)을 따른다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000020",
+        "line": 20,
         "text": "- 변경: Codex | 2026-12-09T21:21:00+09:00 | Society가 제품 앱을 직접 관리하고 설치기 호출과 패키지 재설치 폴백을 금지하는 원칙 기록",
         "basis": "lexical_match",
         "context": "list"
@@ -220,6 +260,13 @@
         "target": "docs/AppsMainWindow.md#society가-직접-관리하는-앱-설치와-업데이트",
         "kind": "relative",
         "line": 9
+      },
+      {
+        "block_id": "b000011",
+        "label": "Apps 창 계약",
+        "target": "docs/AppsMainWindow.md#제품-배포-디렉터리-전체-교체-계약",
+        "kind": "relative",
+        "line": 11
       }
     ],
     "tables": []

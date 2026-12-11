@@ -11,8 +11,9 @@ namespace {
 constexpr qsizetype maxResponse = 65536;
 }
 
-SocietyAccountUpdateFeed::SocietyAccountUpdateFeed(iisacc::accounts::AccountManager *account, QObject *parent)
-    : QObject(parent), account_(account) {}
+SocietyAccountUpdateFeed::SocietyAccountUpdateFeed(iisacc::accounts::AccountManager *account, QObject *parent,
+                                                   bool productDirectory)
+    : QObject(parent), account_(account), productDirectory_(productDirectory) {}
 SocietyAccountUpdateFeed::~SocietyAccountUpdateFeed() { cancel(); }
 
 void SocietyAccountUpdateFeed::cancel() noexcept {
@@ -40,6 +41,12 @@ void SocietyAccountUpdateFeed::grantApplicationDelta(std::string product, std::s
     request(std::move(product), std::move(platform), "grant", std::move(version), std::move(baseVersion),
             "iiapp1", std::move(requestId), std::move(done));
 }
+void SocietyAccountUpdateFeed::grantProductDirectoryDelta(std::string product, std::string platform, std::string version,
+        std::string baseVersion, std::string requestId, Completion done) {
+    if (!productDirectory_) { if (done) done({}, "Product directory channel unavailable"); return; }
+    request(std::move(product), std::move(platform), "grant", std::move(version), std::move(baseVersion),
+            "iibundle1", std::move(requestId), std::move(done));
+}
 
 void SocietyAccountUpdateFeed::request(std::string product, std::string platform, std::string action,
         std::string version, std::string baseVersion, std::string format, std::string requestId, Completion done) {
@@ -56,6 +63,10 @@ void SocietyAccountUpdateFeed::request(std::string product, std::string platform
                       {"deviceId", device}, {"action", QString::fromStdString(action)}};
     input.insert(action == "check" ? "currentVersion" : "version", QString::fromStdString(version));
     if (action == "grant") input.insert("requestId", QString::fromStdString(requestId));
+    // Society manages application trees. A newer installer-only release must
+    // never hide the compatible image channel during a check or delta grant.
+    if (action == "check" || format == "iiapp1" || format == "iibundle1")
+        input.insert("releaseChannel", productDirectory_ ? "bundle" : "application");
     if (!baseVersion.empty()) {
         input.insert("deltaFrom", QString::fromStdString(baseVersion)); input.insert("deltaFormat", QString::fromStdString(format));
     }

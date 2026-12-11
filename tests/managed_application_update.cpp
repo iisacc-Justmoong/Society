@@ -1,4 +1,5 @@
 #include "Society/Updates/ManagedApplicationUpdate.h"
+#include "Society/Updates/ManagedWorkerLoop.h"
 #include "CTestSupport.h"
 #include <iiUpdateManager/ApplicationDelta.h>
 #include <iiUpdateManager/ApplicationImage.h>
@@ -15,6 +16,35 @@ std::string contents(const fs::path &path) {
 }
 
 int main(int argc, char **argv) {
+    // Transient stop and lock contention must not lose an authorized update.
+    int stops = 0, observations = 0, updates = 0, pauses = 0;
+    const ManagedWorkerLoopServices transient{
+        [&] { return ++stops >= 3; },
+        [&](long pid) -> std::optional<bool> { CTEST_CHECK(pid == 42); return ++observations == 1; },
+        [&] { ++updates; CTEST_CHECK(stops >= 3 && observations >= 2);
+              return updates == 1 ? ApplicationUpdateOutcome::busy : ApplicationUpdateOutcome::applied; },
+        [&] { ++pauses; }};
+    CTEST_CHECK(runManagedWorkerLoop(42, 8, transient) == ManagedWorkerLoopResult::completed);
+    CTEST_CHECK(stops == 3 && observations == 2 && updates == 2 && pauses == 4);
+
+    // If stopping remains impossible, never touch the journaled transaction.
+    stops = updates = pauses = 0;
+    auto cannotStop = transient;
+    cannotStop.requestProductStop = [&] { ++stops; return false; };
+    CTEST_CHECK(runManagedWorkerLoop(42, 3, cannotStop) == ManagedWorkerLoopResult::stop_timeout);
+    CTEST_CHECK(stops == 3 && updates == 0);
+
+    // An unknown process state and terminal update errors also fail closed.
+    auto unknown = transient;
+    unknown.requestProductStop = [] { return true; };
+    unknown.processRunning = [](long) -> std::optional<bool> { return std::nullopt; };
+    CTEST_CHECK(runManagedWorkerLoop(42, 3, unknown) == ManagedWorkerLoopResult::process_error);
+    CTEST_CHECK(updates == 0);
+    auto rejected = unknown;
+    rejected.processRunning = [](long) -> std::optional<bool> { return false; };
+    rejected.runUpdate = [] { return ApplicationUpdateOutcome::rejected; };
+    CTEST_CHECK(runManagedWorkerLoop(42, 3, rejected) == ManagedWorkerLoopResult::update_failed);
+
     CTEST_CHECK(argc == 2);
     QTemporaryDir temporary(QString::fromLocal8Bit(argv[1]) + "/managed-update-XXXXXX");
     CTEST_CHECK(temporary.isValid());
@@ -72,5 +102,44 @@ int main(int argc, char **argv) {
     CTEST_CHECK(run_application_update(*gate, callbacks) == ApplicationUpdateOutcome::applied);
     CTEST_CHECK(contents(installed / "identity") == "new");
     CTEST_CHECK(acquire_application_lease({*gate, ApplicationLeaseMode::running}));
+
+    // A Society release stages and exchanges its complete product directory.
+    // Neighbouring managed products are outside the transaction boundary.
+    const auto product = apps / "Society", productTarget = cache / "product-target", productStaged = cache / "product-prepared";
+    fs::create_directory(product); fs::create_directory(productTarget);
+    std::ofstream(product / ".iisdkbuilder-package") << "iiSDKBuilder product package\n";
+    std::ofstream(productTarget / ".iisdkbuilder-package") << "iiSDKBuilder product package\n";
+    for (const auto *component : {"Society.app", "Daemon.app", "Uninstaller.app"}) {
+        fs::create_directory(product / component); fs::create_directory(productTarget / component);
+        std::ofstream(product / component / "version") << "old";
+        std::ofstream(productTarget / component / "version") << "new";
+        std::ofstream(product / component / "payload") << shared;
+        std::ofstream(productTarget / component / "payload") << shared;
+    }
+    fs::create_directory(apps / "Dreamscapes.app");
+    std::ofstream(apps / "Dreamscapes.app/data") << "keep";
+    const auto bundleDelta = create_application_delta(product, productTarget, cache / "bundle.iibundle",
+                                                       cache / "bundle-base", cache / "bundle-target");
+    CTEST_CHECK(bundleDelta);
+    CTEST_CHECK(prepare_application_delta(product, cache / "bundle.iibundle", productStaged,
+                                          cache / "bundle-base", cache / "bundle-target", *bundleDelta));
+    PreparedApplication productPrepared{productStaged, "society", "1.0.0", "1.1.0", "macos-arm64",
+        bundleDelta->target.sha256, bundleDelta->target.size, bundleDelta->base.sha256, bundleDelta->base.size};
+    const ManagedApplicationUpdateRequest productRequest{productPrepared, product, "com.iisacc.society", "5U49ST9XZH",
+                                                         ApplicationUpdateUnit::product_directory};
+    const ApplicationUpdateCallbacks productCallbacks{
+        [](const auto &, const fs::path &tree, MacBundleIdentity identity) {
+            const auto expected = identity == MacBundleIdentity::Original ? "old" : "new";
+            for (const auto *component : {"Society.app", "Daemon.app", "Uninstaller.app"})
+                if (contents(tree / component / "version") != expected) return false;
+            return true;
+        }, [](const auto &) { return true; }};
+    const ManagedApplicationUpdateServices productServices{productCallbacks, [&](const fs::path &path) { launched = path; return true; },
+                                                            [] { return true; }};
+    CTEST_CHECK(scheduleManagedApplicationUpdate(productRequest, productServices) == ManagedApplicationUpdateResult::scheduled);
+    CTEST_CHECK(run_application_update(launched, productCallbacks) == ApplicationUpdateOutcome::applied);
+    for (const auto *component : {"Society.app", "Daemon.app", "Uninstaller.app"})
+        CTEST_CHECK(contents(product / component / "version") == "new");
+    CTEST_CHECK(contents(apps / "Dreamscapes.app/data") == "keep");
     return 0;
 }

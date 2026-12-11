@@ -11,19 +11,26 @@
 #include "Society/Services/ContainerRuntimePath.h"
 #include "Society/State/GroupSessionStore.h"
 #include "Society/Account/AccountController.h"
+#include "Society/Drive/ContainerRecovery.h"
 #include "Society/Network/NetworkDriveController.h"
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileSystemWatcher>
+#include <QFutureWatcher>
 #include <QTextStream>
 #include <QJsonDocument>
+#ifdef SOCIETY_PRODUCT_UPDATE_GATE
+#include <iiUpdateManager/ApplicationLifecycle.h>
+#include <filesystem>
+#endif
 #include <QSqlDatabase>
 #include <QSslSocket>
 #include <QTimer>
 #include <QThread>
 #include <QStandardPaths>
+#include <QtConcurrent/QtConcurrentRun>
 #include <csignal>
 #include <functional>
 #ifdef SOCIETY_UNINSTALL_INVENTORY
@@ -41,6 +48,13 @@ namespace { volatile std::sig_atomic_t stopRequested = 0; }
 int main(int argc, char **argv)
 {
     DaemonApplication app(argc, argv);
+#ifdef SOCIETY_PRODUCT_UPDATE_GATE
+    // The shared lease is outside the product directory, so it remains held
+    // and discoverable throughout a complete directory exchange.
+    auto productLease = iisacc::updates::native::protect_product_run(
+        std::filesystem::path(QCoreApplication::applicationFilePath().toUtf8().constData()), "society");
+    if (!productLease) { qCritical() << "Society product update is pending or unavailable."; return 1; }
+#endif
 #ifdef SOCIETY_LIFECYCLE_GATE
     // A shared lease prevents a confirmed uninstall from racing daemon startup.
     // The process owns it until after all daemon state has been retired.
@@ -188,6 +202,17 @@ int main(int argc, char **argv)
     if (!isolatedTest || qEnvironmentVariableIsSet("SOCIETY_LOCAL_BROKER_DIR")) {
         const QUrl origin(qEnvironmentVariable("SOCIETY_ACCOUNT_URL", "https://iisacc.com"));
         licenseBroker = std::make_unique<AccountController>(origin);
+        licenseBroker->setContainerRecoveryHandler([&app](QString path, QString expectedId, bool userSelected,
+            std::shared_ptr<std::atomic_bool> allowed, std::function<void(QString)> complete) {
+            const society::drive::ContainerRecoveryInput input{std::move(path),
+                iiSocietyContainer::SharedStorage::settingsPath(),std::move(expectedId),userSelected,std::move(allowed)};
+            auto *watcher=new QFutureWatcher<society::drive::ContainerRecoveryResult>(&app);
+            QObject::connect(watcher,&QFutureWatcher<society::drive::ContainerRecoveryResult>::finished,&app,
+                [watcher,complete=std::move(complete)]() mutable {
+                    const auto result=watcher->result(); watcher->deleteLater(); complete(result.code);
+                });
+            watcher->setFuture(QtConcurrent::run([input] { return society::drive::ContainerRecovery{}.execute(input); }));
+        });
         licenseBroker->setBrokerAccountFactory([origin,&brokerStore](QObject *scope) {
             auto *store=GroupSessionStore::create();
             auto *account=new AccountController(origin,store,scope);

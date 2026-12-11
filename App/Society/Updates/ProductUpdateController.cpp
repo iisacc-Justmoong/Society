@@ -7,10 +7,11 @@ using Phase = ProductUpdateSnapshot::Phase;
 
 ProductUpdateController::ProductUpdateController(
         std::unique_ptr<iisacc::updates::native::UpdateFeed> feed, std::string product,
-        std::string currentVersion, Publish publish, std::filesystem::path installedApplication, QObject *parent)
+        std::string currentVersion, Publish publish, std::filesystem::path installedApplication, QObject *parent,
+        bool productDirectory)
     : QObject(parent), feed_(std::move(feed)), manager_(loop_, product, currentVersion),
       installedApplication_(std::move(installedApplication)),
-      publish_(std::move(publish)) {
+      publish_(std::move(publish)), productDirectory_(productDirectory) {
     snapshot_.product = std::move(product);
     snapshot_.currentVersion = std::move(currentVersion);
     manager_.setUpdateFeed(feed_.get());
@@ -84,10 +85,14 @@ bool ProductUpdateController::execute(Command command) {
             if (!started) prepareAfterCheck_ = false;
             return started;
         }
-        return manager_.prepareApplicationDelta(installedApplication_, [this](const auto &application) {
+        {
+        const auto completion = [this](const auto &application) {
             snapshot_.application = application;
             send(Phase::prepared, "The incremental application update is ready to apply.");
-        });
+        };
+        return productDirectory_ ? manager_.prepareProductDirectoryDelta(installedApplication_, completion)
+                                 : manager_.prepareApplicationDelta(installedApplication_, completion);
+        }
     case Command::checkAndPrepare:
         // A user action may arrive while the automatic account check is in
         // progress. Keep the intent, but never request a grant until that

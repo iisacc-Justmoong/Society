@@ -12,6 +12,7 @@
 #include "NativeStorageServices.h"
 #endif
 #include "Society/Drive/StorageNavigation.h"
+#include "Society/Files/DirectoryLocation.h"
 #include "Society/Network/PairingQr.h"
 #include "Society/Account/AccountController.h"
 #include "Society/Environment/AppInstallController.h"
@@ -24,6 +25,9 @@
 #endif
 #ifdef SOCIETY_NATIVE_UPDATES
 #include "NativeInstalledProduct.h"
+#if defined(Q_OS_MACOS)
+#include "NativeProductRemoval.h"
+#endif
 #include "Society/Updates/ProductUpdateController.h"
 #include "Society/Updates/ProductUpdateTargets.h"
 #include "Society/Updates/SocietyAccountUpdateFeed.h"
@@ -36,8 +40,10 @@
 #include <iiGUI/CompiledViewSource.h>
 #include <iiAccountManager/CoreCooldown.h>
 #include <ApplicationStorage.h>
+#include <QBuffer>
 #include <QCoreApplication>
 #include <QDebug>
+#include <QDateTime>
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
@@ -48,7 +54,12 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
+#include <QMap>
 #include <QMetaObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QPointer>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QSysInfo>
@@ -65,6 +76,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <initializer_list>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -92,7 +104,7 @@
 
 // The resource is linked from the existing catalogue adapter library. Referencing
 // it explicitly prevents static linkers from discarding the bundled artwork.
-static void initializeAppsResources() { Q_INIT_RESOURCE(NativeAppsAssets); }
+static void initializeAppsResources() { Q_INIT_RESOURCE(NativeAppsAssets); Q_INIT_RESOURCE(WorkspaceIcons); }
 
 namespace {
 using View = lvui_generated::AppsMain;
@@ -234,6 +246,59 @@ std::shared_ptr<const ii::gui::RasterImage> thumbnailRaster(const iiSocietyConta
                                .convertToFormat(QImage::Format_RGBA8888));
 }
 
+/// Convert the former Files inspector's optional provider metadata into stable
+/// view values. Missing metadata is omitted rather than invented.
+std::vector<NativeFileInformationRow> fileInformationRows(const QVariantMap &details) {
+    std::vector<NativeFileInformationRow> rows;
+    const auto add=[&](const QString &label, const QString &value) {
+        if (!value.isEmpty()) rows.push_back({std::to_string(rows.size()),label.toStdString(),value.toStdString()});
+    };
+    const auto list=[&](const char *key) { return details.value(QLatin1String(key)).toStringList().join(QStringLiteral(", ")); };
+    add(QStringLiteral("Title"),details.value(QStringLiteral("title")).toString());
+    add(QStringLiteral("Description"),details.value(QStringLiteral("description")).toString());
+    add(QStringLiteral("Keywords"),list("keywords"));
+    const auto rating=details.value(QStringLiteral("rating")).toInt();
+    if (rating>0) add(QStringLiteral("Rating"),QStringLiteral("%1 / 5").arg(rating));
+    const auto color=details.value(QStringLiteral("colorLabel")).toString();
+    const QMap<QString,QString> colors{{"red","Red"},{"orange","Orange"},{"yellow","Yellow"},{"green","Green"},
+                                       {"blue","Blue"},{"purple","Purple"},{"gray","Gray"}};
+    add(QStringLiteral("Color label"),colors.value(color));
+    add(QStringLiteral("Collections"),list("collections"));
+    add(QStringLiteral("File format"),details.value(QStringLiteral("mimeType")).toString());
+    const auto properties=details.value(QStringLiteral("properties")).toMap();
+    for (const auto &[key,label] : std::initializer_list<std::pair<const char *,const char *>>{
+             {"sampleRate","Sample rate (Hz)"},{"channels","Channels"},{"durationSeconds","Duration (seconds)"},
+             {"bitsPerSample","Bits per sample"},{"cameraMake","Camera make"},{"cameraModel","Camera model"},
+             {"capturedAt","Captured"},{"exposureSeconds","Exposure (seconds)"},{"fNumber","Aperture"},
+             {"iso","ISO"},{"colorModel","Color model"},{"orientation","Orientation"},{"textEncoding","Text encoding"}})
+        add(QLatin1String(label),properties.value(QLatin1String(key)).toString());
+    const auto fields=details.value(QStringLiteral("fields")).toMap();
+    for (auto it=fields.cbegin();it!=fields.cend();++it) add(it.key(),it.value().toString());
+    if (details.value(QStringLiteral("classificationStatus")).toString()==QStringLiteral("invalid"))
+        add(QStringLiteral("Classification"),QStringLiteral("The saved classification could not be read."));
+    if (details.value(QStringLiteral("managedStatus")).toString()==QStringLiteral("ready")) {
+        for (const auto &[key,label] : std::initializer_list<std::pair<const char *,const char *>>{
+                 {"version","Revision"},{"originalName","Original file"},{"originalSha256","Original checksum"},
+                 {"sessionDescription","Work session"},{"application","Application"}})
+            add(QLatin1String(label),details.value(QLatin1String(key)).toString());
+    }
+    return rows;
+}
+
+/// Decode only bounded, embedded image previews returned by the provider. The
+/// returned pixels are copied and contain no borrowed Qt buffers.
+std::shared_ptr<const ii::gui::RasterImage> inspectorRaster(const QVariantMap &details) {
+    const auto source=details.value(QStringLiteral("previewSource")).toUrl().toString();
+    const auto marker=source.indexOf(QStringLiteral(";base64,"));
+    if (!source.startsWith(QStringLiteral("data:image/")) || marker<0 || source.size()-marker>16*1024*1024) return {};
+    auto bytes=QByteArray::fromBase64(source.mid(marker+8).toLatin1());
+    QBuffer buffer(&bytes); if (!buffer.open(QIODevice::ReadOnly)) return {};
+    QImageReader reader(&buffer); const auto size=reader.size();
+    if (!size.isValid() || size.width()>16384 || size.height()>16384) return {};
+    reader.setScaledSize(size.scaled(512,512,Qt::KeepAspectRatio));
+    return rasterFromImage(reader.read().convertToFormat(QImage::Format_RGBA8888));
+}
+
 /// Copy a transient pairing image into the renderer without retaining a Qt
 /// image buffer or exposing the one-time invitation as an on-disk resource.
 std::shared_ptr<const ii::gui::RasterImage> pairingRaster(const std::string &link) {
@@ -264,6 +329,8 @@ struct AccountThreadState final {
     // One controller per selected update target, keyed by catalogue id.
     std::unordered_map<std::string, ProductUpdateController *> updates;
     std::unordered_map<std::string, unsigned long long> updateRetryGeneration;
+    std::unordered_map<std::string, std::pair<std::string, std::string>> updateIdentities;
+    std::function<void(std::vector<ProductUpdateTarget>, QHash<QString, QString>)> reconcileUpdates;
     bool updateChecked = false;
     bool updateAuthenticated = false;
 #endif
@@ -344,10 +411,17 @@ int runSocietyAppsMain(int argc, char **argv) {
     std::optional<iisacc::updates::native::ApplicationLease> updateLease;
     const auto selfBundle = currentSocietyBundle();
     if (!selfBundle.empty()) {
+        const auto productDirectory = currentSocietyProductDirectory();
+        std::error_code markerError;
+        const auto marker = std::filesystem::symlink_status(selfBundle.parent_path() / ".iisdkbuilder-package", markerError);
+        const bool unmanagedProduct = productDirectory.empty() && !markerError && std::filesystem::is_regular_file(marker);
+        const auto gateParent = productDirectory.empty() ? selfBundle.parent_path() : productDirectory.parent_path();
         struct stat parent{};
-        if (::lstat(selfBundle.parent_path().c_str(), &parent) == 0 && S_ISDIR(parent.st_mode) &&
+        if (!unmanagedProduct && ::lstat(gateParent.c_str(), &parent) == 0 && S_ISDIR(parent.st_mode) &&
             parent.st_uid == ::geteuid() && (parent.st_mode & 0077) == 0) {
-            const auto gate = iisacc::updates::native::prepare_application_gate(selfBundle, "society");
+            const auto gate = productDirectory.empty()
+                ? iisacc::updates::native::prepare_application_gate(selfBundle, "society")
+                : iisacc::updates::native::prepare_product_gate(productDirectory, "society");
             if (!gate) { QTextStream(stderr) << "Society update gate is unavailable." << Qt::endl; return 1; }
             auto acquired = iisacc::updates::native::acquire_application_lease(
                 {*gate, iisacc::updates::native::ApplicationLeaseMode::running});
@@ -494,6 +568,19 @@ int runSocietyAppsMain(int argc, char **argv) {
         }
         icons.push_back({name.toStdString(), bytes.toStdString()});
     }
+    // The Files ribbon uses the same LVUI icon resources as Workspace. Keep
+    // app-specific assets on name collisions and add the remaining catalog.
+    const QDir ribbonIconDirectory(QStringLiteral(":/society/workspace"));
+    for (const auto &filename : ribbonIconDirectory.entryList({QStringLiteral("*.svg")}, QDir::Files)) {
+        const auto name=filename.left(filename.size()-4).toStdString();
+        if (std::any_of(icons.begin(),icons.end(),[&](const auto &icon){return icon.name==name;})) continue;
+        const auto bytes=resource(ribbonIconDirectory.filePath(filename));
+        if (bytes.isEmpty()) {
+            QTextStream(stderr) << "Society ribbon icon resource is unavailable." << Qt::endl;
+            return 1;
+        }
+        icons.push_back({name,bytes.toStdString()});
+    }
     const auto iconSource = lvui::IconCatalog::create(std::move(icons));
     if (!iconSource) {
         QTextStream(stderr) << QString::fromStdString(iconSource.error().message) << Qt::endl;
@@ -565,13 +652,14 @@ int runSocietyAppsMain(int argc, char **argv) {
 #ifdef SOCIETY_NATIVE_UPDATES
     // Every installed catalogue product with a registered bundle identity at its
     // exact system or user Applications location is an update target. An
-    // unrelated bundle or malformed version must never become one. Targets are fixed for
-    // this process; a product installed later is offered after a restart.
-    const auto updateTargets = [&] {
+    // unrelated bundle or malformed version must never become one. Reobserve
+    // the target after installations, removals and completed updates.
+    const auto selectUpdateTargets = [&] {
         std::vector<ProductUpdateCandidate> candidates;
         for (const auto &entry : catalogue.apps()) {
             const auto row = entry.toMap();
             const auto id = row.value("id").toString();
+            if (id == QLatin1String("society") && currentSocietyProductDirectory().empty()) continue;
             const auto observedPath = id == QLatin1String("society") ? currentSocietyBundle().string()
                                                                      : row.value("path").toString().toStdString();
             candidates.push_back({id.toStdString(), row.value("name").toString().toStdString(),
@@ -580,7 +668,8 @@ int runSocietyAppsMain(int argc, char **argv) {
         }
         return selectProductUpdateTargets(candidates, "/Applications", QDir::home().filePath("Applications").toStdString(),
                                           currentSocietyBundle().string());
-    }();
+    };
+    auto updateTargets = selectUpdateTargets();
     input.includeSociety = findProductUpdateTarget(updateTargets, "society") != nullptr;
     const auto inspectUpdateTarget = [](const ProductUpdateTarget &target) {
         return inspectNativeInstalledProduct(QString::fromStdString(target.path), QString::fromStdString(target.bundleId));
@@ -657,8 +746,88 @@ int runSocietyAppsMain(int argc, char **argv) {
         (void)scope->backend_0.execute(command);
         if (known.isEmpty()) (void)scope->backend_0.execute({.kind = Command::Kind::unavailable});
     };
-    const auto refresh = [&] { catalogue.refresh(); publish(); };
     QObject::connect(&catalogue, &EnvironmentAppsModel::changed, &application, publish, Qt::DirectConnection);
+
+    // The release-controlled bundled URL chooses the endpoint. The response
+    // is bounded, does not follow redirects and only supplies candidate data;
+    // EnvironmentAppsModel retains the embedded signing and product trust.
+    QPointer<QNetworkReply> distributionReply;
+    QNetworkAccessManager distributionNetwork;
+    const QUrl distributionUrl(QJsonDocument::fromJson(macData).object().value("catalogUrl").toString(), QUrl::StrictMode);
+    const auto refreshDistribution = [&] {
+        constexpr qsizetype limit = 256 * 1024;
+        if (platform() != EnvironmentAppsModel::DistributionPlatform::MacOSArm64 || distributionReply ||
+            !distributionUrl.isValid() || distributionUrl.scheme() != QLatin1String("https") ||
+            distributionUrl.host() != QLatin1String("iisacc.com") || distributionUrl.port() != -1 ||
+            !distributionUrl.userInfo().isEmpty() || distributionUrl.hasQuery() || distributionUrl.hasFragment()) return;
+        QNetworkRequest request(distributionUrl);
+        request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+        request.setTransferTimeout(15000);
+        auto *reply = distributionNetwork.get(request);
+        distributionReply = reply;
+        reply->setReadBufferSize(limit + 1);
+        auto data = std::make_shared<QByteArray>();
+        auto overflow = std::make_shared<bool>(false);
+        const auto drain = [reply, data, overflow] {
+            constexpr qsizetype maximum = 256 * 1024;
+            data->append(reply->read(maximum - data->size() + 1));
+            if (data->size() > maximum || reply->bytesAvailable() > 0) {
+                *overflow = true;
+                reply->abort();
+            }
+        };
+        QObject::connect(reply, &QIODevice::readyRead, reply, drain);
+        QObject::connect(reply, &QNetworkReply::finished, &application,
+            [reply, data, overflow, drain, &catalogue, &distributionReply] {
+                if (!*overflow) drain();
+                if (!*overflow && reply->error() == QNetworkReply::NoError &&
+                    reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200 &&
+                    !reply->attribute(QNetworkRequest::RedirectionTargetAttribute).isValid())
+                    (void)catalogue.replaceMacOSDistribution(*data);
+                distributionReply.clear();
+                reply->deleteLater();
+            });
+    };
+    const auto refresh = [&] {
+        catalogue.refresh();
+#ifdef SOCIETY_NATIVE_UPDATES
+        auto nextTargets = selectUpdateTargets();
+        QHash<QString, QString> nextVersions;
+        for (const auto &target : nextTargets) {
+            const auto observed = inspectUpdateTarget(target);
+            if (!observed.version.isEmpty()) nextVersions.insert(QString::fromStdString(target.id), observed.version);
+        }
+        if (nextTargets != updateTargets || nextVersions != initialUpdateVersions) {
+            for (auto it = updateOffers.begin(); it != updateOffers.end();) {
+                const auto *before = findProductUpdateTarget(updateTargets, it.key().toStdString());
+                const auto *after = findProductUpdateTarget(nextTargets, it.key().toStdString());
+                if (!before || !after || *before != *after || initialUpdateVersions.value(it.key()) != nextVersions.value(it.key()))
+                    it = updateOffers.erase(it);
+                else ++it;
+            }
+            if (preparedUpdate) {
+                const auto product = QString::fromStdString(preparedUpdate->product);
+                const auto *before = findProductUpdateTarget(updateTargets, preparedUpdate->product);
+                const auto *after = findProductUpdateTarget(nextTargets, preparedUpdate->product);
+                if (!before || !after || *before != *after || initialUpdateVersions.value(product) != nextVersions.value(product))
+                    preparedUpdate.reset();
+            }
+            updateTargets = std::move(nextTargets);
+            initialUpdateVersions = std::move(nextVersions);
+            input.includeSociety = findProductUpdateTarget(updateTargets, "society") != nullptr;
+            if (accountWorker && accountThread.isRunning()) {
+                const auto targets = updateTargets;
+                const auto versions = initialUpdateVersions;
+                (void)QMetaObject::invokeMethod(accountWorker, [account, targets, versions] {
+                    if (account->reconcileUpdates) account->reconcileUpdates(targets, versions);
+                }, Qt::QueuedConnection);
+            }
+        }
+#endif
+        publish();
+        refreshDistribution();
+    };
+    refreshDistribution();
 
 #ifdef SOCIETY_NATIVE_UPDATES
     // Preparing a delta is not installation. The account thread schedules a
@@ -680,15 +849,19 @@ int runSocietyAppsMain(int argc, char **argv) {
         if (!accountWorker || !accountThread.isRunning()) { fail("The update worker is unavailable."); return; }
         const auto selected = *candidate;
         const auto targetVersion = package.version;
-        const ManagedApplicationUpdateRequest request{package, std::filesystem::path(selected.path),
-                                                       selected.bundleId, managedApplicationTrustedTeam()};
+        const bool productDirectory = selected.id == "society";
+        const auto installed = productDirectory ? currentSocietyProductDirectory() : std::filesystem::path(selected.path);
+        if (installed.empty()) { fail("The Society product directory is unavailable."); return; }
+        const ManagedApplicationUpdateRequest request{package, installed, selected.bundleId, managedApplicationTrustedTeam(),
+            productDirectory ? iisacc::updates::native::ApplicationUpdateUnit::product_directory
+                             : iisacc::updates::native::ApplicationUpdateUnit::application_bundle};
         const auto gate = request.installed.parent_path() / ".iisacc-update" / package.product;
         const std::weak_ptr<View::Scope> weak = scope;
         (void)scope->backend_0.execute({.kind = Command::Kind::operation, .text = "Verifying the application update…",
                                         .id = package.product, .phase = AppsInstallPhase::installing});
         const bool queued = QMetaObject::invokeMethod(accountWorker,
             [accountWorker, request, gate, selected, targetVersion, weak, ui, &productUpdateInFlight,
-             &preparedUpdate, &updateOffers, &catalogue, &publish, &inspectUpdateTarget] {
+             &preparedUpdate, &updateOffers, &refresh, &inspectUpdateTarget] {
                 const ManagedApplicationUpdateServices services{managedApplicationCallbacks(),
                     [self = selected.id == "society"](const auto &directory) { return launchManagedApplicationWorker(directory, self); },
                     managedApplicationWorkerAvailable};
@@ -718,7 +891,7 @@ int runSocietyAppsMain(int argc, char **argv) {
                 auto attempts = std::make_shared<int>(0);
                 QObject::connect(timer, &QTimer::timeout, accountWorker,
                     [timer, attempts, gate, selected, targetVersion, weak, ui, &productUpdateInFlight,
-                     &preparedUpdate, &updateOffers, &catalogue, &publish, &inspectUpdateTarget] {
+                     &preparedUpdate, &updateOffers, &refresh, &inspectUpdateTarget] {
                         std::error_code error;
                         const auto state = std::filesystem::symlink_status(gate / "transaction", error);
                         const bool pending = !error && (std::filesystem::exists(state) || std::filesystem::is_symlink(state));
@@ -726,14 +899,14 @@ int runSocietyAppsMain(int argc, char **argv) {
                         const bool uncertain = pending || (error && error != std::errc::no_such_file_or_directory);
                         timer->stop(); timer->deleteLater();
                         (void)ui.post([weak, selected, targetVersion, uncertain, &productUpdateInFlight,
-                                       &preparedUpdate, &updateOffers, &catalogue, &publish, &inspectUpdateTarget] {
+                                       &preparedUpdate, &updateOffers, &refresh, &inspectUpdateTarget] {
                             const auto view = weak.lock();
                             if (!view) return;
                             productUpdateInFlight = false; preparedUpdate.reset();
                             const auto installed = inspectUpdateTarget(selected);
                             if (!uncertain && installed.version.toStdString() == targetVersion) {
                                 updateOffers.remove(QString::fromStdString(selected.id));
-                                catalogue.refresh(); publish();
+                                refresh();
                                 (void)view->backend_0.execute({.kind = Command::Kind::operation,
                                     .text = selected.name + " is up to date.", .id = selected.id, .phase = AppsInstallPhase::idle});
                             } else {
@@ -777,6 +950,61 @@ int runSocietyAppsMain(int argc, char **argv) {
             return;
         }
 #ifdef SOCIETY_NATIVE_UPDATES
+#if defined(Q_OS_MACOS)
+        if (effect.kind == Effect::Kind::uninstall) {
+            catalogue.refresh();
+            std::vector<ProductUpdateCandidate> candidates;
+            for (const auto &entry : catalogue.apps()) {
+                const auto row = entry.toMap();
+                if (row.value("id").toString() != id) continue;
+                candidates.push_back({effect.productId, row.value("name").toString().toStdString(),
+                    row.value("path").toString().toStdString(), row.value("bundleId").toString().toStdString(),
+                    row.value("installed").toBool()});
+            }
+            const auto targets = selectProductUpdateTargets(candidates, "/Applications", QDir::home().filePath("Applications").toStdString());
+            const auto *target = findProductUpdateTarget(targets, effect.productId);
+            const auto observed = target ? inspectUpdateTarget(*target) : NativeInstalledProduct{};
+            if (!target || observed.version.isEmpty() || !worker || !installerThread.isRunning()) {
+                (void)scope->backend_0.execute({.kind = Command::Kind::operation,
+                    .text = "The installed app could not be verified. Refresh and try again.",
+                    .id = effect.productId, .phase = AppsInstallPhase::removeFailed});
+                return;
+            }
+            const NativeProductRemovalRequest request{*target, observed.version.toStdString(), managedApplicationTrustedTeam(),
+                std::filesystem::path(QDir::home().filePath("Applications").toStdString())};
+            const std::weak_ptr<View::Scope> weak = scope;
+            (void)scope->backend_0.execute({.kind = Command::Kind::operation, .text = "Moving " + target->name + " to the Trash…",
+                .id = effect.productId, .phase = AppsInstallPhase::removing});
+            const bool queued = QMetaObject::invokeMethod(worker, [request, weak, ui, &refresh] {
+                const auto result = removeNativeProduct(request);
+                (void)ui.post([request, result, weak, &refresh] {
+                    const auto view = weak.lock();
+                    if (!view) return;
+                    if (result == ManagedProductRemovalResult::removed) {
+                        (void)view->backend_0.execute({.kind = Command::Kind::operation,
+                            .text = request.target.name + " was moved to the Trash.", .id = request.target.id,
+                            .phase = AppsInstallPhase::idle});
+                        refresh();
+                        return;
+                    }
+                    const auto message = result == ManagedProductRemovalResult::running
+                        ? "Quit " + request.target.name + " before removing it."
+                        : result == ManagedProductRemovalResult::recoveryRequired
+                        ? "Removal needs recovery. Check the app location and the Trash."
+                        : result == ManagedProductRemovalResult::invalid
+                        ? "The app identity or signature could not be verified."
+                        : "The app could not be moved to the Trash.";
+                    (void)view->backend_0.execute({.kind = Command::Kind::operation, .text = message,
+                        .id = request.target.id, .phase = AppsInstallPhase::removeFailed});
+                    refresh();
+                });
+            }, Qt::QueuedConnection);
+            if (!queued)
+                (void)scope->backend_0.execute({.kind = Command::Kind::operation,
+                    .text = "The removal worker is unavailable.", .id = effect.productId, .phase = AppsInstallPhase::removeFailed});
+            return;
+        }
+#endif
         if (effect.kind == Effect::Kind::update) {
             const auto *candidate = findProductUpdateTarget(updateTargets, effect.productId);
             if (!candidate) { publish(); return; }
@@ -942,7 +1170,22 @@ int runSocietyAppsMain(int argc, char **argv) {
                 auto storageSource = ii::gui::compiled_view_source([&](ii::gui::WidgetBuilder &widgets) {
                     return StorageView::build(widgets, {}, [&](StorageView::Scope &value) {
                         auto &model = value.backend_0;
+                        model.formatFileDate = [](const std::string &value) {
+                            const auto date=QDateTime::fromString(QString::fromStdString(value),Qt::ISODateWithMs);
+                            return date.isValid() ? date.toLocalTime().toString(QStringLiteral("dd MMM yyyy, HH:mm")).toStdString()
+                                                  : std::string("—");
+                        };
+                        // The host connects the independent table and grid
+                        // controllers through the model's page-scoped keys.
+                        model.onRestoreGridSelection = [&navigation = value.backend_1](const std::vector<std::string> &keys) {
+                            navigation.configure({.mode=lvui::native::CollectionSelectionMode::multiple});
+                            const auto current=keys.empty() ? std::string{} : keys.back();
+                            (void)navigation.set_state({.current_key=current,.anchor_key=current,.selected_keys=keys});
+                        };
                         model.storageIconSource = *iconSource;
+#if defined(Q_OS_MACOS)
+                        model.inspectorFileManagerLabel.set("Finder access");
+#endif
                         model.networkEnabled = true;
                         model.onPairingQrChanged=[&model](const std::string &link) {model.pairingImage.set(pairingRaster(link));};
                         model.onCopyPairingLink=[](const std::string &link) {(void)ii::gui::write_clipboard({.text=link});};
@@ -970,6 +1213,21 @@ int runSocietyAppsMain(int argc, char **argv) {
                         model.onSearchChanged = [&](const std::string &text) {
                             if (scope) (void)scope->backend_0.execute({.kind = Command::Kind::storageSearch, .text = text});
                         };
+                        // The popup belongs to the mounted Storage view; keep
+                        // widget lookup and presentation in the host rather
+                        // than letting the view model own GUI objects.
+                        model.onSortMenu = [&] {
+                            if (!mounted) return;
+                            const auto storage = mounted->find("society-storage-view");
+                            if (!storage) return;
+                            const auto anchor = storage->content_item("storage-sort");
+                            const auto menu = storage->content_item("storage-sort-menu");
+                            if (!anchor || !menu) return;
+                            const auto state = menu->snapshot();
+                            if (!state) return;
+                            if (state->opened) (void)menu->close_popup();
+                            else (void)menu->open_for(*anchor, 0, 22);
+                        };
                         model.storageSectionAction = [&](const std::string &id) {
                             return [&, id] {
                                 if (!storageScope) return;
@@ -987,6 +1245,20 @@ int runSocietyAppsMain(int argc, char **argv) {
                             if (!result) return result.error().message;
                             return {};
                         };
+                        model.onCopyPaths = [](const std::vector<std::string> &paths)->std::optional<std::string> {
+                            std::string text;
+                            for (const auto &path:paths) {
+                                const auto separator=text.empty() ? std::size_t{0} : std::size_t{1};
+                                if (text.size()+separator>ii::gui::maximum_clipboard_text_bytes ||
+                                    path.size()>ii::gui::maximum_clipboard_text_bytes-text.size()-separator)
+                                    return "The selected file paths exceed the clipboard limit";
+                                if (separator) text+='\n';
+                                text+=path;
+                            }
+                            auto result=ii::gui::write_clipboard({.text=std::move(text)});
+                            if (!result) return result.error().message;
+                            return {};
+                        };
                         // Previews decode on a pool thread; the model drops results for rows no longer shown.
                         model.onThumbnails = [&](std::vector<std::pair<std::string, std::string>> items) {
                             if (!storageScope) return;
@@ -1001,6 +1273,33 @@ int runSocietyAppsMain(int argc, char **argv) {
                                         if (const auto live = weak.lock()) live->backend_0.setGridThumbnail(id, std::move(image));
                                     });
                                 }
+                            });
+                        };
+                        // Reuse the former Files metadata reader only after the
+                        // daemon validates the selected local path. A token
+                        // prevents a late inspection from changing a new selection.
+                        model.onInspectFile = [&](const std::string &token, const std::string &path) {
+                            if (!storageScope) return;
+                            const std::weak_ptr<StorageView::Scope> weak = storageScope;
+                            QThreadPool::globalInstance()->start([ui, weak, token, path] {
+                                if (weak.expired()) return;
+                                std::string created, contents;
+                                std::vector<NativeFileInformationRow> rows;
+                                std::shared_ptr<const ii::gui::RasterImage> preview;
+                                try {
+                                    const auto absolute=QString::fromStdString(path);
+                                    const auto details=DirectoryLocation::inspectDetails(QFileInfo(absolute).absolutePath(),absolute);
+                                    const auto date=details.value(QStringLiteral("created")).toDateTime();
+                                    if (date.isValid()) created=date.toLocalTime().toString(QStringLiteral("dd MMM yyyy, HH:mm")).toStdString();
+                                    contents=details.value(QStringLiteral("contents")).toString().toStdString();
+                                    rows=fileInformationRows(details); preview=inspectorRaster(details);
+                                } catch (...) {
+                                    // An unavailable or changing source leaves the
+                                    // already displayed fallback metadata intact.
+                                }
+                                (void)ui.post([weak, token, created, contents, rows=std::move(rows), preview=std::move(preview)]() mutable {
+                                    if (const auto live=weak.lock()) live->backend_0.setInspectorDetails(token,created,contents,std::move(rows),std::move(preview));
+                                });
                             });
                         };
                         model.onReadFiles = [](std::vector<std::string> &paths)->std::optional<std::string> {
@@ -1076,6 +1375,9 @@ int runSocietyAppsMain(int argc, char **argv) {
                     return [&, id] { dispatch({.kind = Command::Kind::select, .text = id}); };
                 };
                 vm.primaryAction = [&] { dispatch({.kind = Command::Kind::primaryAction}); };
+                vm.requestUninstall = [&] { dispatch({.kind = Command::Kind::requestUninstall}); };
+                vm.cancelUninstall = [&] { dispatch({.kind = Command::Kind::cancelUninstall}); };
+                vm.confirmUninstall = [&] { dispatch({.kind = Command::Kind::confirmUninstall}); };
                 vm.retryCatalogue = [&] { dispatch({.kind = Command::Kind::refresh}); };
                 vm.openAccount = [&] { dispatch({.kind = Command::Kind::accountAction}); };
                 vm.dragWindow = [&](const ii::gui::WidgetInput &input) -> ii::core::Result<bool> {
@@ -1244,25 +1546,52 @@ int runSocietyAppsMain(int argc, char **argv) {
                     QObject::connect(controller->manager(), &iisacc::accounts::AccountManager::authenticatedChanged, accountWorker,
                         [controller] { if (controller->manager()->isAuthenticated()) (void)controller->manager()->licenseManager()->ensure(); });
 #ifdef SOCIETY_NATIVE_UPDATES
-                    for (const auto &target : updateTargets) {
-                        const auto initialVersion = initialUpdateVersions.value(QString::fromStdString(target.id));
+                    // Reconcile value snapshots on the account thread. A
+                    // removed, replaced or upgraded app retires its old feed;
+                    // newly observed installations receive their own feed.
+                    account->reconcileUpdates = [state = account.get(), controller, accountWorker, accountView, ui,
+                        &updateOffers, &preparedUpdate, &productUpdateInFlight, &publish, &handoffUpdate]
+                        (std::vector<ProductUpdateTarget> targets, QHash<QString, QString> versions) {
+                    std::unordered_map<std::string, std::pair<std::string, std::string>> wanted;
+                    for (const auto &target : targets) {
+                        const auto version = versions.value(QString::fromStdString(target.id));
+                        if (!version.isEmpty()) wanted.emplace(target.id, std::pair{target.path, version.toStdString()});
+                    }
+                    for (auto it = state->updates.begin(); it != state->updates.end();) {
+                        const auto desired = wanted.find(it->first);
+                        const auto previous = state->updateIdentities.find(it->first);
+                        if (desired != wanted.end() && previous != state->updateIdentities.end() && desired->second == previous->second) {
+                            ++it; continue;
+                        }
+                        ++state->updateRetryGeneration[it->first];
+                        state->updateIdentities.erase(it->first);
+                        auto *retired = it->second;
+                        it = state->updates.erase(it);
+                        delete retired;
+                    }
+                    for (const auto &target : targets) {
+                        const auto initialVersion = versions.value(QString::fromStdString(target.id));
                         if (initialVersion.isEmpty()) continue;
-                        auto feed = std::make_unique<SocietyAccountUpdateFeed>(controller->manager());
-                        account->updates[target.id] = new ProductUpdateController(std::move(feed), target.id,
+                        if (state->updates.contains(target.id)) continue;
+                        const bool productDirectory = target.id == "society";
+                        const auto updatePath = productDirectory ? std::filesystem::path(target.path).parent_path()
+                                                                 : std::filesystem::path(target.path);
+                        auto feed = std::make_unique<SocietyAccountUpdateFeed>(controller->manager(), nullptr, productDirectory);
+                        state->updates[target.id] = new ProductUpdateController(std::move(feed), target.id,
                             initialVersion.toStdString(),
-                            [accountWorker, account, accountView, ui, &updateOffers, &preparedUpdate, &productUpdateInFlight, &publish, &handoffUpdate]
+                            [accountWorker, state, accountView, ui, &updateOffers, &preparedUpdate, &productUpdateInFlight, &publish, &handoffUpdate]
                             (ProductUpdateSnapshot update) {
                                 using Phase = ProductUpdateSnapshot::Phase;
-                                if (update.phase == Phase::failed && update.latestVersion.empty() && account->updateAuthenticated) {
-                                    const auto generation = ++account->updateRetryGeneration[update.product];
-                                    QTimer::singleShot(30000, accountWorker, [account, product = update.product, generation] {
-                                        const auto found = account->updates.find(product);
-                                        if (account->updateAuthenticated && account->updateChecked && found != account->updates.end() &&
-                                            account->updateRetryGeneration[product] == generation)
+                                if (update.phase == Phase::failed && update.latestVersion.empty() && state->updateAuthenticated) {
+                                    const auto generation = ++state->updateRetryGeneration[update.product];
+                                    QTimer::singleShot(30000, accountWorker, [state, product = update.product, generation] {
+                                        const auto found = state->updates.find(product);
+                                        if (state->updateAuthenticated && state->updateChecked && found != state->updates.end() &&
+                                            state->updateRetryGeneration[product] == generation)
                                             (void)found->second->execute(ProductUpdateController::Command::check);
                                     });
                                 } else if (update.phase != Phase::failed) {
-                                    ++account->updateRetryGeneration[update.product];
+                                    ++state->updateRetryGeneration[update.product];
                                 }
                                 (void)ui.post([accountView, update = std::move(update), &updateOffers, &preparedUpdate,
                                                &productUpdateInFlight, &publish, &handoffUpdate] {
@@ -1309,8 +1638,13 @@ int runSocietyAppsMain(int argc, char **argv) {
                                         publish();
                                     }
                                 });
-                            }, std::filesystem::path(target.path), accountWorker);
+                            }, updatePath, accountWorker, productDirectory);
+                        state->updateIdentities[target.id] = {target.path, initialVersion.toStdString()};
+                        if (state->updateAuthenticated && state->updateChecked)
+                            (void)state->updates[target.id]->execute(ProductUpdateController::Command::check);
                     }
+                    };
+                    account->reconcileUpdates(updateTargets, initialUpdateVersions);
 #endif
 #ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
                     account->storage=new NativeStorageServices(controller,[storagePresentation,photos,ui](NativeStorageServices::Snapshot snapshot) {

@@ -63,6 +63,7 @@ const detail: View = VStack(id: "apps010-detail", visible: vm.hasSelection, widt
         Label(text: "This device", style: .body)
     }
     PushButton(id: "apps010-action", text: vm.actionText, tone: .primary, visible: vm.actionVisible, onClick: vm.primaryAction)
+    LabelButton(id: "apps010-uninstall", text: "Uninstall app", visible: vm.uninstallVisible, onClick: vm.requestUninstall)
     VStack(width: vm.detailWidth - Metric.space40, alignment: .stretch) {
         Label(text: vm.detailFootnote, style: .caption)
     }
@@ -174,5 +175,11 @@ ApplicationWindow(title: "Society", width: 1100, height: 720, minimumWidth: 480,
     }
     NativeView(id: "society-storage-view", source: vm.storageSource, visible: vm.storagePage,
                width: vm.viewportWidth, height: vm.bodyHeight)
+    Modal(id: "apps010-uninstall-confirmation", title: vm.uninstallTitle, open: vm.uninstallConfirmOpen,
+          showIcon: false, motionEnabled: false, buttonCount: 2,
+          primaryText: "Move to Trash", secondaryText: "Cancel", onPrimaryClicked: vm.confirmUninstall,
+          onSecondaryClicked: vm.cancelUninstall, onCanceled: vm.cancelUninstall, onClosed: vm.cancelUninstall) {
+        Label(text: vm.uninstallPrompt, style: .body)
+    }
     }
 }

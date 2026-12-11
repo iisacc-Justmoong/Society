@@ -2,7 +2,8 @@ cmake_minimum_required(VERSION 3.31)
 project(SocietyNativeModelCalibrator LANGUAGES CXX)
 
 find_package(iiSDKCore 0.20 CONFIG REQUIRED COMPONENTS Runtime)
-find_package(iiGUI 0.5 CONFIG REQUIRED)
+include("${CMAKE_CURRENT_LIST_DIR}/../../../../cmake/IiGuiRequirements.cmake")
+find_package(iiGUI ${SOCIETY_MIN_IIGUI_VERSION} CONFIG REQUIRED)
 find_package(LVUI 0.1 CONFIG REQUIRED COMPONENTS Native)
 find_package(iiFileProviderNative 0.8.2 CONFIG REQUIRED
     HINTS "$ENV{IIFILEPROVIDER_PREFIX}" "$ENV{HOME}/.local/SDK/iiFileProvider")

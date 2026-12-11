@@ -1,4 +1,4 @@
-"""Verify the generated macOS plist declares the Society container package."""
+"""Verify Society leaves container directories to the file manager."""
 import pathlib
 import plistlib
 import subprocess
@@ -9,7 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class ContainerFormatTests(unittest.TestCase):
-    def test_generated_app_preserves_links_and_declares_package(self):
+    def test_generated_app_preserves_links_without_claiming_container_directories(self):
         with resource_workspace.temporary(ROOT, "container-format-input-") as folder, \
              resource_workspace.build(ROOT, "container-format-build-") as build:
             source = pathlib.Path(folder)
@@ -25,16 +25,13 @@ class ContainerFormatTests(unittest.TestCase):
                            check=True, capture_output=True, text=True)
             plist = plistlib.loads((build / "Society-ApplicationLinks.plist.in").read_bytes())
             self.assertEqual(plist["CFBundleURLTypes"][0]["CFBundleURLSchemes"], ["society"])
-            exported = plist["UTExportedTypeDeclarations"][0]
-            self.assertEqual(exported["UTTypeIdentifier"], "com.iisacc.society.container")
-            self.assertEqual(exported["UTTypeConformsTo"], ["public.directory", "com.apple.package"])
-            self.assertEqual(exported["UTTypeTagSpecification"]["public.filename-extension"], ["societycontainer"])
-            document = plist["CFBundleDocumentTypes"][0]
-            self.assertTrue(document["LSTypeIsPackage"])
-            self.assertEqual(document["LSItemContentTypes"], [exported["UTTypeIdentifier"]])
-            self.assertEqual(document["CFBundleTypeName"], "Society Container")
-            self.assertEqual(document["CFBundleTypeRole"], "Editor")
-            self.assertEqual(document["LSHandlerRank"], "Owner")
+            for declaration in plist.get("UTExportedTypeDeclarations", []):
+                self.assertNotEqual(declaration.get("UTTypeIdentifier"), "com.iisacc.society.container")
+                tags = declaration.get("UTTypeTagSpecification", {})
+                self.assertNotIn("societycontainer", tags.get("public.filename-extension", []))
+            for document in plist.get("CFBundleDocumentTypes", []):
+                self.assertNotIn("societycontainer", document.get("CFBundleTypeExtensions", []))
+                self.assertNotIn("com.iisacc.society.container", document.get("LSItemContentTypes", []))
 
 
 if __name__ == "__main__":

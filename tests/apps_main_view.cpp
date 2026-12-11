@@ -41,15 +41,18 @@ void good(ii::core::Result<void> result, const std::source_location location = s
 /// Captures image geometry while exercising the real generated LVUI tree.
 struct Device final : ii::gui::PaintDevice {
     std::vector<ii::gui::ImageRun> images;
+    std::vector<ii::gui::Panel> panels;
     ii::gui::PaintCapabilities capabilities() const noexcept override {
         return {.api = ii::gui::GraphicsApi::vulkan, .hardware = true, .native_api = true,
                 .backdrop = true, .shadow = true, .content_transform = true, .scene_sources = true};
     }
-    ii::core::Result<void> begin_frame(const ii::gui::PaintFrameInfo &) override { images.clear(); return {}; }
+    ii::core::Result<void> begin_frame(const ii::gui::PaintFrameInfo &) override { images.clear(); panels.clear(); return {}; }
     ii::core::Result<void> begin_scene(const ii::gui::PaintSceneInfo &) override { return {}; }
     ii::core::Result<void> end_scene() override { return {}; }
     ii::core::Result<void> begin_layer(const ii::gui::PaintLayerInfo &) override { return {}; }
-    ii::core::Result<void> draw_panels(std::span<const ii::gui::Panel>) override { return {}; }
+    ii::core::Result<void> draw_panels(std::span<const ii::gui::Panel> value) override {
+        panels.insert(panels.end(), value.begin(), value.end()); return {};
+    }
     ii::core::Result<void> draw_text(std::span<const ii::gui::TextRun>) override { return {}; }
     ii::core::Result<void> draw_images(std::span<const ii::gui::ImageRun> value) override {
         images.insert(images.end(), value.begin(), value.end()); return {};
@@ -109,6 +112,9 @@ int main() {
                 return [&vm, id] { (void)vm.execute({.kind = AppsMainCommand::Kind::select, .text = id}); };
             };
             vm.primaryAction = [&vm, &effects] { effects.push_back(vm.execute({.kind = AppsMainCommand::Kind::primaryAction})); };
+            vm.requestUninstall = [&vm] { (void)vm.execute({.kind = AppsMainCommand::Kind::requestUninstall}); };
+            vm.cancelUninstall = [&vm] { (void)vm.execute({.kind = AppsMainCommand::Kind::cancelUninstall}); };
+            vm.confirmUninstall = [&vm, &effects] { effects.push_back(vm.execute({.kind = AppsMainCommand::Kind::confirmUninstall})); };
             vm.retryCatalogue = [] {};
             vm.openAccount = [&vm, &effects] { effects.push_back(vm.execute({.kind = AppsMainCommand::Kind::accountAction})); };
             vm.dragWindow = [&dragRequests](const ii::gui::WidgetInput &input) -> ii::core::Result<bool> {
@@ -232,6 +238,15 @@ int main() {
     const auto rows = take(branch.content_item("catalog@2/apps010-products"));
     good(take(rows.keyed_content_item("congregation", "catalog@2/apps010-select")).activate());
     check(scope->backend_0.selectedId.get() == "congregation", "activating a product card must select its own product");
+    good(view->paint({1100, 720}));
+    check(take(take(branch.content_item("detail@3/apps010-uninstall")).snapshot()).visible,
+          "the installed product exposes its LVUI uninstall action");
+    const auto priorEffects = effects.size();
+    good(take(branch.content_item("detail@3/apps010-uninstall")).activate());
+    good(view->paint({1100, 720}));
+    check(scope->backend_0.uninstallConfirmOpen.get() && effects.size() == priorEffects,
+          "the uninstall action opens confirmation without performing removal");
+    scope->backend_0.cancelUninstall();
     good(take(view->find("apps010-installed")).activate());
     check(scope->backend_0.visibleProducts.get().size() == 1 && scope->backend_0.selectedId.get() == "congregation",
           "Installed must filter by observed installation");
@@ -254,6 +269,59 @@ int main() {
     check(effects.back().kind == AppsMainEffect::Kind::account, "the toolbar avatar must request the account screen");
     good(take(view->find("apps010-account")).activate());
     check(effects.back().kind == AppsMainEffect::Kind::account, "the account entry must request the account screen");
+
+    // Selection and a mouse-focused editor remain usable without drawing the
+    // keyboard focus outline; keyboard navigation makes that outline visible.
+    const auto outline = [&](const ii::gui::Widget &widget) {
+        const auto bounds = take(widget.snapshot()).bounds;
+        good(view->paint({1100, 720}));
+        return std::any_of(device->panels.begin(), device->panels.end(), [&](const auto &panel) {
+            return panel.stroke_width > 0 && panel.top.alpha > 0 &&
+                std::abs(panel.bounds.x - bounds.x) < 2 && std::abs(panel.bounds.y - bounds.y) < 2 &&
+                std::abs(panel.bounds.width - bounds.width) < 2 && std::abs(panel.bounds.height - bounds.height) < 2;
+        });
+    };
+    const auto press = [&](const ii::gui::Widget &widget, float inset) {
+        const auto bounds = take(widget.snapshot()).bounds;
+        good(view->input({.kind = ii::gui::WidgetInputKind::pointer_down,
+                          .x = bounds.x + inset, .y = bounds.y + bounds.height / 2, .buttons = 1}));
+    };
+    const auto release = [&](const ii::gui::Widget &widget, float inset) {
+        const auto bounds = take(widget.snapshot()).bounds;
+        good(view->input({.kind = ii::gui::WidgetInputKind::pointer_up,
+                          .x = bounds.x + inset, .y = bounds.y + bounds.height / 2}));
+    };
+    const auto installedNav = take(view->find("apps010-installed"));
+    press(installedNav, 8);
+    check(take(installedNav.interaction()).pressed, "pointer down must retain the distinct pressed state");
+    release(installedNav, 8);
+    check(scope->backend_0.installedActive.get() && take(installedNav.snapshot()).focused && !outline(installedNav),
+          "a selected navigation row must not draw keyboard focus after a pointer click");
+    good(view->input({.kind = ii::gui::WidgetInputKind::key_down, .key = ii::gui::WidgetKey::space}));
+    check(outline(installedNav), "keyboard activation must display the focused navigation outline");
+    good(view->input({.kind = ii::gui::WidgetInputKind::key_up, .key = ii::gui::WidgetKey::space}));
+    good(view->input({.kind = ii::gui::WidgetInputKind::key_down, .key = ii::gui::WidgetKey::tab}));
+    const auto accountNav = take(view->find("apps010-account"));
+    check(take(accountNav.snapshot()).focused && outline(accountNav), "Tab must move the visible focus to the next navigation item");
+
+    const auto selectedCard = take(rows.keyed_content_item("congregation", "catalog@2/apps010-select"));
+    press(selectedCard, 12); release(selectedCard, 12);
+    check(scope->backend_0.selectedId.get() == "congregation" && take(selectedCard.snapshot()).focused && !outline(selectedCard),
+          "selecting a product card by pointer must not draw a keyboard focus outline");
+    good(view->input({.kind = ii::gui::WidgetInputKind::key_down, .key = ii::gui::WidgetKey::space}));
+    check(outline(selectedCard), "keyboard activation must draw the product card focus outline");
+    good(view->input({.kind = ii::gui::WidgetInputKind::key_up, .key = ii::gui::WidgetKey::space}));
+
+    const auto searchField = take(view->find("apps010-search"));
+    press(searchField, 45); release(searchField, 45);
+    check(take(searchField.snapshot()).focused && !outline(searchField),
+          "pointer focus on the search field must not draw a keyboard focus outline");
+    good(view->input({.kind = ii::gui::WidgetInputKind::text, .text = "Canvas"}));
+    check(scope->backend_0.query.get() == "Canvas", "a pointer-focused search field must still accept text");
+    good(view->input({.kind = ii::gui::WidgetInputKind::key_down, .key = ii::gui::WidgetKey::left}));
+    check(outline(searchField), "keyboard interaction must draw the search field focus outline");
+    (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::search, .text = ""});
+
     (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::resize, .width = 480, .height = 400});
     good(view->paint({480, 400}));
     check(scope->backend_0.compact.get(), "a narrow window must use the compact arrangement");

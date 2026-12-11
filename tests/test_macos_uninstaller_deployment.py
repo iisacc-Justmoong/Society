@@ -38,6 +38,7 @@ class MacUninstallerDeploymentTests(unittest.TestCase):
 project(UninstallerFixture LANGUAGES CXX)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_executable(SocietyUninstaller MACOSX_BUNDLE main.cpp)
+add_executable(SocietyDaemon MACOSX_BUNDLE main.cpp)
 foreach(pair IN ITEMS "LVUI::Native|lvui" "iiSDKCore::iiSDKCore|core" "iiSDKCore::Observation|observation" "Vulkan::Vulkan|vulkan")
   string(REPLACE "|" ";" values "${{pair}}")
   list(GET values 0 target)
@@ -47,6 +48,7 @@ foreach(pair IN ITEMS "LVUI::Native|lvui" "iiSDKCore::iiSDKCore|core" "iiSDKCore
 endforeach()
 include([=[{POLICY}]=])
 society_mark_macos_update_worker(SocietyUninstaller)
+society_mark_macos_product_daemon(SocietyDaemon)
 society_stage_macos_uninstaller(SocietyUninstaller
   PYTHON "${{Python3_EXECUTABLE}}" DEPLOY_SCRIPT "${{CMAKE_SOURCE_DIR}}/deploy.py"
   VERIFY_SCRIPT "${{CMAKE_SOURCE_DIR}}/verify.py" MACDEPLOYQT "${{CMAKE_SOURCE_DIR}}/macdeployqt"
@@ -60,11 +62,15 @@ society_stage_macos_uninstaller(SocietyUninstaller
             f"-DSOCIETY_COMPILE_ONLY={'ON' if compile_only else 'OFF'}"],
             capture_output=True, text=True, timeout=120)
         self.assertEqual(configure.returncode, 0, configure.stdout + configure.stderr)
-        built = subprocess.run(["cmake", "--build", str(build), "--target", "SocietyUninstaller"],
+        built = subprocess.run(["cmake", "--build", str(build), "--target", "SocietyUninstaller", "SocietyDaemon"],
                                capture_output=True, text=True, timeout=120)
         self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
         with (build / "SocietyUninstaller.app/Contents/Info.plist").open("rb") as stream:
-            self.assertEqual(plistlib.load(stream)["IISaccSocietyUpdateWorker"], 1)
+            info = plistlib.load(stream)
+            self.assertEqual(info["IISaccSocietyUpdateWorker"], 1)
+            self.assertEqual(info["IISaccSocietyPackageWorker"], 2)
+        with (build / "SocietyDaemon.app/Contents/Info.plist").open("rb") as stream:
+            self.assertEqual(plistlib.load(stream)["IISaccSocietyPackageGate"], 2)
         return source
 
     def test_distribution_stages_and_verifies_selected_sdk_runtimes(self):

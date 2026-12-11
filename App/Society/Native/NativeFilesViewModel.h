@@ -9,6 +9,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -20,12 +21,31 @@ struct NativeFileGridRow final {
     bool hasThumbnail = false;
     friend bool operator==(const NativeFileGridRow &, const NativeFileGridRow &) = default;
 };
+/// Read-only, provider-supplied detail for the currently selected local file.
+struct NativeFileInformationRow final {
+    std::string id, label, value;
+    friend bool operator==(const NativeFileInformationRow &, const NativeFileInformationRow &) = default;
+};
 /// A navigation snapshot supplied by the existing storage provider. The view
 /// owns no paths or providers; changing selection grants no additional access.
 struct NativeStorageSection final {
     std::string id, name, directory, icon;
     bool selected = false;
     friend bool operator==(const NativeStorageSection &, const NativeStorageSection &) = default;
+};
+/// A presentation snapshot of a Storage ribbon command. The model checks the
+/// current snapshot again before dispatch, so stale buttons cannot grant access.
+struct NativeStorageRibbonAction final {
+    std::string id, label, icon;
+    bool enabled = false;
+    friend bool operator==(const NativeStorageRibbonAction &, const NativeStorageRibbonAction &) = default;
+};
+/// One Figma ribbon group; its values and action identities are owned by the model.
+struct NativeStorageRibbonGroup final {
+    std::string id, label;
+    std::vector<NativeStorageRibbonAction> actions;
+    bool divider = false;
+    friend bool operator==(const NativeStorageRibbonGroup &, const NativeStorageRibbonGroup &) = default;
 };
 /// Immutable metadata from the SDK model catalog. The catalog validates each
 /// opaque locator before it authorizes a file or directory activation.
@@ -71,10 +91,23 @@ struct NativeFilesViewModel final {
     ii::core::Observable<std::string> path{"Files"}, status{"Connecting to Society"};
     ii::core::Observable<std::string> activity{""}, errors{""}, renameDraft{""}, folderDraft{""}, moveDraft{""}, removePrompt{""};
     ii::core::Observable<std::string> currentError{""}, errorCountLabel{""}, modelImportStatus{""};
-    // Details of the current selection. Values come from the directory page
-    // already shown; the inspector requests nothing and grants no access.
+    // Page values appear immediately; optional details require a validated
+    // local path and are discarded when the selection or revision changes.
     ii::core::Observable<std::string> inspectorTitle{""}, inspectorKind{""}, inspectorSize{""}, inspectorModified{""}, inspectorPath{""};
-    ii::core::Observable<bool> inspectorVisible{false};
+    // The original Files inspector uses only the current daemon page; unknown
+    // locality and creation time remain unknown rather than being inferred.
+    ii::core::Observable<std::string> inspectorIcon{"fileTypestext"}, inspectorLocality{""}, inspectorAvailability{""};
+    ii::core::Observable<std::string> inspectorLocation{""}, inspectorDisplaySize{""}, inspectorDisplayKind{""};
+    ii::core::Observable<std::string> inspectorCreated{"—"}, inspectorContents{""}, filesSummary{""}, filesLocation{"Society / Files"};
+    ii::core::Observable<std::vector<NativeFileInformationRow>> inspectorExtraRows;
+    ii::core::Observable<std::shared_ptr<const ii::gui::RasterImage>> inspectorPreview;
+    ii::core::Observable<bool> inspectorHasPreview{false};
+    ii::core::Observable<std::string> inspectorFileManagerLabel{"File manager access"};
+    ii::core::Observable<bool> inspectorVisible{false}, inspectorSingle{false};
+    ii::core::Observable<bool> previewOpen{false};
+    ii::core::Observable<double> quickPreviewWidth{520}, quickPreviewImageWidth{472}, quickPreviewImageHeight{365};
+    ii::core::Observable<lvui::ListFooterSlot> inspectorOpenAction{lvui::ListFooterSlot{.text="Open", .enabled=false}};
+    ii::core::Observable<lvui::ListFooterSlot> inspectorRevealAction{lvui::ListFooterSlot{.text="Reveal", .enabled=false}};
     ii::core::Observable<std::string> notificationMessage{""};
     // The notification uses the same width as the application-level LVUI view.
     const double notificationWidth=360;
@@ -90,6 +123,19 @@ struct NativeFilesViewModel final {
     ii::core::Observable<double> tableWidth{900}, tableHeight{500};
     ii::core::Observable<double> navigationWidth{232};
     ii::core::Observable<double> storageWidth{1100}, storageHeight{664};
+    // Storage's browser has its own insets and responsive inspector; the
+    // other sections continue to use the full integrated content width.
+    ii::core::Observable<bool> fileControlsVisible{true}, showInspectorPanel{false};
+    ii::core::Observable<double> fileInset{24}, browserOuterWidth{872}, browserWidth{824}, browserHeight{552};
+    // The ribbon spans both the browser and its inspector. Non-Files sections
+    // receive the full content height and do not mount interactive commands.
+    ii::core::Observable<double> ribbonWidth{824}, ribbonHeight{159}, storageContentHeight{341};
+    ii::core::Observable<int> ribbonTabIndex{0};
+    ii::core::Observable<bool> ribbonSearchActive{false};
+    ii::core::Observable<std::string> ribbonSearchScope{"Current view: Files"};
+    ii::core::Observable<std::vector<NativeStorageRibbonGroup>> ribbonGroups;
+    ii::core::Observable<double> fileSearchWidth{205}, inspectorOuterWidth{320}, inspectorWidth{296};
+    ii::core::Observable<double> gridTileSize{148};
     ii::core::Observable<std::vector<NativeStorageSection>> storageSections;
     ii::core::Observable<std::vector<NativeStorageModelCard>> modelCards;
     ii::core::Observable<std::vector<NativeStorageCategory>> modelCategories;
@@ -117,6 +163,7 @@ struct NativeFilesViewModel final {
     std::function<std::function<void()>(const std::string &)> modelAction, deviceAction, guildAction, organizationAction;
     std::function<std::function<void()>(const std::string &)> modelMenuAction, modelCategoryAction, modelJobAction, modelRetryAction;
     std::function<std::function<void()>(const std::string &)> remoteAction;
+    std::function<std::function<void()>(const std::string &)> ribbonAction;
     // Choose a device in the Send to device sheet.
     std::function<std::function<void()>(const std::string &)> sendAction;
     std::function<std::function<void()>(const std::string &)> nearbyAction;
@@ -130,18 +177,30 @@ struct NativeFilesViewModel final {
     std::function<void()> onNotificationChanged;
     // Notify the coordinator when directory navigation clears the active query.
     std::function<void(const std::string &)> onSearchChanged;
+    // The host owns the popup widget; the view model requests its presentation.
+    std::function<void()> onSortMenu = [] {};
+    // The host supplies locale/time-zone formatting for daemon timestamps.
+    std::function<std::string(const std::string &)> formatFileDate = [](const auto &value) { return value.empty() ? "—" : value; };
+    // The host restores only keys from the current page in the collection
+    // navigator it owns. The callback is optional for non-visual consumers.
+    std::function<void(const std::vector<std::string> &)> onRestoreGridSelection;
     std::function<void(const std::string &)> onContainerChanged;
     std::function<void(bool)> onPhotoVisibilityChanged;
     std::function<std::optional<std::string>(const std::string &)> onOpenFile;
     // Host adapters own clipboard and system file-manager effects; this model
     // submits only daemon-validated paths from the current selection.
     std::function<std::optional<std::string>(const std::vector<std::string> &)> onCopyFiles;
+    // Copy path text only after the daemon has resolved every current entry.
+    std::function<std::optional<std::string>(const std::vector<std::string> &)> onCopyPaths;
     std::function<std::optional<std::string>(std::vector<std::string> &)> onReadFiles;
     std::function<std::optional<std::string>(const std::string &)> onRevealFile;
     std::function<std::optional<std::string>(const std::vector<std::string> &)> onShareFiles;
     // Decode previews off the UI thread. Each item is a grid row id and a
     // daemon-resolved absolute path; results return through setGridThumbnail.
     std::function<void(std::vector<std::pair<std::string, std::string>>)> onThumbnails;
+    // Inspect a daemon-validated local selection off the UI thread. The opaque
+    // request token must be returned with the result so stale replies are dropped.
+    std::function<void(const std::string &, const std::string &)> onInspectFile;
 
     NativeFilesViewModel();
     void receive(const ii::core::Value &message);
@@ -152,8 +211,18 @@ struct NativeFilesViewModel final {
     void showGrid();
     void gridSelected(const std::vector<std::string> &keys);
     void gridActivated(const std::string &key);
+    /// The host reports visible grid keys; previews remain bounded to the viewport.
+    void gridVisibleChanged(const std::vector<std::string> &keys);
+    /// Handle the Files browser's unmodified Space key without consuming text input.
+    bool fileBrowserInput(const ii::gui::WidgetInput &input);
+    void closePreview();
+    void openPreviewFile();
     // Accept a decoded preview only for a row of the page currently shown.
     void setGridThumbnail(const std::string &id, std::shared_ptr<const ii::gui::RasterImage> image);
+    /// Accept optional file details only while their original selection is current.
+    void setInspectorDetails(const std::string &token, const std::string &created, const std::string &contents,
+                             std::vector<NativeFileInformationRow> rows = {},
+                             std::shared_ptr<const ii::gui::RasterImage> preview = {});
     void chooseModels();
     void modelsChosen(const std::vector<std::string> &paths);
     void modelChooserFailed(const std::string &message);
@@ -161,10 +230,16 @@ struct NativeFilesViewModel final {
     void filesChosen(const std::vector<std::string> &paths);
     void fileChooserFailed(const std::string &message);
     void openSelected();
+    /// Open only the still-current single selection after table row activation.
+    void activateTableRow(const std::string &row);
     // Select every row of the current table page. The table keeps a
     // non-contiguous row set (Cmd/Ctrl-click toggles, Shift-click extends); the
     // grid selects all through iiGUI collection navigation (Cmd/Ctrl+A).
     void selectAll();
+    /// Select a Figma ribbon tab. Invalid indices leave the current tab intact.
+    void selectRibbonTab(int index);
+    /// Clear the current folder query through the same boundary as the toolbar.
+    void resetRibbonSearch();
     // Copy, paste and delete shortcuts from the focused table or grid. Text
     // inputs keep their own clipboard keys; iiGUI never routes them here.
     void editCommand(lvui::EditCommand command);
@@ -182,6 +257,8 @@ struct NativeFilesViewModel final {
     void refresh();
     void reconnect();
     void searchEdited(const std::string &value);
+    /// Apply the Files field to the current directory and synchronize the host search field.
+    void fileSearchEdited(const std::string &value);
     void search();
     void sortName();
     void sortDate();
@@ -223,6 +300,8 @@ struct NativeFilesViewModel final {
     void activateStorageSection(const std::string &id);
     /// Size the integrated view independently of the migration preview window.
     void resizeStorage(double width, double height);
+    /// Dispatch the resource row's explicit actions through the existing validated file boundary.
+    void inspectorAction(const std::string &action, const lvui::ListFooterSlot &slot);
     /// Snapshots are immutable value copies delivered on the model's thread.
     void setModelCards(std::vector<NativeStorageModelCard> cards, std::string status);
     /// Replace SDK category identities and retain no app-defined classification.
@@ -276,11 +355,23 @@ struct NativeFilesViewModel final {
     // Attach services only after the view has placed this model in its final scope.
     void retainServices(std::shared_ptr<void> services) { m_services = std::move(services); }
 private:
-    struct Entry { std::string path; bool directory; std::string name, kind, size, modified; bool previewable=false; };
+    struct Entry { std::string path; bool directory; std::string name, kind, size, modified; bool previewable=false; std::optional<bool> resident; };
     void updateInspector();
+    /// Recalculate responsive Files geometry without changing the active data.
+    void updateStorageLayout();
+    /// Rebuild value-only commands after the current page or selection changes.
+    void rebuildRibbon();
+    /// Dispatch only commands still enabled for the active page and selection.
+    void invokeRibbon(const std::string &id);
+    /// Keep the host-owned grid navigator and the model selection in agreement.
+    void ribbonSelectAll();
+    void ribbonClearSelection();
+    void ribbonInvertSelection();
+    /// Request one local metadata read against the current daemon revision.
+    void requestInspectorDetails();
     void requestThumbnails();
     std::string request(std::string_view op, ii::core::Value::Object fields = {});
-    void open(std::string value);
+    void open(std::string value, bool retainSelection = true);
     void applyState(const ii::core::Value &state);
     void requestPage();
     void clearRows();
@@ -288,6 +379,7 @@ private:
     void applyModelState(const ii::core::Value &state);
     void setSelection(std::vector<std::string> paths);
     void resolveSelection(const std::string &action);
+    void requestResolveBatch();
     bool submitOperation(const std::string &action, const std::string &argument = {}, const std::string &source = {});
     void submitSelection(const std::string &action);
     void recordError(const std::string &path, const std::string &message);
@@ -306,15 +398,25 @@ private:
     std::string m_chooseFilesContainer, m_chooseFilesPath, m_chooseFilesGeneration;
     std::string m_resolveRequest, m_resolveAction, m_resolveGeneration, m_resolveRevision;
     std::vector<std::string> m_resolveSelection;
+    std::vector<std::string> m_resolvedPaths;
+    std::size_t m_resolveCursor = 0;
     std::string m_thumbnailRequest, m_thumbnailGeneration, m_thumbnailRevision;
     std::vector<std::string> m_thumbnailRows, m_thumbnailPaths;
+    std::vector<std::string> m_visibleGridKeys;
+    std::unordered_set<std::string> m_thumbnailAttempted;
+    std::string m_inspectRequest, m_inspectToken, m_inspectPath, m_inspectGeneration, m_inspectRevision;
     std::string m_loadedRevision;
     std::string m_search, m_sort{"name"};
     std::string m_remoteDevice, m_remotePeer, m_remoteCursor, m_sendPeer;
     std::string m_pairingQr;
     std::string m_modelMenuId, m_modelCurrentJob, m_modelSelectedJob;
-    std::vector<std::string> m_selectedPaths, m_moveTargets, m_removeTargets, m_errors;
+    std::vector<std::string> m_selectedPaths, m_restoreSelection, m_moveTargets, m_removeTargets, m_errors;
     std::vector<Entry> m_entries;
+    // A directory snapshot is assembled privately from bounded daemon pages.
+    // It is published once only after every page in this window is validated.
+    std::vector<Entry> m_pendingEntries;
+    std::vector<lvui::TableRow> m_pendingRows;
+    std::vector<NativeFileGridRow> m_pendingGrid;
     std::vector<NativeStorageModelCard> m_allModels;
     std::string m_requestPrefix;
     std::unordered_map<std::string,std::string> m_operationRequests, m_jobQueries, m_jobs;
@@ -331,7 +433,7 @@ private:
     bool m_remoteBusy = false;
     bool m_choosingModels = false, m_choosingFiles = false, m_modelBusy = false;
     bool m_descending = false;
-    std::size_t m_offset = 0, m_count = 0;
+    std::size_t m_offset = 0, m_windowOffset = 0, m_count = 0;
     std::size_t m_remoteOffset = 0, m_remoteCount = 0;
     // Destroy services before the fields and callbacks they reference.
     std::shared_ptr<void> m_services;

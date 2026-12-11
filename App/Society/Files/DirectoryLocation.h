@@ -27,6 +27,10 @@ public:
     QUrl folderUrl() const;
     QString errorString() const;
     Q_INVOKABLE QVariantMap fileDetails(const QString &path) const;
+    // Prepare the original Files metadata for one canonical child of folder.
+    // Call on a worker: the provider may inspect file contents and caches.
+    // Missing files, symbolic links, and paths outside folder return no data.
+    static QVariantMap inspectDetails(const QString &folder, const QString &path);
     Q_INVOKABLE void inspectFile(const QString &path, const QString &revision = {});
     QVariantMap details() const { return m_details; }
     bool inspecting() const { return m_inspecting; }

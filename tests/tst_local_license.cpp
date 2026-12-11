@@ -66,6 +66,63 @@ class LocalLicenseTests final : public QObject {
         return {};
     }
 private slots:
+    void containerSelectionIsExplicitAndAccountRecoveryRequiresSignIn() {
+        QTemporaryDir dir(brokerTemplate()); QVERIFY(dir.isValid());
+        AccountController account;
+        int selections=0,localRecoveries=0;
+        account.setContainerRecoveryHandler([&](QString path, QString id, bool selected,
+            std::shared_ptr<std::atomic_bool> allowed, std::function<void(QString)> done) {
+            if (selected && path==QStringLiteral("/fixture/Society.societycontainer") && id.isEmpty() && allowed->load()) ++selections;
+            if (!selected && path==QStringLiteral("/fixture/Society.societycontainer") && id==QStringLiteral("local-id") && allowed->load()) ++localRecoveries;
+            done(QStringLiteral("container_connected"));
+        });
+        QVERIFY(account.startLocalLicenseBroker(dir.path(),false));
+        QJsonObject input{{"productId","congregation"},{"appId","com.iisacc.congregation.painter"},
+            {"deviceId",QString(64,'a')},{"requestId","0b5f6a3e-8f0e-4c55-9a7d-2a51c1f0e001"},
+            {"operation","container-select-v1"},{"path","relative"}};
+        QCOMPARE(request(account.localLicenseBrokerPath(),input).value("code").toString(),QString("invalid_container"));
+        QCOMPARE(selections,0);
+        input.insert("path","/fixture/Society.societycontainer");
+        QCOMPARE(request(account.localLicenseBrokerPath(),input).value("code").toString(),QString("container_connected"));
+        QCOMPARE(selections,1);
+        input.insert("operation","container-local-v1");
+        QCOMPARE(request(account.localLicenseBrokerPath(),input).value("code").toString(),QString("invalid_container"));
+        input.insert("containerId","local-id");
+        QCOMPARE(request(account.localLicenseBrokerPath(),input).value("code").toString(),QString("container_connected"));
+        QCOMPARE(localRecoveries,1);
+        input.insert("operation","container-recover-v1");
+        QCOMPARE(request(account.localLicenseBrokerPath(),input).value("code").toString(),QString("society_account_required"));
+        QCOMPARE(selections,1);
+    }
+    void containerRecoveryUsesOnlyTheAuthenticatedHostDevice() {
+        AccountServer server; QVERIFY(server.server.listen(QHostAddress::LocalHost));
+        AccountController account(server.url());
+        const auto device=account.manager()->deviceInfo().value("id").toString();
+        const QString containerId="12345678-1234-4234-9234-123456789abc";
+        server.profile.insert("societyContainerDrive",QJsonObject{{"hostDeviceId",device},{"containerId",containerId},
+            {"revision","1d02e288-9704-4c5a-979e-f9b60d1799ca"},{"imagePath","/fixture/Society.societycontainer"}});
+        QVERIFY(account.login("builder@example.com","FixtureOnly1!")); QTRY_VERIFY(account.signedIn());
+        int recoveries=0;
+        account.setContainerRecoveryHandler([&](QString path, QString id, bool selected,
+            std::shared_ptr<std::atomic_bool> allowed, std::function<void(QString)> done) {
+            if (!selected && path==QStringLiteral("/fixture/Society.societycontainer") && id==containerId && allowed->load()) ++recoveries;
+            done(QStringLiteral("container_connected"));
+        });
+        QTemporaryDir dir(brokerTemplate()); QVERIFY(dir.isValid()); QVERIFY(account.startLocalLicenseBroker(dir.path(),false));
+        QJsonObject input{{"productId","congregation"},{"appId","com.iisacc.congregation.painter"},
+            {"deviceId",device},{"requestId","0b5f6a3e-8f0e-4c55-9a7d-2a51c1f0e001"},{"operation","container-recover-v1"}};
+        QCOMPARE(request(account.localLicenseBrokerPath(),input).value("code").toString(),QString("container_connected"));
+        QCOMPARE(recoveries,1);
+        input.insert("deviceId",QString(64,'f'));
+        QCOMPARE(request(account.localLicenseBrokerPath(),input).value("code").toString(),QString("society_account_required"));
+        QCOMPARE(recoveries,1);
+        input.insert("deviceId",device);
+        auto remote=server.profile.value("societyContainerDrive").toObject();
+        remote.insert("hostDeviceId",QString(64,'b'));
+        server.profile.insert("societyContainerDrive",remote);
+        QCOMPARE(request(account.localLicenseBrokerPath(),input).value("code").toString(),QString("account_container_unavailable"));
+        QCOMPARE(recoveries,1);
+    }
     void daemonReverifiesLicenseAndPushesStatus() {
         AccountServer server;QVERIFY(server.server.listen(QHostAddress::LocalHost));MemorySessionStore tokenStore;
         QString reason="none";

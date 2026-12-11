@@ -18,6 +18,9 @@
 #include <QJsonObject>
 #include <QStandardPaths>
 #include <QTextStream>
+#if defined(SOCIETY_UPDATE_WORKER) && defined(Q_OS_MACOS)
+#include <iiUpdateManager/ApplicationLifecycle.h>
+#endif
 
 #include <algorithm>
 #include <filesystem>
@@ -256,6 +259,11 @@ int runWindow(const Prepared &prepared) {
 
 int runSocietyUninstaller(int argc, char **argv) {
     QCoreApplication app(argc, argv);
+#if defined(SOCIETY_UPDATE_WORKER) && defined(Q_OS_MACOS)
+    auto productLease = iisacc::updates::native::protect_product_run(
+        std::filesystem::path(QCoreApplication::applicationFilePath().toUtf8().constData()), "society");
+    if (!productLease) { QTextStream(stderr) << "Society product update is pending or unavailable." << Qt::endl; return 1; }
+#endif
     QCoreApplication::setOrganizationName(QStringLiteral("iisacc"));
     QCoreApplication::setApplicationName(QStringLiteral("Society"));
     const auto arguments = app.arguments().mid(1);

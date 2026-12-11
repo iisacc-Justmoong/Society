@@ -1,6 +1,7 @@
 #include "AccountController.h"
 #include "LicenseBrokerProtocol.h"
 #include <iiSocietyHelper>
+#include <iiAccountManager/GraphQL.h>
 #include <QLocalSocket>
 #include <cerrno>
 #include <QDir>
@@ -156,6 +157,93 @@ bool AccountController::startLocalLicenseBroker(const QString &directory, bool s
                 static const QRegularExpression nonce("\\A[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\\z");
                 if(!apps.contains(product)||input.value("appId")!=apps.value(product)||!nonce.match(requestId).hasMatch()
                     || !broker_protocol::knownOperation(operation.toStdString())) { respond(socket,{{"allowed",false},{"code","invalid_app_request"},{"requestId",requestId}});return; }
+                if (operation == "container-recover-v1" || operation == "container-select-v1" || operation == "container-local-v1") {
+                    if (!containerRecovery_) { respond(socket,{{"code","container_recovery_unavailable"},{"requestId",requestId}}); return; }
+                    const auto permitted=std::make_shared<std::atomic_bool>(true);
+                    QObject::connect(socket,&QObject::destroyed,this,[permitted] { permitted->store(false); });
+                    QTimer::singleShot(8500,socket,[socket,requestId,permitted] {
+                        permitted->store(false); respond(socket,{{"code","container_recovery_timeout"},{"requestId",requestId}});
+                    });
+                    const auto complete=[socket=QPointer<QLocalSocket>(socket),requestId,permitted](QString code) {
+                        if (!socket || !permitted->exchange(false)) return;
+                        respond(socket,{{"code",code},{"requestId",requestId}});
+                    };
+                    if (operation == "container-select-v1" || operation == "container-local-v1") {
+                        const auto path=input.value("path").toString();
+                        const auto id=input.value("containerId").toString();
+                        const bool selected=operation=="container-select-v1";
+                        if (path.isEmpty() || path.size()>2048 || path.contains(QChar::Null) || !QDir::isAbsolutePath(path)
+                            || (!selected && (id.isEmpty() || id.size()>128))) {
+                            complete(QStringLiteral("invalid_container")); return;
+                        }
+                        containerRecovery_(path,id,selected,permitted,complete);
+                        return;
+                    }
+                    withBrokerAccount(socket,[broker=QPointer<AccountController>(this),socket=QPointer<QLocalSocket>(socket),input,permitted,complete](AccountController *account) {
+                        if (!socket || !permitted->load()) return;
+                        if (!broker || !account || !account->signedIn() || !broker->brokerAccountIsCurrent(account)
+                            || input.value("deviceId").toString()!=account->manager()->deviceInfo().value("id").toString()) {
+                            complete(QStringLiteral("society_account_required")); return;
+                        }
+                        const auto binding=account->manager()->sessionBinding();
+                        QObject::connect(account,&QObject::destroyed,socket,[permitted] { permitted->store(false); });
+                        QObject::connect(account,&AccountSession::sessionEnding,socket,[permitted] { permitted->store(false); });
+                        QObject::connect(account->manager(),&iisacc::accounts::AccountManager::loginSessionChanged,socket,[permitted] { permitted->store(false); });
+                        const QPointer<AccountController> current(account);
+                        const auto attempted=std::make_shared<bool>(false);
+                        const auto useAccount=[broker,current,binding,permitted,complete,attempted](const QJsonValue &value) {
+                            if (*attempted || !permitted->load()) return;
+                            *attempted=true;
+                            if (!broker || !current || !broker->brokerAccountIsCurrent(current)
+                                || !current->manager()->matchesSessionBinding(binding)) {
+                                complete(QStringLiteral("society_account_required")); return;
+                            }
+                            const auto drive=value.toObject();
+                            const auto id=drive.value("containerId").toString();
+                            const auto path=drive.value("imagePath").toString();
+                            if (id.isEmpty() || path.isEmpty() || path.size()>2048 || path.contains(QChar::Null)
+                                || drive.value("hostDeviceId").toString()!=current->manager()->deviceInfo().value("id").toString()) {
+                                complete(QStringLiteral("account_container_unavailable")); return;
+                            }
+                            broker->containerRecovery_(path,id,false,permitted,[broker,current,binding,complete](QString code) {
+                                if (!broker || !current || !broker->brokerAccountIsCurrent(current)
+                                    || !current->manager()->matchesSessionBinding(binding)) code=QStringLiteral("society_account_required");
+                                complete(std::move(code));
+                            });
+                        };
+                        const auto cached=QJsonObject::fromVariantMap(account->manager()->account()->societyContainerDrive());
+                        const QJsonObject body{{"intent","container"},{"device",QJsonObject::fromVariantMap(account->manager()->deviceInfo())}};
+                        auto *reply=account->manager()->postAuthenticated(
+                            account->manager()->serviceUrl().resolved(QUrl("/Account/GraphQL")),
+                            iisacc::accounts::graphql::appSessionRequest(body));
+                        if (!reply) { useAccount(cached); return; }
+                        auto bytes=std::make_shared<QByteArray>();
+                        reply->setReadBufferSize(65537);
+                        const auto read=[reply,bytes] {
+                            if (reply->isOpen()) bytes->append(reply->read(65537-bytes->size()));
+                            if (bytes->size()>65536) reply->abort();
+                        };
+                        QObject::connect(reply,&QIODevice::readyRead,socket.data(),read);
+                        QObject::connect(socket.data(),&QObject::destroyed,reply,&QNetworkReply::abort);
+                        QObject::connect(reply,&QNetworkReply::finished,socket.data(),[reply,bytes,read,cached,useAccount] {
+                            read();
+                            const auto status=reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+                            const auto decoded=iisacc::accounts::graphql::decode(*bytes,"appSession",status);
+                            const auto result=QJsonDocument::fromJson(decoded.body).object();
+                            const bool valid=reply->error()==QNetworkReply::NoError && status==200 && bytes->size()<=65536 &&
+                                decoded.valid && result.contains("societyContainerDrive") &&
+                                reply->header(QNetworkRequest::ContentTypeHeader).toString().section(';',0,0).trimmed()=="application/json";
+                            if (valid) useAccount(result.value("societyContainerDrive"));
+                            else if (status==0 || status==502 || status==503 || status==504) useAccount(cached);
+                            else useAccount(QJsonValue{});
+                            reply->deleteLater();
+                        });
+                        // A bounded network attempt may use the securely cached
+                        // account location on timeout without changing that cache.
+                        QTimer::singleShot(3000,reply,[reply] { if (!reply->isFinished()) reply->abort(); });
+                    });
+                    return;
+                }
                 // SOC-4: clients that report edition/appVersion receive the server's signed verification.
                 if(broker_protocol::usesVerification(operation.toStdString(),input.contains("edition")||input.contains("appVersion"))) {
                     handleLicenseVerification(socket,input);return;

@@ -37,6 +37,9 @@ public:
     // Return a validated macOS release only for a currently uninstalled product.
     // The returned values grant no authority to install or update the product.
     Q_INVOKABLE QVariantMap installRelease(const QString &id);
+    // Accept a complete, trusted remote snapshot atomically; malformed or
+    // older snapshots must leave the previously accepted catalogue untouched.
+    [[nodiscard]] bool replaceMacOSDistribution(const QByteArray &distribution);
 signals:
     void changed();
     void societyRequested();
@@ -61,6 +64,7 @@ private:
     QVariantList m_apps;
     QHash<QString, QUrl> m_storeLinks;
     QHash<QString, MacOSRelease> m_macosReleases;
+    QString m_trustedDeveloperTeam;
     DistributionPlatform m_platform = DistributionPlatform::Other;
     std::function<bool(const QUrl &)> m_openUrl;
     std::function<QString(const QString &)> m_installedAppPath;

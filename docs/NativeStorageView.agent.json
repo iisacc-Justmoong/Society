@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/NativeStorageView.md",
-    "sha256": "f78964db23e9c8b54710735f784201c33e8e0b5c5d50a842eb04440143a5cc6e",
-    "bytes": 21874,
-    "line_count": 170,
+    "sha256": "b6ca27e35b487f64f0f00f04f608f9ff08ac886b352d0e9ea99da976e3c4cdba",
+    "bytes": 29444,
+    "line_count": 208,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -79,7 +79,7 @@
       "kind": "paragraph",
       "start_line": 11,
       "end_line": 11,
-      "raw": "[Storage 디자인](https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3039-5854)을 `StorageMain.lvui`와 `NativeFilesViewModel`로 구성하고 Apps 창의 `NativeView`에 부착한다. 공통 타이틀바에서 Apps와 Storage를 전환하며 리본은 표시하지 않는다. Storage가 최초로 선택될 때 기존 인증된 로컬 데몬 연결을 시작하고 재연결을 제공한다. 앱 페이지를 숨기거나 창 크기를 바꿔도 Storage의 현재 폴더와 선택은 유지한다.\n",
+      "raw": "[Storage 디자인](https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3039-5854)을 `StorageMain.lvui`와 `NativeFilesViewModel`로 구성하고 Apps 창의 `NativeView`에 부착한다. 공통 타이틀바에서 Apps와 Storage를 전환하며 Files 화면에는 아래에 기록한 간소화 이전 리본을 표시한다. Storage가 최초로 선택될 때 기존 인증된 로컬 데몬 연결을 시작하고 재연결을 제공한다. 앱 페이지를 숨기거나 창 크기를 바꿔도 Storage의 현재 폴더와 선택은 유지한다.\n",
       "id": "b000008"
     },
     {
@@ -687,9 +687,9 @@
       "kind": "heading",
       "start_line": 165,
       "end_line": 165,
-      "raw": "## 작성·변경 기록\n",
+      "raw": "## 2026-12-11 간소화 이전 Files 화면 복원\n",
       "level": 2,
-      "title": "작성·변경 기록",
+      "title": "2026-12-11 간소화 이전 Files 화면 복원",
       "id": "b000093"
     },
     {
@@ -700,10 +700,208 @@
       "raw": "\n"
     },
     {
-      "kind": "list",
+      "kind": "paragraph",
       "start_line": 167,
-      "end_line": 170,
-      "raw": "- 변경: Grok Bot (Society 관리자) | 2026-12-09T20:30:00+09:00 | 표 전체 선택, 격자 선택 동작과 SDK 의존 단축키 제약 기록\n- 변경: Grok Bot (Society 관리자) | 2026-12-09T20:50:00+09:00 | 격자 이미지 미리보기, 선택 상세 정보와 검증 범위 기록, SDK 요청 명세 연결\n- 변경: Grok Bot (Society 관리자) | 2026-12-09T21:10:00+09:00 | 문맥 메뉴 Share…(macOS 공유 시트)와 같은 계정 기기 간 기존 전송 경로 기록\n- 변경: Grok Bot (Society 관리자) | 2026-12-09T22:50:00+09:00 | 표 비연속 선택, 표·격자 편집 단축키, Send to device…와 검증 범위 기록\n",
+      "end_line": 167,
+      "raw": "[간소화 이전 Society Figma의 Storage 화면](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=39-876)을 기준으로 LVUI와 iiGUI로 Files 화면을 다시 구성했다. 기존 Storage 내 다른 영역과 서비스 연결은 유지한다.\n",
+      "id": "b000095"
+    },
+    {
+      "id": "b000096",
+      "kind": "blank",
+      "start_line": 168,
+      "end_line": 168,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 169,
+      "end_line": 174,
+      "raw": "- 탐색 영역, 목록·격자 전환, 정렬 메뉴, 즉시 검색, 파일 표, 선택 상세 패널과 하단 상태·위치를 복원했다. 넓은 화면에서는 상세 패널을 표시하고 좁은 화면에서는 목록 공간을 우선한다. 격자는 정사각형 미리보기와 파일명을 사용한다.\n- 목록과 격자를 전환할 때 선택과 상세 정보를 유지한다. 정렬·검색 또는 같은 폴더의 새 리비전에서 선택 경로가 새 목록 구간에 실제 존재하면 해당 행이나 격자 키를 다시 선택하고, 사라진 항목과 다른 컨테이너의 선택은 복원하지 않는다. 수정 시각은 호스트가 현지 시간으로 표시한다.\n- 행과 격자 항목의 더블 클릭 및 Enter는 기존 데몬의 파일 활성화 경로를 사용한다. 스페이스바는 선택된 로컬 파일의 빠른 미리보기를 열고 닫는다. 입력 필드, 디렉터리와 원격 파일에는 미리보기 단축키를 적용하지 않는다.\n- 단일 로컬 파일은 데몬이 정규화된 절대 경로를 확인한 뒤 기존 `DirectoryLocation`과 파일 제공자의 준비 경로에서 생성일, 내용, 미리보기와 제공 가능한 분류·관리 메타데이터를 비동기로 읽는다. 선택·컨테이너·세대·리비전이 바뀌면 늦은 결과를 버린다. 원격 파일을 상세 정보나 미리보기만을 위해 다운로드하지 않는다. 제공되지 않은 정보는 만들어내지 않는다.\n- 데몬의 64개 단위 응답은 세대·리비전·순서와 항목 수를 확인한 뒤 조합해 한 목록으로 게시한다. 일반적인 큰 폴더에서도 64개마다 이동할 필요가 없다. iiGUI 표와 LVUI 컬렉션의 최대 65,536행을 넘는 경우에만 Previous·Next로 구간을 이동하며, 선택 복원은 현재 구간에 존재하는 항목으로 한정한다.\n- 격자 이미지는 한 번에 최대 64개 경로만 해석한다. 처음에는 최대 64개를 미리 요청할 수 있고, 표시 범위가 바뀌면 필요한 새 항목을 우선 요청한다. 진행 중인 파일 경로 해석도 64개씩 나누며, 전체 응답이 검증되기 전에는 복사·공유 동작을 실행하지 않는다. 파일 변경과 기기 전송은 기존 서비스 한도에 맞춰 선택을 64개 이하로 제한하고 상태 줄에 알린다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "탐색 영역, 목록·격자 전환, 정렬 메뉴, 즉시 검색, 파일 표, 선택 상세 패널과 하단 상태·위치를 복원했다. 넓은 화면에서는 상세 패널을 표시하고 좁은 화면에서는 목록 공간을 우선한다. 격자는 정사각형 미리보기와 파일명을 사용한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "목록과 격자를 전환할 때 선택과 상세 정보를 유지한다. 정렬·검색 또는 같은 폴더의 새 리비전에서 선택 경로가 새 목록 구간에 실제 존재하면 해당 행이나 격자 키를 다시 선택하고, 사라진 항목과 다른 컨테이너의 선택은 복원하지 않는다. 수정 시각은 호스트가 현지 시간으로 표시한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "행과 격자 항목의 더블 클릭 및 Enter는 기존 데몬의 파일 활성화 경로를 사용한다. 스페이스바는 선택된 로컬 파일의 빠른 미리보기를 열고 닫는다. 입력 필드, 디렉터리와 원격 파일에는 미리보기 단축키를 적용하지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "단일 로컬 파일은 데몬이 정규화된 절대 경로를 확인한 뒤 기존 `DirectoryLocation`과 파일 제공자의 준비 경로에서 생성일, 내용, 미리보기와 제공 가능한 분류·관리 메타데이터를 비동기로 읽는다. 선택·컨테이너·세대·리비전이 바뀌면 늦은 결과를 버린다. 원격 파일을 상세 정보나 미리보기만을 위해 다운로드하지 않는다. 제공되지 않은 정보는 만들어내지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "데몬의 64개 단위 응답은 세대·리비전·순서와 항목 수를 확인한 뒤 조합해 한 목록으로 게시한다. 일반적인 큰 폴더에서도 64개마다 이동할 필요가 없다. iiGUI 표와 LVUI 컬렉션의 최대 65,536행을 넘는 경우에만 Previous·Next로 구간을 이동하며, 선택 복원은 현재 구간에 존재하는 항목으로 한정한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "격자 이미지는 한 번에 최대 64개 경로만 해석한다. 처음에는 최대 64개를 미리 요청할 수 있고, 표시 범위가 바뀌면 필요한 새 항목을 우선 요청한다. 진행 중인 파일 경로 해석도 64개씩 나누며, 전체 응답이 검증되기 전에는 복사·공유 동작을 실행하지 않는다. 파일 변경과 기기 전송은 기존 서비스 한도에 맞춰 선택을 64개 이하로 제한하고 상태 줄에 알린다.",
+          "checked": null
+        }
+      ],
+      "id": "b000097"
+    },
+    {
+      "id": "b000098",
+      "kind": "blank",
+      "start_line": 175,
+      "end_line": 175,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 176,
+      "end_line": 176,
+      "raw": "macOS arm64에서 iiSDKBuilder로 Society·Daemon·Uninstaller를 빌드했다. Society 관련 CTest 10건과 준비·정리 2건, LVUI·iiGUI 표와 컬렉션 CTest 10건, 기존 파일 정보 공급자의 지정 테스트가 통과했다. 130개 항목의 연속 표·격자와 미리보기, 대량 복사의 분할·취소, 65,536행 한도와 그 다음 구간도 자동 검사했다. 위젯 검사는 창 없이 합성 입력을 사용했으며 실제 운영체제 창의 모양·입력, 다른 운영체제와 실제 원격 서비스는 확인하지 않았다. 기존 파일 정보 공급자 검사는 프로젝트의 iiSharedCanvas 런타임 경로를 명시해 실행했다.\n",
+      "id": "b000099"
+    },
+    {
+      "id": "b000100",
+      "kind": "blank",
+      "start_line": 177,
+      "end_line": 177,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 178,
+      "end_line": 178,
+      "raw": "## 2026-12-11 Files 리본 복원\n",
+      "level": 2,
+      "title": "2026-12-11 Files 리본 복원",
+      "id": "b000101"
+    },
+    {
+      "id": "b000102",
+      "kind": "blank",
+      "start_line": 179,
+      "end_line": 179,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 180,
+      "end_line": 180,
+      "raw": "[원본 Figma의 Files 리본](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1379-10370)을 파일 목록과 선택 상세 패널 위에 배치한다. Home, Share, View, Manage, Add, Search 탭과 원본의 명령 그룹·구분선을 LVUI 탭, 버튼, 구분선으로 구성한다. 좁은 창에서는 탭과 명령 그룹을 각각 가로로 스크롤한다. 사진·모델·원격 기기 화면에서는 Files 리본을 숨기고 해당 화면의 전체 높이를 유지한다. 탭과 명령 아이콘은 기존 Workspace LVUI 아이콘 리소스를 Storage 호스트의 아이콘 공급자에 추가해 사용한다.\n",
+      "id": "b000103"
+    },
+    {
+      "id": "b000104",
+      "kind": "blank",
+      "start_line": 181,
+      "end_line": 181,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 182,
+      "end_line": 182,
+      "raw": "원본에서 선택 탭은 녹색 배경을 갖지만 현재 LVUI의 밑줄형 Tab은 선택 배경 없이 기본 파란 밑줄을 사용한다. 앱에서 컴포넌트를 덮어쓰지 않았으므로 이 선택 표시의 시각적 차이는 남아 있다.\n",
+      "id": "b000105"
+    },
+    {
+      "id": "b000106",
+      "kind": "blank",
+      "start_line": 183,
+      "end_line": 183,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 184,
+      "end_line": 187,
+      "raw": "- Home의 복사·붙여넣기, 경로 복사, 이동, 이름 변경, 삭제, 새 폴더, 파일 가져오기, 복제, 열기와 선택 명령을 기존 파일 경계에 연결한다. Copy path는 현재 선택을 데몬이 검증한 절대 경로로 해석한 다음 호스트 클립보드에 텍스트로 전달하며, 선택·세대·리비전이 바뀐 뒤의 응답은 버린다.\n- 표와 격자의 전체 선택·해제는 실제 선택 컨트롤러와 뷰모델을 함께 갱신한다. 선택 반전은 격자와 최대 256개 행의 표에서 제공한다. 표 컨트롤러의 개별 행 전환 비용을 제한하기 위해 더 큰 표에서는 반전 명령을 비활성화한다.\n- Share의 공유는 기존 시스템 공유 경로를 사용하며 Send copy는 연결된 기기로 보내는 기존 시트를 연다. View의 목록·격자, 정렬, 새로고침, 로컬 파일 미리보기와 상위 폴더는 기존 동작을 사용한다. Add의 파일 가져오기와 새 폴더도 같은 파일 서비스를 사용한다.\n- Search 입력과 Reset은 파일 도구 막대 및 데몬의 현재 폴더 검색 조건과 동기화한다. 현재 폴더는 공급자의 실제 경로로 표시한다. Cut, Copy to, Open with, Properties, 파일 유형 필터, 링크·접근 권한, 버전 기록, 프로젝트 등 아직 대응 서비스나 동작이 없는 명령은 비활성화한다. 이러한 명령은 기능이 구현된 것으로 표시하지 않는다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "Home의 복사·붙여넣기, 경로 복사, 이동, 이름 변경, 삭제, 새 폴더, 파일 가져오기, 복제, 열기와 선택 명령을 기존 파일 경계에 연결한다. Copy path는 현재 선택을 데몬이 검증한 절대 경로로 해석한 다음 호스트 클립보드에 텍스트로 전달하며, 선택·세대·리비전이 바뀐 뒤의 응답은 버린다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "표와 격자의 전체 선택·해제는 실제 선택 컨트롤러와 뷰모델을 함께 갱신한다. 선택 반전은 격자와 최대 256개 행의 표에서 제공한다. 표 컨트롤러의 개별 행 전환 비용을 제한하기 위해 더 큰 표에서는 반전 명령을 비활성화한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Share의 공유는 기존 시스템 공유 경로를 사용하며 Send copy는 연결된 기기로 보내는 기존 시트를 연다. View의 목록·격자, 정렬, 새로고침, 로컬 파일 미리보기와 상위 폴더는 기존 동작을 사용한다. Add의 파일 가져오기와 새 폴더도 같은 파일 서비스를 사용한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Search 입력과 Reset은 파일 도구 막대 및 데몬의 현재 폴더 검색 조건과 동기화한다. 현재 폴더는 공급자의 실제 경로로 표시한다. Cut, Copy to, Open with, Properties, 파일 유형 필터, 링크·접근 권한, 버전 기록, 프로젝트 등 아직 대응 서비스나 동작이 없는 명령은 비활성화한다. 이러한 명령은 기능이 구현된 것으로 표시하지 않는다.",
+          "checked": null
+        }
+      ],
+      "id": "b000107"
+    },
+    {
+      "id": "b000108",
+      "kind": "blank",
+      "start_line": 188,
+      "end_line": 188,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 189,
+      "end_line": 189,
+      "raw": "`Society.NativeFilesViewModel`은 탭별 명령과 활성 상태, 표·격자 선택, 검증된 경로 복사와 오래된 응답 폐기, 검색과 폴더 변경을 검사한다. `Society.StorageMainView`는 창 없는 LVUI 위젯 트리에서 리본 배치, 탭 전환, 전체 선택과 선택 해제 버튼을 검사한다. 실제 운영체제 창에서의 시각적 결과와 원격 서비스는 이 검사 범위에 포함되지 않는다.\n",
+      "id": "b000109"
+    },
+    {
+      "id": "b000110",
+      "kind": "blank",
+      "start_line": 190,
+      "end_line": 190,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 191,
+      "end_line": 191,
+      "raw": "2026-12-11 macOS arm64에서 최종 변경을 포함한 iiSDKBuilder의 Society·Daemon·Uninstaller 빌드와 패키지 생성이 성공했다. 관련 CTest 13건과 준비·정리 2건이 통과했고 리본에서 참조하는 아이콘 59종이 기존 Workspace 아이콘 리소스에 있는지 확인했다. 생성된 앱을 실행하거나 설치하지 않았다.\n",
+      "id": "b000111"
+    },
+    {
+      "id": "b000112",
+      "kind": "blank",
+      "start_line": 192,
+      "end_line": 192,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 193,
+      "end_line": 193,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000113"
+    },
+    {
+      "id": "b000114",
+      "kind": "blank",
+      "start_line": 194,
+      "end_line": 194,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 195,
+      "end_line": 202,
+      "raw": "- 변경: Grok Bot (Society 관리자) | 2026-12-09T20:30:00+09:00 | 표 전체 선택, 격자 선택 동작과 SDK 의존 단축키 제약 기록\n- 변경: Grok Bot (Society 관리자) | 2026-12-09T20:50:00+09:00 | 격자 이미지 미리보기, 선택 상세 정보와 검증 범위 기록, SDK 요청 명세 연결\n- 변경: Grok Bot (Society 관리자) | 2026-12-09T21:10:00+09:00 | 문맥 메뉴 Share…(macOS 공유 시트)와 같은 계정 기기 간 기존 전송 경로 기록\n- 변경: Grok Bot (Society 관리자) | 2026-12-09T22:50:00+09:00 | 표 비연속 선택, 표·격자 편집 단축키, Send to device…와 검증 범위 기록\n- 변경: Codex | 2026-12-11T09:31:36+09:00 | 간소화 이전 Files 화면과 입력·상세 정보, 검증 범위 기록\n- 변경: Codex | 2026-12-11T09:54:06+09:00 | 내부 페이지를 연속 목록으로 조합하고 대량 선택·미리보기 한도 기록\n- 변경: Codex | 2026-12-11T10:18:48+09:00 | Figma Files 리본, 명령 연결과 지원 범위 기록\n- 변경: Codex | 2026-12-11T10:29:20+09:00 | 선택 탭의 시각 차이와 최종 빌드·회귀 결과 기록\n",
       "items": [
         {
           "marker": "-",
@@ -724,9 +922,50 @@
           "marker": "-",
           "text": "변경: Grok Bot (Society 관리자) | 2026-12-09T22:50:00+09:00 | 표 비연속 선택, 표·격자 편집 단축키, Send to device…와 검증 범위 기록",
           "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-11T09:31:36+09:00 | 간소화 이전 Files 화면과 입력·상세 정보, 검증 범위 기록",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-11T09:54:06+09:00 | 내부 페이지를 연속 목록으로 조합하고 대량 선택·미리보기 한도 기록",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-11T10:18:48+09:00 | Figma Files 리본, 명령 연결과 지원 범위 기록",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-11T10:29:20+09:00 | 선택 탭의 시각 차이와 최종 빌드·회귀 결과 기록",
+          "checked": null
         }
       ],
-      "id": "b000095"
+      "id": "b000115"
+    },
+    {
+      "id": "b000116",
+      "kind": "blank",
+      "start_line": 203,
+      "end_line": 203,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 204,
+      "end_line": 204,
+      "raw": "---\n",
+      "id": "b000117"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 205,
+      "end_line": 208,
+      "raw": "수정: Codex (OpenAI Codex) · 2026-12-11 09:31 KST · 이전 Storage 화면 복원 내용과 검증 범위 추가\n수정: Codex (OpenAI Codex) · 2026-12-11 09:54 KST · 연속 목록과 검증된 구간·선택 제한 반영\n수정: Codex (OpenAI Codex) · 2026-12-11 10:18 KST · Files 리본의 배치·명령·검사 범위 추가\n수정: Codex (OpenAI Codex) · 2026-12-11 10:29 KST · LVUI 탭 표시 차이와 최종 검증 결과 기록\n",
+      "id": "b000118"
     }
   ],
   "outline": [
@@ -790,9 +1029,25 @@
       "block_id": "b000093",
       "parent_id": "b000001",
       "level": 2,
+      "title": "2026-12-11 간소화 이전 Files 화면 복원",
+      "anchor": "2026-12-11-간소화-이전-files-화면-복원",
+      "start_line": 165
+    },
+    {
+      "block_id": "b000101",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-11 Files 리본 복원",
+      "anchor": "2026-12-11-files-리본-복원",
+      "start_line": 178
+    },
+    {
+      "block_id": "b000113",
+      "parent_id": "b000001",
+      "level": 2,
       "title": "작성·변경 기록",
       "anchor": "작성변경-기록",
-      "start_line": 165
+      "start_line": 193
     }
   ],
   "indexes": {
@@ -801,13 +1056,6 @@
         "block_id": "b000003",
         "line": 6,
         "text": "열거하거나 수정하지 않는다. Qt GUI, QML 또는 LVRS를 네이티브 뷰에서 사용하지 않는다.",
-        "basis": "lexical_match",
-        "context": "paragraph"
-      },
-      {
-        "block_id": "b000008",
-        "line": 11,
-        "text": "[Storage 디자인](https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3039-5854)을 `StorageMain.lvui`와 `NativeFilesViewModel`로 구성하고 Apps 창의 `NativeView`에 부착한다. 공통 타이틀바에서 Apps와 Storage를 전환하며 리본은 표시하지 않는다. Storage가 최초로 선택될 때 기존 인증된 로컬 데몬 연결을 시작하고 재연결을 제공한다. 앱 페이지를 숨기거나 창 크기를 바꿔도 Storage의 현재 폴더와 선택은 유지한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
@@ -908,6 +1156,41 @@
         "text": "표와 격자의 문맥 메뉴에 Share…를 추가했다. 삭제됨 영역이 아닌 곳에서 하나 이상 선택하면 활성화되고, 복사·Finder 표시와 같은 `directoryResolve` 경로로 데몬이 검증한 절대 경로만 받은 뒤 macOS `NSSharingServicePicker`를 포인터 위치에 연다. AirDrop·메일·메시지 등 전송은 운영체제가 맡는다. 응답 전에 선택이 바뀌면 결과를 버린다. macOS 외 플랫폼은 아직 공유를 제공하지 않는다는 오류를 상태 줄에 표시한다.",
         "basis": "lexical_match",
         "context": "paragraph"
+      },
+      {
+        "block_id": "b000097",
+        "line": 170,
+        "text": "- 목록과 격자를 전환할 때 선택과 상세 정보를 유지한다. 정렬·검색 또는 같은 폴더의 새 리비전에서 선택 경로가 새 목록 구간에 실제 존재하면 해당 행이나 격자 키를 다시 선택하고, 사라진 항목과 다른 컨테이너의 선택은 복원하지 않는다. 수정 시각은 호스트가 현지 시간으로 표시한다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000097",
+        "line": 171,
+        "text": "- 행과 격자 항목의 더블 클릭 및 Enter는 기존 데몬의 파일 활성화 경로를 사용한다. 스페이스바는 선택된 로컬 파일의 빠른 미리보기를 열고 닫는다. 입력 필드, 디렉터리와 원격 파일에는 미리보기 단축키를 적용하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000097",
+        "line": 172,
+        "text": "- 단일 로컬 파일은 데몬이 정규화된 절대 경로를 확인한 뒤 기존 `DirectoryLocation`과 파일 제공자의 준비 경로에서 생성일, 내용, 미리보기와 제공 가능한 분류·관리 메타데이터를 비동기로 읽는다. 선택·컨테이너·세대·리비전이 바뀌면 늦은 결과를 버린다. 원격 파일을 상세 정보나 미리보기만을 위해 다운로드하지 않는다. 제공되지 않은 정보는 만들어내지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000097",
+        "line": 174,
+        "text": "- 격자 이미지는 한 번에 최대 64개 경로만 해석한다. 처음에는 최대 64개를 미리 요청할 수 있고, 표시 범위가 바뀌면 필요한 새 항목을 우선 요청한다. 진행 중인 파일 경로 해석도 64개씩 나누며, 전체 응답이 검증되기 전에는 복사·공유 동작을 실행하지 않는다. 파일 변경과 기기 전송은 기존 서비스 한도에 맞춰 선택을 64개 이하로 제한하고 상태 줄에 알린다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000107",
+        "line": 187,
+        "text": "- Search 입력과 Reset은 파일 도구 막대 및 데몬의 현재 폴더 검색 조건과 동기화한다. 현재 폴더는 공급자의 실제 경로로 표시한다. Cut, Copy to, Open with, Properties, 파일 유형 필터, 링크·접근 권한, 버전 기록, 프로젝트 등 아직 대응 서비스나 동작이 없는 명령은 비활성화한다. 이러한 명령은 기능이 구현된 것으로 표시하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
       }
     ],
     "commands": [
@@ -973,6 +1256,20 @@
         "target": "Society-1.0-Plan.md",
         "kind": "relative",
         "line": 151
+      },
+      {
+        "block_id": "b000095",
+        "label": "간소화 이전 Society Figma의 Storage 화면",
+        "target": "https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=39-876",
+        "kind": "external",
+        "line": 167
+      },
+      {
+        "block_id": "b000103",
+        "label": "원본 Figma의 Files 리본",
+        "target": "https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1379-10370",
+        "kind": "external",
+        "line": 180
       }
     ],
     "tables": []

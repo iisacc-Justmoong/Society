@@ -24,6 +24,7 @@ class MacRuntimePackageTests(unittest.TestCase):
             config = self.prefix / "lib/cmake" / name / f"{name}Config.cmake"
             config.parent.mkdir(parents=True, exist_ok=True)
             config.write_text("")
+        (self.prefix / "lib/cmake/iiGUI/iiGUIConfigVersion.cmake").write_text('set(PACKAGE_VERSION "0.6.4")\n')
         self.network = self.root / "iiNetwork-core-compatible"
         config = self.network / "lib/cmake/iiNetwork/iiNetworkConfig.cmake"
         config.parent.mkdir(parents=True, exist_ok=True)
@@ -70,6 +71,31 @@ file(WRITE [=[{report}]=] "${{iiGUI_DIR}}\n${{SOCIETY_NAV_IIGUI_PREFIX}}\n${{SOC
         selected = self.select()
         config = str(self.lvui / "lib/cmake/LVUI")
         self.assertEqual(selected[8:12], [config, config, config, str(self.lvui / "bin/lvui-compile")])
+
+    def test_older_rows_package_does_not_override_a_focus_capable_package(self):
+        rows = self.root / "iiGUI-rows-stage/lib/cmake/iiGUI"
+        rows.mkdir(parents=True)
+        (rows / "iiGUIConfig.cmake").write_text("")
+        (rows / "iiGUIConfigVersion.cmake").write_text('set(PACKAGE_VERSION "0.6.0")\n')
+        self.assertEqual(self.select()[:3], [str(self.prefix / "lib/cmake/iiGUI"), str(self.prefix), str(self.prefix)])
+
+    def test_package_without_keyboard_focus_support_is_not_selected(self):
+        (self.prefix / "lib/cmake/iiGUI/iiGUIConfigVersion.cmake").write_text('set(PACKAGE_VERSION "0.6.0")\n')
+        self.assertEqual(self.select()[:6], ["", "", "", "", "", ""])
+
+    def test_focus_capable_rows_package_is_preferred(self):
+        rows = self.root / "iiGUI-rows-stage/lib/cmake/iiGUI"
+        rows.mkdir(parents=True)
+        (rows / "iiGUIConfig.cmake").write_text("")
+        (rows / "iiGUIConfigVersion.cmake").write_text('set(PACKAGE_VERSION "0.6.4")\n')
+        self.assertEqual(self.select()[:3], [str(rows), str(rows.parents[2]), str(rows.parents[2])])
+
+    def test_focus_capable_product_local_package_takes_precedence(self):
+        focus = self.root / "iiGUI-focus-stage/lib/cmake/iiGUI"
+        focus.mkdir(parents=True)
+        (focus / "iiGUIConfig.cmake").write_text("")
+        (focus / "iiGUIConfigVersion.cmake").write_text('set(PACKAGE_VERSION "0.6.4")\n')
+        self.assertEqual(self.select()[:3], [str(focus), str(focus.parents[2]), str(focus.parents[2])])
 
     def test_explicit_lvui_choice_is_not_overridden(self):
         selected = self.select('set(LVUI_DIR "/explicit/lvui")')

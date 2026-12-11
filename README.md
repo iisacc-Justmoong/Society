@@ -1,6 +1,6 @@
 # Society
 
-The current desktop entry point is Society 0.1.0, built with LVUI and iiGUI.
+The current macOS arm64 release is Society 0.1.5, built with LVUI and iiGUI.
 The shared title bar switches between the Apps catalogue and a Storage file
 view in the same window. Apps presents products detected on this device and
 available install or open actions. Storage uses the selected Society container
@@ -18,10 +18,13 @@ image, verify its digest, Developer ID bundle identity and update capability,
 and publish it into the private `~/Applications/iisacc` directory. Product and
 Society updates prepare an application-tree delta and use a separate worker,
 cooperative launch locks and a durable recovery record to verify and exchange
-the app after it exits. The bundled catalogue has no managed images, and the
-published apps and older worker do not yet advertise this protocol; those
-releases cannot be automatically updated by this implementation. Windows
-in-app management and production release verification remain incomplete. See the
+the app after it exits. The production service publishes signed app images and
+version-specific deltas. A Mac running Society 0.1.4 retrieved and applied the
+0.1.5 delta through its Apps view; the resulting bundle matched the published
+image and passed signing, notarization and Gatekeeper checks. The existing
+separate worker on that Mac remains at 0.1.0 and was rejected by Gatekeeper as
+unnotarized; the public 0.1.5 ZIP contains a notarized 0.1.5 worker. Windows
+and Linux in-app management are outside this verification. See the
 [Society-managed app installation and incremental update contract](docs/AppsMainWindow.md#society가-직접-관리하는-앱-설치와-업데이트).
 
 All iisacc products use the same `.societycontainer` storage contract across
@@ -375,8 +378,11 @@ The application disables Qt QML and GPU pipeline disk caches so framework startu
 수정: Codex (OpenAI Codex) · 2026-12-09 22:09 KST · 직접 앱 이미지 설치와 증분 적용 미완료 상태 반영
 수정: Codex (OpenAI Codex) · 2026-12-10 07:46 KST · macOS 직접 업데이트 작업자와 배포 전제 반영
 
+수정: Codex (OpenAI Codex) · 2026-12-11 12:07 KST · Society 0.1.5 운영 자체 증분과 기존 작업자의 공증 한계를 반영한다.
+
 ## 작성·변경 기록
 
 - 변경: Codex | 2026-12-09T21:21:00+09:00 | 앱 관리 확정 계약과 현재 구현의 차이 명시
 - 변경: Codex | 2026-12-09T22:09:00+09:00 | 직접 앱 이미지 설치 경로, 배포 선행 조건과 업데이트 적용 한계 반영
 - 변경: Codex | 2026-12-10T07:46:41+09:00 | macOS 직접 업데이트 작업자와 배포 전제 반영
+- 변경: Codex | 2026-12-11T12:07:09+09:00 | Society 0.1.5 운영 자체 증분과 기존 작업자의 공증 한계를 반영한다.

@@ -36,6 +36,8 @@ static void run() {
     vm.receive(response(pageId, {{"generation",Value("g1")},{"revision",Value("r1")},{"offset",Value(0)},{"count",Value(2)},
         {"entries",json(R"([{"name":"Folder","path":"Files/Folder","directory":true,"size":"0","modified":""},{"name":"image.png","path":"Files/image.png","directory":false,"size":"12","modified":"2026-01-01T00:00:00Z"}])")}}));
     auto snapshot=vm.source->snapshot(); check(snapshot && (*snapshot)->rows.size()==2,"populate LVUI table");
+    check((*snapshot)->columns[1].width==196 && (*snapshot)->columns[2].width==188 && (*snapshot)->columns[3].width==120,
+          "the file table keeps the former date, kind, and size column widths");
     check((*snapshot)->rows[0].cells[0].value_type=="nodesfolder" &&
           (*snapshot)->rows[1].cells[0].value_type=="fileTypesimage",
           "file rows preserve the existing folder and image icon identities");
@@ -154,6 +156,16 @@ static void integratedSections() {
     vm.resizeStorage(1100,664);
     check(vm.navigationWidth.get()==228 && vm.tableWidth.get()==872 && vm.tableHeight.get()==632,
           "the integrated view follows the reference dimensions");
+    vm.showFiles(); vm.resizeStorage(1440,844);
+    check(vm.fileControlsVisible.get() && vm.showInspectorPanel.get() && vm.browserWidth.get()==844 &&
+          vm.inspectorWidth.get()==296 && vm.fileSearchWidth.get()==205,
+          "wide Files restores the original browser, search and inspector widths");
+    vm.resizeStorage(1100,664);
+    check(!vm.showInspectorPanel.get() && vm.browserWidth.get()==824 && vm.fileControlsVisible.get(),
+          "narrow Files retains its controls and gives the browser the remaining width");
+    vm.showModels();
+    check(!vm.fileControlsVisible.get() && !vm.showInspectorPanel.get() && vm.browserWidth.get()==872,
+          "other storage sections retain their own full-width content");
 }
 static void additionalFileActions() {
     NativeFilesViewModel vm; std::vector<Value> sent;
@@ -188,6 +200,9 @@ static void queryAndSort() {
     vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
     vm.searchEdited("Alpha"); vm.search();
     check(text(sent.back(),"path")=="Files" && text(sent.back(),"query")=="Alpha", "search current folder");
+    vm.fileSearchEdited("Beta");
+    check(text(sent.back(),"query")=="Beta" && publishedQuery=="Beta",
+          "the restored Files search applies immediately and synchronizes the host search");
     vm.sortKind(); check(text(sent.back(),"sort")=="kind","sort by kind");
     vm.sortKind();
     const auto descending=sent.back().find("descending");
@@ -195,6 +210,166 @@ static void queryAndSort() {
     vm.showModels();
     check(text(sent.back(),"path")=="Models" && text(sent.back(),"query").empty() && publishedQuery.empty(),
           "navigation clears search and informs the toolbar coordinator");
+}
+static void selectionSurvivesDirectoryRefresh() {
+    NativeFilesViewModel vm; std::vector<Value> sent; std::vector<std::string> restored;
+    vm.formatFileDate=[](const std::string &value){return value.empty()?std::string("—"):"local "+value;};
+    vm.onRequest=[&](Value value){sent.push_back(std::move(value));return true;};
+    vm.onRestoreGridSelection=[&](const auto &keys){restored=keys;};
+    vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
+    const auto page=[&](const char *generation,const char *revision,const char *entries,int count) {
+        vm.receive(response(text(sent.back(),"id"),{{"directory",Value(Value::Object{
+            {"path",Value("Files")},{"generation",Value(generation)},{"revision",Value(revision)},
+            {"status",Value("ready")},{"count",Value(count)}})}}));
+        vm.receive(response(text(sent.back(),"id"),{{"generation",Value(generation)},{"revision",Value(revision)},
+            {"offset",Value(0)},{"count",Value(count)},{"entries",json(entries)}}));
+    };
+    page("g1","r1",R"([{"name":"a","path":"Files/a","directory":false},{"name":"b","path":"Files/b","directory":false,"modified":"2026-12-11T00:00:00Z"}])",2);
+    vm.selected(lvui::TableSelection{{"Files/b","name"},{"Files/b","name"}});
+    const auto initial=vm.source->snapshot();
+    check(initial && (*initial)->rows[1].cells[1].text=="local 2026-12-11T00:00:00Z" &&
+          vm.inspectorModified.get()=="local 2026-12-11T00:00:00Z", "the host formats table and inspector timestamps consistently");
+    vm.sortDate();
+    page("g2","r2",R"([{"name":"b","path":"Files/b","directory":false},{"name":"a","path":"Files/a","directory":false}])",2);
+    auto selection=vm.controller.get()->selected_rows();
+    check(selection && *selection==std::vector<std::string>{"Files/b"} && vm.inspectorTitle.get()=="b",
+          "sorting restores the selected path in the reordered table page");
+    vm.showGrid(); vm.sortKind();
+    page("g3","r3",R"([{"name":"a","path":"Files/a","directory":false},{"name":"b","path":"Files/b","directory":false}])",2);
+    check(vm.inspectorTitle.get()=="b" && restored==std::vector<std::string>{vm.gridRows.get()[1].id},
+          "sorting restores the new grid key for the same selected path");
+    vm.fileSearchEdited("a");
+    page("g4","r4",R"([{"name":"a","path":"Files/a","directory":false}])",1);
+    check(!vm.inspectorVisible.get() && restored.empty(),"a filtered-out selection is not restored");
+    vm.gridSelected({vm.gridRows.get().front().id});
+    vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/OtherSociety"}})"));
+    page("g5","r5",R"([{"name":"a","path":"Files/a","directory":false}])",1);
+    check(!vm.inspectorVisible.get() && restored.empty(),"a different container never inherits a matching selected path");
+}
+static void continuousDirectory() {
+    NativeFilesViewModel vm; std::vector<Value> sent;
+    std::vector<std::vector<std::pair<std::string,std::string>>> decoded;
+    std::vector<std::string> copied;
+    vm.onRequest=[&](Value value){sent.push_back(std::move(value));return true;};
+    vm.onThumbnails=[&](auto items){decoded.push_back(std::move(items));};
+    vm.onCopyFiles=[&](const auto &paths)->std::optional<std::string>{copied=paths;return {};};
+    vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
+    vm.receive(response(text(sent.back(),"id"),{{"directory",json(R"({"path":"Files","generation":"g","revision":"r","status":"ready","count":130})")}}));
+    const auto fill=[&](int offset,int count) {
+        const auto request=sent.back();
+        const auto field=request.find("offset");
+        check(field && field->get().get<std::uint64_t>() && field->get().get<std::uint64_t>()->get()==std::uint64_t(offset),
+              "directory pages are requested in order");
+        Value::Array entries;
+        for (int index=offset;index<offset+count;++index) {
+            const auto name="image-"+std::to_string(index)+".png";
+            entries.emplace_back(Value::Object{{"name",Value(name)},{"path",Value("Files/"+name)},
+                {"directory",Value(false)},{"suffix",Value("png")},{"resident",Value(true)}});
+        }
+        vm.receive(response(text(request,"id"),{{"generation",Value("g")},{"revision",Value("r")},
+            {"offset",Value(offset)},{"count",Value(130)},{"entries",Value(std::move(entries))}}));
+    };
+    fill(0,64); check(vm.source->snapshot().value()->rows.empty() && text(sent.back(),"op")=="directoryPage",
+                      "a partial snapshot is not exposed as a complete directory");
+    fill(64,64); fill(128,2);
+    const auto snapshot=vm.source->snapshot();
+    check(snapshot && (*snapshot)->rows.size()==130 && vm.gridRows.get().size()==130 &&
+          !vm.canNext.get() && !vm.canPrevious.get() && vm.filesSummary.get()=="130 items · 0 folders · 130 files · 0 selected",
+          "bounded daemon pages form one continuous Files listing");
+    vm.selectAll();
+    check(vm.canCopyFiles.get() && !vm.canTrash.get() && vm.filesSummary.get().find("Select up to 64 for file changes")!=std::string::npos,
+          "a large selection can be copied while file-changing jobs respect their existing bound");
+    vm.copySelected();
+    for (const auto [offset,count]:std::vector<std::pair<int,int>>{{0,64},{64,64},{128,2}}) {
+        const auto request=sent.back();
+        const auto *selected=request.find("paths") ? &request.find("paths")->get() : nullptr;
+        check(selected && selected->get<Value::Array>() && selected->get<Value::Array>()->get().size()==std::size_t(count),
+              "large file selections are resolved in bounded batches");
+        Value::Array resolved;
+        for (int index=offset;index<offset+count;++index) resolved.emplace_back("/fixture/Society/Files/image-"+std::to_string(index)+".png");
+        vm.receive(response(text(request,"id"),{{"generation",Value("g")},{"revision",Value("r")},{"paths",Value(std::move(resolved))}}));
+        if (offset<128) check(copied.empty(),"copy waits for all validated batches");
+    }
+    check(copied.size()==130 && copied.back()=="/fixture/Society/Files/image-129.png",
+          "copy receives the complete validated selection in order");
+    copied.clear(); vm.copySelected(); const auto interrupted=sent.back();
+    Value::Array firstCopyBatch;
+    for (int index=0;index<64;++index) firstCopyBatch.emplace_back("/fixture/Society/Files/image-"+std::to_string(index)+".png");
+    vm.receive(response(text(interrupted,"id"),{{"generation",Value("g")},{"revision",Value("r")},{"paths",Value(std::move(firstCopyBatch))}}));
+    const auto obsoleteBatch=text(sent.back(),"id");
+    vm.selected(lvui::TableSelection{{"Files/image-0.png","name"},{"Files/image-0.png","name"}});
+    Value::Array obsoletePaths;
+    for (int index=64;index<128;++index) obsoletePaths.emplace_back("/fixture/Society/Files/image-"+std::to_string(index)+".png");
+    vm.receive(response(obsoleteBatch,{{"generation",Value("g")},{"revision",Value("r")},{"paths",Value(std::move(obsoletePaths))}}));
+    check(copied.empty(),"selection changes discard an unfinished multi-batch file action");
+    (void)vm.controller.get()->clear_selection(); vm.selected({});
+    vm.showGrid();
+    const auto firstResolve=sent.back();
+    const auto *firstPaths=firstResolve.find("paths") ? &firstResolve.find("paths")->get() : nullptr;
+    check(firstPaths && firstPaths->get<Value::Array>() && firstPaths->get<Value::Array>()->get().size()==64,
+          "initial image resolution is bounded to the daemon's request limit");
+    const auto last=vm.gridRows.get().back().id;
+    vm.gridVisibleChanged({last});
+    Value::Array firstResolved;
+    for (int index=0;index<64;++index) firstResolved.emplace_back("/fixture/Society/Files/image-"+std::to_string(index)+".png");
+    vm.receive(response(text(firstResolve,"id"),{{"generation",Value("g")},{"revision",Value("r")},{"paths",Value(std::move(firstResolved))}}));
+    const auto nextResolve=sent.back();
+    const auto *nextPaths=nextResolve.find("paths") ? &nextResolve.find("paths")->get() : nullptr;
+    check(nextPaths && nextPaths->get<Value::Array>() && nextPaths->get<Value::Array>()->get().size()==1 && decoded.size()==1,
+          "a viewport change during resolution schedules only the newly visible image");
+    vm.receive(response(text(nextResolve,"id"),{{"generation",Value("g")},{"revision",Value("r")},
+        {"paths",json(R"(["/fixture/Society/Files/image-129.png"])")}}));
+    check(decoded.size()==2 && decoded.back().size()==1 && decoded.back()[0].first==last,
+          "the visible image keeps its row identity across page boundaries");
+
+    NativeFilesViewModel stale; std::vector<Value> requests;
+    stale.onRequest=[&](Value value){requests.push_back(std::move(value));return true;};
+    stale.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
+    stale.receive(response(text(requests.back(),"id"),{{"directory",json(R"({"path":"Files","generation":"old","revision":"r1","status":"ready","count":65})")}}));
+    Value::Array oldFirst;
+    for (int index=0;index<64;++index) {
+        const auto name="old-"+std::to_string(index);
+        oldFirst.emplace_back(Value::Object{{"name",Value(name)},{"path",Value("Files/"+name)},{"directory",Value(false)}});
+    }
+    stale.receive(response(text(requests.back(),"id"),{{"generation",Value("old")},{"revision",Value("r1")},
+        {"offset",Value(0)},{"count",Value(65)},{"entries",Value(std::move(oldFirst))}}));
+    const auto oldSecond=text(requests.back(),"id");
+    stale.fileSearchEdited("new"); const auto newOpen=text(requests.back(),"id");
+    stale.receive(response(oldSecond,{{"generation",Value("old")},{"revision",Value("r1")},{"offset",Value(64)},
+        {"count",Value(65)},{"entries",json(R"([{"name":"old-64","path":"Files/old-64","directory":false}])")}}));
+    stale.receive(response(newOpen,{{"directory",json(R"({"path":"Files","generation":"new","revision":"r2","status":"ready","count":1})")}}));
+    stale.receive(response(text(requests.back(),"id"),{{"generation",Value("new")},{"revision",Value("r2")},
+        {"offset",Value(0)},{"count",Value(1)},{"entries",json(R"([{"name":"new","path":"Files/new","directory":false}])")}}));
+    const auto fresh=stale.source->snapshot();
+    check(fresh && (*fresh)->rows.size()==1 && (*fresh)->rows.front().key=="Files/new",
+          "a changed query discards the old partial snapshot and late pages");
+}
+static void directoryWindowLimit() {
+    NativeFilesViewModel vm; std::vector<Value> sent;
+    vm.onRequest=[&](Value value){sent.push_back(std::move(value));return true;};
+    vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
+    const auto count=lvui::table_maximum_rows+1;
+    vm.receive(response(text(sent.back(),"id"),{{"directory",Value(Value::Object{
+        {"path",Value("Files")},{"generation",Value("large")},{"revision",Value("r")},{"status",Value("ready")},{"count",Value(count)}})}}));
+    for (std::size_t offset=0;offset<lvui::table_maximum_rows;offset+=64) {
+        Value::Array entries;
+        for (auto index=offset;index<offset+64;++index) {
+            const auto name="file-"+std::to_string(index);
+            entries.emplace_back(Value::Object{{"name",Value(name)},{"path",Value("Files/"+name)},{"directory",Value(false)}});
+        }
+        vm.receive(response(text(sent.back(),"id"),{{"generation",Value("large")},{"revision",Value("r")},
+            {"offset",Value(offset)},{"count",Value(count)},{"entries",Value(std::move(entries))}}));
+    }
+    auto snapshot=vm.source->snapshot();
+    check(snapshot && (*snapshot)->rows.size()==lvui::table_maximum_rows && vm.canNext.get() && !vm.canPrevious.get(),
+          "only the SDK's maximum row window requires another navigation step");
+    vm.next();
+    vm.receive(response(text(sent.back(),"id"),{{"generation",Value("large")},{"revision",Value("r")},
+        {"offset",Value(lvui::table_maximum_rows)},{"count",Value(count)},
+        {"entries",json(R"([{"name":"last","path":"Files/last","directory":false}])")}}));
+    snapshot=vm.source->snapshot();
+    check(snapshot && (*snapshot)->rows.size()==1 && (*snapshot)->rows.front().key=="Files/last" &&
+          vm.canPrevious.get() && !vm.canNext.get(),"the remaining item is reachable beyond the SDK row limit");
 }
 static void fileActivation() {
     NativeFilesViewModel vm; std::vector<Value> sent; std::string opened;
@@ -205,7 +380,10 @@ static void fileActivation() {
     vm.receive(response(text(sent.back(),"id"),{{"generation",Value("g")},{"revision",Value("r")},{"offset",Value(0)},{"count",Value(1)},
         {"entries",json(R"([{"name":"one.png","path":"Files/one.png","directory":false,"size":"7"}])")}}));
     vm.selected(lvui::TableSelection{{"Files/one.png","name"},{"Files/one.png","name"}});
-    check(vm.canOpen.get(),"a file can be opened"); vm.openSelected();
+    check(vm.canOpen.get(),"a file can be opened");
+    const auto beforeActivation=sent.size(); vm.activateTableRow("Files/other.png");
+    check(sent.size()==beforeActivation,"a stale table activation cannot open another file");
+    vm.activateTableRow("Files/one.png");
     const auto id=text(sent.back(),"id"); check(text(sent.back(),"op")=="directoryActivate","ask container to prepare the file");
     vm.receive(response(id,{}));
     vm.receive(Value(Value::Object{{"type",Value("directoryActivated")},{"id",Value(id)},{"generation",Value("g")},
@@ -292,7 +470,78 @@ static void selectAllRows() {
           "the whole page is submitted in table order");
     vm.selected(lvui::TableSelection{{"Files/a","name"},{"Files/a","name"}});
     vm.showGrid(); check(!vm.canSelectAll.get(),"the grid keeps its native Cmd/Ctrl+A selection");
-    vm.selectAll(); check(!vm.canTrash.get(),"select all does not touch the grid selection");
+    vm.selectAll(); check(vm.canTrash.get() && vm.inspectorTitle.get()=="a","select all does not touch the grid selection");
+}
+static void storageRibbon() {
+    NativeFilesViewModel vm; std::vector<Value> sent; std::vector<std::string> gridSelection, copiedPaths;
+    vm.onRequest=[&](Value value){sent.push_back(std::move(value));return true;};
+    vm.onRestoreGridSelection=[&](const auto &keys){gridSelection=keys;};
+    vm.onChooseFiles=[]{};
+    vm.onCopyFiles=[](const auto &)->std::optional<std::string>{return {};};
+    vm.onCopyPaths=[&](const auto &paths)->std::optional<std::string>{copiedPaths=paths;return {};};
+    vm.onReadFiles=[](auto &)->std::optional<std::string>{return {};};
+    vm.onShareFiles=[](const auto &)->std::optional<std::string>{return {};};
+    vm.resizeStorage(1440,844);
+    check(vm.ribbonHeight.get()==159 && vm.storageContentHeight.get()==653,
+          "the Figma ribbon reserves space above the Files and inspector panels");
+    vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
+    vm.receive(response(text(sent.back(),"id"),{{"directory",json(R"({"path":"Files","generation":"g","revision":"r","status":"ready","count":3})")}}));
+    vm.receive(response(text(sent.back(),"id"),{{"generation",Value("g")},{"revision",Value("r")},{"offset",Value(0)},{"count",Value(3)},
+        {"entries",json(R"([{"name":"a","path":"Files/a","directory":false,"resident":true},{"name":"b","path":"Files/b","directory":false},{"name":"c","path":"Files/c","directory":false}])")}}));
+    const auto enabled=[&](const std::string &id){
+        for (const auto &group:vm.ribbonGroups.get()) for (const auto &action:group.actions)
+            if (action.id==id) return action.enabled;
+        return false;
+    };
+    check(vm.ribbonGroups.get().size()==5 && enabled("select-all") && !enabled("delete"),
+          "Home exposes its Figma groups and requires a selection for deletion");
+    const auto disabledDelete=vm.ribbonAction("delete");
+    const auto before=sent.size(); disabledDelete(); check(sent.size()==before,"disabled commands do not dispatch");
+    vm.ribbonAction("select-all")();
+    check(!enabled("select-all") && enabled("delete") && vm.inspectorTitle.get()=="3 items selected",
+          "ribbon selection uses the table page and updates command availability");
+    vm.ribbonAction("invert")(); check(!vm.inspectorVisible.get(),"inverting an entirely selected table clears it");
+    vm.selected(lvui::TableSelection{{"Files/b","name"},{"Files/b","name"}});
+    check(enabled("copy-path"),"Copy path requires a current selection and an injected clipboard adapter");
+    vm.ribbonAction("copy-path")();
+    const auto stalePathRequest=text(sent.back(),"id");
+    check(text(sent.back(),"op")=="directoryResolve","Copy path resolves the current selection through the daemon");
+    vm.selected(lvui::TableSelection{{"Files/a","name"},{"Files/a","name"}});
+    vm.receive(response(stalePathRequest,{{"generation",Value("g")},{"revision",Value("r")},
+        {"paths",Value(Value::Array{Value("/fixture/Society/Files/b")})}}));
+    check(copiedPaths.empty(),"a path response cannot copy a selection that changed while resolving");
+    vm.selected(lvui::TableSelection{{"Files/b","name"},{"Files/b","name"}});
+    vm.ribbonAction("copy-path")(); const auto currentPathRequest=text(sent.back(),"id");
+    vm.receive(response(currentPathRequest,{{"generation",Value("g")},{"revision",Value("r")},
+        {"paths",Value(Value::Array{Value("/fixture/Society/Files/b")})}}));
+    check(copiedPaths==std::vector<std::string>{"/fixture/Society/Files/b"},
+          "Copy path passes only the daemon-validated absolute path to the host");
+    vm.ribbonAction("invert")();
+    check(vm.controller.get()->selected_rows().value()==std::vector<std::string>({"Files/a","Files/c"}),
+          "table inversion preserves the ordered non-contiguous complement");
+    vm.showGrid(); vm.ribbonAction("clear")();
+    check(gridSelection.empty() && !vm.inspectorVisible.get(),"Clear updates the host grid navigator and the model");
+    vm.ribbonAction("select-all")(); check(gridSelection.size()==3 && vm.inspectorTitle.get()=="3 items selected",
+          "Select all updates the host grid navigator and the model");
+    vm.ribbonAction("invert")(); check(gridSelection.empty() && !vm.inspectorVisible.get(),
+          "grid inversion uses the current page keys");
+    vm.selectRibbonTab(1); check(vm.ribbonGroups.get().front().label=="Share" && !enabled("copy-link"),
+          "Share retains the original groups and disables unavailable services");
+    vm.selectRibbonTab(2); check(enabled("list") && enabled("grid"),"View exposes the actual layout controls");
+    vm.ribbonAction("list")(); check(!vm.gridActive.get(),"the View ribbon switches to the table");
+    int sortRequests=0; vm.onSortMenu=[&]{++sortRequests;}; vm.ribbonAction("sort")();
+    check(sortRequests==1,"Sort by delegates popup presentation to the host");
+    vm.selectRibbonTab(3); check(vm.ribbonGroups.get().front().label=="Resource" && !enabled("commit"),
+          "Manage does not claim unsupported revision operations");
+    vm.selectRibbonTab(4); check(enabled("add-import-files"),"Add uses the injected file chooser");
+    vm.selectRibbonTab(5); check(vm.ribbonSearchActive.get() && vm.ribbonSearchScope.get()=="Current view: Files",
+          "Search displays the current provider directory");
+    vm.fileSearchEdited("sample"); check(text(sent.back(),"query")=="sample","ribbon search uses the existing directory query");
+    vm.resetRibbonSearch(); check(text(sent.back(),"query").empty() && vm.searchDraft.get().empty(),
+          "Reset clears both the query and the shared field");
+    vm.selectRibbonTab(99); check(vm.ribbonTabIndex.get()==5,"invalid tab indices cannot change the active ribbon");
+    vm.showModels(); check(vm.ribbonHeight.get()==0 && vm.storageContentHeight.get()==vm.tableHeight.get(),
+          "non-Files sections recover their full content height");
 }
 static void rowsAndEditCommands() {
     NativeFilesViewModel vm; std::vector<Value> sent;
@@ -335,6 +584,8 @@ static void rowsAndEditCommands() {
 }
 static void gridActions() {
     NativeFilesViewModel vm; std::vector<Value> sent;
+    std::vector<std::string> restored;
+    vm.onRestoreGridSelection=[&](const auto &keys){restored=keys;};
     vm.onRequest=[&](Value value){sent.push_back(std::move(value));return true;};
     vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
     vm.receive(response(text(sent.back(),"id"),{{"directory",json(R"({"path":"Files","generation":"g","revision":"r","status":"ready","count":3})")}}));
@@ -346,8 +597,14 @@ static void gridActions() {
     const auto before=sent.size(); vm.trashSelected();
     check(sent.size()==before+2 && text(sent[before],"path")=="Files/a" && text(sent[before+1],"path")=="Files/c",
           "grid submits only individually selected items");
-    vm.showList(); check(!vm.canTrash.get() && !vm.gridActive.get(),"mode switch clears selection");
-    vm.showGrid(); vm.gridSelected({"stale-row-id"}); check(!vm.canTrash.get(),"stale grid key is ignored");
+    vm.showList();
+    const auto selected=vm.controller.get()->selected_rows();
+    check(vm.canTrash.get() && !vm.gridActive.get() && selected && *selected==std::vector<std::string>{"Files/a","Files/c"},
+          "switching to the table restores the exact non-contiguous selection");
+    vm.showGrid();
+    check(restored==std::vector<std::string>{rows[0].id,rows[2].id} && vm.inspectorTitle.get()=="2 items selected",
+          "switching to the grid restores its page-scoped keys and inspector");
+    vm.gridSelected({"stale-row-id"}); check(!vm.canTrash.get(),"stale grid key is ignored");
     vm.receive(json(R"({"type":"directoryChanged","directory":{"path":"Files","generation":"g","revision":"r2","status":"ready","count":1}})"));
     vm.receive(response(text(sent.back(),"id"),{{"generation",Value("g")},{"revision",Value("r2")},{"offset",Value(0)},{"count",Value(1)},
         {"entries",json(R"([{"name":"a","path":"Files/a","directory":false}])")}}));
@@ -497,7 +754,7 @@ static void thumbnailsAndInspector() {
     vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
     vm.receive(response(text(sent.back(),"id"),{{"directory",json(R"({"path":"Files","generation":"g","revision":"r","status":"ready","count":3})")}}));
     vm.receive(response(text(sent.back(),"id"),{{"generation",Value("g")},{"revision",Value("r")},{"offset",Value(0)},{"count",Value(3)},
-        {"entries",json(R"([{"name":"photo.PNG","path":"Files/photo.PNG","directory":false,"suffix":"PNG","size":"12 KB","modified":"2026-12-09 10:00"},
+        {"entries",json(R"([{"name":"photo.PNG","path":"Files/photo.PNG","directory":false,"suffix":"PNG","size":"12 KB","modified":"2026-12-09 10:00","resident":true},
                             {"name":"notes.txt","path":"Files/notes.txt","directory":false,"suffix":"txt","size":"1 KB","modified":"2026-12-08 09:00"},
                             {"name":"Folder","path":"Files/Folder","directory":true}])")}}));
     const auto afterPage=sent.size();
@@ -506,12 +763,16 @@ static void thumbnailsAndInspector() {
     check(vm.inspectorVisible.get() && vm.inspectorTitle.get()=="photo.PNG" && vm.inspectorKind.get()=="PNG"
           && vm.inspectorSize.get()=="12 KB" && vm.inspectorModified.get()=="2026-12-09 10:00"
           && vm.inspectorPath.get()=="Files/photo.PNG","a single selection shows the page's own details");
+    check(vm.inspectorSingle.get() && vm.inspectorLocality.get()=="Local" && vm.inspectorAvailability.get()=="Available locally" &&
+          vm.inspectorLocation.get()=="Society / Files" && vm.filesSummary.get()=="3 items · 1 folders · 2 files · 1 selected",
+          "the inspector and status use the selected page's actual locality and counts");
     vm.selected(lvui::TableSelection{{"Files/photo.PNG","name"},{"Files/Folder","name"}});
     check(vm.inspectorTitle.get()=="3 items selected" && vm.inspectorPath.get().empty(),"a range shows its count only");
     check(sent.size()==afterPage && previewCalls==0,"the table never requests previews");
 
     vm.showGrid();
-    check(!vm.inspectorVisible.get(),"changing the view clears the inspector with the selection");
+    check(vm.inspectorVisible.get() && vm.inspectorTitle.get()=="3 items selected",
+          "changing the view preserves the inspector and selection");
     check(sent.size()==afterPage+1 && text(sent.back(),"op")=="directoryResolve","the grid resolves previewable files through the daemon");
     const auto *paths=sent.back().find("paths") ? &sent.back().find("paths")->get() : nullptr;
     check(paths && paths->get<Value::Array>() && paths->get<Value::Array>()->get().size()==1
@@ -533,6 +794,8 @@ static void thumbnailsAndInspector() {
     check(vm.gridRows.get()[0].hasThumbnail && vm.gridRows.get()[0].thumbnail==*image,"the preview attaches to its row");
     vm.gridSelected({rows[1].id});
     check(vm.inspectorTitle.get()=="notes.txt" && vm.inspectorKind.get()=="txt","grid selection updates the inspector");
+    check(vm.inspectorLocality.get()=="Unknown" && vm.inspectorAvailability.get()=="Availability unknown",
+          "missing residency is never reported as local or remote");
     vm.receive(json(R"({"type":"directoryChanged","directory":{"path":"Files","generation":"g","revision":"r2","status":"ready","count":1}})"));
     vm.receive(response(text(sent.back(),"id"),{{"generation",Value("g")},{"revision",Value("r2")},{"offset",Value(0)},{"count",Value(1)},
         {"entries",json(R"([{"name":"photo.PNG","path":"Files/photo.PNG","directory":false,"suffix":"PNG"}])")}}));
@@ -582,4 +845,49 @@ static void clipboardAndReveal() {
     check(copied.empty(),"ignore resolution after selection changes");
 }
 
-int main() { try { run(); fileJobs(); sections(); integratedSections(); additionalFileActions(); queryAndSort(); fileActivation(); rangeActions(); rowsAndEditCommands(); gridActions(); selectAllRows(); modelImport(); fileImport(); errorNotifications(); nativeStorageProviders(); deviceSelectionWaitsForBusyConnection(); modelCatalogActionsAndHistory(); clipboardAndReveal(); thumbnailsAndInspector(); return 0; } catch (const std::exception &e) { std::cerr<<e.what()<<'\n'; return 1; } }
+static void selectedFileDetails() {
+    NativeFilesViewModel vm; std::vector<Value> sent; std::string token, resolved;
+    vm.onRequest=[&](Value request){sent.push_back(std::move(request));return true;};
+    vm.onInspectFile=[&](const auto &id,const auto &path){token=id;resolved=path;};
+    vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
+    vm.receive(response(text(sent.back(),"id"),{{"directory",json(R"({"path":"Files","generation":"g","revision":"r","status":"ready","count":2})")}}));
+    vm.receive(response(text(sent.back(),"id"),{{"generation",Value("g")},{"revision",Value("r")},{"offset",Value(0)},{"count",Value(2)},
+        {"entries",json(R"([{"name":"photo.png","path":"Files/photo.png","directory":false,"suffix":"png","size":"1024","resident":true},
+                            {"name":"remote.txt","path":"Files/remote.txt","directory":false,"suffix":"txt","resident":false}])")}}));
+    vm.selected(lvui::TableSelection{{"Files/photo.png","name"},{"Files/photo.png","name"}});
+    const auto stale=text(sent.back(),"id");
+    check(text(sent.back(),"op")=="directoryResolve" && vm.inspectorDisplayKind.get()=="PNG image",
+          "local selected details require daemon path validation");
+    vm.selected(lvui::TableSelection{{"Files/remote.txt","name"},{"Files/remote.txt","name"}});
+    vm.receive(response(stale,{{"generation",Value("g")},{"revision",Value("r")},{"paths",json(R"(["/fixture/Society/Files/photo.png"])")}}));
+    check(token.empty() && vm.inspectorAvailability.get()=="Download on open", "selection changes discard old resolution without inspecting remote files");
+    vm.selected(lvui::TableSelection{{"Files/photo.png","name"},{"Files/photo.png","name"}});
+    const auto invalid=text(sent.back(),"id");
+    vm.receive(response(invalid,{{"generation",Value("g")},{"revision",Value("r")},{"paths",json(R"(["../photo.png"])")}}));
+    check(token.empty(), "inspection rejects a non-absolute resolved path");
+    vm.selected(lvui::TableSelection{{"Files/remote.txt","name"},{"Files/remote.txt","name"}});
+    vm.selected(lvui::TableSelection{{"Files/photo.png","name"},{"Files/photo.png","name"}});
+    const auto current=text(sent.back(),"id");
+    vm.receive(response(current,{{"generation",Value("g")},{"revision",Value("r")},{"paths",json(R"(["/fixture/Society/Files/photo.png"])")}}));
+    check(token==current && resolved=="/fixture/Society/Files/photo.png", "inspection receives the validated absolute path");
+    const auto preview=ii::gui::rgba_image(1,1,{255,0,0,255});
+    check(bool(preview),"fixture preview is valid");
+    vm.setInspectorDetails(token,"11 Dec 2026, 10:20","640 × 480 pixels",{{"title","Title","A photo"}},*preview);
+    check(vm.inspectorCreated.get()=="11 Dec 2026, 10:20" && vm.inspectorContents.get()=="640 × 480 pixels" &&
+          vm.inspectorExtraRows.get()==std::vector<NativeFileInformationRow>{{"title","Title","A photo"}} &&
+          vm.inspectorHasPreview.get() && vm.inspectorPreview.get()==*preview,
+          "current inspection updates the detail rows and owned preview");
+    const ii::gui::WidgetInput space{.kind=ii::gui::WidgetInputKind::key_down,.key=ii::gui::WidgetKey::space};
+    auto editing=space; editing.text_input_active=true;
+    check(!vm.fileBrowserInput(editing) && !vm.previewOpen.get(),"preview never intercepts text input");
+    check(vm.fileBrowserInput(space) && vm.previewOpen.get(),"Space opens the selected local file preview");
+    vm.closePreview(); check(!vm.previewOpen.get(),"the preview can close without changing selection");
+    vm.selected(lvui::TableSelection{{"Files/remote.txt","name"},{"Files/remote.txt","name"}});
+    check(!vm.fileBrowserInput(space) && !vm.previewOpen.get(),"a remote file is not downloaded for a quick preview");
+    vm.setInspectorDetails(token,"stale","stale",{{"stale","Stale","Stale"}},*preview);
+    check(vm.inspectorCreated.get()=="—" && vm.inspectorContents.get()=="Text document" &&
+          vm.inspectorExtraRows.get().empty() && !vm.inspectorHasPreview.get() && !vm.inspectorPreview.get(),
+          "late inspection results and previews cannot overwrite a new selection");
+}
+
+int main() { try { run(); fileJobs(); sections(); integratedSections(); additionalFileActions(); queryAndSort(); selectionSurvivesDirectoryRefresh(); continuousDirectory(); directoryWindowLimit(); fileActivation(); rangeActions(); rowsAndEditCommands(); gridActions(); selectAllRows(); storageRibbon(); modelImport(); fileImport(); errorNotifications(); nativeStorageProviders(); deviceSelectionWaitsForBusyConnection(); modelCatalogActionsAndHistory(); clipboardAndReveal(); thumbnailsAndInspector(); selectedFileDetails(); return 0; } catch (const std::exception &e) { std::cerr<<e.what()<<'\n'; return 1; } }

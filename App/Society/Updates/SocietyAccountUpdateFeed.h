@@ -16,9 +16,11 @@ class QNetworkReply;
 class SocietyAccountUpdateFeed final : public QObject,
         public iisacc::updates::native::UpdateFeed,
         public iisacc::updates::native::IncrementalUpdateFeed,
-        public iisacc::updates::native::ApplicationDeltaUpdateFeed {
+        public iisacc::updates::native::ApplicationDeltaUpdateFeed,
+        public iisacc::updates::native::ProductDirectoryDeltaUpdateFeed {
 public:
-    explicit SocietyAccountUpdateFeed(iisacc::accounts::AccountManager *account, QObject *parent = nullptr);
+    explicit SocietyAccountUpdateFeed(iisacc::accounts::AccountManager *account, QObject *parent = nullptr,
+                                      bool productDirectory = false);
     /// Abort an outstanding request; no completion survives destruction.
     ~SocietyAccountUpdateFeed() override;
     /// Request a bounded check response through the current authenticated session.
@@ -32,6 +34,8 @@ public:
     /// Request an application-tree delta without an installer fallback.
     void grantApplicationDelta(std::string product, std::string platform, std::string version,
                                std::string baseVersion, std::string requestId, Completion done) override;
+    void grantProductDirectoryDelta(std::string product, std::string platform, std::string version,
+                                    std::string baseVersion, std::string requestId, Completion done) override;
     /// Abort and discard an in-flight response without invoking its completion.
     void cancel() noexcept override;
 private:
@@ -44,4 +48,5 @@ private:
     QByteArray body_;
     QVariantMap binding_;
     bool oversized_ = false;
+    bool productDirectory_ = false;
 };

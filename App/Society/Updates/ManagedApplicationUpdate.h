@@ -13,6 +13,8 @@ struct ManagedApplicationUpdateRequest final {
     iisacc::updates::native::PreparedApplication prepared;
     std::filesystem::path installed;
     std::string bundleIdentifier, developerTeam;
+    iisacc::updates::native::ApplicationUpdateUnit unit =
+        iisacc::updates::native::ApplicationUpdateUnit::application_bundle;
 };
 
 /// The injected verifier authenticates both trees; the launcher starts an

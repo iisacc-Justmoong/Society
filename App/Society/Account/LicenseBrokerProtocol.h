@@ -43,7 +43,8 @@ enum class FrameState { Incomplete, Ready, Invalid };
 // An empty operation is the legacy license request.
 [[nodiscard]] inline bool knownOperation(std::string_view operation) {
     return operation.empty() || operation == "local-license-v2" || operation == "update"
-        || operation == "license-reverify" || operation == "license-subscribe";
+        || operation == "license-reverify" || operation == "license-subscribe"
+        || operation == "container-recover-v1" || operation == "container-select-v1" || operation == "container-local-v1";
 }
 
 // Requests answered by the daemon's signed verification state rather than the legacy path.

@@ -18,6 +18,7 @@
 #include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include "backend/runtime/appbootstrap.h"
 #include <memory>
 #include <vector>
@@ -344,6 +345,13 @@ private slots:
         desktop.setAccountSession(desktopAccount); phone.setAccountSession(phoneAccount);
         QTRY_VERIFY(desktop.discovery()->authenticated() && phone.discovery()->authenticated());
         a.announceTo(b); b.announceTo(a);
+        // Production discovery refreshes live services periodically. A single
+        // fake announcement expires after 25 seconds on a loaded test host.
+        QTimer announce; announce.setInterval(1000);
+        connect(&announce, &QTimer::timeout, this, [&] {
+            if (a.port && b.port) { a.announceTo(b); b.announceTo(a); }
+        });
+        announce.start();
         DevicePairing host, client; host.setNetwork(&desktop); client.setNetwork(&phone);
         QQmlEngine engine; engine.addImportPath(SOCIETY_LVRS_QML_IMPORT_PATH);
         QQuickWindow hostWindow, clientWindow; hostWindow.resize(1120, 720); clientWindow.resize(390, 844);
@@ -397,6 +405,7 @@ private slots:
         QVERIFY(phone.entries().isEmpty()); QVERIFY(QMetaObject::invokeMethod(allowButton, "clicked"));
         QTRY_COMPARE(host.phase(), "paired"); QTRY_COMPARE(client.phase(), "paired");
         QTRY_VERIFY(!phone.busy()); QCOMPARE(phone.currentHost(), QString(64, 'a')); QCOMPARE(phone.transport(), "local");
+        QTRY_VERIFY(!desktop.nearbyDevices().isEmpty());
         QVERIFY(desktop.nearbyDevices()[0].toMap().value("connected").toBool());
         host.cancel(); QVERIFY(desktop.hosting()); QVERIFY(phone.connected());
     }

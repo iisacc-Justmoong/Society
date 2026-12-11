@@ -2,8 +2,11 @@
 #include <LVUI>
 #include <iiNetwork>
 #include <algorithm>
+#include <charconv>
 #include <cctype>
+#include <cmath>
 #include <filesystem>
+#include <iterator>
 #include <limits>
 #include <utility>
 
@@ -27,8 +30,8 @@ std::optional<bool> boolean(const Value &object, std::string_view key) {
     auto result=v->get<bool>(); if (!result) return {}; return result->get();
 }
 std::vector<lvui::TableColumn> columns() {
-    return {{"name","Name",0,true,false}, {"modified","Date modified",220,true,false},
-            {"kind","Kind",130,true,false}, {"size","Size",120,true,false}};
+    return {{"name","Name",0,true,false}, {"modified","Date modified",196,true,false},
+            {"kind","Kind",188,true,false}, {"size","Size",120,true,false}};
 }
 bool validName(const std::string &value) {
     return !value.empty() && value.front()!='.' && value.find_first_of("/\\:")==std::string::npos;
@@ -64,6 +67,49 @@ std::string fileIcon(bool directory, std::string suffix, const std::string &name
         return "fileTypesimage";
     return "fileTypestext";
 }
+// The daemon transmits byte counts as decimal strings to avoid JSON precision
+// loss. Preserve nonnumeric values supplied by older providers unchanged.
+std::string displaySize(const std::string &text) {
+    std::uint64_t bytes=0;
+    const auto result=std::from_chars(text.data(),text.data()+text.size(),bytes);
+    if (text.empty() || result.ec!=std::errc{} || result.ptr!=text.data()+text.size()) return text;
+    if (bytes<1024) return std::to_string(bytes)+" B";
+    static constexpr const char *units[]={"KB","MB","GB","TB","PB","EB"};
+    double value=static_cast<double>(bytes)/1024.0;
+    std::size_t unit=0;
+    while (value>=1024.0 && unit+1<std::size(units)) { value/=1024.0; ++unit; }
+    if (value<10.0) {
+        const auto rounded=static_cast<std::uint64_t>(value*10.0+0.5);
+        return std::to_string(rounded/10)+"."+std::to_string(rounded%10)+" "+units[unit];
+    }
+    return std::to_string(static_cast<std::uint64_t>(value+0.5))+" "+units[unit];
+}
+// Use the former Files labels while keeping unknown extensions truthful.
+std::string displayKind(bool directory, std::string suffix, const std::string &name) {
+    if (directory) return "Folder";
+    if (suffix.empty()) {
+        const auto dot=name.find_last_of('.');
+        if (dot!=std::string::npos && dot+1<name.size()) suffix=name.substr(dot+1);
+    }
+    std::transform(suffix.begin(),suffix.end(),suffix.begin(),[](unsigned char c){return static_cast<char>(std::tolower(c));});
+    if (suffix=="pdf") return "PDF document";
+    if (suffix=="md") return "Markdown";
+    if (suffix=="txt") return "Text document";
+    if (suffix=="csv") return "CSV document";
+    if (suffix=="png") return "PNG image";
+    if (suffix=="jpg" || suffix=="jpeg") return "JPEG image";
+    if (suffix=="svg") return "SVG image";
+    if (suffix=="webp") return "WebP image";
+    if (suffix=="gif") return "GIF image";
+    if (suffix=="mov") return "QuickTime movie";
+    if (suffix=="mp4") return "MPEG-4 video";
+    if (suffix=="docx") return "Word document";
+    if (suffix=="fig") return "Figma document";
+    if (suffix=="zip") return "ZIP archive";
+    if (suffix.empty()) return "File";
+    std::transform(suffix.begin(),suffix.end(),suffix.begin(),[](unsigned char c){return static_cast<char>(std::toupper(c));});
+    return suffix+" file";
+}
 }
 
 NativeFilesViewModel::NativeFilesViewModel()
@@ -79,29 +125,37 @@ NativeFilesViewModel::NativeFilesViewModel()
     modelCategoryAction=[this](const std::string &id){return [this,id]{recategorizeModel(id);};};
     modelJobAction=[this](const std::string &id){return [this,id]{selectModelJob(id);};};
     modelRetryAction=[this](const std::string &id){return [this,id]{retryModelJob(id);};};
+    ribbonAction=[this](const std::string &id){return [this,id]{invokeRibbon(id);};};
     guildAction=[](const std::string &){return []{};};
     organizationAction=[](const std::string &){return []{};};
+    rebuildRibbon();
 }
 
 std::string NativeFilesViewModel::request(std::string_view op, Value::Object fields) {
-    if (!onRequest || m_container.empty()) { status.set("Society backend unavailable"); return {}; }
+    if (!onRequest || m_container.empty()) { status.set("Society backend unavailable"); filesSummary.set(status.get()); return {}; }
     const auto id=m_requestPrefix+std::to_string(++m_sequence);
     fields.emplace("id",Value(id)); fields.emplace("op",Value(op)); fields.emplace("container",Value(m_container));
-    if (!onRequest(Value(std::move(fields)))) { status.set("Could not send request to Society"); return {}; }
+    if (!onRequest(Value(std::move(fields)))) { status.set("Could not send request to Society"); filesSummary.set(status.get()); return {}; }
     return id;
 }
 
-void NativeFilesViewModel::open(std::string value) {
+void NativeFilesViewModel::open(std::string value, bool retainSelection) {
+    // A query or sort reopens the same directory. Keep its selected locators
+    // only until the new, validated page proves that those entries still exist.
+    auto restore=retainSelection && value==m_wantedPath ? (m_selectedPaths.empty() ? m_restoreSelection : m_selectedPaths)
+                                                        : std::vector<std::string>{};
     if (value!=m_wantedPath) {
         m_search.clear(); searchDraft.set("");
         if (onSearchChanged) onSearchChanged("");
     }
     m_wantedPath=std::move(value); updateOverview(m_wantedPath); path.set(m_wantedPath); m_generation.clear(); m_directoryRevision.clear();
     m_directoryReady=false; closeCreateFolder();
-    m_loadedRevision.clear(); m_pageRequest.clear(); m_stateRequest.clear(); m_activateRequest.clear(); m_openingFile.clear(); m_offset=m_count=0;
-    clearRows(); status.set("Loading files"); updateControls();
+    m_loadedRevision.clear(); m_pageRequest.clear(); m_stateRequest.clear(); m_activateRequest.clear(); m_openingFile.clear(); m_offset=m_windowOffset=m_count=0;
+    clearRows(); status.set("Loading files"); filesSummary.set(status.get()); updateControls();
+    m_restoreSelection=std::move(restore);
     m_openRequest=request("directoryOpen",{{"path",Value(m_wantedPath)},{"query",Value(m_search)},
                                           {"sort",Value(m_sort)},{"descending",Value(m_descending)}});
+    if (m_openRequest.empty()) m_restoreSelection.clear();
 }
 
 void NativeFilesViewModel::receive(const Value &message) {
@@ -124,7 +178,7 @@ void NativeFilesViewModel::receive(const Value &message) {
         if (!m_importJob.empty() && m_importContainer!=container)
             modelImportStatus.set("Model import "+m_importJob+" belongs to another Society drive");
         if (m_container.empty()) { disconnected(); canReconnect.set(false); status.set("No Society drive selected"); return; }
-        open(m_root);
+        open(m_root,false);
         if (networkEnabled) (void)request("storageNetworkSubscribe");
         applyModelState(*state);
         queryJobs();
@@ -173,6 +227,22 @@ void NativeFilesViewModel::receive(const Value &message) {
     }
     if (type!="result") return;
     const auto id=string(message,"id");
+    if (!id.empty() && id==m_inspectRequest) {
+        m_inspectRequest.clear();
+        if (id!=m_inspectToken || m_inspectPath!=m_selected || m_inspectGeneration!=m_generation ||
+            m_inspectRevision!=m_directoryRevision || boolean(message,"accepted")!=true || !onInspectFile ||
+            string(message,"generation")!=m_inspectGeneration || string(message,"revision")!=m_inspectRevision) return;
+        const auto *value=field(message,"paths");
+        if (!value) return;
+        const auto paths=value->get<Value::Array>();
+        if (!paths || paths->get().size()!=1) return;
+        const auto path=paths->get().front().get<std::string>();
+        if (!path || path->get().empty() || path->get().size()>4096 || path->get().find('\0')!=std::string::npos ||
+            !std::filesystem::path(path->get()).is_absolute() ||
+            std::filesystem::path(path->get()).lexically_normal()!=std::filesystem::path(path->get())) return;
+        onInspectFile(id,path->get());
+        return;
+    }
     if (!id.empty() && id==m_thumbnailRequest) {
         m_thumbnailRequest.clear();
         const auto rows=std::exchange(m_thumbnailRows,{}), selection=std::exchange(m_thumbnailPaths,{});
@@ -190,36 +260,52 @@ void NativeFilesViewModel::receive(const Value &message) {
                 || std::filesystem::path(path->get()).lexically_normal()!=std::filesystem::path(path->get())) return;
             items.emplace_back(rows[index],path->get());
         }
-        onThumbnails(std::move(items));
+        const auto callback=onThumbnails;
+        requestThumbnails();
+        callback(std::move(items));
         return;
     }
     if (!id.empty() && id==m_resolveRequest) {
         m_resolveRequest.clear();
-        const auto action=std::exchange(m_resolveAction,{});
-        const auto selection=std::exchange(m_resolveSelection,{});
-        const auto generation=std::exchange(m_resolveGeneration,{}), revision=std::exchange(m_resolveRevision,{});
-        updateControls();
-        if (generation!=m_generation || revision!=m_directoryRevision || selection!=m_selectedPaths) return;
+        const auto failResolve=[&](const std::string &reason) {
+            m_resolveAction.clear(); m_resolveSelection.clear(); m_resolvedPaths.clear(); m_resolveCursor=0;
+            if (!reason.empty()) activity.set(reason);
+            updateControls();
+        };
+        if (m_resolveGeneration!=m_generation || m_resolveRevision!=m_directoryRevision || m_resolveSelection!=m_selectedPaths) {
+            failResolve({}); return;
+        }
         if (boolean(message,"accepted")!=true) {
-            const auto error=string(message,"error"); activity.set(error.empty()?"Could not prepare the selection":error); return;
+            const auto error=string(message,"error"); failResolve(error.empty()?"Could not prepare the selection":error); return;
         }
         const auto *value=field(message,"paths");
-        if (!value) { activity.set("The selected files changed"); return; }
+        if (!value) { failResolve("The selected files changed"); return; }
         const auto paths=value->get<Value::Array>();
-        if (string(message,"generation")!=generation || string(message,"revision")!=revision || !paths
-            || paths->get().size()!=selection.size()) { activity.set("The selected files changed"); return; }
-        std::vector<std::string> resolved;
+        const auto expected=std::min<std::size_t>(64,m_resolveSelection.size()-m_resolveCursor);
+        if (string(message,"generation")!=m_resolveGeneration || string(message,"revision")!=m_resolveRevision || !paths
+            || paths->get().size()!=expected) { failResolve("The selected files changed"); return; }
         for (const auto &item:paths->get()) {
             const auto path=item.get<std::string>();
             if (!path || path->get().empty() || path->get().size()>4096 || path->get().find('\0')!=std::string::npos
                 || !std::filesystem::path(path->get()).is_absolute()
                 || std::filesystem::path(path->get()).lexically_normal()!=std::filesystem::path(path->get())) {
-                activity.set("The selected file path is invalid"); return;
+                failResolve("The selected file path is invalid"); return;
             }
-            resolved.push_back(path->get());
+            m_resolvedPaths.push_back(path->get());
         }
+        m_resolveCursor+=expected;
+        if (m_resolveCursor<m_resolveSelection.size()) {
+            requestResolveBatch();
+            if (m_resolveRequest.empty()) failResolve("Could not prepare the selection");
+            else updateControls();
+            return;
+        }
+        const auto action=std::exchange(m_resolveAction,{});
+        auto resolved=std::exchange(m_resolvedPaths,{});
+        m_resolveSelection.clear(); m_resolveCursor=0; updateControls();
         std::optional<std::string> error;
         if (action=="copy" && onCopyFiles) error=onCopyFiles(resolved);
+        else if (action=="copy-path" && onCopyPaths) error=onCopyPaths(resolved);
         else if (action=="reveal" && resolved.size()==1 && onRevealFile) error=onRevealFile(resolved.front());
         else if (action=="share" && onShareFiles) error=onShareFiles(resolved);
         else if (action=="send" && !m_sendPeer.empty()) {
@@ -229,7 +315,7 @@ void NativeFilesViewModel::receive(const Value &message) {
             activity.set(id.empty()?"Could not send the files":"Sending files to the device");
             return;
         }        else { activity.set("This file action is unavailable"); return; }
-        activity.set(error?*error:(action=="copy"?"Files copied":action=="share"?"Choose where to share the files"
+        activity.set(error?*error:(action=="copy"?"Files copied":action=="copy-path"?"File paths copied":action=="share"?"Choose where to share the files"
                                                    :"Showing file in the system file manager"));
         return;
     }
@@ -307,7 +393,7 @@ void NativeFilesViewModel::receive(const Value &message) {
     if (opened) m_openRequest.clear(); if (stateReply) m_stateRequest.clear(); if (pageReply) m_pageRequest.clear();
     if (boolean(message,"accepted")!=true) {
         const auto error=string(message,"error"); status.set(error.empty() ? "Society rejected the request" : error);
-        updateControls(); return;
+        filesSummary.set(status.get()); updateControls(); return;
     }
     if (opened || stateReply) { if (const auto *state=field(message,"directory")) applyState(*state); return; }
     const auto offset=number(message,"offset"), count=number(message,"count");
@@ -315,7 +401,11 @@ void NativeFilesViewModel::receive(const Value &message) {
     auto array=entries->get<Value::Array>();
     if (string(message,"generation")!=m_generation || string(message,"revision")!=m_directoryRevision
         || !offset || *offset!=m_offset || !count || *count!=m_count || m_offset>m_count || !array
-        || array->get().size()>64 || array->get().size()>m_count-m_offset) return;
+        || m_windowOffset>m_count || m_offset<m_windowOffset || array->get().size()>64 ||
+        array->get().size()>m_count-m_offset) return;
+    const auto end=m_windowOffset+std::min<std::size_t>(lvui::table_maximum_rows,m_count-m_windowOffset);
+    const auto expected=std::min<std::size_t>(64,end-m_offset);
+    if (array->get().size()!=expected) { status.set("The Society backend returned an incomplete directory page"); return; }
     std::vector<lvui::TableRow> rows; std::vector<Entry> parsed; std::vector<NativeFileGridRow> grid;
     for (const auto &entry : array->get()) {
         auto name=string(entry,"name"), locator=string(entry,"path"), size=string(entry,"size");
@@ -325,20 +415,53 @@ void NativeFilesViewModel::receive(const Value &message) {
         }
         const auto suffix=string(entry,"suffix");
         const auto kind=*directory ? "Folder" : (suffix.empty() ? "File" : suffix);
-        rows.push_back({.key=locator, .cells={{name,fileIcon(*directory,suffix,name),true,false},{string(entry,"modified"),"text",true,false},
-            {kind,"text",true,false},{*directory ? std::string{} : size,"text",true,false}}});
-        grid.push_back({id+"-"+std::to_string(grid.size()),locator,name,kind,*directory ? std::string{} : size,
+        const auto visibleKind=displayKind(*directory,suffix,name);
+        const auto visibleSize=*directory ? std::string{} : displaySize(size);
+        const auto modified=formatFileDate(string(entry,"modified"));
+        rows.push_back({.key=locator, .cells={{name,fileIcon(*directory,suffix,name),true,false},{modified,"text",true,false},
+            {visibleKind,"text",true,false},{visibleSize,"text",true,false}}});
+        grid.push_back({id+"-"+std::to_string(grid.size()),locator,name,visibleKind,visibleSize,
                         fileIcon(*directory,suffix,name)});
         parsed.push_back({std::move(locator),*directory,name,kind,*directory ? std::string{} : size,
-                          string(entry,"modified"),!*directory && previewable(suffix)});
+                          modified,!*directory && previewable(suffix),boolean(entry,"resident")});
     }
+    m_pendingRows.insert(m_pendingRows.end(),std::make_move_iterator(rows.begin()),std::make_move_iterator(rows.end()));
+    m_pendingEntries.insert(m_pendingEntries.end(),std::make_move_iterator(parsed.begin()),std::make_move_iterator(parsed.end()));
+    m_pendingGrid.insert(m_pendingGrid.end(),std::make_move_iterator(grid.begin()),std::make_move_iterator(grid.end()));
+    if (m_offset+expected<end) { m_offset+=expected; requestPage(); return; }
+    m_offset=m_windowOffset;
     auto old=source->snapshot(); if (!old) { status.set("Could not read the table state"); return; }
-    auto replaced=source->replace(columns(),std::move(rows),(*old)->revision);
-    if (!replaced) { status.set(replaced.error().message); return; }
-    m_entries=std::move(parsed); m_selected.clear(); m_selectedPaths.clear(); gridRows.set(std::move(grid));
-    revision.set(static_cast<std::int64_t>(*replaced));
+    auto replaced=source->replace(columns(),std::move(m_pendingRows),(*old)->revision);
+    m_pendingRows.clear();
+    if (!replaced) { m_pendingEntries.clear(); m_pendingGrid.clear(); status.set(replaced.error().message); return; }
+    auto pending=std::exchange(m_restoreSelection,{});
+    const std::unordered_set<std::string> pendingPaths(pending.begin(),pending.end());
+    std::vector<std::string> restored;
+    for (const auto &entry:m_pendingEntries)
+        if (pendingPaths.contains(entry.path)) restored.push_back(entry.path);
+    m_entries=std::move(m_pendingEntries); m_selected.clear(); m_selectedPaths.clear(); gridRows.set(std::move(m_pendingGrid));
+    m_pendingEntries.clear(); m_pendingGrid.clear();
+    m_inspectRequest.clear(); m_inspectToken.clear(); m_inspectPath.clear();
+    inspectorCreated.set("—"); inspectorContents.set(""); inspectorExtraRows.set({});
+    inspectorPreview.set({}); inspectorHasPreview.set(false);
     m_loadedRevision=m_directoryRevision; status.set(m_count ? std::to_string(m_count)+" items" : "No items"); updateControls();
-    m_thumbnailRequest.clear(); updateInspector(); requestThumbnails();
+    if (const auto table=controller.get()) {
+        (void)table->clear_selection();
+        if (!restored.empty() && restored.size()==m_entries.size()) (void)table->select_all();
+        else for (const auto &selected:restored) (void)table->select({selected,"name"},false,true);
+    }
+    // Publish the new page only after restoring its table selection, so the
+    // mounted table paints and activates the same row as the view model.
+    revision.set(static_cast<std::int64_t>(*replaced));
+    if (onRestoreGridSelection) {
+        std::vector<std::string> keys;
+        const std::unordered_set<std::string> selectedPaths(restored.begin(),restored.end());
+        for (const auto &row:gridRows.get())
+            if (selectedPaths.contains(row.path)) keys.push_back(row.id);
+        onRestoreGridSelection(keys);
+    }
+    setSelection(std::move(restored));
+    m_thumbnailRequest.clear(); requestThumbnails();
 }
 
 void NativeFilesViewModel::applyState(const Value &state) {
@@ -348,10 +471,13 @@ void NativeFilesViewModel::applyState(const Value &state) {
     if (!m_generation.empty() && generation!=m_generation) return;
     const bool changed=m_generation!=generation || m_directoryRevision!=rev;
     m_generation=generation; m_directoryRevision=rev; m_count=*count;
-    if (changed) { m_loadedRevision.clear(); m_pageRequest.clear(); m_offset=0; clearRows(); }
+    if (changed) {
+        if (m_restoreSelection.empty()) m_restoreSelection=m_selectedPaths;
+        m_loadedRevision.clear(); m_pageRequest.clear(); m_offset=m_windowOffset=0; clearRows();
+    }
     m_directoryReady=string(state,"status")=="ready";
-    if (!m_directoryReady) { status.set("Loading files"); updateControls(); return; }
-    if (m_loadedRevision==rev) status.set(m_count ? std::to_string(m_count)+" items" : "No items");
+    if (!m_directoryReady) { status.set("Loading files"); filesSummary.set(status.get()); updateControls(); return; }
+    if (m_loadedRevision==rev) { status.set(m_count ? std::to_string(m_count)+" items" : "No items"); updateInspector(); }
     else if (m_pageRequest.empty()) requestPage();
     updateControls();
 }
@@ -362,35 +488,152 @@ void NativeFilesViewModel::requestPage() {
                                            {"offset",Value(m_offset)},{"limit",Value(64)}});
 }
 void NativeFilesViewModel::clearRows() {
+    previewOpen.set(false);
+    m_pendingRows.clear(); m_pendingEntries.clear(); m_pendingGrid.clear();
+    m_visibleGridKeys.clear(); m_thumbnailAttempted.clear();
     m_entries.clear(); m_selected.clear(); m_selectedPaths.clear(); m_resolveRequest.clear(); m_resolveSelection.clear();
+    m_resolvedPaths.clear(); m_resolveCursor=0;
+    if (onRestoreGridSelection) onRestoreGridSelection({});
     m_resolveAction.clear(); gridRows.set({}); renameOpen.set(false); closeMove(); closeRemove();
-    m_thumbnailRequest.clear(); m_thumbnailRows.clear(); m_thumbnailPaths.clear(); updateInspector();
+    m_thumbnailRequest.clear(); m_thumbnailRows.clear(); m_thumbnailPaths.clear();
+    m_inspectRequest.clear(); m_inspectToken.clear(); m_inspectPath.clear(); inspectorCreated.set("—"); inspectorContents.set("");
+    inspectorExtraRows.set({}); inspectorPreview.set({}); inspectorHasPreview.set(false);
+    updateInspector();
     if (auto old=source->snapshot()) if (auto replaced=source->replace(columns(),{},(*old)->revision)) revision.set(static_cast<std::int64_t>(*replaced));
     canOpen.set(false);
 }
 void NativeFilesViewModel::updateControls() {
     canUp.set(!m_generation.empty() && m_wantedPath!=m_root && m_wantedPath.starts_with(m_root+"/"));
-    canPrevious.set(!m_generation.empty() && m_offset>0 && m_pageRequest.empty());
-    canNext.set(!m_generation.empty() && m_offset+64<m_count && m_pageRequest.empty());
+    canPrevious.set(!m_generation.empty() && m_windowOffset>0 && m_pageRequest.empty() && m_loadedRevision==m_directoryRevision);
+    canNext.set(!m_generation.empty() && m_windowOffset<m_count && m_count-m_windowOffset>lvui::table_maximum_rows &&
+                m_pageRequest.empty() && m_loadedRevision==m_directoryRevision);
     const bool selected=!m_selectedPaths.empty(), single=m_selectedPaths.size()==1;
+    const bool boundedSelection=selected && m_selectedPaths.size()<=64;
     canOpen.set(single && m_activateRequest.empty());
     const bool deleted=m_wantedPath=="Deleted" || m_wantedPath.starts_with("Deleted/");
-    canRename.set(single); canTrash.set(selected && !deleted); canRestore.set(selected && deleted);
-    canDuplicate.set(selected && !deleted); canMove.set(selected && !deleted); canRemove.set(selected && deleted);
+    canRename.set(single); canTrash.set(boundedSelection && !deleted); canRestore.set(boundedSelection && deleted);
+    canDuplicate.set(boundedSelection && !deleted); canMove.set(boundedSelection && !deleted); canRemove.set(boundedSelection && deleted);
     canCreateFolder.set(m_directoryReady && !m_generation.empty() && !deleted);
     canImportModels.set(modelsActive.get() && !m_container.empty() && !m_choosingModels && m_importRequest.empty() && !m_modelBusy);
     canImportFiles.set(filesActive.get() && m_directoryReady && !m_container.empty() && !m_generation.empty()
                        && !m_choosingFiles && m_operationRequests.size()+m_jobs.size()<128);
     canCopyFiles.set(selected && !deleted && m_directoryReady && m_resolveRequest.empty() && bool(onCopyFiles));
     canRevealFile.set(single && m_directoryReady && m_resolveRequest.empty() && bool(onRevealFile));
+    auto openAction=inspectorOpenAction.get(); openAction.enabled=canOpen.get(); inspectorOpenAction.set(openAction);
+    auto revealAction=inspectorRevealAction.get(); revealAction.enabled=canRevealFile.get(); inspectorRevealAction.set(revealAction);
     canShareFiles.set(selected && !deleted && m_directoryReady && m_resolveRequest.empty() && bool(onShareFiles));
     canPasteFiles.set(canImportFiles.get() && !deleted && bool(onReadFiles));
     const auto &devices=deviceTargets.get();
-    canSendToDevice.set(selected && !deleted && m_directoryReady && m_resolveRequest.empty()
+    canSendToDevice.set(boundedSelection && !deleted && m_directoryReady && m_resolveRequest.empty()
                         && std::any_of(devices.begin(),devices.end(),[](const auto &device){return !device.peer.empty();}));
     if (!canSendToDevice.get() && m_resolveAction!="send") sendOpen.set(false);
     canSelectAll.set(!gridActive.get() && filesActive.get() && m_directoryReady && !m_entries.empty() &&
                      m_selectedPaths.size()<m_entries.size());
+    rebuildRibbon();
+}
+void NativeFilesViewModel::selectRibbonTab(int index) {
+    if (index<0 || index>5) return;
+    ribbonTabIndex.set(index); ribbonSearchActive.set(index==5); rebuildRibbon();
+}
+void NativeFilesViewModel::resetRibbonSearch() {
+    if (!searchDraft.get().empty()) fileSearchEdited("");
+}
+void NativeFilesViewModel::rebuildRibbon() {
+    using G=NativeStorageRibbonGroup;
+    const bool active=filesActive.get() && !remoteActive.get();
+    const bool selected=!m_selectedPaths.empty();
+    const bool rows=active && m_directoryReady && !m_entries.empty();
+    const auto entry=std::find_if(m_entries.begin(),m_entries.end(),[&](const auto &row){return row.path==m_selected;});
+    const bool preview=entry!=m_entries.end() && !entry->directory && entry->resident.value_or(false);
+    const bool gridSelection=gridActive.get() && bool(onRestoreGridSelection);
+    // TableController has no bulk replacement API; bound the number of
+    // individual toggles until its selection interface can replace a row set.
+    const bool invert=rows && (gridSelection || (!gridActive.get() && m_entries.size()<=256));
+    std::vector<G> groups;
+    switch (ribbonTabIndex.get()) {
+    case 0: groups={
+        {"clipboard","Clipboard",{{"paste","Paste","generalpaste",active && canPasteFiles.get()},{"cut","Cut","generalcut",false},{"copy","Copy","generalcopy",active && canCopyFiles.get()},{"copy-path","Copy path","generalcopy",active && selected && m_directoryReady && m_resolveRequest.empty() && bool(onCopyPaths)}}},
+        {"organize","Organize",{{"move","Move to","move",active && canMove.get()},{"copy-to","Copy to","copyOfFolder",false},{"rename","Rename","rename-asset",active && canRename.get()},{"delete","Delete","generaldelete",active && canTrash.get()}}},
+        {"new","New",{{"new-folder","New folder","nodesnewFolder",active && canCreateFolder.get()},{"import","Import","import-document",active && canImportFiles.get() && bool(onChooseFiles)},{"duplicate","Duplicate","save-copy",active && canDuplicate.get()}}},
+        {"open","Open",{{"open","Open","open-document",active && canOpen.get()},{"open-with","Open with","panel-file-open",false},{"properties","Properties","document-properties",false}}},
+        {"select","Select",{{"select-all","Select all","selectAll",rows && m_selectedPaths.size()<m_entries.size() && (!gridActive.get() || gridSelection)},{"clear","Clear","generalclose",active && selected},{"invert","Invert","direct-select",invert}}}
+    }; break;
+    case 1: groups={
+        {"share","Share",{{"share","Share","cwmShare",active && canShareFiles.get()},{"copy-link","Copy link","generalcopy",false},{"send-copy","Send copy","linked-document",active && canSendToDevice.get()},{"recipients","Recipients","cwmAccess",false}}},
+        {"access","Access",{{"manage-access","Manage access","lock",false},{"add-people","Add people","cwmAccess",false},{"permissions","Permissions","cwmPermissionsGranted",false},{"revoke","Revoke access","generalclose",false}}},
+        {"publish","Publication",{{"publish","Publish post","generalupload",false},{"view-posts","View posts","generalopen",false},{"license","License","panel-license-version",false}}},
+        {"release","Release",{{"release","Create release","package-file",false},{"export-package","Export package","package-file",false},{"export-files","Export files","generalexport",false}}},
+        {"review","Review",{{"resource-id","Resource ID","panel-metadata",false},{"activity","Activity","document-history",false},{"details","Details","document-properties",false}}}
+    }; break;
+    case 2: groups={
+        {"layout","Layout",{{"details-layout","Details","panel-eye-detail",active},{"list","List","list",active},{"grid","Grid","grid",active},{"compact","Compact","list",false}}},
+        {"arrange","Arrange",{{"sort","Sort by","sort-assets",active},{"group","Group by","group",false},{"filter","Filter","filter-assets",false},{"refresh","Refresh","generalrefresh",active && !m_generation.empty()}}},
+        {"panels","Panels",{{"preview","Preview","asset-preview",active && preview},{"inspector","Inspector","webInspector",false},{"agent","Agent","codeAssistantGlobal",false}}},
+        {"display","Display",{{"extensions","Extensions","document-properties",false},{"locations","Locations","asset-location",false},{"status","Status","cwmVerified",false}}},
+        {"navigate","Navigate",{{"back","Back","generalchevronLeft",false},{"forward","Forward","generalchevronRight",false},{"up","Up","generalchevronUp",active && canUp.get()}}}
+    }; break;
+    case 3: groups={
+        {"resource","Resource",{{"properties","Properties","document-properties",false},{"metadata","Metadata","panel-metadata",false},{"copy-id","Copy ID","generalcopy",false},{"open-with","Open with","generalopen",false}}},
+        {"revision","Revision",{{"history","View history","document-history",false},{"compare","Compare","document-history",false},{"commit","Commit revision","generalsave",false},{"restore","Restore revision","generalundo",false}}},
+        {"copies","Copies",{{"locations","View locations","asset-location",false},{"replicate","Replicate","cloud-save",false},{"offline","Keep offline","cloud-save",false}}},
+        {"integrity","Integrity",{{"verify","Verify","cwmVerified",false},{"reindex","Reindex","generalrefresh",false},{"rebuild-preview","Rebuild preview","asset-preview",false}}},
+        {"workflow","Workflow",{{"release","Create release","package-file",false},{"project","Add to project","projectProperties",false},{"activity","Activity","document-history",false}}}
+    }; break;
+    case 4: groups={
+        {"create","Create",{{"new-folder","New folder","nodesnewFolder",active && canCreateFolder.get()},{"new-project","New project","projectModels",false},{"new-canvas","New canvas","generaladd",false}}},
+        {"add-import","Import",{{"add-import-files","Import files…","import-document",active && canImportFiles.get() && bool(onChooseFiles)},{"add-import-folder","Import folder…","nodesfolder",false},{"add-import-models","Import models…","projectModels",false},{"paste","Paste","generalpaste",active && canPasteFiles.get()}}},
+        {"reference","Reference",{{"link-resource","Link resource…","linked-document",false},{"link-external","Link external file…","asset-location",false},{"link-url","Link URL…","linked-document",false}}},
+        {"project","Project",{{"project-add-selection","Add selection…","projectModels",false},{"project-add-resource","Add resource…","linked-document",false},{"project-create-relation","Create relation…","panel-metadata",false}}}
+    }; break;
+    case 5: groups={
+        {"search-media","Media",{{"search-images","Images","fileTypesimage",false},{"search-media","Audio & video","audio-track",false}}},
+        {"search-type","Type",{{"search-all","All files","filter-assets",false},{"search-documents","Documents","fileTypestext",false},{"search-other","Other","fileTypesunknown",false}}}
+    }; break;
+    default: break;
+    }
+    for (std::size_t index=0;index<groups.size();++index) groups[index].divider=index>0 || ribbonSearchActive.get();
+    ribbonGroups.set(std::move(groups));
+}
+void NativeFilesViewModel::invokeRibbon(const std::string &id) {
+    const auto &groups=ribbonGroups.get();
+    if (!fileControlsVisible.get() || !std::any_of(groups.begin(),groups.end(),[&](const auto &group){
+        return std::any_of(group.actions.begin(),group.actions.end(),[&](const auto &action){return action.id==id && action.enabled;});
+    })) return;
+    if (id=="paste") pasteFiles(); else if (id=="copy") copySelected(); else if (id=="copy-path") resolveSelection("copy-path");
+    else if (id=="move") showMove(); else if (id=="rename") showRename(); else if (id=="delete") trashSelected();
+    else if (id=="new-folder") showCreateFolder(); else if (id=="import" || id=="add-import-files") chooseFiles();
+    else if (id=="duplicate") duplicateSelected(); else if (id=="open") openSelected();
+    else if (id=="select-all") ribbonSelectAll(); else if (id=="clear") ribbonClearSelection(); else if (id=="invert") ribbonInvertSelection();
+    else if (id=="share") shareSelected(); else if (id=="send-copy") showSendToDevice();
+    else if (id=="details-layout" || id=="list") showList(); else if (id=="grid") showGrid();
+    else if (id=="sort") onSortMenu(); else if (id=="refresh") refresh(); else if (id=="up") up();
+    else if (id=="preview") previewOpen.set(!previewOpen.get());
+}
+void NativeFilesViewModel::ribbonSelectAll() {
+    if (!gridActive.get()) { selectAll(); return; }
+    if (!onRestoreGridSelection) return;
+    std::vector<std::string> keys; keys.reserve(gridRows.get().size());
+    for (const auto &row:gridRows.get()) keys.push_back(row.id);
+    onRestoreGridSelection(keys); gridSelected(keys);
+}
+void NativeFilesViewModel::ribbonClearSelection() {
+    if (const auto table=controller.get()) (void)table->clear_selection();
+    if (onRestoreGridSelection) onRestoreGridSelection({});
+    setSelection({});
+}
+void NativeFilesViewModel::ribbonInvertSelection() {
+    const std::unordered_set<std::string> selected(m_selectedPaths.begin(),m_selectedPaths.end());
+    if (gridActive.get()) {
+        if (!onRestoreGridSelection) return;
+        std::vector<std::string> keys;
+        for (const auto &row:gridRows.get()) if (!selected.contains(row.path)) keys.push_back(row.id);
+        onRestoreGridSelection(keys); gridSelected(keys); return;
+    }
+    const auto table=controller.get(); if (!table) return;
+    (void)table->clear_selection();
+    for (const auto &entry:m_entries) if (!selected.contains(entry.path)) (void)table->select({entry.path,"name"},false,true);
+    if (const auto selection=table->selection(); selection && *selection) this->selected(**selection);
+    else setSelection({});
 }
 void NativeFilesViewModel::applyModelState(const Value &state) {
     if (string(state,"selectedContainer")!=m_container) return;
@@ -453,40 +696,89 @@ void NativeFilesViewModel::selected(const std::optional<lvui::TableSelection> &s
         }
         const auto selectedRows=table->selected_rows();
         const auto rows=selectedRows?*selectedRows:std::vector<std::string>{};
+        const std::unordered_set<std::string> selectedKeys(rows.begin(),rows.end());
         for (const auto &entry:m_entries)
-            if (std::find(rows.begin(),rows.end(),entry.path)!=rows.end()) paths.push_back(entry.path);
+            if (selectedKeys.contains(entry.path)) paths.push_back(entry.path);
     }
     setSelection(std::move(paths));
 }
 void NativeFilesViewModel::setSelection(std::vector<std::string> paths) {
-    if (paths!=m_selectedPaths) {
+    const bool changed=paths!=m_selectedPaths;
+    if (changed) {
+        previewOpen.set(false);
         closeMove(); closeRemove(); renameOpen.set(false);
-        m_resolveRequest.clear(); m_resolveAction.clear(); m_resolveSelection.clear();
+        m_resolveRequest.clear(); m_resolveAction.clear(); m_resolveSelection.clear(); m_resolvedPaths.clear(); m_resolveCursor=0;
+        m_inspectRequest.clear(); m_inspectToken.clear(); m_inspectPath.clear(); inspectorCreated.set("—"); inspectorContents.set("");
+        inspectorExtraRows.set({}); inspectorPreview.set({}); inspectorHasPreview.set(false);
     }
     m_selectedPaths=std::move(paths);
     m_selected=m_selectedPaths.size()==1 ? m_selectedPaths.front() : std::string{};
     const auto slash=m_selected.find_last_of('/'); renameDraft.set(slash==std::string::npos?m_selected:m_selected.substr(slash+1));
     updateControls(); updateInspector();
+    if (changed) requestInspectorDetails();
 }
 void NativeFilesViewModel::updateInspector() {
     inspectorVisible.set(!m_selectedPaths.empty());
+    inspectorSingle.set(m_selectedPaths.size()==1);
+    if (m_directoryReady && m_loadedRevision==m_directoryRevision) {
+        auto summary=std::to_string(m_count)+" items";
+        if (m_entries.size()==m_count) {
+            const auto folders=std::count_if(m_entries.begin(),m_entries.end(),[](const auto &entry){return entry.directory;});
+            summary+=" · "+std::to_string(folders)+" folders · "+std::to_string(m_entries.size()-folders)+" files";
+        } else summary+=" · "+std::to_string(m_entries.size())+" on this page";
+        summary+=" · "+std::to_string(m_selectedPaths.size())+" selected";
+        if (m_selectedPaths.size()>64) summary+=" · Select up to 64 for file changes";
+        filesSummary.set(std::move(summary));
+    } else filesSummary.set(status.get());
     if (m_selectedPaths.size()!=1) {
         inspectorTitle.set(m_selectedPaths.empty() ? std::string{} : std::to_string(m_selectedPaths.size())+" items selected");
         inspectorKind.set(""); inspectorSize.set(""); inspectorModified.set(""); inspectorPath.set("");
+        inspectorDisplaySize.set(""); inspectorDisplayKind.set(""); inspectorLocation.set(""); inspectorLocality.set(""); inspectorAvailability.set("");
         return;
     }
     const auto entry=std::find_if(m_entries.begin(),m_entries.end(),[&](const auto &e){return e.path==m_selected;});
-    if (entry==m_entries.end()) { inspectorVisible.set(false); return; }
+    if (entry==m_entries.end()) { inspectorVisible.set(false); inspectorSingle.set(false); return; }
     inspectorTitle.set(entry->name); inspectorKind.set(entry->kind); inspectorSize.set(entry->size);
     inspectorModified.set(entry->modified); inspectorPath.set(entry->path);
+    inspectorIcon.set(fileIcon(entry->directory,"",entry->name));
+    inspectorDisplayKind.set(displayKind(entry->directory,entry->kind=="File" ? std::string{} : entry->kind,entry->name));
+    if (inspectorContents.get().empty()) inspectorContents.set(inspectorDisplayKind.get());
+    inspectorDisplaySize.set(entry->directory ? "—" : displaySize(entry->size));
+    inspectorLocation.set(filesLocation.get());
+    inspectorLocality.set(entry->resident ? (*entry->resident ? "Local" : "Remote") : "Unknown");
+    inspectorAvailability.set(entry->resident ? (*entry->resident ? "Available locally" : entry->directory ? "Open folder" : "Download on open") : "Availability unknown");
+}
+void NativeFilesViewModel::requestInspectorDetails() {
+    if (!onInspectFile || !filesActive.get() || remoteActive.get() || !m_directoryReady || m_selected.empty() || m_generation.empty() || m_directoryRevision.empty()) return;
+    const auto entry=std::find_if(m_entries.begin(),m_entries.end(),[&](const auto &row){return row.path==m_selected;});
+    if (entry==m_entries.end() || entry->directory || !entry->resident.value_or(false)) return;
+    m_inspectPath=m_selected; m_inspectGeneration=m_generation; m_inspectRevision=m_directoryRevision;
+    m_inspectRequest=request("directoryResolve",{{"generation",Value(m_generation)},{"revision",Value(m_directoryRevision)},
+                                                {"paths",Value(Value::Array{Value(m_selected)})}});
+    m_inspectToken=m_inspectRequest;
+}
+void NativeFilesViewModel::setInspectorDetails(const std::string &token, const std::string &created, const std::string &contents,
+                                               std::vector<NativeFileInformationRow> rows,
+                                               std::shared_ptr<const ii::gui::RasterImage> preview) {
+    if (token.empty() || token!=m_inspectToken || m_inspectPath!=m_selected ||
+        m_inspectGeneration!=m_generation || m_inspectRevision!=m_directoryRevision) return;
+    inspectorCreated.set(created.empty()?"—":created);
+    if (!contents.empty()) inspectorContents.set(contents);
+    inspectorExtraRows.set(std::move(rows)); inspectorHasPreview.set(bool(preview)); inspectorPreview.set(std::move(preview));
+}
+void NativeFilesViewModel::inspectorAction(const std::string &action, const lvui::ListFooterSlot &) {
+    if (action=="primary") openSelected();
+    else if (action=="secondary") revealSelected();
 }
 void NativeFilesViewModel::requestThumbnails() {
     if (!gridActive.get() || !onThumbnails || !m_thumbnailRequest.empty() || m_generation.empty()
         || m_loadedRevision!=m_directoryRevision) return;
     std::vector<std::string> rows, paths;
     const auto &grid=gridRows.get();
-    for (std::size_t index=0;index<grid.size() && index<m_entries.size();++index)
-        if (!grid[index].hasThumbnail && m_entries[index].previewable) {
+    const std::unordered_set<std::string> visible(m_visibleGridKeys.begin(),m_visibleGridKeys.end());
+    for (std::size_t index=0;index<grid.size() && index<m_entries.size() && rows.size()<64;++index)
+        if (!grid[index].hasThumbnail && m_entries[index].previewable && !m_thumbnailAttempted.contains(grid[index].id) &&
+            (visible.empty() || visible.contains(grid[index].id))) {
             rows.push_back(grid[index].id); paths.push_back(m_entries[index].path);
         }
     if (rows.empty()) return;
@@ -494,6 +786,7 @@ void NativeFilesViewModel::requestThumbnails() {
     m_thumbnailRequest=request("directoryResolve",{{"generation",Value(m_generation)},{"revision",Value(m_directoryRevision)},
                                                    {"paths",Value(std::move(values))}});
     if (m_thumbnailRequest.empty()) return;
+    m_thumbnailAttempted.insert(rows.begin(),rows.end());
     m_thumbnailRows=std::move(rows); m_thumbnailPaths=std::move(paths);
     m_thumbnailGeneration=m_generation; m_thumbnailRevision=m_directoryRevision;
 }
@@ -513,17 +806,28 @@ void NativeFilesViewModel::selectAll() {
 }
 void NativeFilesViewModel::showList() {
     if (!gridActive.get()) return;
-    gridActive.set(false); (void)controller.get()->clear_selection(); setSelection({});
+    if (const auto table=controller.get()) {
+        (void)table->clear_selection();
+        if (!m_selectedPaths.empty() && m_selectedPaths.size()==m_entries.size()) (void)table->select_all();
+        else for (const auto &selected:m_selectedPaths) (void)table->select({selected,"name"},false,true);
+    }
+    m_visibleGridKeys.clear(); m_thumbnailAttempted.clear(); gridActive.set(false); updateControls();
 }
 void NativeFilesViewModel::showGrid() {
     if (gridActive.get()) return;
-    (void)controller.get()->clear_selection(); setSelection({}); gridActive.set(true); updateControls(); requestThumbnails();
+    std::vector<std::string> keys;
+    const std::unordered_set<std::string> selectedPaths(m_selectedPaths.begin(),m_selectedPaths.end());
+    for (const auto &row:gridRows.get())
+        if (selectedPaths.contains(row.path)) keys.push_back(row.id);
+    if (onRestoreGridSelection) onRestoreGridSelection(keys);
+    gridActive.set(true); updateControls(); requestThumbnails();
 }
 void NativeFilesViewModel::gridSelected(const std::vector<std::string> &keys) {
     if (!gridActive.get()) return;
     std::vector<std::string> paths;
+    const std::unordered_set<std::string> selectedKeys(keys.begin(),keys.end());
     for (const auto &row:gridRows.get())
-        if (std::find(keys.begin(),keys.end(),row.id)!=keys.end()) paths.push_back(row.path);
+        if (selectedKeys.contains(row.id)) paths.push_back(row.path);
     setSelection(std::move(paths));
 }
 void NativeFilesViewModel::gridActivated(const std::string &key) {
@@ -533,6 +837,19 @@ void NativeFilesViewModel::gridActivated(const std::string &key) {
     if (row==rows.end() || !canOpen.get() || m_selected!=row->path) return;
     openSelected();
 }
+void NativeFilesViewModel::gridVisibleChanged(const std::vector<std::string> &keys) {
+    m_visibleGridKeys=keys; requestThumbnails();
+}
+bool NativeFilesViewModel::fileBrowserInput(const ii::gui::WidgetInput &input) {
+    if (input.kind!=ii::gui::WidgetInputKind::key_down || input.key!=ii::gui::WidgetKey::space ||
+        input.text_input_active || input.native_control_active || input.native_navigation_active ||
+        input.alt || input.control || input.meta || input.shift || !filesActive.get() || remoteActive.get()) return false;
+    const auto entry=std::find_if(m_entries.begin(),m_entries.end(),[&](const auto &row){return row.path==m_selected;});
+    if (entry==m_entries.end() || entry->directory || !entry->resident.value_or(false)) return false;
+    previewOpen.set(!previewOpen.get()); return true;
+}
+void NativeFilesViewModel::closePreview() { previewOpen.set(false); }
+void NativeFilesViewModel::openPreviewFile() { closePreview(); openSelected(); }
 void NativeFilesViewModel::chooseModels() {
     if (!canImportModels.get() || !onChooseModels) return;
     m_choosingModels=true; m_chooseContainer=m_container; updateControls(); onChooseModels();
@@ -610,16 +927,25 @@ void NativeFilesViewModel::openSelected() {
     else activity.set("Preparing file");
     updateControls();
 }
+void NativeFilesViewModel::activateTableRow(const std::string &row) {
+    if (!gridActive.get() && row==m_selected && canOpen.get()) openSelected();
+}
 void NativeFilesViewModel::resolveSelection(const std::string &action) {
     if ((action=="copy" && !canCopyFiles.get()) || (action=="reveal" && !canRevealFile.get())
+        || (action=="copy-path" && (m_selectedPaths.empty() || !m_directoryReady || !m_resolveRequest.empty() || !onCopyPaths))
         || (action=="share" && !canShareFiles.get()) || (action=="send" && !canSendToDevice.get())) return;
-    Value::Array paths; for (const auto &path:m_selectedPaths) paths.emplace_back(path);
     m_resolveSelection=m_selectedPaths; m_resolveGeneration=m_generation; m_resolveRevision=m_directoryRevision; m_resolveAction=action;
-    m_resolveRequest=request("directoryResolve",{{"generation",Value(m_generation)},{"revision",Value(m_directoryRevision)},
-                                                {"paths",Value(std::move(paths))}});
-    if (m_resolveRequest.empty()) { m_resolveSelection.clear(); m_resolveAction.clear(); }
+    m_resolvedPaths.clear(); m_resolveCursor=0; requestResolveBatch();
+    if (m_resolveRequest.empty()) { m_resolveSelection.clear(); m_resolveAction.clear(); m_resolvedPaths.clear(); }
     else activity.set("Preparing the selected files");
     updateControls();
+}
+void NativeFilesViewModel::requestResolveBatch() {
+    Value::Array paths;
+    const auto end=m_resolveCursor+std::min<std::size_t>(64,m_resolveSelection.size()-m_resolveCursor);
+    for (auto index=m_resolveCursor;index<end;++index) paths.emplace_back(m_resolveSelection[index]);
+    m_resolveRequest=request("directoryResolve",{{"generation",Value(m_resolveGeneration)},{"revision",Value(m_resolveRevision)},
+                                                {"paths",Value(std::move(paths))}});
 }
 void NativeFilesViewModel::copySelected() { resolveSelection("copy"); }
 void NativeFilesViewModel::revealSelected() { resolveSelection("reveal"); }
@@ -655,8 +981,8 @@ void NativeFilesViewModel::pasteFiles() {
     filesChosen(paths);
 }
 void NativeFilesViewModel::up() { if (canUp.get()) open(m_wantedPath.substr(0,m_wantedPath.find_last_of('/'))); }
-void NativeFilesViewModel::previous() { if (canPrevious.get()) { m_offset-=std::min<std::size_t>(m_offset,64); m_loadedRevision.clear(); clearRows(); requestPage(); updateControls(); } }
-void NativeFilesViewModel::next() { if (canNext.get()) { m_offset+=64; m_loadedRevision.clear(); clearRows(); requestPage(); updateControls(); } }
+void NativeFilesViewModel::previous() { if (canPrevious.get()) { m_restoreSelection.clear(); m_windowOffset-=std::min<std::size_t>(m_windowOffset,lvui::table_maximum_rows); m_offset=m_windowOffset; m_loadedRevision.clear(); clearRows(); requestPage(); updateControls(); } }
+void NativeFilesViewModel::next() { if (canNext.get()) { m_restoreSelection.clear(); m_windowOffset+=lvui::table_maximum_rows; m_offset=m_windowOffset; m_loadedRevision.clear(); clearRows(); requestPage(); updateControls(); } }
 void NativeFilesViewModel::refresh() {
     if (!m_generation.empty() && m_stateRequest.empty()) m_stateRequest=request("directoryState");
     queryJobs();
@@ -685,8 +1011,13 @@ void NativeFilesViewModel::searchEdited(const std::string &value) {
     }
     modelCards.set(std::move(visible));
 }
+void NativeFilesViewModel::fileSearchEdited(const std::string &value) {
+    searchEdited(value);
+    if (onSearchChanged) onSearchChanged(value);
+    search();
+}
 void NativeFilesViewModel::search() {
-    if (searchDraft.get().size()>1024) { status.set("Search text is too long"); return; }
+    if (searchDraft.get().size()>1024) { status.set("Search text is too long"); filesSummary.set(status.get()); return; }
     m_search=searchDraft.get(); open(m_wantedPath);
 }
 void NativeFilesViewModel::setSort(const std::string &field,const std::string &label) {
@@ -708,7 +1039,7 @@ void NativeFilesViewModel::selectSection(std::string root) {
             m_search.clear(); searchDraft.set("");
             if (onSearchChanged) onSearchChanged("");
         }
-        m_wantedPath=m_root; updateOverview(m_wantedPath); path.set(m_root); clearRows(); updateControls(); return;
+        m_restoreSelection.clear(); m_wantedPath=m_root; updateOverview(m_wantedPath); path.set(m_root); clearRows(); updateControls(); return;
     }
     open(m_root);
 }
@@ -743,6 +1074,12 @@ void NativeFilesViewModel::updateOverview(const std::string &value) {
     const bool wasVisible=photosOverview.get() && m_storageVisible;
     photosOverview.set(photos);
     modelsOverview.set(value=="Models" && m_root=="Models");
+    auto location=std::string("Society");
+    for (const auto character:value) location+=character=='/' ? " / " : std::string(1,character);
+    if (!value.empty()) location.insert(7," / ");
+    filesLocation.set(std::move(location));
+    ribbonSearchScope.set("Current view: "+value);
+    updateStorageLayout();
     if (onPhotoVisibilityChanged && wasVisible!=(photos && m_storageVisible))
         onPhotoVisibilityChanged(photos && m_storageVisible);
 }
@@ -1064,6 +1401,7 @@ void NativeFilesViewModel::updateJob(const Value &job,const std::string &id) {
     } else activity.set("File job "+state);
 }
 void NativeFilesViewModel::disconnected() {
+    m_restoreSelection.clear();
     if (!m_operationRequests.empty()) activity.set("A submitted operation may still be running; check its result before retrying");
     else if (!m_activateRequest.empty()) activity.set("File preparation was interrupted; reconnect and try again");
     for (const auto &[id,target]:m_requestTargets) { (void)id; recordError(target,"Submission outcome unknown; verify before retrying"); }
@@ -1077,18 +1415,19 @@ void NativeFilesViewModel::disconnected() {
     const bool hadContainer=!m_container.empty();
     m_container.clear(); activeContainer.set(""); m_generation.clear(); m_directoryRevision.clear(); m_openRequest.clear(); m_pageRequest.clear(); m_stateRequest.clear(); m_activateRequest.clear(); m_openingFile.clear();
     m_remoteRequests.clear(); m_remoteDevice.clear(); m_remotePeer.clear(); remoteActive.set(false); remoteEntries.set({}); setStorageTargets({},{},{});
+    updateStorageLayout();
     m_remoteBusy=false; m_remoteNeedsBrowse=false;
     m_modelRequests.clear(); closeModelMenu(); modelJobs.set({}); modelJobItems.set({}); hasModelJobs.set(false);
     hasMoreModelItems.set(false); canCancelModelImport.set(false); m_modelCurrentJob.clear(); m_modelSelectedJob.clear();
     nearbyTargets.set({}); deviceSignedIn.set(false); m_pairingQr.clear(); pairingHasQr.set(false); pairingImage.set({});
     if (hadContainer && onContainerChanged) onContainerChanged("");
     m_directoryReady=false; closeCreateFolder();
-    clearRows(); updateControls(); canReconnect.set(true); status.set("Society backend disconnected");
+    clearRows(); updateControls(); canReconnect.set(true); status.set("Society backend disconnected"); filesSummary.set(status.get());
 }
 void NativeFilesViewModel::backendError(std::string message) {
     disconnected();
     if (message.empty()) message="Society backend error";
-    status.set(message);recordError({},message);
+    status.set(message); filesSummary.set(status.get()); recordError({},message);
 }
 void NativeFilesViewModel::resize(double width, double height) {
     const auto &tokens=lvui::default_style_tokens();
@@ -1103,10 +1442,35 @@ void NativeFilesViewModel::resizeStorage(double width, double height) {
     const auto footer = lvui::default_style_tokens().number("--lvrs-theme-metrics-space-32").value();
     storageWidth.set(std::max(0.0, width));
     storageHeight.set(std::max(0.0, height));
+    quickPreviewWidth.set(std::min(520.0,std::max(0.0,storageWidth.get()-48.0)));
+    quickPreviewImageWidth.set(std::max(1.0,quickPreviewWidth.get()-48.0));
+    quickPreviewImageHeight.set(std::min(512.0,std::max(160.0,storageHeight.get()*0.55)));
     navigationWidth.set(std::min(228.0, storageWidth.get()));
     tableWidth.set(std::max(0.0, storageWidth.get() - navigationWidth.get()));
     tableHeight.set(std::max(0.0, storageHeight.get() - footer));
     remoteListWidth.set(std::max(0.0,tableWidth.get()-24));
     remoteListHeight.set(std::max(0.0,tableHeight.get()-120));
     modelListHeight.set(std::max(0.0,tableHeight.get()-3*footer));
+    updateStorageLayout();
+}
+void NativeFilesViewModel::updateStorageLayout() {
+    const auto &tokens=lvui::default_style_tokens();
+    const auto inset=tokens.number("--lvrs-theme-metrics-space-24").value();
+    const auto row=tokens.number("--lvrs-theme-metrics-space-32").value();
+    const bool files=filesActive.get() && !remoteActive.get();
+    const bool inspector=files && tableWidth.get()>=1000.0;
+    const auto panel=inspector ? inspectorOuterWidth.get() : 0.0;
+    const auto outer=std::max(0.0,tableWidth.get()-panel);
+    const auto padding=files ? inset : 0.0;
+    // Figma: 40-pixel tabs, 2-pixel gaps around a 106-pixel command row,
+    // a one-pixel divider, and the 8-pixel gap before the file content.
+    const auto ribbon=files ? 159.0 : 0.0;
+    fileControlsVisible.set(files); showInspectorPanel.set(inspector); fileInset.set(padding);
+    ribbonWidth.set(std::max(1.0,tableWidth.get()-2*padding)); ribbonHeight.set(ribbon);
+    storageContentHeight.set(std::max(0.0,tableHeight.get()-ribbon));
+    browserOuterWidth.set(outer); browserWidth.set(std::max(0.0,outer-2*padding));
+    browserHeight.set(std::max(0.0,storageContentHeight.get()-padding-(files ? row+inset : 0.0)));
+    fileSearchWidth.set(std::max(1.0,std::min(205.0,browserWidth.get()-151.0)));
+    const auto columns=std::max(1.0,std::floor(browserWidth.get()/160.0));
+    gridTileSize.set(std::max(1.0,browserWidth.get()/columns-inset/2));
 }

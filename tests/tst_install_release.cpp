@@ -13,13 +13,15 @@ int main(int argc, char **argv) {
     CTEST_CHECK(file.open(QIODevice::ReadOnly));
     const auto catalog = file.readAll();
     using Platform = EnvironmentAppsModel::DistributionPlatform;
-    EnvironmentAppsModel available({}, catalog, Platform::MacOSArm64, {}, [](const QString &) { return QString{}; });
-    // A published installer remains a separate download; it is not an app
-    // image and must never be admitted to Society's managed install path.
-    CTEST_CHECK(available.installRelease("congregation").isEmpty());
     auto root = QJsonDocument::fromJson(catalog).object();
     auto products = root.value("products").toArray();
     auto congregation = products.at(0).toObject();
+    congregation.remove("applicationImage");
+    products.replace(0, congregation); root.insert("products", products);
+    EnvironmentAppsModel available({}, QJsonDocument(root).toJson(), Platform::MacOSArm64, {}, [](const QString &) { return QString{}; });
+    // A published installer remains a separate download; it is not an app
+    // image and must never be admitted to Society's managed install path.
+    CTEST_CHECK(available.installRelease("congregation").isEmpty());
     const QJsonObject image{{"format", "iiapp1"}, {"sizeBytes", 500},
         {"sha256", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},
         {"url", "https://downloads.iisacc.com/archive/congregation/macos-arm64/0.2.0/Congregation.iiapp"}};

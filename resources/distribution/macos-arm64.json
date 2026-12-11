@@ -10,7 +10,13 @@
       "sizeBytes": 141459694,
       "sha256": "cc6eae963d6c6e7c21100a8553cf0aa77e758dab3666b5e1ab7a950da16f5415",
       "url": "https://downloads.iisacc.com/archive/congregation/macos-arm64/0.2.0/Congregation.pkg",
-      "published": true
+      "published": true,
+      "applicationImage": {
+        "format": "iiapp1",
+        "url": "https://downloads.iisacc.com/archive/congregation/macos-arm64/0.2.0/Congregation-0.2.0.iiapp",
+        "sizeBytes": 325212864,
+        "sha256": "e2fb034bcaa225bad8dbdeaa3becd354d93231f05d0cf65451dbda94a1b157a7"
+      }
     },
     {
       "id": "dreamscapes",
@@ -19,7 +25,14 @@
       "sizeBytes": 64786186,
       "sha256": "ad45258f0e20edaf6e5caa02a017d31581fcbcc818d501426bdd8d43e3923edd",
       "url": "https://downloads.iisacc.com/archive/dreamscapes/macos-arm64/0.2.1/iisacc-Dreamscapes-0.2.1-macos-arm64.pkg",
-      "published": true
+      "published": true,
+      "applicationImage": {
+        "format": "iiapp1",
+        "url": "https://downloads.iisacc.com/archive/dreamscapes/macos-arm64/0.2.1/Dreamscapes-0.2.1.iiapp",
+        "sizeBytes": 228046200,
+        "sha256": "bf786608f102a7b2f159a15b94361a2d42f3e193e71e98fe7098427787f1d2c5"
+      }
     }
-  ]
+  ],
+  "catalogUrl": "https://iisacc.com/distribution/macos-arm64.json"
 }

@@ -37,6 +37,7 @@ private slots:
         QCOMPARE(request.value("deviceId").toString(), QString(64, 'a'));
         QCOMPARE(request.value("currentVersion").toString(), QString("0.1.0"));
         QCOMPARE(request.value("action").toString(), QString("check"));
+        QCOMPARE(request.value("releaseChannel").toString(), QString("application"));
         QVERIFY(!request.contains("password")); QVERIFY(!request.contains("token"));
         QCOMPARE(QJsonDocument::fromJson(QByteArray::fromStdString(*value)).object().value("version").toString(), QString("0.2.0"));
         {
@@ -54,11 +55,13 @@ private slots:
         QCOMPARE(server.updateRequests.size(), 3);
         QCOMPARE(server.updateRequests.last().value("deltaFrom").toString(), QString("0.1.0"));
         QCOMPARE(server.updateRequests.last().value("deltaFormat").toString(), QString("iiapp1"));
+        QCOMPARE(server.updateRequests.last().value("releaseChannel").toString(), QString("application"));
         server.updateHang = true; finished = false;
         feed.grant("society", "macos-arm64", "0.2.0", "ec027e9f-5625-441f-9cf8-77cbac492dcb",
                    [&](auto, auto) { finished = true; });
         QTRY_COMPARE(server.updateRequests.size(), 4);
         QCOMPARE(server.updateRequests.last().value("action").toString(), QString("grant"));
+        QVERIFY(!server.updateRequests.last().contains("releaseChannel"));
         feed.cancel(); QTest::qWait(30); QVERIFY(!finished);
         server.updateHang = false; finished = false;
         feed.check("dreamscapes", "macos-arm64", "0.1.1", [&](auto body, auto) { value = std::move(body); finished = true; });

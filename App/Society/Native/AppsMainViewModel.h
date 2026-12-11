@@ -26,14 +26,14 @@ struct AppsMainProduct final {
 using AppsMainNotification = society::notifications::AppsNotificationEntry;
 
 /// The installer reports stages independently of whether an app is installed.
-enum class AppsInstallPhase { idle, checkingUpdate, downloading, verifying, installing, handingOff, handedOff, storeOpened, failed, openFailed };
+enum class AppsInstallPhase { idle, checkingUpdate, downloading, verifying, installing, removing, handingOff, handedOff, storeOpened, failed, removeFailed, openFailed };
 
 /// A single input to the UI-thread state transition. Callers own all external
 /// work and pass value snapshots; unused fields carry no authority.
 struct AppsMainCommand final {
     enum class Kind { catalogue, unavailable, search, all, installed, select, operation, primaryAction, resize, refresh,
                       accountState, accountAction, appsPage, storagePage, storageSearch,
-                      license, dismissNotification, clearNotifications };
+                      license, dismissNotification, clearNotifications, requestUninstall, cancelUninstall, confirmUninstall };
     Kind kind = Kind::catalogue;
     std::vector<AppsMainProduct> products;
     std::string text, id;
@@ -47,7 +47,7 @@ struct AppsMainCommand final {
 
 /// A requested effect, returned to the external coordinator without executing it.
 struct AppsMainEffect final {
-    enum class Kind { none, install, update, open, cancel, refresh, account };
+    enum class Kind { none, install, update, open, cancel, refresh, account, uninstall };
     Kind kind = Kind::none;
     std::string productId;
 };
@@ -69,6 +69,8 @@ struct AppsMainViewModel final {
     ii::core::Observable<bool> hasSelection{false}, detailHasIcon{false}, actionVisible{false};
     ii::core::Observable<bool> compact{false}, canBrowse{false}, canRetryCatalogue{false};
     ii::core::Observable<bool> accountReady{false}, accountAuthenticated{false};
+    ii::core::Observable<bool> uninstallVisible{false}, uninstallConfirmOpen{false};
+    ii::core::Observable<std::string> uninstallTitle, uninstallPrompt;
     ii::core::Observable<bool> appsPage{true}, storagePage{false};
     ii::core::Observable<double> viewportWidth{1100}, viewportHeight{720}, bodyHeight{664};
     ii::core::Observable<double> contentWidth{842}, catalogWidth{380}, detailWidth{390};
@@ -88,6 +90,7 @@ struct AppsMainViewModel final {
     /// These ports are installed by the external coordinator and borrowed by
     /// the generated view for its lifetime. Invoking them is a UI event only.
     std::function<void()> showAll, showInstalled, primaryAction, retryCatalogue, openAccount, openNotifications;
+    std::function<void()> requestUninstall = [] {}, cancelUninstall = [] {}, confirmUninstall = [] {};
     // A detached preview has no navigation coordinator; activating either
     // button is inert until the host installs its event handlers.
     std::function<void()> showAppsPage = [] {}, showStoragePage = [] {};
@@ -107,6 +110,7 @@ private:
     bool installedOnly_ = false;
     bool catalogueAvailable_ = true;
     std::string operationId_, operationMessage_;
+    std::string pendingUninstallId_;
     AppsInstallPhase phase_ = AppsInstallPhase::idle;
     std::string storageSearch_;
     society::notifications::AppsNotificationFeed feed_;

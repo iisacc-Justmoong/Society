@@ -6,6 +6,7 @@
 #include <iiSocietyHelper>
 #include <memory>
 #include <functional>
+#include <atomic>
 #include <utility>
 namespace iiSocietyHelper { class LocalService; }
 namespace society::license { class LicenseVerifier; }
@@ -46,6 +47,12 @@ class AccountController : public AccountSession
     using BrokerAccountRevision = std::function<QByteArray(AccountController *)>;
     void setBrokerAccountRevision(BrokerAccountRevision revision) { brokerAccountRevision_ = std::move(revision); }
     void prewarmLocalLicenses();
+    // The daemon injects the storage owner. The broker transfers only an
+    // already authenticated account location or an explicit user selection;
+    // credentials and GUI objects are never passed to the background worker.
+    using ContainerRecoveryHandler = std::function<void(QString, QString, bool,
+        std::shared_ptr<std::atomic_bool>, std::function<void(QString)>)>;
+    void setContainerRecoveryHandler(ContainerRecoveryHandler handler) { containerRecovery_ = std::move(handler); }
     bool startLocalLicenseBroker(const QString &directory = {}, bool startHelper = true);
     bool startLocalHelperBroker(const QString &directory = {});
     QString localLicenseBrokerPath() const { return localBroker_.fullServerName(); }
@@ -83,6 +90,7 @@ class AccountController : public AccountSession
     void withBrokerAccount(QObject*, std::function<void(AccountController*)>);
     bool brokerAccountIsCurrent(AccountController*) const;
     BrokerAccountFactory brokerAccountFactory_;
+    ContainerRecoveryHandler containerRecovery_;
     struct BrokerWaiter { QPointer<QObject> scope; std::function<void(AccountController*)> done; };
     BrokerAccountRevision brokerAccountRevision_;
     QPointer<AccountController> brokerAccount_;

@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/SingleAppBuild.md",
-    "sha256": "7f9d3dfe83e38c3a3afb2f6f8cb6ba4f2fb3c9ccf9e1271a7e3ceff695c4dffe",
-    "bytes": 30491,
-    "line_count": 255,
+    "sha256": "5e0a98a21c30954d539d393796d937b07fe023088a0ca3d910798ea3fdf70a1e",
+    "bytes": 34536,
+    "line_count": 279,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -70,7 +70,7 @@
       "kind": "paragraph",
       "start_line": 7,
       "end_line": 7,
-      "raw": "macOS Apple Silicon의 배포 빌드는 `resources/iiSDKBuilder/macos-arm64-release.json`을 사용한다. 이 설정은 컴파일 전용 모드와 빌드 중 앱 실행을 끄고 iiSDKBuilder의 패키지 생성을 명시적으로 켠다. 기기에 설치된 SDK의 위치와 서명 자격 증명이 자동으로 발견되지 않는 환경에서는 해당 CMake 입력을 별도로 제공한다.\n",
+      "raw": "주 앱과 독립 네이티브 보조 뷰는 키보드 포커스 표시를 구분하는 iiGUI 0.6.4 이상을 요구한다. macOS에서는 호환되는 제품 로컬 `iiGUI-focus-stage`를 우선하며, 오래된 로컬 패키지는 자동 선택하지 않는다. 선택된 iiGUI와 iiSDKCore의 실행 ABI도 기존 구성 검사로 확인한다. 로컬 스테이징 패키지는 전역 SDK 설치본이나 저장소에 추적되는 배포본이 아니므로 다른 빌드 환경은 호환되는 자체 SDK 설치본을 제공해야 한다.\n",
       "id": "b000007"
     },
     {
@@ -81,43 +81,41 @@
       "raw": "\n"
     },
     {
-      "kind": "fenced_code",
+      "kind": "paragraph",
       "start_line": 9,
-      "end_line": 12,
-      "raw": "```sh\n../../SDK/iiSDKBuilder/build/iisdk-builder build \\\n  --manifest resources/iiSDKBuilder/macos-arm64-release.json --platform host\n```\n",
-      "language": "sh",
-      "code": "../../SDK/iiSDKBuilder/build/iisdk-builder build \\\n  --manifest resources/iiSDKBuilder/macos-arm64-release.json --platform host\n",
-      "closed": true,
+      "end_line": 9,
+      "raw": "2026-12-11 포커스 수정의 iiSDKBuilder 제품 빌드와 전체 빌드는 성공했다. 회귀의 통과·건너뜀·직접 실행 제외 항목과 최초 사진 시험 실패 및 재시험, 자동 오프스크린 실행 이력은 [앱 메인 창 계약](AppsMainWindow.md#선택과-키보드-포커스)에 기록한다.\n",
       "id": "b000009"
     },
     {
       "id": "b000010",
       "kind": "blank",
-      "start_line": 13,
-      "end_line": 13,
+      "start_line": 10,
+      "end_line": 10,
       "raw": "\n"
     },
     {
       "kind": "paragraph",
-      "start_line": 14,
-      "end_line": 14,
-      "raw": "주 앱의 `CFBundleIconFile`과 `Society.icns`를 이용해 iiSDKBuilder가 제품 폴더의 Finder 아이콘을 패키지 페이로드에 포함한다. 설치 후 별도로 아이콘을 적용하는 단계는 필요하지 않다. 독립 Uninstaller도 패키징 전에 빌드가 선택한 LVUI와 iiSDKCore 런타임을 배치하고 필수 심벌 및 선택된 SDK의 아키텍처 UUID를 검사한다. 컴파일 전용 모드에서는 이 배치와 서명을 수행하지 않는다. `Society.MacUninstallerDeployment`는 선택된 입력과 모드별 동작을 가짜 배포 도구로 검증한다.\n",
+      "start_line": 11,
+      "end_line": 11,
+      "raw": "macOS Apple Silicon의 배포 빌드는 `resources/iiSDKBuilder/macos-arm64-release.json`을 사용한다. 이 설정은 컴파일 전용 모드와 빌드 중 앱 실행을 끄고 iiSDKBuilder의 패키지 생성을 명시적으로 켠다. 기기에 설치된 SDK의 위치와 서명 자격 증명이 자동으로 발견되지 않는 환경에서는 해당 CMake 입력을 별도로 제공한다.\n",
       "id": "b000011"
     },
     {
       "id": "b000012",
       "kind": "blank",
-      "start_line": 15,
-      "end_line": 15,
+      "start_line": 12,
+      "end_line": 12,
       "raw": "\n"
     },
     {
-      "kind": "heading",
-      "start_line": 16,
+      "kind": "fenced_code",
+      "start_line": 13,
       "end_line": 16,
-      "raw": "## 2026-11-29 macOS 로컬 설치\n",
-      "level": 2,
-      "title": "2026-11-29 macOS 로컬 설치",
+      "raw": "```sh\n../../SDK/iiSDKBuilder/build/iisdk-builder build \\\n  --manifest resources/iiSDKBuilder/macos-arm64-release.json --platform host\n```\n",
+      "language": "sh",
+      "code": "../../SDK/iiSDKBuilder/build/iisdk-builder build \\\n  --manifest resources/iiSDKBuilder/macos-arm64-release.json --platform host\n",
+      "closed": true,
       "id": "b000013"
     },
     {
@@ -130,51 +128,53 @@
     {
       "kind": "paragraph",
       "start_line": 18,
-      "end_line": 24,
-      "raw": "Society 소스 `18127641a03fe2b8a5486928b0cdfdb70921426f`를 작업 공간의\niiSDKBuilder로 macOS arm64에 직접 빌드했다. 빌더는 Society, Daemon,\nUninstaller 세 실행 파일을 검증했으며 제품 폴더를 수동으로 구성해\n`/Applications/Society/`에 설치했다. 기존 설치 패키지는 다시 생성하지 않았다.\n본 앱과 Daemon의 설치 실행 파일 해시는 빌드 결과와 같고, Uninstaller는\n설치 사본을 Developer ID로 다시 서명한 뒤 동일한 Mach-O UUID를 확인했다.\n세 앱의 중첩 서명 검사와 제품 폴더 아이콘 리소스 검사를 통과했다.\n",
+      "end_line": 18,
+      "raw": "주 앱의 `CFBundleIconFile`과 `Society.icns`를 이용해 iiSDKBuilder가 제품 폴더의 Finder 아이콘을 패키지 페이로드에 포함한다. 설치 후 별도로 아이콘을 적용하는 단계는 필요하지 않다. 독립 Uninstaller도 패키징 전에 빌드가 선택한 LVUI와 iiSDKCore 런타임을 배치하고 필수 심벌 및 선택된 SDK의 아키텍처 UUID를 검사한다. 컴파일 전용 모드에서는 이 배치와 서명을 수행하지 않는다. `Society.MacUninstallerDeployment`는 선택된 입력과 모드별 동작을 가짜 배포 도구로 검증한다.\n",
       "id": "b000015"
     },
     {
       "id": "b000016",
       "kind": "blank",
-      "start_line": 25,
-      "end_line": 25,
+      "start_line": 19,
+      "end_line": 19,
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
-      "start_line": 26,
-      "end_line": 32,
-      "raw": "설치·번들 구성 관련 비실행 CTest 12개가 통과했으며 이 중 두 개는 시험 환경\n설정과 정리이다. 본 앱과 실제 서비스는\n이번 설치 중 실행하거나 전환하지 않았다. 기존 사용자 로그인 서비스 두 개는\n이전 앱의 실행 파일을 계속 사용하고 있으므로 새 데몬이 실행 중이라고\n간주하면 안 된다. 설치본은 Apple 공증을 받지 않아 `spctl` 평가에서\n`Unnotarized Developer ID`로 거부된다. 설치된 본 앱에는 quarantine 속성이\n없지만 실제 실행은 확인하지 않았다. 당시 설치한 Uninstaller는 자리 표시자이다.\n",
+      "kind": "heading",
+      "start_line": 20,
+      "end_line": 20,
+      "raw": "## 2026-11-29 macOS 로컬 설치\n",
+      "level": 2,
+      "title": "2026-11-29 macOS 로컬 설치",
       "id": "b000017"
     },
     {
       "id": "b000018",
       "kind": "blank",
-      "start_line": 33,
-      "end_line": 33,
+      "start_line": 21,
+      "end_line": 21,
       "raw": "\n"
     },
     {
-      "id": "b000019",
       "kind": "paragraph",
-      "start_line": 34,
-      "end_line": 34,
-      "raw": "기존 단일 앱 iOS 구성에서 독립 실행형 XCTest UI 실행기는 비활성화되며 집계 가드는 두 번째 앱이 생성되기 전에 빌드를 거부한다. 상호 작용 테스트 Swift 소스는 러너 프리 하네스에 계속 사용할 수 있다. macOS 다중 앱 패키지 검증은 이 iOS 제약을 해소하지 않는다.\n"
+      "start_line": 22,
+      "end_line": 28,
+      "raw": "Society 소스 `18127641a03fe2b8a5486928b0cdfdb70921426f`를 작업 공간의\niiSDKBuilder로 macOS arm64에 직접 빌드했다. 빌더는 Society, Daemon,\nUninstaller 세 실행 파일을 검증했으며 제품 폴더를 수동으로 구성해\n`/Applications/Society/`에 설치했다. 기존 설치 패키지는 다시 생성하지 않았다.\n본 앱과 Daemon의 설치 실행 파일 해시는 빌드 결과와 같고, Uninstaller는\n설치 사본을 Developer ID로 다시 서명한 뒤 동일한 Mach-O UUID를 확인했다.\n세 앱의 중첩 서명 검사와 제품 폴더 아이콘 리소스 검사를 통과했다.\n",
+      "id": "b000019"
     },
     {
       "id": "b000020",
       "kind": "blank",
-      "start_line": 35,
-      "end_line": 35,
+      "start_line": 29,
+      "end_line": 29,
       "raw": "\n"
     },
     {
-      "id": "b000021",
       "kind": "paragraph",
-      "start_line": 36,
+      "start_line": 30,
       "end_line": 36,
-      "raw": "계정과 데몬 테스트 대상은 컴파일 정의가 생성되기 전에 같은 데몬 실행 가능 파일을 해결합니다. macOS 에서는 정통 Society 번들로 의존하며 Contents/ MacOS / SocietyDaemon 헬퍼를 사용합니다. 계정 테스트 설정은 이 경로가 비어있지 않고 실행 가능함을 확인하므로 빈 QProcess 명령이 원인을 가리키기 전에 패키징 회귀가 실패합니다.\n"
+      "raw": "설치·번들 구성 관련 비실행 CTest 12개가 통과했으며 이 중 두 개는 시험 환경\n설정과 정리이다. 본 앱과 실제 서비스는\n이번 설치 중 실행하거나 전환하지 않았다. 기존 사용자 로그인 서비스 두 개는\n이전 앱의 실행 파일을 계속 사용하고 있으므로 새 데몬이 실행 중이라고\n간주하면 안 된다. 설치본은 Apple 공증을 받지 않아 `spctl` 평가에서\n`Unnotarized Developer ID`로 거부된다. 설치된 본 앱에는 quarantine 속성이\n없지만 실제 실행은 확인하지 않았다. 당시 설치한 Uninstaller는 자리 표시자이다.\n",
+      "id": "b000021"
     },
     {
       "id": "b000022",
@@ -188,7 +188,7 @@
       "kind": "paragraph",
       "start_line": 38,
       "end_line": 38,
-      "raw": "iOS 빌드 계약은 SDK 세트의 전체 이름을 확인하며, iiPhotoLibrary 를 포함합니다. Mac Catalyst 드롭 문법 확인에는 AccountManager 와 Qt 동시 헤더가 포함되어 있으며, DriveController 에서 사용됩니다. 이는 iOS 런타임 테스트가 아닌 문법 유효성 검사입니다. 문법 확인은 C++23 를 사용하여 SDK 공개 헤더와 일치하며, DiskImage .h 파일과 같이 std::expected 를 노출합니다.\n"
+      "raw": "기존 단일 앱 iOS 구성에서 독립 실행형 XCTest UI 실행기는 비활성화되며 집계 가드는 두 번째 앱이 생성되기 전에 빌드를 거부한다. 상호 작용 테스트 Swift 소스는 러너 프리 하네스에 계속 사용할 수 있다. macOS 다중 앱 패키지 검증은 이 iOS 제약을 해소하지 않는다.\n"
     },
     {
       "id": "b000024",
@@ -201,173 +201,173 @@
       "id": "b000025",
       "kind": "paragraph",
       "start_line": 40,
-      "end_line": 44,
-      "raw": "macOS releases use the [compact bundle profile](BundleFootprint.md). Prepare the\ndedicated native image SDK without optional LibTorch, then build the canonical\napp. Imported QML modules, Basic Controls, native dependency closure, and release\nsymbol stripping keep the package within the verified 512 MiB budget. Runtime\nand footprint checks run before an installed application is replaced.\n"
+      "end_line": 40,
+      "raw": "계정과 데몬 테스트 대상은 컴파일 정의가 생성되기 전에 같은 데몬 실행 가능 파일을 해결합니다. macOS 에서는 정통 Society 번들로 의존하며 Contents/ MacOS / SocietyDaemon 헬퍼를 사용합니다. 계정 테스트 설정은 이 경로가 비어있지 않고 실행 가능함을 확인하므로 빈 QProcess 명령이 원인을 가리키기 전에 패키징 회귀가 실패합니다.\n"
     },
     {
       "id": "b000026",
       "kind": "blank",
-      "start_line": 45,
-      "end_line": 45,
+      "start_line": 41,
+      "end_line": 41,
       "raw": "\n"
     },
     {
       "id": "b000027",
       "kind": "paragraph",
-      "start_line": 46,
-      "end_line": 46,
-      "raw": "기존 `build/`에 남은 테스트 컨테이너, 이미지, 설치 이전 백업과 조사 기록은 정리 전에 `resources/.recovery/society-build-history-20261030/`에 보존한다. 활성 애플리케이션과 실제 Society 저장소는 별도로 유지한다.\n"
+      "start_line": 42,
+      "end_line": 42,
+      "raw": "iOS 빌드 계약은 SDK 세트의 전체 이름을 확인하며, iiPhotoLibrary 를 포함합니다. Mac Catalyst 드롭 문법 확인에는 AccountManager 와 Qt 동시 헤더가 포함되어 있으며, DriveController 에서 사용됩니다. 이는 iOS 런타임 테스트가 아닌 문법 유효성 검사입니다. 문법 확인은 C++23 를 사용하여 SDK 공개 헤더와 일치하며, DiskImage .h 파일과 같이 std::expected 를 노출합니다.\n"
     },
     {
       "id": "b000028",
       "kind": "blank",
-      "start_line": 47,
-      "end_line": 47,
+      "start_line": 43,
+      "end_line": 43,
       "raw": "\n"
     },
     {
       "id": "b000029",
       "kind": "paragraph",
-      "start_line": 48,
-      "end_line": 50,
-      "raw": "테스트용 컨테이너, 설정, 캡처와 MCP 시험 자료는 구성별 `resources/.state/tests-*`에 생성하며 CTest 종료 시 정리한다. 시험 실행 파일과 필요한 실제 앱 번들의 경로는 계속 `build/`에서 확인한다.\nPython 기반 이미지·모델 fixture도 전용 임시 리소스 위치를 사용하며, 임시 디렉터리의 상위 경로 누락을 자동 검사한다.\n배포 단계의 임시 보고서는 `resources/.state/`에서 생성하고 성공 시 제거하므로 `build/`에 별도 로그를 남기지 않는다.\n"
+      "start_line": 44,
+      "end_line": 48,
+      "raw": "macOS releases use the [compact bundle profile](BundleFootprint.md). Prepare the\ndedicated native image SDK without optional LibTorch, then build the canonical\napp. Imported QML modules, Basic Controls, native dependency closure, and release\nsymbol stripping keep the package within the verified 512 MiB budget. Runtime\nand footprint checks run before an installed application is replaced.\n"
     },
     {
       "id": "b000030",
+      "kind": "blank",
+      "start_line": 49,
+      "end_line": 49,
+      "raw": "\n"
+    },
+    {
+      "id": "b000031",
+      "kind": "paragraph",
+      "start_line": 50,
+      "end_line": 50,
+      "raw": "기존 `build/`에 남은 테스트 컨테이너, 이미지, 설치 이전 백업과 조사 기록은 정리 전에 `resources/.recovery/society-build-history-20261030/`에 보존한다. 활성 애플리케이션과 실제 Society 저장소는 별도로 유지한다.\n"
+    },
+    {
+      "id": "b000032",
       "kind": "blank",
       "start_line": 51,
       "end_line": 51,
       "raw": "\n"
     },
     {
-      "id": "b000031",
-      "kind": "heading",
+      "id": "b000033",
+      "kind": "paragraph",
       "start_line": 52,
-      "end_line": 52,
+      "end_line": 54,
+      "raw": "테스트용 컨테이너, 설정, 캡처와 MCP 시험 자료는 구성별 `resources/.state/tests-*`에 생성하며 CTest 종료 시 정리한다. 시험 실행 파일과 필요한 실제 앱 번들의 경로는 계속 `build/`에서 확인한다.\nPython 기반 이미지·모델 fixture도 전용 임시 리소스 위치를 사용하며, 임시 디렉터리의 상위 경로 누락을 자동 검사한다.\n배포 단계의 임시 보고서는 `resources/.state/`에서 생성하고 성공 시 제거하므로 `build/`에 별도 로그를 남기지 않는다.\n"
+    },
+    {
+      "id": "b000034",
+      "kind": "blank",
+      "start_line": 55,
+      "end_line": 55,
+      "raw": "\n"
+    },
+    {
+      "id": "b000035",
+      "kind": "heading",
+      "start_line": 56,
+      "end_line": 56,
       "raw": "## Clean deployment layout\n",
       "level": 2,
       "title": "Clean deployment layout"
     },
     {
-      "id": "b000032",
-      "kind": "blank",
-      "start_line": 53,
-      "end_line": 53,
-      "raw": "\n"
-    },
-    {
-      "id": "b000033",
-      "kind": "paragraph",
-      "start_line": 54,
-      "end_line": 61,
-      "raw": "macOS deployment prints its report to the build console by default and stores\nper-bundle locks under `resources/.state/deploy-locks/`. Framework copies retain\nruntime binaries and resources without SDK headers or module maps. The\n`tests/deploy_layout_test.py` contract checks these behaviors with disposable\nresources and does not launch the application.\nInterrupted native-tool temporary executables are excluded from helper discovery\nand removed only when the corresponding real executable exists in the generated\nbundle. The deployment test covers this alongside real helper discovery.\n"
-    },
-    {
-      "id": "b000034",
-      "kind": "blank",
-      "start_line": 62,
-      "end_line": 62,
-      "raw": "\n"
-    },
-    {
-      "id": "b000035",
-      "kind": "paragraph",
-      "start_line": 63,
-      "end_line": 67,
-      "raw": "The selected iiSocietyContainer, GUI, sharing, FileTree, and maintenance\nlibraries are all explicit native deployment inputs. After deployment, the\nbuild compares each bundled Mach-O architecture UUID with its selected SDK\nbinary; an older transitive copy left by a previous build fails verification.\nThis check reads bundle files and does not start Society.\n"
-    },
-    {
       "id": "b000036",
       "kind": "blank",
-      "start_line": 68,
-      "end_line": 68,
+      "start_line": 57,
+      "end_line": 57,
       "raw": "\n"
     },
     {
       "id": "b000037",
       "kind": "paragraph",
-      "start_line": 69,
-      "end_line": 74,
-      "raw": "When compatible macOS inference packages have been prepared under\n`resources/dependencies/macos-runtime/`, a clean Society configure selects\nthose packages and their matching MLX runtime by default. Explicit package\npaths supplied by the caller remain authoritative, and the macOS defaults do\nnot affect iOS. This keeps Society's build inputs independent of another\nproduct's transient build directory.\n"
+      "start_line": 58,
+      "end_line": 65,
+      "raw": "macOS deployment prints its report to the build console by default and stores\nper-bundle locks under `resources/.state/deploy-locks/`. Framework copies retain\nruntime binaries and resources without SDK headers or module maps. The\n`tests/deploy_layout_test.py` contract checks these behaviors with disposable\nresources and does not launch the application.\nInterrupted native-tool temporary executables are excluded from helper discovery\nand removed only when the corresponding real executable exists in the generated\nbundle. The deployment test covers this alongside real helper discovery.\n"
     },
     {
       "id": "b000038",
       "kind": "blank",
-      "start_line": 75,
-      "end_line": 75,
+      "start_line": 66,
+      "end_line": 66,
       "raw": "\n"
     },
     {
       "id": "b000039",
       "kind": "paragraph",
-      "start_line": 76,
-      "end_line": 83,
-      "raw": "iOS와 Android의 프로젝트 전용 SDK 설치 입력은\n`resources/dependencies/ios/`와 `resources/dependencies/android/<ABI>/`에 둔다.\n모바일 도구의 사전 점검과 빌드 출력은 표준 출력으로 전달한다. Android Gradle,\n사용자 설정, Java 임시 파일은 소유한 `resources/.state/` 작업 공간에서\n사용하고 성공·실패 시 정리한다. OpenSSL 소스 압축 파일은 리소스 의존성에\n보관하고, 검증 후 임시 리소스에 푼 원본을 `build/android/`의 별도 컴파일\n디렉터리에서 빌드한다. 소스와 작업 디렉터리는 빌드가 끝나면 정리한다.\nGradle 문제 보고서 파일은 만들지 않으며 경고와 오류는 콘솔에 표시한다.\n"
+      "start_line": 67,
+      "end_line": 71,
+      "raw": "The selected iiSocietyContainer, GUI, sharing, FileTree, and maintenance\nlibraries are all explicit native deployment inputs. After deployment, the\nbuild compares each bundled Mach-O architecture UUID with its selected SDK\nbinary; an older transitive copy left by a previous build fails verification.\nThis check reads bundle files and does not start Society.\n"
     },
     {
       "id": "b000040",
+      "kind": "blank",
+      "start_line": 72,
+      "end_line": 72,
+      "raw": "\n"
+    },
+    {
+      "id": "b000041",
+      "kind": "paragraph",
+      "start_line": 73,
+      "end_line": 78,
+      "raw": "When compatible macOS inference packages have been prepared under\n`resources/dependencies/macos-runtime/`, a clean Society configure selects\nthose packages and their matching MLX runtime by default. Explicit package\npaths supplied by the caller remain authoritative, and the macOS defaults do\nnot affect iOS. This keeps Society's build inputs independent of another\nproduct's transient build directory.\n"
+    },
+    {
+      "id": "b000042",
+      "kind": "blank",
+      "start_line": 79,
+      "end_line": 79,
+      "raw": "\n"
+    },
+    {
+      "id": "b000043",
+      "kind": "paragraph",
+      "start_line": 80,
+      "end_line": 87,
+      "raw": "iOS와 Android의 프로젝트 전용 SDK 설치 입력은\n`resources/dependencies/ios/`와 `resources/dependencies/android/<ABI>/`에 둔다.\n모바일 도구의 사전 점검과 빌드 출력은 표준 출력으로 전달한다. Android Gradle,\n사용자 설정, Java 임시 파일은 소유한 `resources/.state/` 작업 공간에서\n사용하고 성공·실패 시 정리한다. OpenSSL 소스 압축 파일은 리소스 의존성에\n보관하고, 검증 후 임시 리소스에 푼 원본을 `build/android/`의 별도 컴파일\n디렉터리에서 빌드한다. 소스와 작업 디렉터리는 빌드가 끝나면 정리한다.\nGradle 문제 보고서 파일은 만들지 않으며 경고와 오류는 콘솔에 표시한다.\n"
+    },
+    {
+      "id": "b000044",
       "kind": "heading",
-      "start_line": 84,
-      "end_line": 84,
+      "start_line": 88,
+      "end_line": 88,
       "raw": "## QML debug symbols\n",
       "level": 2,
       "title": "QML debug symbols"
     },
     {
-      "id": "b000041",
-      "kind": "blank",
-      "start_line": 85,
-      "end_line": 85,
-      "raw": "\n"
-    },
-    {
-      "id": "b000042",
-      "kind": "paragraph",
-      "start_line": 86,
-      "end_line": 87,
-      "raw": "Standard and compact macOS deployment keep QML `.dSYM` debug-symbol bundles\noutside the application while preserving the QML runtime files.\n"
-    },
-    {
-      "id": "b000043",
-      "kind": "blank",
-      "start_line": 88,
-      "end_line": 88,
-      "raw": "\n"
-    },
-    {
-      "id": "b000044",
-      "kind": "paragraph",
-      "start_line": 89,
-      "end_line": 95,
-      "raw": "The product-local macOS inference dependency uses a relocatable pkg-config\nprefix, so its metadata does not point into another product's build directory.\nThe build helper rejects symlinks in that pkg-config path before changing it.\nWhen the verified `resources/dependencies/macos-mlx-runtime/` pair is present,\nit is selected automatically for native macOS unless the caller has set an\nexplicit `SOCIETY_MLX_RUNTIME_DIR`. Compatible local SDK packages are likewise\nfound from `resources/dependencies/`, with explicit package choices preserved.\n"
-    },
-    {
       "id": "b000045",
       "kind": "blank",
-      "start_line": 96,
-      "end_line": 96,
+      "start_line": 89,
+      "end_line": 89,
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
-      "raw": "그룹 상태 저장의 기존 아홉 사례는 CTest 실행기로 유지하고 제품과 SDK 소비자에서 QtTest를 링크하지 않는다. 암호화 컨텍스트와 지연 저장 취소는 가짜 키 저장소를 사용하는 단독 사례로 선택할 수 있다. 지연 콜백의 결과는 호출 뒤 검사하며 임시 파일은 resources fixture에 둔다.\n",
       "id": "b000046",
-      "start_line": 97,
-      "end_line": 97
+      "kind": "paragraph",
+      "start_line": 90,
+      "end_line": 91,
+      "raw": "Standard and compact macOS deployment keep QML `.dSYM` debug-symbol bundles\noutside the application while preserving the QML runtime files.\n"
     },
     {
       "id": "b000047",
       "kind": "blank",
-      "start_line": 98,
-      "end_line": 98,
+      "start_line": 92,
+      "end_line": 92,
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
-      "raw": "네이티브 파일 실행기의 기존 사례와 파일 열기 이벤트의 세 사례도 QtTest 없이 CTest에서 유지한다. 실행기 검사는 가짜 시작 함수를 사용하고 파일 fixture는 resources 작업 공간 안에 둔다.\n",
       "id": "b000048",
-      "start_line": 99,
-      "end_line": 99
+      "kind": "paragraph",
+      "start_line": 93,
+      "end_line": 99,
+      "raw": "The product-local macOS inference dependency uses a relocatable pkg-config\nprefix, so its metadata does not point into another product's build directory.\nThe build helper rejects symlinks in that pkg-config path before changing it.\nWhen the verified `resources/dependencies/macos-mlx-runtime/` pair is present,\nit is selected automatically for native macOS unless the caller has set an\nexplicit `SOCIETY_MLX_RUNTIME_DIR`. Compatible local SDK packages are likewise\nfound from `resources/dependencies/`, with explicit package choices preserved.\n"
     },
     {
       "id": "b000049",
@@ -378,7 +378,7 @@
     },
     {
       "kind": "paragraph",
-      "raw": "제품 의존성의 세 기존 사례도 CTest 실행기로 유지한다. 파일 공유의 제어 파일 경계는 앱을 시작하지 않고 단독 검사하며, 실제 패키지 앱을 시작하는 피어 검사는 별도의 실행 범위로 남긴다.\n",
+      "raw": "그룹 상태 저장의 기존 아홉 사례는 CTest 실행기로 유지하고 제품과 SDK 소비자에서 QtTest를 링크하지 않는다. 암호화 컨텍스트와 지연 저장 취소는 가짜 키 저장소를 사용하는 단독 사례로 선택할 수 있다. 지연 콜백의 결과는 호출 뒤 검사하며 임시 파일은 resources fixture에 둔다.\n",
       "id": "b000050",
       "start_line": 101,
       "end_line": 101
@@ -392,7 +392,7 @@
     },
     {
       "kind": "paragraph",
-      "raw": "작업 저장소의 중단 복구 사례와 추천 모델의 세 사례도 QtTest 없이 CTest에서 유지한다. 추천 검사는 가짜 모델을 사용하며 잘못된 응답에 대한 예외 계약을 보존한다.\n",
+      "raw": "네이티브 파일 실행기의 기존 사례와 파일 열기 이벤트의 세 사례도 QtTest 없이 CTest에서 유지한다. 실행기 검사는 가짜 시작 함수를 사용하고 파일 fixture는 resources 작업 공간 안에 둔다.\n",
       "id": "b000052",
       "start_line": 103,
       "end_line": 103
@@ -406,7 +406,7 @@
     },
     {
       "kind": "paragraph",
-      "raw": "알림 센터·최근 항목 백엔드·상주 게이트웨이의 기존 여섯 사례는 QtTest 없이 CTest에서 실행한다. 알림 모델 신호와 게이트웨이 이벤트의 인자를 직접 기록하며, 최근 항목의 지연 작업은 실패 시에도 대기 장벽을 해제한다. 이 검사는 가짜 백엔드와 비시각 QML 바인딩만 사용한다.\n",
+      "raw": "제품 의존성의 세 기존 사례도 CTest 실행기로 유지한다. 파일 공유의 제어 파일 경계는 앱을 시작하지 않고 단독 검사하며, 실제 패키지 앱을 시작하는 피어 검사는 별도의 실행 범위로 남긴다.\n",
       "id": "b000054",
       "start_line": 105,
       "end_line": 105
@@ -419,13 +419,11 @@
       "raw": "\n"
     },
     {
+      "kind": "paragraph",
+      "raw": "작업 저장소의 중단 복구 사례와 추천 모델의 세 사례도 QtTest 없이 CTest에서 유지한다. 추천 검사는 가짜 모델을 사용하며 잘못된 응답에 대한 예외 계약을 보존한다.\n",
       "id": "b000056",
-      "kind": "heading",
       "start_line": 107,
-      "end_line": 107,
-      "raw": "## 패키징을 생략하는 컴파일 확인 계약\n",
-      "level": 2,
-      "title": "패키징을 생략하는 컴파일 확인 계약"
+      "end_line": 107
     },
     {
       "id": "b000057",
@@ -435,11 +433,11 @@
       "raw": "\n"
     },
     {
-      "id": "b000058",
       "kind": "paragraph",
+      "raw": "알림 센터·최근 항목 백엔드·상주 게이트웨이의 기존 여섯 사례는 QtTest 없이 CTest에서 실행한다. 알림 모델 신호와 게이트웨이 이벤트의 인자를 직접 기록하며, 최근 항목의 지연 작업은 실패 시에도 대기 장벽을 해제한다. 이 검사는 가짜 백엔드와 비시각 QML 바인딩만 사용한다.\n",
+      "id": "b000058",
       "start_line": 109,
-      "end_line": 109,
-      "raw": "`SOCIETY_COMPILE_ONLY=ON`으로 `build/`를 구성하면 Society를 컴파일하고 링크하되 해당 앱 대상의 실행용 헬퍼·리소스 복사, macOS 런타임 배치·서명과 마운트 도구 복사를 실행하지 않는다. 앱 실행을 요구하지 않는 코드 검증에 사용하며, 그 결과가 완성된 앱 번들이나 배포 패키지라는 뜻은 아니다.\n"
+      "end_line": 109
     },
     {
       "id": "b000059",
@@ -450,10 +448,12 @@
     },
     {
       "id": "b000060",
-      "kind": "paragraph",
+      "kind": "heading",
       "start_line": 111,
       "end_line": 111,
-      "raw": "기존 배포 빌드의 기본 동작은 이 옵션을 끈 상태로 유지한다. 컴파일 전용 구성에서는 런타임 실행 검증과 패키지 대상 실행을 거부한다. 이전 빌드가 남긴 번들 파일은 식별 없이 제거하지 않으며, 정상 앱의 리소스를 `resources/`에서 연결하는 개발 및 배포 경로는 별도 작업이다. `Society.CompileOnlyCommand` 시험은 생성된 앱 링크 명령과 패키지 대상의 실행 거부를 검사하며 앱을 실행하지 않는다. 기존 기본 배포 빌드의 리소스 복사 방식은 아직 `resources/` 연결 방식으로 이행되지 않았다.\n"
+      "raw": "## 패키징을 생략하는 컴파일 확인 계약\n",
+      "level": 2,
+      "title": "패키징을 생략하는 컴파일 확인 계약"
     },
     {
       "id": "b000061",
@@ -464,12 +464,10 @@
     },
     {
       "id": "b000062",
-      "kind": "heading",
+      "kind": "paragraph",
       "start_line": 113,
       "end_line": 113,
-      "raw": "## macOS 번들의 라이브러리 심벌 검사\n",
-      "level": 2,
-      "title": "macOS 번들의 라이브러리 심벌 검사"
+      "raw": "`SOCIETY_COMPILE_ONLY=ON`으로 `build/`를 구성하면 Society를 컴파일하고 링크하되 해당 앱 대상의 실행용 헬퍼·리소스 복사, macOS 런타임 배치·서명과 마운트 도구 복사를 실행하지 않는다. 앱 실행을 요구하지 않는 코드 검증에 사용하며, 그 결과가 완성된 앱 번들이나 배포 패키지라는 뜻은 아니다.\n"
     },
     {
       "id": "b000063",
@@ -483,7 +481,7 @@
       "kind": "paragraph",
       "start_line": 115,
       "end_line": 115,
-      "raw": "macOS 배포기는 경로 정리와 선택적 바이너리 축소를 마친 뒤 서명 전에 앱과 헬퍼, 프레임워크, 플러그인의 Mach-O 의존성을 아키텍처별로 읽는다. 번들 안의 지정된 공급 라이브러리와 그 라이브러리가 재수출하는 번들 라이브러리에서 필수 심벌을 찾지 못하거나 공급자를 구분할 수 없으면 배포를 중단한다. 이 검사는 동일한 라이브러리 이름과 버전으로 서로 다른 ABI가 선택되어도 누락된 심벌을 발견한다.\n"
+      "raw": "기존 배포 빌드의 기본 동작은 이 옵션을 끈 상태로 유지한다. 컴파일 전용 구성에서는 런타임 실행 검증과 패키지 대상 실행을 거부한다. 이전 빌드가 남긴 번들 파일은 식별 없이 제거하지 않으며, 정상 앱의 리소스를 `resources/`에서 연결하는 개발 및 배포 경로는 별도 작업이다. `Society.CompileOnlyCommand` 시험은 생성된 앱 링크 명령과 패키지 대상의 실행 거부를 검사하며 앱을 실행하지 않는다. 기존 기본 배포 빌드의 리소스 복사 방식은 아직 `resources/` 연결 방식으로 이행되지 않았다.\n"
     },
     {
       "id": "b000065",
@@ -494,10 +492,12 @@
     },
     {
       "id": "b000066",
-      "kind": "paragraph",
+      "kind": "heading",
       "start_line": 117,
       "end_line": 117,
-      "raw": "운영체제 라이브러리, 약한 심벌, 실행 시 동적 검색하는 심벌은 이 정적 검사의 범위 밖이다. 앱을 시작하지 않으므로 실제 실행 성공이나 동적 플러그인 경로의 기능을 보증하지 않는다. `Society.MacSymbolBindings`는 별도 fixture를 컴파일하여 정상 연결, 호환되지 않는 공급자의 필수 심벌 누락, 약한 심벌, 재수출을 검사한다.\n"
+      "raw": "## macOS 번들의 라이브러리 심벌 검사\n",
+      "level": 2,
+      "title": "macOS 번들의 라이브러리 심벌 검사"
     },
     {
       "id": "b000067",
@@ -511,7 +511,7 @@
       "kind": "paragraph",
       "start_line": 119,
       "end_line": 119,
-      "raw": "`iiSocietyHelper`를 준비할 때는 제품이 실제로 선택하는 `iiAccountManager`와 호환되는 SDK를 사용한다. 계정 라이브러리에 우연히 포함된 OpenSSL 심벌에 연결된 예전 Helper와 OpenSSL을 별도 라이브러리로 사용하는 새 계정 라이브러리는 같은 install name이어도 혼용할 수 없다. Helper를 선택된 계정 SDK에 맞춰 다시 연결한 후 심벌 검사를 통과한 번들로 설치기를 만든다.\n"
+      "raw": "macOS 배포기는 경로 정리와 선택적 바이너리 축소를 마친 뒤 서명 전에 앱과 헬퍼, 프레임워크, 플러그인의 Mach-O 의존성을 아키텍처별로 읽는다. 번들 안의 지정된 공급 라이브러리와 그 라이브러리가 재수출하는 번들 라이브러리에서 필수 심벌을 찾지 못하거나 공급자를 구분할 수 없으면 배포를 중단한다. 이 검사는 동일한 라이브러리 이름과 버전으로 서로 다른 ABI가 선택되어도 누락된 심벌을 발견한다.\n"
     },
     {
       "id": "b000069",
@@ -521,13 +521,11 @@
       "raw": "\n"
     },
     {
-      "kind": "heading",
+      "id": "b000070",
+      "kind": "paragraph",
       "start_line": 121,
       "end_line": 121,
-      "raw": "## 2026-12-05 macOS 로컬 설치\n",
-      "level": 2,
-      "title": "2026-12-05 macOS 로컬 설치",
-      "id": "b000070"
+      "raw": "운영체제 라이브러리, 약한 심벌, 실행 시 동적 검색하는 심벌은 이 정적 검사의 범위 밖이다. 앱을 시작하지 않으므로 실제 실행 성공이나 동적 플러그인 경로의 기능을 보증하지 않는다. `Society.MacSymbolBindings`는 별도 fixture를 컴파일하여 정상 연결, 호환되지 않는 공급자의 필수 심벌 누락, 약한 심벌, 재수출을 검사한다.\n"
     },
     {
       "id": "b000071",
@@ -537,11 +535,11 @@
       "raw": "\n"
     },
     {
+      "id": "b000072",
       "kind": "paragraph",
       "start_line": 123,
       "end_line": 123,
-      "raw": "Apple Silicon 기기에 Society 0.1.0을 `/Applications/Society/`로 설치했다. iiSDKBuilder가 빌드하고 배포한 Society와 Daemon, 같은 SDK 런타임으로 별도 배포한 Uninstaller를 제품 폴더에 직접 모았으며, 제품 소유 표식과 세 앱의 식별자·버전·arm64 아키텍처를 확인했다. 세 번들의 중첩 서명과 설치본 실행 파일의 빌드 사본 일치도 검사했다. Society는 Launch Services에 등록했다.\n",
-      "id": "b000072"
+      "raw": "`iiSocietyHelper`를 준비할 때는 제품이 실제로 선택하는 `iiAccountManager`와 호환되는 SDK를 사용한다. 계정 라이브러리에 우연히 포함된 OpenSSL 심벌에 연결된 예전 Helper와 OpenSSL을 별도 라이브러리로 사용하는 새 계정 라이브러리는 같은 install name이어도 혼용할 수 없다. Helper를 선택된 계정 SDK에 맞춰 다시 연결한 후 심벌 검사를 통과한 번들로 설치기를 만든다.\n"
     },
     {
       "id": "b000073",
@@ -551,10 +549,12 @@
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
+      "kind": "heading",
       "start_line": 125,
       "end_line": 125,
-      "raw": "직접 설치할 때 빠졌던 제품 폴더의 Finder 아이콘은 이후 보완했다. iiSDKBuilder의 기존 폴더 아이콘 구현으로 주 앱에 포함된 `Society.icns`를 제품 폴더에 적용하고, Finder 메타데이터와 리소스가 원본과 일치하는지 확인했다. macOS의 아이콘 조회 결과도 Society 이미지를 반환했으며 주 앱 번들의 서명은 그대로 유지됐다.\n",
+      "raw": "## 2026-12-05 macOS 로컬 설치\n",
+      "level": 2,
+      "title": "2026-12-05 macOS 로컬 설치",
       "id": "b000074"
     },
     {
@@ -568,7 +568,7 @@
       "kind": "paragraph",
       "start_line": 127,
       "end_line": 127,
-      "raw": "앱은 Developer ID로 서명됐으나 Apple 공증을 받지 않아 `spctl`은 `Unnotarized Developer ID`로 거부한다. 설치된 앱의 최상위 번들에는 격리 속성이 없었지만, 실제 실행 또는 시스템의 실행 허용 절차는 검증하지 않았다. 설치 전부터 실행 중이던 Society 데몬과 컨테이너 모니터는 휴지통의 예전 번들을 계속 사용하며 새 서비스로 교체하거나 재시작하지 않았다. 사용자 저장소는 변경하지 않았다.\n",
+      "raw": "Apple Silicon 기기에 Society 0.1.0을 `/Applications/Society/`로 설치했다. iiSDKBuilder가 빌드하고 배포한 Society와 Daemon, 같은 SDK 런타임으로 별도 배포한 Uninstaller를 제품 폴더에 직접 모았으며, 제품 소유 표식과 세 앱의 식별자·버전·arm64 아키텍처를 확인했다. 세 번들의 중첩 서명과 설치본 실행 파일의 빌드 사본 일치도 검사했다. Society는 Launch Services에 등록했다.\n",
       "id": "b000076"
     },
     {
@@ -582,7 +582,7 @@
       "kind": "paragraph",
       "start_line": 129,
       "end_line": 129,
-      "raw": "설치 과정에서 예전 LVRS 라이브러리를 필수로 여기던 배포 크기 검사를 네이티브 LVUI 기준으로 고쳤다. 회귀 테스트와 기존 Apps·배포 검사 등 CTest 9개가 통과했고 iiSDKBuilder의 macOS Society 빌드 단계도 통과했다. 자동 패키징에서는 Society와 Daemon이 통과했으나 Uninstaller에서 이름은 같고 내용이 다른 `libiiSDKCoreObservation.0.dylib` 후보가 발견되어 중단됐으며, 완성된 설치 패키지는 생성되지 않았다. 이 머신에는 별도로 선택한 런타임을 배치하고 필수 심벌과 서명을 검사한 Uninstaller를 직접 설치했다.\n",
+      "raw": "직접 설치할 때 빠졌던 제품 폴더의 Finder 아이콘은 이후 보완했다. iiSDKBuilder의 기존 폴더 아이콘 구현으로 주 앱에 포함된 `Society.icns`를 제품 폴더에 적용하고, Finder 메타데이터와 리소스가 원본과 일치하는지 확인했다. macOS의 아이콘 조회 결과도 Society 이미지를 반환했으며 주 앱 번들의 서명은 그대로 유지됐다.\n",
       "id": "b000078"
     },
     {
@@ -596,7 +596,7 @@
       "kind": "paragraph",
       "start_line": 131,
       "end_line": 131,
-      "raw": "같은 날 후속 빌드에서는 Uninstaller의 선택된 SDK 배치 규칙을 적용한 뒤 iiSDKBuilder의 전체 빌드·패키징·설치기 생성이 성공했다. 생성된 `build/iiSDKBuilder/kits/macos-arm64/Release/installers/Society/Society.pkg`를 설치하지 않고 펼쳐 `/Applications/Society/`의 세 앱과 제품 폴더의 Finder 아이콘 리소스가 함께 들어 있음을 확인했다. 아이콘은 주 앱에 포함된 `Society.icns`와 일치한다. 이 설치기는 미서명이고 패키지 안 앱의 최상위 서명은 애드혹이며, 기존 설치본에 다시 설치하거나 앱을 실행하지 않았다.\n",
+      "raw": "앱은 Developer ID로 서명됐으나 Apple 공증을 받지 않아 `spctl`은 `Unnotarized Developer ID`로 거부한다. 설치된 앱의 최상위 번들에는 격리 속성이 없었지만, 실제 실행 또는 시스템의 실행 허용 절차는 검증하지 않았다. 설치 전부터 실행 중이던 Society 데몬과 컨테이너 모니터는 휴지통의 예전 번들을 계속 사용하며 새 서비스로 교체하거나 재시작하지 않았다. 사용자 저장소는 변경하지 않았다.\n",
       "id": "b000080"
     },
     {
@@ -607,12 +607,10 @@
       "raw": "\n"
     },
     {
-      "kind": "heading",
+      "kind": "paragraph",
       "start_line": 133,
       "end_line": 133,
-      "raw": "## 2026-12-06 macOS 주 앱 교체\n",
-      "level": 2,
-      "title": "2026-12-06 macOS 주 앱 교체",
+      "raw": "설치 과정에서 예전 LVRS 라이브러리를 필수로 여기던 배포 크기 검사를 네이티브 LVUI 기준으로 고쳤다. 회귀 테스트와 기존 Apps·배포 검사 등 CTest 9개가 통과했고 iiSDKBuilder의 macOS Society 빌드 단계도 통과했다. 자동 패키징에서는 Society와 Daemon이 통과했으나 Uninstaller에서 이름은 같고 내용이 다른 `libiiSDKCoreObservation.0.dylib` 후보가 발견되어 중단됐으며, 완성된 설치 패키지는 생성되지 않았다. 이 머신에는 별도로 선택한 런타임을 배치하고 필수 심벌과 서명을 검사한 Uninstaller를 직접 설치했다.\n",
       "id": "b000082"
     },
     {
@@ -626,7 +624,7 @@
       "kind": "paragraph",
       "start_line": 135,
       "end_line": 135,
-      "raw": "사용자가 승인한 후 다운로드 연결 오류를 수정한 주 앱만 `/Applications/Society/Society.app`에 반영했다. 교체 전에 Society 창 프로세스는 이미 종료되어 있었다. 기존 앱은 `/Volumes/Workspace/.codex-artifacts/Society-backups/20261206-155745-c5543f17/Society.app.zip`으로 백업하고 압축 항목 무결성과 이전 실행 파일의 SHA-256 일치를 검사했다. 백업 폴더의 `backup.json`과 `replacement.json`에는 이전·신규 실행 파일 및 백업의 해시와 교체 시각이 기록되어 있다.\n",
+      "raw": "같은 날 후속 빌드에서는 Uninstaller의 선택된 SDK 배치 규칙을 적용한 뒤 iiSDKBuilder의 전체 빌드·패키징·설치기 생성이 성공했다. 생성된 `build/iiSDKBuilder/kits/macos-arm64/Release/installers/Society/Society.pkg`를 설치하지 않고 펼쳐 `/Applications/Society/`의 세 앱과 제품 폴더의 Finder 아이콘 리소스가 함께 들어 있음을 확인했다. 아이콘은 주 앱에 포함된 `Society.icns`와 일치한다. 이 설치기는 미서명이고 패키지 안 앱의 최상위 서명은 애드혹이며, 기존 설치본에 다시 설치하거나 앱을 실행하지 않았다.\n",
       "id": "b000084"
     },
     {
@@ -637,10 +635,12 @@
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
+      "kind": "heading",
       "start_line": 137,
       "end_line": 137,
-      "raw": "설치된 앱의 중첩 서명, 새 빌드 실행 파일과의 SHA-256 일치, 선택한 iiNetwork 심벌 연결을 확인하고 새 주 앱을 Launch Services에 등록했다. 앱의 entitlement는 교체 전과 같으며 제품 폴더와 동기화 데몬은 유지했다. 앱은 개발자 서명이 유효하지만 공증되지 않아 `spctl`은 `Unnotarized Developer ID`로 거부한다. 교체 후 앱을 실행하거나 실제 제품을 다운로드·설치하지 않았다.\n",
+      "raw": "## 2026-12-06 macOS 주 앱 교체\n",
+      "level": 2,
+      "title": "2026-12-06 macOS 주 앱 교체",
       "id": "b000086"
     },
     {
@@ -651,12 +651,10 @@
       "raw": "\n"
     },
     {
-      "kind": "heading",
+      "kind": "paragraph",
       "start_line": 139,
       "end_line": 139,
-      "raw": "## 2026-12-06 앱 관리 설치 주 앱 교체\n",
-      "level": 2,
-      "title": "2026-12-06 앱 관리 설치 주 앱 교체",
+      "raw": "사용자가 승인한 후 다운로드 연결 오류를 수정한 주 앱만 `/Applications/Society/Society.app`에 반영했다. 교체 전에 Society 창 프로세스는 이미 종료되어 있었다. 기존 앱은 `/Volumes/Workspace/.codex-artifacts/Society-backups/20261206-155745-c5543f17/Society.app.zip`으로 백업하고 압축 항목 무결성과 이전 실행 파일의 SHA-256 일치를 검사했다. 백업 폴더의 `backup.json`과 `replacement.json`에는 이전·신규 실행 파일 및 백업의 해시와 교체 시각이 기록되어 있다.\n",
       "id": "b000088"
     },
     {
@@ -670,7 +668,7 @@
       "kind": "paragraph",
       "start_line": 141,
       "end_line": 141,
-      "raw": "후속 앱 관리 설치 변경의 iiSDKBuilder macOS arm64 전체 빌드와 세 앱 패키징 및 통합 설치기 생성이 성공했다. 관련 자동 검사 16개와 준비·정리 2개가 통과했다. 빌드된 주 앱은 Developer ID 중첩 서명이 유효하고 선택한 iiNetwork와 iiSDKCore 프로세스 구현에 연결되어 있다. 생성된 통합 설치기는 서명되지 않았으며 공개 배포본이 아니다.\n",
+      "raw": "설치된 앱의 중첩 서명, 새 빌드 실행 파일과의 SHA-256 일치, 선택한 iiNetwork 심벌 연결을 확인하고 새 주 앱을 Launch Services에 등록했다. 앱의 entitlement는 교체 전과 같으며 제품 폴더와 동기화 데몬은 유지했다. 앱은 개발자 서명이 유효하지만 공증되지 않아 `spctl`은 `Unnotarized Developer ID`로 거부한다. 교체 후 앱을 실행하거나 실제 제품을 다운로드·설치하지 않았다.\n",
       "id": "b000090"
     },
     {
@@ -681,10 +679,12 @@
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
+      "kind": "heading",
       "start_line": 143,
       "end_line": 143,
-      "raw": "사용자가 Society 종료를 확인한 뒤 주 앱을 `/Applications/Society/Society.app`에 교체했다. 직전 앱은 `/Volumes/Workspace/.codex-artifacts/Society-backups/20261206-164448-69e63108/Society.app.zip`에 백업하고 압축 무결성과 이전 실행 파일의 해시를 확인했다. 새 설치 실행 파일의 SHA-256은 `064463f857613ca5f7a4b2bc2b66852810c562d541ff2773fe2b034da0ddb154`이며 빌드 및 스테이징 결과와 일치한다. entitlement는 교체 전과 같고 Launch Services에 등록했다. Society 동기화 데몬과 기존 Dreamscapes 0.1.1 앱·영수증은 유지했다.\n",
+      "raw": "## 2026-12-06 앱 관리 설치 주 앱 교체\n",
+      "level": 2,
+      "title": "2026-12-06 앱 관리 설치 주 앱 교체",
       "id": "b000092"
     },
     {
@@ -698,7 +698,7 @@
       "kind": "paragraph",
       "start_line": 145,
       "end_line": 145,
-      "raw": "주 앱은 유효한 Developer ID 서명을 갖지만 공증되지 않아 `spctl`이 `Unnotarized Developer ID`로 거부한다. 새 앱을 실행하거나 새 앱 관리 경로로 관리자 인증과 실제 설치를 수행하지 않았으므로 이러한 동작은 별도 현장 검증이 필요하다.\n",
+      "raw": "후속 앱 관리 설치 변경의 iiSDKBuilder macOS arm64 전체 빌드와 세 앱 패키징 및 통합 설치기 생성이 성공했다. 관련 자동 검사 16개와 준비·정리 2개가 통과했다. 빌드된 주 앱은 Developer ID 중첩 서명이 유효하고 선택한 iiNetwork와 iiSDKCore 프로세스 구현에 연결되어 있다. 생성된 통합 설치기는 서명되지 않았으며 공개 배포본이 아니다.\n",
       "id": "b000094"
     },
     {
@@ -709,12 +709,10 @@
       "raw": "\n"
     },
     {
-      "kind": "heading",
+      "kind": "paragraph",
       "start_line": 147,
       "end_line": 147,
-      "raw": "## 2026-12-09 Dreamscapes 업데이트용 주 앱 교체\n",
-      "level": 2,
-      "title": "2026-12-09 Dreamscapes 업데이트용 주 앱 교체",
+      "raw": "사용자가 Society 종료를 확인한 뒤 주 앱을 `/Applications/Society/Society.app`에 교체했다. 직전 앱은 `/Volumes/Workspace/.codex-artifacts/Society-backups/20261206-164448-69e63108/Society.app.zip`에 백업하고 압축 무결성과 이전 실행 파일의 해시를 확인했다. 새 설치 실행 파일의 SHA-256은 `064463f857613ca5f7a4b2bc2b66852810c562d541ff2773fe2b034da0ddb154`이며 빌드 및 스테이징 결과와 일치한다. entitlement는 교체 전과 같고 Launch Services에 등록했다. Society 동기화 데몬과 기존 Dreamscapes 0.1.1 앱·영수증은 유지했다.\n",
       "id": "b000096"
     },
     {
@@ -728,7 +726,7 @@
       "kind": "paragraph",
       "start_line": 149,
       "end_line": 149,
-      "raw": "iiSDKBuilder의 macOS arm64 구성에서 Society·Daemon·Uninstaller 앱 빌드와 패키징 및 통합 설치기 생성이 성공했다. 빌드한 Society 주 앱의 필수 심벌·선택 SDK 식별자·번들 크기와 Developer ID 중첩 서명을 검사했다. 통합 설치기는 서명되지 않은 빌드 산출물이며 공개 배포본으로 취급하지 않는다.\n",
+      "raw": "주 앱은 유효한 Developer ID 서명을 갖지만 공증되지 않아 `spctl`이 `Unnotarized Developer ID`로 거부한다. 새 앱을 실행하거나 새 앱 관리 경로로 관리자 인증과 실제 설치를 수행하지 않았으므로 이러한 동작은 별도 현장 검증이 필요하다.\n",
       "id": "b000098"
     },
     {
@@ -739,10 +737,12 @@
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
+      "kind": "heading",
       "start_line": 151,
       "end_line": 151,
-      "raw": "Society 창 프로세스가 실행 중이지 않음을 확인하고 주 앱만 `/Applications/Society/Society.app`에 교체한 뒤 Launch Services에 등록했다. 이전 앱의 압축 무결성과 실행 파일 해시를 확인했으며 원본 번들과 압축본을 `/Volumes/Workspace/.codex-artifacts/Society-backups/20261209-170050-dreamscapes-update/`에 보존했다. 교체한 실행 파일 SHA-256은 `984b86ff7efd6d7978a8a17eac34c1d92210d46cc3166967551fdbcb4ca62b64`이고 번들 식별자와 entitlement는 이전 앱과 같다. 별도 Daemon과 Uninstaller는 교체하거나 재시작하지 않았다.\n",
+      "raw": "## 2026-12-09 Dreamscapes 업데이트용 주 앱 교체\n",
+      "level": 2,
+      "title": "2026-12-09 Dreamscapes 업데이트용 주 앱 교체",
       "id": "b000100"
     },
     {
@@ -756,7 +756,7 @@
       "kind": "paragraph",
       "start_line": 153,
       "end_line": 153,
-      "raw": "새 주 앱은 이전 설치본과 같이 유효한 Developer ID 서명을 가지지만 공증되지 않아 `spctl`의 명시적 실행 평가에서 `Unnotarized Developer ID`로 거부된다. 새 번들에는 격리 속성이 없었으나 실제 앱 실행은 확인하지 않았다. Dreamscapes 0.1.1과 실행 중인 프로세스는 유지했으며 Society를 통한 실제 업데이트와 관리자 인증은 사용자의 시험 범위이다.\n",
+      "raw": "iiSDKBuilder의 macOS arm64 구성에서 Society·Daemon·Uninstaller 앱 빌드와 패키징 및 통합 설치기 생성이 성공했다. 빌드한 Society 주 앱의 필수 심벌·선택 SDK 식별자·번들 크기와 Developer ID 중첩 서명을 검사했다. 통합 설치기는 서명되지 않은 빌드 산출물이며 공개 배포본으로 취급하지 않는다.\n",
       "id": "b000102"
     },
     {
@@ -767,12 +767,10 @@
       "raw": "\n"
     },
     {
-      "kind": "heading",
+      "kind": "paragraph",
       "start_line": 155,
       "end_line": 155,
-      "raw": "## 2026-12-09 입력 및 업데이트 표시 수정의 주 앱 교체\n",
-      "level": 2,
-      "title": "2026-12-09 입력 및 업데이트 표시 수정의 주 앱 교체",
+      "raw": "Society 창 프로세스가 실행 중이지 않음을 확인하고 주 앱만 `/Applications/Society/Society.app`에 교체한 뒤 Launch Services에 등록했다. 이전 앱의 압축 무결성과 실행 파일 해시를 확인했으며 원본 번들과 압축본을 `/Volumes/Workspace/.codex-artifacts/Society-backups/20261209-170050-dreamscapes-update/`에 보존했다. 교체한 실행 파일 SHA-256은 `984b86ff7efd6d7978a8a17eac34c1d92210d46cc3166967551fdbcb4ca62b64`이고 번들 식별자와 entitlement는 이전 앱과 같다. 별도 Daemon과 Uninstaller는 교체하거나 재시작하지 않았다.\n",
       "id": "b000104"
     },
     {
@@ -786,7 +784,7 @@
       "kind": "paragraph",
       "start_line": 157,
       "end_line": 157,
-      "raw": "닫힌 계정 화면이 포인터 입력을 가로채던 문제와 로그인 전 Dreamscapes 업데이트 버튼이 표시되지 않던 문제를 수정했다. 관련 자동 검사 13건과 iiSDKBuilder의 macOS arm64 전체 앱 빌드·패키징·설치기 생성이 통과했다. 테스트에는 실제 위젯 트리의 합성 포인터 입력과 업데이트 버전·인증된 조회 순서가 포함된다. 생성된 통합 설치기는 서명되지 않은 빌드 산출물이며 로컬 주 앱 교체에 사용하지 않았다.\n",
+      "raw": "새 주 앱은 이전 설치본과 같이 유효한 Developer ID 서명을 가지지만 공증되지 않아 `spctl`의 명시적 실행 평가에서 `Unnotarized Developer ID`로 거부된다. 새 번들에는 격리 속성이 없었으나 실제 앱 실행은 확인하지 않았다. Dreamscapes 0.1.1과 실행 중인 프로세스는 유지했으며 Society를 통한 실제 업데이트와 관리자 인증은 사용자의 시험 범위이다.\n",
       "id": "b000106"
     },
     {
@@ -797,10 +795,12 @@
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
+      "kind": "heading",
       "start_line": 159,
       "end_line": 159,
-      "raw": "Society 창 프로세스가 실행 중이지 않은 상태에서 `/Applications/Society/Society.app`만 교체하고 Launch Services에 등록했다. 설치된 주 앱의 실행 파일 SHA-256은 `488d68bd7a19c9b2da37c3659a49d1e0444fde0dc37d97b340a6399342d65dbb`이다. 기존 앱과 식별자·버전·entitlement·Developer ID가 같고 중첩 서명과 실행 파일 해시가 유효하다. 교체 전 앱의 번들·압축 백업과 교체 후 보존한 원본은 `/Volumes/Workspace/.codex-artifacts/Society-backups/20261209-182328-gui-input-heka1lcf/`에 있으며 압축 무결성과 실행 파일 해시를 검증했다.\n",
+      "raw": "## 2026-12-09 입력 및 업데이트 표시 수정의 주 앱 교체\n",
+      "level": 2,
+      "title": "2026-12-09 입력 및 업데이트 표시 수정의 주 앱 교체",
       "id": "b000108"
     },
     {
@@ -814,7 +814,7 @@
       "kind": "paragraph",
       "start_line": 161,
       "end_line": 161,
-      "raw": "이 주 앱은 이전 버전처럼 Apple 공증을 받지 않았으므로 `spctl`의 명시적 실행 평가에서 `Unnotarized Developer ID`로 거부된다. 설치된 앱에 격리 속성은 없으며 실제 Society 창을 열어 검증하지는 않았다. Dreamscapes 0.1.1, 별도 Daemon과 Uninstaller 및 사용자 데이터는 변경하지 않았다. Society를 통한 로그인과 실제 업데이트 설치는 사용자가 시험한다.\n",
+      "raw": "닫힌 계정 화면이 포인터 입력을 가로채던 문제와 로그인 전 Dreamscapes 업데이트 버튼이 표시되지 않던 문제를 수정했다. 관련 자동 검사 13건과 iiSDKBuilder의 macOS arm64 전체 앱 빌드·패키징·설치기 생성이 통과했다. 테스트에는 실제 위젯 트리의 합성 포인터 입력과 업데이트 버전·인증된 조회 순서가 포함된다. 생성된 통합 설치기는 서명되지 않은 빌드 산출물이며 로컬 주 앱 교체에 사용하지 않았다.\n",
       "id": "b000110"
     },
     {
@@ -825,12 +825,10 @@
       "raw": "\n"
     },
     {
-      "kind": "heading",
+      "kind": "paragraph",
       "start_line": 163,
       "end_line": 163,
-      "raw": "## 2026-12-09 Society.pkg 전체 재설치\n",
-      "level": 2,
-      "title": "2026-12-09 Society.pkg 전체 재설치",
+      "raw": "Society 창 프로세스가 실행 중이지 않은 상태에서 `/Applications/Society/Society.app`만 교체하고 Launch Services에 등록했다. 설치된 주 앱의 실행 파일 SHA-256은 `488d68bd7a19c9b2da37c3659a49d1e0444fde0dc37d97b340a6399342d65dbb`이다. 기존 앱과 식별자·버전·entitlement·Developer ID가 같고 중첩 서명과 실행 파일 해시가 유효하다. 교체 전 앱의 번들·압축 백업과 교체 후 보존한 원본은 `/Volumes/Workspace/.codex-artifacts/Society-backups/20261209-182328-gui-input-heka1lcf/`에 있으며 압축 무결성과 실행 파일 해시를 검증했다.\n",
       "id": "b000112"
     },
     {
@@ -844,7 +842,7 @@
       "kind": "paragraph",
       "start_line": 165,
       "end_line": 165,
-      "raw": "사용자가 전체 패키지 재설치를 선택하여 Society, Daemon, Uninstaller의 Developer ID 서명 번들을 기존 제품 폴더의 소유권과 권한을 유지하는 단일 설치 패키지에 담았다. 기존 영수증과 같은 식별자 `com.iisacc.society.pkg`, 버전 `0.1.0`, 설치 경로 `/Applications/Society`를 사용하며 세 앱 번들을 각각 완전히 교체하도록 구성했다. 패키지와 복구용 패키지는 Developer ID Installer로 서명했고 설치 전 페이로드에서 세 앱의 서명과 실행 파일 해시를 확인했다.\n",
+      "raw": "이 주 앱은 이전 버전처럼 Apple 공증을 받지 않았으므로 `spctl`의 명시적 실행 평가에서 `Unnotarized Developer ID`로 거부된다. 설치된 앱에 격리 속성은 없으며 실제 Society 창을 열어 검증하지는 않았다. Dreamscapes 0.1.1, 별도 Daemon과 Uninstaller 및 사용자 데이터는 변경하지 않았다. Society를 통한 로그인과 실제 업데이트 설치는 사용자가 시험한다.\n",
       "id": "b000114"
     },
     {
@@ -855,10 +853,12 @@
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
+      "kind": "heading",
       "start_line": 167,
       "end_line": 167,
-      "raw": "2026-12-09 20:33:28 KST macOS 설치기가 업그레이드 성공을 반환했고 같은 시각으로 설치 영수증이 갱신됐다. 설치된 세 앱은 모두 버전 `0.1.0`이며 중첩 서명과 배포 빌드 실행 파일 해시가 일치한다.\n",
+      "raw": "## 2026-12-09 Society.pkg 전체 재설치\n",
+      "level": 2,
+      "title": "2026-12-09 Society.pkg 전체 재설치",
       "id": "b000116"
     },
     {
@@ -869,9 +869,37 @@
       "raw": "\n"
     },
     {
-      "kind": "list",
+      "kind": "paragraph",
       "start_line": 169,
+      "end_line": 169,
+      "raw": "사용자가 전체 패키지 재설치를 선택하여 Society, Daemon, Uninstaller의 Developer ID 서명 번들을 기존 제품 폴더의 소유권과 권한을 유지하는 단일 설치 패키지에 담았다. 기존 영수증과 같은 식별자 `com.iisacc.society.pkg`, 버전 `0.1.0`, 설치 경로 `/Applications/Society`를 사용하며 세 앱 번들을 각각 완전히 교체하도록 구성했다. 패키지와 복구용 패키지는 Developer ID Installer로 서명했고 설치 전 페이로드에서 세 앱의 서명과 실행 파일 해시를 확인했다.\n",
+      "id": "b000118"
+    },
+    {
+      "id": "b000119",
+      "kind": "blank",
+      "start_line": 170,
+      "end_line": 170,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 171,
       "end_line": 171,
+      "raw": "2026-12-09 20:33:28 KST macOS 설치기가 업그레이드 성공을 반환했고 같은 시각으로 설치 영수증이 갱신됐다. 설치된 세 앱은 모두 버전 `0.1.0`이며 중첩 서명과 배포 빌드 실행 파일 해시가 일치한다.\n",
+      "id": "b000120"
+    },
+    {
+      "id": "b000121",
+      "kind": "blank",
+      "start_line": 172,
+      "end_line": 172,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 173,
+      "end_line": 175,
       "raw": "- Society: `488d68bd7a19c9b2da37c3659a49d1e0444fde0dc37d97b340a6399342d65dbb`.\n- Daemon: `cc3ef350ae78722b6286fccbbbef3d36bb50c9235070fcd4cf8f75b387480dcf`.\n- Uninstaller: `68421b901613e849305764401433e3943bee15789821b9b7da05e6748dfc25fb`.\n",
       "items": [
         {
@@ -890,34 +918,6 @@
           "checked": null
         }
       ],
-      "id": "b000118"
-    },
-    {
-      "id": "b000119",
-      "kind": "blank",
-      "start_line": 172,
-      "end_line": 172,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 173,
-      "end_line": 173,
-      "raw": "제품 폴더의 소유자·그룹·`0700` 권한, 제품 소유 표식, Finder 아이콘 정보가 설치 전 백업과 일치한다. 설치 전 폴더 전체와 영수증은 `/Volumes/Workspace/.codex-artifacts/Society-backups/20261209-195222-full-pkg-uzzur84m/`에, 서명된 설치 패키지와 복구 패키지는 `build/pkg-reinstall-20261209-195222-uo7qy93r/`에 보존했다. 관리자 프로세스가 Workspace의 패키지를 읽지 못했던 첫 시도는 설치 전 종료됐고, 두 번째 시도에서는 동일한 서명 패키지를 설치 폴더의 임시 위치에 복사해 사용했다.\n",
-      "id": "b000120"
-    },
-    {
-      "id": "b000121",
-      "kind": "blank",
-      "start_line": 174,
-      "end_line": 174,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 175,
-      "end_line": 175,
-      "raw": "Society와 Uninstaller의 GUI 프로세스는 실행하지 않았다. 기존 Daemon 프로세스는 중단하지 않고 유지했으며, 해당 프로세스가 실행 중인 파일의 inode는 새로 설치된 Daemon 실행 파일과 다르다. 새 Daemon은 프로세스를 다시 시작할 때 적용된다. Dreamscapes는 `0.1.1`로 유지했다. 이 패키지는 Developer ID Installer 서명이 유효하지만 Apple 공증을 받지 않아 `spctl`의 명시적 설치 평가는 `Unnotarized Developer ID`로 거부한다.\n",
       "id": "b000122"
     },
     {
@@ -928,12 +928,10 @@
       "raw": "\n"
     },
     {
-      "kind": "heading",
+      "kind": "paragraph",
       "start_line": 177,
       "end_line": 177,
-      "raw": "## 2026-12-10 테스트 런타임 경로\n",
-      "level": 2,
-      "title": "2026-12-10 테스트 런타임 경로",
+      "raw": "제품 폴더의 소유자·그룹·`0700` 권한, 제품 소유 표식, Finder 아이콘 정보가 설치 전 백업과 일치한다. 설치 전 폴더 전체와 영수증은 `/Volumes/Workspace/.codex-artifacts/Society-backups/20261209-195222-full-pkg-uzzur84m/`에, 서명된 설치 패키지와 복구 패키지는 `build/pkg-reinstall-20261209-195222-uo7qy93r/`에 보존했다. 관리자 프로세스가 Workspace의 패키지를 읽지 못했던 첫 시도는 설치 전 종료됐고, 두 번째 시도에서는 동일한 서명 패키지를 설치 폴더의 임시 위치에 복사해 사용했다.\n",
       "id": "b000124"
     },
     {
@@ -946,247 +944,372 @@
     {
       "kind": "paragraph",
       "start_line": 179,
-      "end_line": 185,
-      "raw": "macOS 테스트 빌드는 선택한 `iiSDKCore`의 디렉터리를 실행 경로 앞에 둔다. 서로 다른\n설치본이 같은 라이브러리 이름을 제공할 때 테스트와 하위 프로세스가 다른 Core를 불러와\n이벤트 루프 ABI가 어긋나는 일을 방지한다. NetworkDrive에서 이전 Core 로딩으로 발생한\n비정상 종료를 재현했으며 선택된 Core를 지정한 재실행에서는 해당 사례가 통과했다.\n테스트 출력 디렉터리의 무작위 식별자는 빌드별 캐시에 유지하므로 CMake 재구성 후에도\n기존 테스트 실행 파일과 CTest 픽스처가 같은 디렉터리를 사용한다. 전체 회귀 결과는\n별도로 확인해야 하며 이 개별 검사만으로 전체 성공을 뜻하지 않는다.\n",
+      "end_line": 179,
+      "raw": "Society와 Uninstaller의 GUI 프로세스는 실행하지 않았다. 기존 Daemon 프로세스는 중단하지 않고 유지했으며, 해당 프로세스가 실행 중인 파일의 inode는 새로 설치된 Daemon 실행 파일과 다르다. 새 Daemon은 프로세스를 다시 시작할 때 적용된다. Dreamscapes는 `0.1.1`로 유지했다. 이 패키지는 Developer ID Installer 서명이 유효하지만 Apple 공증을 받지 않아 `spctl`의 명시적 설치 평가는 `Unnotarized Developer ID`로 거부한다.\n",
       "id": "b000126"
     },
     {
       "id": "b000127",
       "kind": "blank",
-      "start_line": 186,
-      "end_line": 186,
+      "start_line": 180,
+      "end_line": 180,
       "raw": "\n"
     },
     {
       "kind": "heading",
-      "start_line": 187,
-      "end_line": 187,
-      "raw": "## 2026-12-10 서명된 직접 업데이트 빌드\n",
+      "start_line": 181,
+      "end_line": 181,
+      "raw": "## 2026-12-10 테스트 런타임 경로\n",
       "level": 2,
-      "title": "2026-12-10 서명된 직접 업데이트 빌드",
+      "title": "2026-12-10 테스트 런타임 경로",
       "id": "b000128"
     },
     {
       "id": "b000129",
       "kind": "blank",
-      "start_line": 188,
-      "end_line": 188,
+      "start_line": 182,
+      "end_line": 182,
       "raw": "\n"
     },
     {
       "kind": "paragraph",
-      "start_line": 189,
-      "end_line": 193,
-      "raw": "iiSDKBuilder의 macOS arm64 빌드로 Society와 독립 Uninstaller를 생성했다. 계정 Native\n라이브러리는 선택된 iiSDKCore와 같은 빌드에서 선택하고 두 앱의 번들에 배치한\n라이브러리 UUID를 선택된 입력과 대조한다. iOS 드롭 문법 검사는 Drive 테스트 대상의\n실제 SDK 포함 경로와 컴파일 정의를 사용한다. 중단된 슬라이싱이 남긴 임시 파일은\n같은 이름의 원본이 있는 경우에만 번들 서명 전에 정리한다.\n",
+      "start_line": 183,
+      "end_line": 189,
+      "raw": "macOS 테스트 빌드는 선택한 `iiSDKCore`의 디렉터리를 실행 경로 앞에 둔다. 서로 다른\n설치본이 같은 라이브러리 이름을 제공할 때 테스트와 하위 프로세스가 다른 Core를 불러와\n이벤트 루프 ABI가 어긋나는 일을 방지한다. NetworkDrive에서 이전 Core 로딩으로 발생한\n비정상 종료를 재현했으며 선택된 Core를 지정한 재실행에서는 해당 사례가 통과했다.\n테스트 출력 디렉터리의 무작위 식별자는 빌드별 캐시에 유지하므로 CMake 재구성 후에도\n기존 테스트 실행 파일과 CTest 픽스처가 같은 디렉터리를 사용한다. 전체 회귀 결과는\n별도로 확인해야 하며 이 개별 검사만으로 전체 성공을 뜻하지 않는다.\n",
       "id": "b000130"
     },
     {
       "id": "b000131",
       "kind": "blank",
-      "start_line": 194,
-      "end_line": 194,
+      "start_line": 190,
+      "end_line": 190,
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
-      "start_line": 195,
-      "end_line": 199,
-      "raw": "서명된 0.1.1 앱과 작업자는 각각 공증을 받았다. 별도로 만든 0.1.0 기준에서 앱 트리\n증분을 복원해 대상 해시와 서명을 확인하고 공개 ZIP의 압축 해제 결과도 검사했다.\n서명된 앱의 네이티브 창 실행, 로컬 서비스 명령, 데몬 SQLite·TLS와 번들 내 라이브러리\n매핑을 확인했다. 실제 로그인 세션에서 Society의 증분 업데이트를 실행하고 재시작한 창의 0.1.1 표시와\n설치된 앱의 대상 이미지 해시, 서명 및 Gatekeeper 통과를 확인했다. 전체 회귀 결과는 별도로 기록한다.\n",
+      "kind": "heading",
+      "start_line": 191,
+      "end_line": 191,
+      "raw": "## 2026-12-10 서명된 직접 업데이트 빌드\n",
+      "level": 2,
+      "title": "2026-12-10 서명된 직접 업데이트 빌드",
       "id": "b000132"
     },
     {
       "id": "b000133",
       "kind": "blank",
-      "start_line": 200,
-      "end_line": 200,
+      "start_line": 192,
+      "end_line": 192,
       "raw": "\n"
     },
     {
-      "kind": "heading",
-      "start_line": 201,
-      "end_line": 201,
-      "raw": "## 2026-12-10 Society 전체 회귀 결과\n",
-      "level": 2,
-      "title": "2026-12-10 Society 전체 회귀 결과",
+      "kind": "paragraph",
+      "start_line": 193,
+      "end_line": 197,
+      "raw": "iiSDKBuilder의 macOS arm64 빌드로 Society와 독립 Uninstaller를 생성했다. 계정 Native\n라이브러리는 선택된 iiSDKCore와 같은 빌드에서 선택하고 두 앱의 번들에 배치한\n라이브러리 UUID를 선택된 입력과 대조한다. iOS 드롭 문법 검사는 Drive 테스트 대상의\n실제 SDK 포함 경로와 컴파일 정의를 사용한다. 중단된 슬라이싱이 남긴 임시 파일은\n같은 이름의 원본이 있는 경우에만 번들 서명 전에 정리한다.\n",
       "id": "b000134"
     },
     {
       "id": "b000135",
       "kind": "blank",
-      "start_line": 202,
-      "end_line": 202,
+      "start_line": 198,
+      "end_line": 198,
       "raw": "\n"
     },
     {
       "kind": "paragraph",
-      "start_line": 203,
-      "end_line": 207,
-      "raw": "macOS arm64의 전체 CTest 196개 중 164개가 통과하고 23개가 실패했으며 9개는\n건너뛰었다. 따라서 전체 회귀는 성공하지 않았다. `Society.ManagedApplicationUpdate`,\n`Society.IncrementalGrant`, `Society.LocalLicense`, `Society.LocalLicenseInMemory`,\n`Society.IosDropSyntax`, `Society.Pairing`, `Society.Account`과 `Society.NetworkDrive`는\n이번 전체 실행에서 통과했다. 별도 macOS 배포 단위 검사 14개도 통과했다.\n",
+      "start_line": 199,
+      "end_line": 203,
+      "raw": "서명된 0.1.1 앱과 작업자는 각각 공증을 받았다. 별도로 만든 0.1.0 기준에서 앱 트리\n증분을 복원해 대상 해시와 서명을 확인하고 공개 ZIP의 압축 해제 결과도 검사했다.\n서명된 앱의 네이티브 창 실행, 로컬 서비스 명령, 데몬 SQLite·TLS와 번들 내 라이브러리\n매핑을 확인했다. 실제 로그인 세션에서 Society의 증분 업데이트를 실행하고 재시작한 창의 0.1.1 표시와\n설치된 앱의 대상 이미지 해시, 서명 및 Gatekeeper 통과를 확인했다. 전체 회귀 결과는 별도로 기록한다.\n",
       "id": "b000136"
     },
     {
       "id": "b000137",
       "kind": "blank",
-      "start_line": 208,
-      "end_line": 208,
+      "start_line": 204,
+      "end_line": 204,
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
-      "start_line": 209,
-      "end_line": 215,
-      "raw": "실패에는 새 파일의 본문 복제를 중단한 현재 저장 정책과 과거 페이로드·리비전 생성\n전제의 충돌, 기존 QML 루트와 LVRS 동적 라이브러리를 기대하는 검사, 모델 범주와\n초기 디렉터리 기대 불일치, 내장 GGUF를 읽지 못하는 iiLocalLLM, 일부 프로세스\n종료·시작 시간 초과가 포함된다. 이는 테스트의 기대나 원래 저장 정책을 임의로\n바꾸지 않고 해결해야 한다. 서명된 앱의 실제 네이티브 창과 로딩 라이브러리 검사,\n운영 카탈로그를 통한 Society 자체 증분 업데이트 성공은 이 전체 회귀와 별도의\n검증이다. 다른 제품용 직접 설치 이미지와 잠금 호환 기준 릴리스도 남아 있다.\n",
+      "kind": "heading",
+      "start_line": 205,
+      "end_line": 205,
+      "raw": "## 2026-12-10 Society 전체 회귀 결과\n",
+      "level": 2,
+      "title": "2026-12-10 Society 전체 회귀 결과",
       "id": "b000138"
     },
     {
       "id": "b000139",
       "kind": "blank",
-      "start_line": 216,
-      "end_line": 216,
+      "start_line": 206,
+      "end_line": 206,
       "raw": "\n"
     },
     {
-      "kind": "heading",
-      "start_line": 217,
-      "end_line": 217,
-      "raw": "## 2026-12-10 Society 0.1.2 빌드와 회귀\n",
-      "level": 2,
-      "title": "2026-12-10 Society 0.1.2 빌드와 회귀",
+      "kind": "paragraph",
+      "start_line": 207,
+      "end_line": 211,
+      "raw": "macOS arm64의 전체 CTest 196개 중 164개가 통과하고 23개가 실패했으며 9개는\n건너뛰었다. 따라서 전체 회귀는 성공하지 않았다. `Society.ManagedApplicationUpdate`,\n`Society.IncrementalGrant`, `Society.LocalLicense`, `Society.LocalLicenseInMemory`,\n`Society.IosDropSyntax`, `Society.Pairing`, `Society.Account`과 `Society.NetworkDrive`는\n이번 전체 실행에서 통과했다. 별도 macOS 배포 단위 검사 14개도 통과했다.\n",
       "id": "b000140"
     },
     {
       "id": "b000141",
       "kind": "blank",
-      "start_line": 218,
-      "end_line": 218,
+      "start_line": 212,
+      "end_line": 212,
       "raw": "\n"
     },
     {
       "kind": "paragraph",
-      "start_line": 219,
-      "end_line": 224,
-      "raw": "macOS arm64 Society 전체 빌드와 iiSDKBuilder 배포용 빌드가 성공했다. 전체 CTest\n198개 중 189개가 통과하고 9개는 제거된 QML 메인 창에 의존해 건너뛰었으며 실패는\n없었다. 일부 통과한 시험 그룹에도 이전 창, 비활성 콘텐츠 임베딩 또는 별도 장비를\n필요로 해 건너뛴 하위 사례가 있다. 따라서 전체 기능의 공백 없는 검증을 뜻하지\n않는다. LVUI 앱 화면과 뷰모델, 직접 설치·증분 업데이트, 데몬 및 실제 창 MCP 시험은\n통과했다.\n",
+      "start_line": 213,
+      "end_line": 219,
+      "raw": "실패에는 새 파일의 본문 복제를 중단한 현재 저장 정책과 과거 페이로드·리비전 생성\n전제의 충돌, 기존 QML 루트와 LVRS 동적 라이브러리를 기대하는 검사, 모델 범주와\n초기 디렉터리 기대 불일치, 내장 GGUF를 읽지 못하는 iiLocalLLM, 일부 프로세스\n종료·시작 시간 초과가 포함된다. 이는 테스트의 기대나 원래 저장 정책을 임의로\n바꾸지 않고 해결해야 한다. 서명된 앱의 실제 네이티브 창과 로딩 라이브러리 검사,\n운영 카탈로그를 통한 Society 자체 증분 업데이트 성공은 이 전체 회귀와 별도의\n검증이다. 다른 제품용 직접 설치 이미지와 잠금 호환 기준 릴리스도 남아 있다.\n",
       "id": "b000142"
     },
     {
       "id": "b000143",
       "kind": "blank",
-      "start_line": 225,
-      "end_line": 225,
+      "start_line": 220,
+      "end_line": 220,
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
-      "start_line": 226,
-      "end_line": 230,
-      "raw": "공개 ZIP에서 추출한 앱을 깨끗한 환경에서 세 번 실행했고 이미지 해시, 두 기준\n증분의 복원, Developer ID 서명, Apple 공증과 Gatekeeper를 확인했다. 설치된\n0.1.1에서 0.1.2까지 실제 증분을 적용한 뒤 새 앱을 수동으로 열고 대상 해시와\n서명을 확인했다. Windows·Linux에서의 직접 설치와 다른 제품의 서명된 앱 이미지\n게시 및 적용 검증은 별도 범위이다.\n",
+      "kind": "heading",
+      "start_line": 221,
+      "end_line": 221,
+      "raw": "## 2026-12-10 Society 0.1.2 빌드와 회귀\n",
+      "level": 2,
+      "title": "2026-12-10 Society 0.1.2 빌드와 회귀",
       "id": "b000144"
     },
     {
       "id": "b000145",
       "kind": "blank",
-      "start_line": 231,
-      "end_line": 231,
+      "start_line": 222,
+      "end_line": 222,
       "raw": "\n"
     },
     {
-      "kind": "thematic_break",
-      "start_line": 232,
-      "end_line": 232,
-      "raw": "---\n",
+      "kind": "paragraph",
+      "start_line": 223,
+      "end_line": 228,
+      "raw": "macOS arm64 Society 전체 빌드와 iiSDKBuilder 배포용 빌드가 성공했다. 전체 CTest\n198개 중 189개가 통과하고 9개는 제거된 QML 메인 창에 의존해 건너뛰었으며 실패는\n없었다. 일부 통과한 시험 그룹에도 이전 창, 비활성 콘텐츠 임베딩 또는 별도 장비를\n필요로 해 건너뛴 하위 사례가 있다. 따라서 전체 기능의 공백 없는 검증을 뜻하지\n않는다. LVUI 앱 화면과 뷰모델, 직접 설치·증분 업데이트, 데몬 및 실제 창 MCP 시험은\n통과했다.\n",
       "id": "b000146"
     },
     {
-      "kind": "paragraph",
-      "start_line": 233,
-      "end_line": 236,
-      "raw": "수정: Codex (OpenAI Codex) · 2026-12-09 17:27 KST · 업데이트 지원 주 앱 빌드와 로컬 교체 기록\n수정: Codex (OpenAI Codex) · 2026-12-09 19:01 KST · GUI 입력 및 업데이트 표시 수정의 검증과 주 앱 교체 기록\n수정: Codex (OpenAI Codex) · 2026-12-09 20:35 KST · Society 전체 패키지 재설치와 세 앱 상태 기록\n수정: Codex (OpenAI Codex) · 2026-12-10 12:44 KST · 테스트 Core 실행 경로와 픽스처 식별자 고정 기록\n",
-      "id": "b000147"
-    },
-    {
-      "id": "b000148",
+      "id": "b000147",
       "kind": "blank",
-      "start_line": 237,
-      "end_line": 237,
+      "start_line": 229,
+      "end_line": 229,
       "raw": "\n"
     },
     {
       "kind": "paragraph",
-      "start_line": 238,
-      "end_line": 238,
-      "raw": "수정: Codex (OpenAI Codex) · 2026-12-10 14:21 KST · Core와 Native SDK 일치 및 공증된 직접 업데이트 빌드 기록\n",
-      "id": "b000149"
+      "start_line": 230,
+      "end_line": 234,
+      "raw": "공개 ZIP에서 추출한 앱을 깨끗한 환경에서 세 번 실행했고 이미지 해시, 두 기준\n증분의 복원, Developer ID 서명, Apple 공증과 Gatekeeper를 확인했다. 설치된\n0.1.1에서 0.1.2까지 실제 증분을 적용한 뒤 새 앱을 수동으로 열고 대상 해시와\n서명을 확인했다. Windows·Linux에서의 직접 설치와 다른 제품의 서명된 앱 이미지\n게시 및 적용 검증은 별도 범위이다.\n",
+      "id": "b000148"
+    },
+    {
+      "id": "b000149",
+      "kind": "blank",
+      "start_line": 235,
+      "end_line": 235,
+      "raw": "\n"
     },
     {
       "id": "b000150",
       "kind": "blank",
-      "start_line": 239,
-      "end_line": 239,
+      "start_line": 236,
+      "end_line": 236,
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
-      "start_line": 240,
-      "end_line": 240,
-      "raw": "수정: Codex (OpenAI Codex) · 2026-12-10 14:24 KST · 운영 백엔드와 Society 실제 증분 업데이트 결과 기록\n",
+      "kind": "heading",
+      "start_line": 237,
+      "end_line": 237,
+      "raw": "## 2026-12-11 Society 0.1.4 빌드와 후속 회귀\n",
+      "level": 2,
+      "title": "2026-12-11 Society 0.1.4 빌드와 후속 회귀",
       "id": "b000151"
     },
     {
       "id": "b000152",
       "kind": "blank",
-      "start_line": 241,
-      "end_line": 241,
+      "start_line": 238,
+      "end_line": 238,
       "raw": "\n"
     },
     {
       "kind": "paragraph",
-      "start_line": 242,
-      "end_line": 242,
-      "raw": "수정: Codex (OpenAI Codex) · 2026-12-10 14:34 KST · 전체 회귀의 성공·실패·건너뜀과 잔여 범위 기록\n",
+      "start_line": 239,
+      "end_line": 239,
+      "raw": "macOS arm64 iiSDKBuilder 배포 빌드와 전체 앱 빌드가 성공했고 앱 관리 관련 CTest 14건이 통과했다. 전체 CTest 재실행 199건 중 189건이 통과하고 9건이 제거된 이전 화면 시험으로 건너뛰었으며, `Society.Drive` 1건이 실패했다. 이 검사는 준비·정리 포함 단독 재실행과 세 차례 반복에서는 통과했다. 해당 전체 실행을 전체 통과로 기록하지 않는다.\n",
       "id": "b000153"
     },
     {
       "id": "b000154",
       "kind": "blank",
-      "start_line": 243,
-      "end_line": 243,
+      "start_line": 240,
+      "end_line": 240,
       "raw": "\n"
     },
     {
       "kind": "paragraph",
-      "start_line": 244,
-      "end_line": 244,
-      "raw": "수정: Codex (OpenAI Codex) · 2026-12-10 21:06 KST · Society 0.1.2 전체 빌드·회귀 및 건너뛴 검증 범위 기록\n",
+      "start_line": 241,
+      "end_line": 241,
+      "raw": "실제 Society의 자체 증분과 두 제품의 제거·재설치·증분 갱신은 [Apps 창 계약](AppsMainWindow.md)에 기록한다. 이후 전체 회귀 재시도에서 모델 병합 신호의 시간 초과가 발생하고 공통 시험 디렉터리가 실행 중 사라져 여러 파일 시험이 연쇄 실패했다. 별도 Storage 작업이 같은 `build/`를 사용하여 이 회귀를 중단했다. 이후 Storage 및 리본 작업이 종료된 뒤 같은 `build/`에서 전체 앱 빌드를 다시 완료하고 전체 CTest 199건을 실행했다. 190건이 통과하고 제거된 QML 화면에 의존하는 9건이 건너뛰었으며 실패는 없었다. 앞선 모델 병합·파일 저장소·Drive 검사도 이 전체 실행에서 통과했고 임시 시험 디렉터리는 정리됐다. 이 후속 검증은 Storage 변경을 포함한 현재 소스에 대한 것이며, 앞서 게시한 0.1.4가 이후 Storage 변경을 포함한다는 뜻은 아니다.\n",
       "id": "b000155"
     },
     {
       "id": "b000156",
       "kind": "blank",
-      "start_line": 245,
-      "end_line": 245,
+      "start_line": 242,
+      "end_line": 242,
       "raw": "\n"
     },
     {
       "kind": "heading",
-      "start_line": 246,
-      "end_line": 246,
-      "raw": "## 작성·변경 기록\n",
+      "start_line": 243,
+      "end_line": 243,
+      "raw": "## 2026-12-11 Society 0.1.5 빌드와 회귀\n",
       "level": 2,
-      "title": "작성·변경 기록",
+      "title": "2026-12-11 Society 0.1.5 빌드와 회귀",
       "id": "b000157"
     },
     {
       "id": "b000158",
       "kind": "blank",
+      "start_line": 244,
+      "end_line": 244,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 245,
+      "end_line": 245,
+      "raw": "Storage와 리본 후속 변경을 포함한 macOS arm64 앱의 iiSDKBuilder 배포 빌드와 `build/` 전체 빌드가 성공했다. 0.1.5에서 앱 관리·설치·제거·증분 갱신 관련 CTest는 준비와 정리를 포함해 13건 모두 통과했다. 앞 절의 전체 CTest 199건 결과는 버전 번호를 0.1.5로 올리기 전 같은 후속 소스에 대한 결과이며 이번에 전체 시험을 재실행했다는 뜻은 아니다. 서명된 운영 릴리스와 실제 자체 업데이트 결과는 [Apps 창 계약](AppsMainWindow.md)에 기록한다.\n",
+      "id": "b000159"
+    },
+    {
+      "id": "b000160",
+      "kind": "blank",
+      "start_line": 246,
+      "end_line": 246,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
       "start_line": 247,
       "end_line": 247,
+      "raw": "---\n",
+      "id": "b000161"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 248,
+      "end_line": 251,
+      "raw": "수정: Codex (OpenAI Codex) · 2026-12-09 17:27 KST · 업데이트 지원 주 앱 빌드와 로컬 교체 기록\n수정: Codex (OpenAI Codex) · 2026-12-09 19:01 KST · GUI 입력 및 업데이트 표시 수정의 검증과 주 앱 교체 기록\n수정: Codex (OpenAI Codex) · 2026-12-09 20:35 KST · Society 전체 패키지 재설치와 세 앱 상태 기록\n수정: Codex (OpenAI Codex) · 2026-12-10 12:44 KST · 테스트 Core 실행 경로와 픽스처 식별자 고정 기록\n",
+      "id": "b000162"
+    },
+    {
+      "id": "b000163",
+      "kind": "blank",
+      "start_line": 252,
+      "end_line": 252,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 253,
+      "end_line": 253,
+      "raw": "수정: Codex (OpenAI Codex) · 2026-12-10 14:21 KST · Core와 Native SDK 일치 및 공증된 직접 업데이트 빌드 기록\n",
+      "id": "b000164"
+    },
+    {
+      "id": "b000165",
+      "kind": "blank",
+      "start_line": 254,
+      "end_line": 254,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 255,
+      "end_line": 255,
+      "raw": "수정: Codex (OpenAI Codex) · 2026-12-10 14:24 KST · 운영 백엔드와 Society 실제 증분 업데이트 결과 기록\n",
+      "id": "b000166"
+    },
+    {
+      "id": "b000167",
+      "kind": "blank",
+      "start_line": 256,
+      "end_line": 256,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 257,
+      "end_line": 257,
+      "raw": "수정: Codex (OpenAI Codex) · 2026-12-10 14:34 KST · 전체 회귀의 성공·실패·건너뜀과 잔여 범위 기록\n",
+      "id": "b000168"
+    },
+    {
+      "id": "b000169",
+      "kind": "blank",
+      "start_line": 258,
+      "end_line": 258,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 259,
+      "end_line": 259,
+      "raw": "수정: Codex (OpenAI Codex) · 2026-12-10 21:06 KST · Society 0.1.2 전체 빌드·회귀 및 건너뛴 검증 범위 기록\n",
+      "id": "b000170"
+    },
+    {
+      "id": "b000171",
+      "kind": "blank",
+      "start_line": 260,
+      "end_line": 260,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 261,
+      "end_line": 261,
+      "raw": "수정: Codex (OpenAI Codex) · 2026-12-11 12:02 KST · Society 0.1.5 전체 빌드와 앱 관리 관련 회귀의 범위를 기록한다.\n",
+      "id": "b000172"
+    },
+    {
+      "id": "b000173",
+      "kind": "blank",
+      "start_line": 262,
+      "end_line": 262,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 263,
+      "end_line": 263,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000174"
+    },
+    {
+      "id": "b000175",
+      "kind": "blank",
+      "start_line": 264,
+      "end_line": 264,
       "raw": "\n"
     },
     {
       "kind": "list",
-      "start_line": 248,
-      "end_line": 255,
-      "raw": "- 변경: Codex | 2026-12-09T17:27:00+09:00 | 업데이트 지원 주 앱 빌드와 로컬 교체 기록\n- 변경: Codex | 2026-12-09T19:01:00+09:00 | GUI 입력 및 업데이트 표시 수정의 검증과 주 앱 교체 기록\n- 변경: Codex | 2026-12-09T20:35:40+09:00 | Society 전체 패키지 재설치와 세 앱 상태 기록\n- 변경: Codex | 2026-12-10T12:44+09:00 | 테스트 Core 실행 경로와 픽스처 식별자 고정 기록\n- 변경: Codex | 2026-12-10T14:21:21+09:00 | Core와 Native SDK 일치 및 공증된 직접 업데이트 빌드 기록\n- 변경: Codex | 2026-12-10T14:24:38+09:00 | 운영 백엔드와 Society 실제 증분 업데이트 결과 기록\n- 변경: Codex | 2026-12-10T14:34:28+09:00 | 전체 회귀의 성공·실패·건너뜀과 잔여 범위 기록\n- 변경: Codex | 2026-12-10T21:06:51+09:00 | Society 0.1.2 전체 빌드·회귀 및 건너뛴 검증 범위 기록\n",
+      "start_line": 265,
+      "end_line": 275,
+      "raw": "- 변경: Codex | 2026-12-09T17:27:00+09:00 | 업데이트 지원 주 앱 빌드와 로컬 교체 기록\n- 변경: Codex | 2026-12-09T19:01:00+09:00 | GUI 입력 및 업데이트 표시 수정의 검증과 주 앱 교체 기록\n- 변경: Codex | 2026-12-09T20:35:40+09:00 | Society 전체 패키지 재설치와 세 앱 상태 기록\n- 변경: Codex | 2026-12-10T12:44+09:00 | 테스트 Core 실행 경로와 픽스처 식별자 고정 기록\n- 변경: Codex | 2026-12-10T14:21:21+09:00 | Core와 Native SDK 일치 및 공증된 직접 업데이트 빌드 기록\n- 변경: Codex | 2026-12-10T14:24:38+09:00 | 운영 백엔드와 Society 실제 증분 업데이트 결과 기록\n- 변경: Codex | 2026-12-10T14:34:28+09:00 | 전체 회귀의 성공·실패·건너뜀과 잔여 범위 기록\n- 변경: Codex | 2026-12-10T21:06:51+09:00 | Society 0.1.2 전체 빌드·회귀 및 건너뛴 검증 범위 기록\n- 변경: Codex | 2026-12-11T08:23:48+09:00 | 0.1.4 빌드와 전체 회귀의 실패·건너뜀·충돌 중단을 기록한다.\n- 변경: Codex | 2026-12-11T10:54:51+09:00 | Storage 작업 종료 후 전체 빌드와 CTest 190건 통과·9건 건너뜀을 기록한다.\n- 변경: Codex | 2026-12-11T12:02:48+09:00 | Society 0.1.5 전체 빌드와 앱 관리 관련 회귀의 범위를 기록한다.\n",
       "items": [
         {
           "marker": "-",
@@ -1227,9 +1350,66 @@
           "marker": "-",
           "text": "변경: Codex | 2026-12-10T21:06:51+09:00 | Society 0.1.2 전체 빌드·회귀 및 건너뛴 검증 범위 기록",
           "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-11T08:23:48+09:00 | 0.1.4 빌드와 전체 회귀의 실패·건너뜀·충돌 중단을 기록한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-11T10:54:51+09:00 | Storage 작업 종료 후 전체 빌드와 CTest 190건 통과·9건 건너뜀을 기록한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-11T12:02:48+09:00 | Society 0.1.5 전체 빌드와 앱 관리 관련 회귀의 범위를 기록한다.",
+          "checked": null
         }
       ],
-      "id": "b000159"
+      "id": "b000176"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 276,
+      "end_line": 276,
+      "raw": "수정: Codex (OpenAI Codex) · 2026-12-11 16:42 KST · 키보드 포커스 계약을 지원하는 iiGUI 선택 기준을 기록한다.\n",
+      "id": "b000177"
+    },
+    {
+      "kind": "list",
+      "start_line": 277,
+      "end_line": 277,
+      "raw": "- 변경: Codex | 2026-12-11T16:42:00+09:00 | Society와 보조 뷰의 iiGUI 최소 버전과 로컬 패키지 선택 기준을 명시한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-11T16:42:00+09:00 | Society와 보조 뷰의 iiGUI 최소 버전과 로컬 패키지 선택 기준을 명시한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000178"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 278,
+      "end_line": 278,
+      "raw": "수정: Codex (OpenAI Codex) · 2026-12-11 17:51 KST · iiGUI 포커스 계약 수정의 빌드 결과와 회귀 기록을 연결한다.\n",
+      "id": "b000179"
+    },
+    {
+      "kind": "list",
+      "start_line": 279,
+      "end_line": 279,
+      "raw": "- 변경: Codex | 2026-12-11T17:51:32+09:00 | iiGUI 포커스 계약 수정의 빌드 결과와 회귀 기록을 연결한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-11T17:51:32+09:00 | iiGUI 포커스 계약 수정의 빌드 결과와 회귀 기록을 연결한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000180"
     }
   ],
   "outline": [
@@ -1242,224 +1422,254 @@
       "start_line": 3
     },
     {
-      "block_id": "b000013",
+      "block_id": "b000017",
       "parent_id": "b000003",
       "level": 2,
       "title": "2026-11-29 macOS 로컬 설치",
       "anchor": "2026-11-29-macos-로컬-설치",
-      "start_line": 16
+      "start_line": 20
     },
     {
-      "block_id": "b000031",
+      "block_id": "b000035",
       "parent_id": "b000003",
       "level": 2,
       "title": "Clean deployment layout",
       "anchor": "clean-deployment-layout",
-      "start_line": 52
+      "start_line": 56
     },
     {
-      "block_id": "b000040",
+      "block_id": "b000044",
       "parent_id": "b000003",
       "level": 2,
       "title": "QML debug symbols",
       "anchor": "qml-debug-symbols",
-      "start_line": 84
+      "start_line": 88
     },
     {
-      "block_id": "b000056",
+      "block_id": "b000060",
       "parent_id": "b000003",
       "level": 2,
       "title": "패키징을 생략하는 컴파일 확인 계약",
       "anchor": "패키징을-생략하는-컴파일-확인-계약",
-      "start_line": 107
+      "start_line": 111
     },
     {
-      "block_id": "b000062",
+      "block_id": "b000066",
       "parent_id": "b000003",
       "level": 2,
       "title": "macOS 번들의 라이브러리 심벌 검사",
       "anchor": "macos-번들의-라이브러리-심벌-검사",
-      "start_line": 113
+      "start_line": 117
     },
     {
-      "block_id": "b000070",
+      "block_id": "b000074",
       "parent_id": "b000003",
       "level": 2,
       "title": "2026-12-05 macOS 로컬 설치",
       "anchor": "2026-12-05-macos-로컬-설치",
-      "start_line": 121
+      "start_line": 125
     },
     {
-      "block_id": "b000082",
+      "block_id": "b000086",
       "parent_id": "b000003",
       "level": 2,
       "title": "2026-12-06 macOS 주 앱 교체",
       "anchor": "2026-12-06-macos-주-앱-교체",
-      "start_line": 133
+      "start_line": 137
     },
     {
-      "block_id": "b000088",
+      "block_id": "b000092",
       "parent_id": "b000003",
       "level": 2,
       "title": "2026-12-06 앱 관리 설치 주 앱 교체",
       "anchor": "2026-12-06-앱-관리-설치-주-앱-교체",
-      "start_line": 139
+      "start_line": 143
     },
     {
-      "block_id": "b000096",
+      "block_id": "b000100",
       "parent_id": "b000003",
       "level": 2,
       "title": "2026-12-09 Dreamscapes 업데이트용 주 앱 교체",
       "anchor": "2026-12-09-dreamscapes-업데이트용-주-앱-교체",
-      "start_line": 147
+      "start_line": 151
     },
     {
-      "block_id": "b000104",
+      "block_id": "b000108",
       "parent_id": "b000003",
       "level": 2,
       "title": "2026-12-09 입력 및 업데이트 표시 수정의 주 앱 교체",
       "anchor": "2026-12-09-입력-및-업데이트-표시-수정의-주-앱-교체",
-      "start_line": 155
+      "start_line": 159
     },
     {
-      "block_id": "b000112",
+      "block_id": "b000116",
       "parent_id": "b000003",
       "level": 2,
       "title": "2026-12-09 Society.pkg 전체 재설치",
       "anchor": "2026-12-09-societypkg-전체-재설치",
-      "start_line": 163
-    },
-    {
-      "block_id": "b000124",
-      "parent_id": "b000003",
-      "level": 2,
-      "title": "2026-12-10 테스트 런타임 경로",
-      "anchor": "2026-12-10-테스트-런타임-경로",
-      "start_line": 177
+      "start_line": 167
     },
     {
       "block_id": "b000128",
       "parent_id": "b000003",
       "level": 2,
-      "title": "2026-12-10 서명된 직접 업데이트 빌드",
-      "anchor": "2026-12-10-서명된-직접-업데이트-빌드",
-      "start_line": 187
+      "title": "2026-12-10 테스트 런타임 경로",
+      "anchor": "2026-12-10-테스트-런타임-경로",
+      "start_line": 181
     },
     {
-      "block_id": "b000134",
+      "block_id": "b000132",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "2026-12-10 서명된 직접 업데이트 빌드",
+      "anchor": "2026-12-10-서명된-직접-업데이트-빌드",
+      "start_line": 191
+    },
+    {
+      "block_id": "b000138",
       "parent_id": "b000003",
       "level": 2,
       "title": "2026-12-10 Society 전체 회귀 결과",
       "anchor": "2026-12-10-society-전체-회귀-결과",
-      "start_line": 201
+      "start_line": 205
     },
     {
-      "block_id": "b000140",
+      "block_id": "b000144",
       "parent_id": "b000003",
       "level": 2,
       "title": "2026-12-10 Society 0.1.2 빌드와 회귀",
       "anchor": "2026-12-10-society-012-빌드와-회귀",
-      "start_line": 217
+      "start_line": 221
+    },
+    {
+      "block_id": "b000151",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "2026-12-11 Society 0.1.4 빌드와 후속 회귀",
+      "anchor": "2026-12-11-society-014-빌드와-후속-회귀",
+      "start_line": 237
     },
     {
       "block_id": "b000157",
       "parent_id": "b000003",
       "level": 2,
+      "title": "2026-12-11 Society 0.1.5 빌드와 회귀",
+      "anchor": "2026-12-11-society-015-빌드와-회귀",
+      "start_line": 243
+    },
+    {
+      "block_id": "b000174",
+      "parent_id": "b000003",
+      "level": 2,
       "title": "작성·변경 기록",
       "anchor": "작성변경-기록",
-      "start_line": 246
+      "start_line": 263
     }
   ],
   "indexes": {
     "directive_candidates": [
       {
-        "block_id": "b000011",
-        "line": 14,
+        "block_id": "b000007",
+        "line": 7,
+        "text": "주 앱과 독립 네이티브 보조 뷰는 키보드 포커스 표시를 구분하는 iiGUI 0.6.4 이상을 요구한다. macOS에서는 호환되는 제품 로컬 `iiGUI-focus-stage`를 우선하며, 오래된 로컬 패키지는 자동 선택하지 않는다. 선택된 iiGUI와 iiSDKCore의 실행 ABI도 기존 구성 검사로 확인한다. 로컬 스테이징 패키지는 전역 SDK 설치본이나 저장소에 추적되는 배포본이 아니므로 다른 빌드 환경은 호환되는 자체 SDK 설치본을 제공해야 한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000015",
+        "line": 18,
         "text": "주 앱의 `CFBundleIconFile`과 `Society.icns`를 이용해 iiSDKBuilder가 제품 폴더의 Finder 아이콘을 패키지 페이로드에 포함한다. 설치 후 별도로 아이콘을 적용하는 단계는 필요하지 않다. 독립 Uninstaller도 패키징 전에 빌드가 선택한 LVUI와 iiSDKCore 런타임을 배치하고 필수 심벌 및 선택된 SDK의 아키텍처 UUID를 검사한다. 컴파일 전용 모드에서는 이 배치와 서명을 수행하지 않는다. `Society.MacUninstallerDeployment`는 선택된 입력과 모드별 동작을 가짜 배포 도구로 검증한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000019",
-        "line": 34,
+        "block_id": "b000023",
+        "line": 38,
         "text": "기존 단일 앱 iOS 구성에서 독립 실행형 XCTest UI 실행기는 비활성화되며 집계 가드는 두 번째 앱이 생성되기 전에 빌드를 거부한다. 상호 작용 테스트 Swift 소스는 러너 프리 하네스에 계속 사용할 수 있다. macOS 다중 앱 패키지 검증은 이 iOS 제약을 해소하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000027",
-        "line": 46,
+        "block_id": "b000031",
+        "line": 50,
         "text": "기존 `build/`에 남은 테스트 컨테이너, 이미지, 설치 이전 백업과 조사 기록은 정리 전에 `resources/.recovery/society-build-history-20261030/`에 보존한다. 활성 애플리케이션과 실제 Society 저장소는 별도로 유지한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000033",
-        "line": 60,
+        "block_id": "b000037",
+        "line": 64,
         "text": "and removed only when the corresponding real executable exists in the generated",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000046",
-        "line": 97,
+        "block_id": "b000050",
+        "line": 101,
         "text": "그룹 상태 저장의 기존 아홉 사례는 CTest 실행기로 유지하고 제품과 SDK 소비자에서 QtTest를 링크하지 않는다. 암호화 컨텍스트와 지연 저장 취소는 가짜 키 저장소를 사용하는 단독 사례로 선택할 수 있다. 지연 콜백의 결과는 호출 뒤 검사하며 임시 파일은 resources fixture에 둔다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000052",
-        "line": 103,
+        "block_id": "b000056",
+        "line": 107,
         "text": "작업 저장소의 중단 복구 사례와 추천 모델의 세 사례도 QtTest 없이 CTest에서 유지한다. 추천 검사는 가짜 모델을 사용하며 잘못된 응답에 대한 예외 계약을 보존한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000058",
-        "line": 109,
+        "block_id": "b000062",
+        "line": 113,
         "text": "`SOCIETY_COMPILE_ONLY=ON`으로 `build/`를 구성하면 Society를 컴파일하고 링크하되 해당 앱 대상의 실행용 헬퍼·리소스 복사, macOS 런타임 배치·서명과 마운트 도구 복사를 실행하지 않는다. 앱 실행을 요구하지 않는 코드 검증에 사용하며, 그 결과가 완성된 앱 번들이나 배포 패키지라는 뜻은 아니다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000060",
-        "line": 111,
+        "block_id": "b000064",
+        "line": 115,
         "text": "기존 배포 빌드의 기본 동작은 이 옵션을 끈 상태로 유지한다. 컴파일 전용 구성에서는 런타임 실행 검증과 패키지 대상 실행을 거부한다. 이전 빌드가 남긴 번들 파일은 식별 없이 제거하지 않으며, 정상 앱의 리소스를 `resources/`에서 연결하는 개발 및 배포 경로는 별도 작업이다. `Society.CompileOnlyCommand` 시험은 생성된 앱 링크 명령과 패키지 대상의 실행 거부를 검사하며 앱을 실행하지 않는다. 기존 기본 배포 빌드의 리소스 복사 방식은 아직 `resources/` 연결 방식으로 이행되지 않았다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000066",
-        "line": 117,
+        "block_id": "b000070",
+        "line": 121,
         "text": "운영체제 라이브러리, 약한 심벌, 실행 시 동적 검색하는 심벌은 이 정적 검사의 범위 밖이다. 앱을 시작하지 않으므로 실제 실행 성공이나 동적 플러그인 경로의 기능을 보증하지 않는다. `Society.MacSymbolBindings`는 별도 fixture를 컴파일하여 정상 연결, 호환되지 않는 공급자의 필수 심벌 누락, 약한 심벌, 재수출을 검사한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000098",
-        "line": 149,
+        "block_id": "b000102",
+        "line": 153,
         "text": "iiSDKBuilder의 macOS arm64 구성에서 Society·Daemon·Uninstaller 앱 빌드와 패키징 및 통합 설치기 생성이 성공했다. 빌드한 Society 주 앱의 필수 심벌·선택 SDK 식별자·번들 크기와 Developer ID 중첩 서명을 검사했다. 통합 설치기는 서명되지 않은 빌드 산출물이며 공개 배포본으로 취급하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000126",
-        "line": 185,
+        "block_id": "b000130",
+        "line": 189,
         "text": "별도로 확인해야 하며 이 개별 검사만으로 전체 성공을 뜻하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000138",
-        "line": 213,
+        "block_id": "b000142",
+        "line": 217,
         "text": "바꾸지 않고 해결해야 한다. 서명된 앱의 실제 네이티브 창과 로딩 라이브러리 검사,",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000153",
+        "line": 239,
+        "text": "macOS arm64 iiSDKBuilder 배포 빌드와 전체 앱 빌드가 성공했고 앱 관리 관련 CTest 14건이 통과했다. 전체 CTest 재실행 199건 중 189건이 통과하고 9건이 제거된 이전 화면 시험으로 건너뛰었으며, `Society.Drive` 1건이 실패했다. 이 검사는 준비·정리 포함 단독 재실행과 세 차례 반복에서는 통과했다. 해당 전체 실행을 전체 통과로 기록하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       }
     ],
     "commands": [
       {
-        "block_id": "b000009",
+        "block_id": "b000013",
         "language": "sh",
         "code": "../../SDK/iiSDKBuilder/build/iisdk-builder build \\\n  --manifest resources/iiSDKBuilder/macos-arm64-release.json --platform host\n"
       }
@@ -1480,11 +1690,32 @@
         "line": 5
       },
       {
-        "block_id": "b000025",
+        "block_id": "b000009",
+        "label": "앱 메인 창 계약",
+        "target": "AppsMainWindow.md#선택과-키보드-포커스",
+        "kind": "relative",
+        "line": 9
+      },
+      {
+        "block_id": "b000029",
         "label": "compact bundle profile",
         "target": "BundleFootprint.md",
         "kind": "relative",
-        "line": 40
+        "line": 44
+      },
+      {
+        "block_id": "b000155",
+        "label": "Apps 창 계약",
+        "target": "AppsMainWindow.md",
+        "kind": "relative",
+        "line": 241
+      },
+      {
+        "block_id": "b000159",
+        "label": "Apps 창 계약",
+        "target": "AppsMainWindow.md",
+        "kind": "relative",
+        "line": 245
       }
     ],
     "tables": []

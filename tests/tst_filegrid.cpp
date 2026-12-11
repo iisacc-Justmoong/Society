@@ -433,6 +433,10 @@ private slots:
         QCOMPARE(image.value("created").toDateTime(), QFileInfo(fixtures.filePath("preview #한글.png")).birthTime());
         QVERIFY(location.fileDetails(fixtures.filePath("missing.png")).isEmpty());
         QVERIFY(location.fileDetails(fixtures.path()).isEmpty());
+        QVERIFY(DirectoryLocation::inspectDetails(fixtures.filePath("other"),fixtures.filePath("preview #한글.png")).isEmpty());
+        const auto prepared=DirectoryLocation::inspectDetails(fixtures.path(),fixtures.filePath("preview #한글.png"));
+        QCOMPARE(prepared.value("name").toString(), QString("preview #한글.png"));
+        QVERIFY(prepared.value("previewSource").toUrl().toString().startsWith("data:image/"));
         location.inspectFile(fixtures.filePath("Alpha.txt"));
         location.inspectFile(fixtures.filePath("preview #한글.png"));
         QTRY_VERIFY(!location.inspecting());

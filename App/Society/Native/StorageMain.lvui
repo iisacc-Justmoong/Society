@@ -1,39 +1,126 @@
 import vm NativeFilesViewModel
+import gridNav NativeFilesNavigation
+
+@Static const storageRibbonActionsHeight: Metric = Metric.size22 * 4
 
 HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spacing: 0, alignment: .top) {
     ScrollView(id: "storage-sidebar", width: vm.navigationWidth, height: vm.storageHeight) {
         VStack(width: vm.navigationWidth, padding: Metric.space12, spacing: Metric.space8, alignment: .leading) {
-            Label(text: "My storage", style: .caption)
-            for (section in vm.storageSections, key: section.id, id: "storage-sections", spacing: 0) {
-                ListItem(id: "storage-section", type: .Navigation, label: section.name, iconName: section.icon, iconSource: vm.storageIconSource,
-                         width: vm.navigationWidth - Metric.space24, selected: section.selected, showChevron: false,
-                         onClick: callback(vm.storageSectionAction(section.id)))
+            VStack(spacing: 0, alignment: .leading) {
+                Label(text: "My storage", style: .caption)
+                for (section in vm.storageSections, key: section.id, id: "storage-sections", spacing: 0) {
+                    ListItem(id: "storage-section", type: .Navigation, label: section.name, iconName: section.icon, iconSource: vm.storageIconSource,
+                             width: vm.navigationWidth - Metric.space24, height: Metric.space32, selected: section.selected, showChevron: false,
+                             onClick: callback(vm.storageSectionAction(section.id)))
+                }
             }
-            Label(text: "Other devices", style: .caption)
-            LabelButton(text: "Manage devices…", onClick: vm.openDevicesPanel)
-            if (!vm.hasDevices) { Label(text: "No other devices", style: .caption) }
-            for (target in vm.deviceTargets, key: target.id, id: "storage-devices", spacing: 0) {
-                ListItem(type: .Navigation, label: target.name, iconName: target.icon, iconSource: vm.storageIconSource,
-                         width: vm.navigationWidth - Metric.space24, selected: target.selected, showChevron: false,
-                         onClick: callback(vm.deviceAction(target.id)))
+            VStack(spacing: 0, alignment: .leading) {
+                Label(text: "Other devices", style: .caption)
+                if (!vm.hasDevices) { Label(text: "No other devices", style: .caption) }
+                for (target in vm.deviceTargets, key: target.id, id: "storage-devices", spacing: 0) {
+                    ListItem(type: .Navigation, label: target.name, iconName: target.icon, iconSource: vm.storageIconSource,
+                             width: vm.navigationWidth - Metric.space24, height: Metric.space32, selected: target.selected, showChevron: false,
+                             onClick: callback(vm.deviceAction(target.id)))
+                }
+                LabelButton(text: "Manage devices…", onClick: vm.openDevicesPanel)
             }
-            Label(text: "Guild", style: .caption)
-            if (!vm.hasGuilds) { Label(text: "Guild storage unavailable", style: .caption) }
-            for (target in vm.guildTargets, key: target.id, id: "storage-guilds", spacing: 0) {
-                ListItem(type: .Navigation, label: target.name, iconName: target.icon, iconSource: vm.storageIconSource,
-                         width: vm.navigationWidth - Metric.space24, selected: target.selected, showChevron: false,
-                         onClick: callback(vm.guildAction(target.id)))
+            VStack(spacing: 0, alignment: .leading) {
+                Label(text: "Guild", style: .caption)
+                if (!vm.hasGuilds) { Label(text: "Guild storage unavailable", style: .caption) }
+                for (target in vm.guildTargets, key: target.id, id: "storage-guilds", spacing: 0) {
+                    ListItem(type: .Navigation, label: target.name, iconName: target.icon, iconSource: vm.storageIconSource,
+                             width: vm.navigationWidth - Metric.space24, height: Metric.space32, selected: target.selected, showChevron: false,
+                             onClick: callback(vm.guildAction(target.id)))
+                }
             }
-            Label(text: "Organization", style: .caption)
-            if (!vm.hasOrganizations) { Label(text: "Organization storage unavailable", style: .caption) }
-            for (target in vm.organizationTargets, key: target.id, id: "storage-organizations", spacing: 0) {
-                ListItem(type: .Navigation, label: target.name, iconName: target.icon, iconSource: vm.storageIconSource,
-                         width: vm.navigationWidth - Metric.space24, selected: target.selected, showChevron: false,
-                         onClick: callback(vm.organizationAction(target.id)))
+            VStack(spacing: 0, alignment: .leading) {
+                Label(text: "Organization", style: .caption)
+                if (!vm.hasOrganizations) { Label(text: "Organization storage unavailable", style: .caption) }
+                for (target in vm.organizationTargets, key: target.id, id: "storage-organizations", spacing: 0) {
+                    ListItem(type: .Navigation, label: target.name, iconName: target.icon, iconSource: vm.storageIconSource,
+                             width: vm.navigationWidth - Metric.space24, height: Metric.space32, selected: target.selected, showChevron: false,
+                             onClick: callback(vm.organizationAction(target.id)))
+                }
             }
         }
     }
     VStack(width: vm.tableWidth, height: vm.storageHeight, spacing: 0, alignment: .leading) {
+      VStack(id: "storage-ribbon", visible: vm.fileControlsVisible, width: vm.tableWidth, height: vm.ribbonHeight,
+             leftPadding: vm.fileInset, rightPadding: vm.fileInset, spacing: 0, alignment: .leading) {
+        ScrollView(id: "storage-ribbon-tabs-scroll", width: vm.ribbonWidth, height: Metric.space40,
+                   horizontal: true, showIndicator: false) {
+            TabBar(id: "storage-ribbon-tabs", currentIndex: vm.ribbonTabIndex, onCurrentIndexChanged: vm.selectRibbonTab,
+                   accessibilityName: "Storage ribbon") {
+                Tab(id: "storage-ribbon-home", text: "Home", iconName: "ribbon-tab-home", iconSource: vm.storageIconSource)
+                Tab(id: "storage-ribbon-share", text: "Share", iconName: "ribbon-tab-share", iconSource: vm.storageIconSource)
+                Tab(id: "storage-ribbon-view", text: "View", iconName: "ribbon-tab-view", iconSource: vm.storageIconSource)
+                Tab(id: "storage-ribbon-manage", text: "Manage", iconName: "ribbon-tab-manage", iconSource: vm.storageIconSource)
+                Tab(id: "storage-ribbon-add", text: "Add", iconName: "generaladd", iconSource: vm.storageIconSource)
+                Tab(id: "storage-ribbon-search-tab", text: "Search", iconName: "generalsearch", iconSource: vm.storageIconSource)
+            }
+        }
+        HStack(height: Metric.space2) {}
+        ScrollView(id: "storage-ribbon-groups-scroll", width: vm.ribbonWidth, height: 106,
+                   horizontal: true, showIndicator: false) {
+          HStack(id: "storage-ribbon-groups", spacing: Metric.space16, alignment: .top) {
+            VStack(id: "storage-ribbon-search-group", visible: vm.ribbonSearchActive, width: 205,
+                   spacing: Metric.space4, alignment: .center) {
+                VStack(width: 205, minimumHeight: storageRibbonActionsHeight, spacing: Metric.space0, alignment: .leading) {
+                    InputField(id: "storage-ribbon-search", text: vm.searchDraft, placeholder: "Search files in this view",
+                               surface: .flat, size: .compact, clearButtonVisible: true, width: 205, onEdited: vm.fileSearchEdited)
+                    Label(text: vm.ribbonSearchScope, style: .caption)
+                    Label(text: "Type: All files", style: .caption)
+                    LabelButton(id: "storage-ribbon-search-reset", text: "Reset", tone: .borderless, height: Metric.size22,
+                                iconMode: true, iconName: "generalclose", iconSize: 18, iconSpacing: Metric.space8,
+                                iconSource: vm.storageIconSource, onClick: vm.resetRibbonSearch)
+                }
+                Label(text: "Search", style: .description, selectable: false)
+            }
+            for (group in vm.ribbonGroups, key: group.id, id: "storage-ribbon-group-list", horizontal: true, spacing: Metric.space16) {
+              HStack(spacing: Metric.space16, alignment: .top) {
+                MenuDivider(visible: group.divider, axis: .vertical, lineLength: 106, crossPadding: 0)
+                VStack(spacing: Metric.space4, alignment: .center, intrinsicWidth: true) {
+                    VStack(minimumHeight: storageRibbonActionsHeight, spacing: Metric.space0, alignment: .leading, intrinsicWidth: true) {
+                        for (action in group.actions, key: action.id, id: "storage-ribbon-actions", spacing: Metric.space0) {
+                            HStack(spacing: Metric.space0) {
+                                LabelButton(id: "storage-ribbon-action", text: action.label, tone: .borderless, height: Metric.size22,
+                                            iconMode: true, iconName: action.icon, iconSize: 18, iconSpacing: Metric.space8,
+                                            iconSource: vm.storageIconSource, enabled: action.enabled, onClick: callback(vm.ribbonAction(action.id)))
+                            }
+                        }
+                    }
+                    Label(text: group.label, style: .description, selectable: false)
+                }
+              }
+            }
+          }
+        }
+        HStack(height: Metric.space2) {}
+        MenuDivider(axis: .horizontal, lineLength: vm.ribbonWidth, crossPadding: 0)
+        HStack(height: Metric.space8) {}
+      }
+      HStack(id: "storage-content", width: vm.tableWidth, height: vm.storageContentHeight, spacing: 0, alignment: .top) {
+       VStack(id: "storage-browser", width: vm.browserOuterWidth, height: vm.storageContentHeight,
+              leftPadding: vm.fileInset, rightPadding: vm.fileInset, topPadding: vm.fileInset,
+              spacing: 0, alignment: .leading) {
+        HStack(id: "storage-files-toolbar", visible: vm.fileControlsVisible, width: vm.browserWidth,
+               height: Metric.space32, spacing: Metric.space8, alignment: .center) {
+            LabelSegmentedControl(id: "storage-view-mode", forceBorderlessTone: false) {
+                LabelButton(id: "storage-list-mode", text: "List", checked: !vm.gridActive, selectionStyle: .segmented, onClick: vm.showList)
+                LabelButton(id: "storage-grid-mode", text: "Grid", checked: vm.gridActive, selectionStyle: .segmented, onClick: vm.showGrid)
+            }
+            LabelMenuButton(id: "storage-sort", text: "Sort", onClick: vm.onSortMenu)
+            Spacer()
+            SearchField(id: "storage-files-search", text: vm.searchDraft, placeholder: "Search Files",
+                        width: vm.fileSearchWidth, accessibilityName: "Search Files", onEdited: vm.fileSearchEdited)
+        }
+        HStack(visible: vm.fileControlsVisible, height: Metric.space24) {}
+        Menu(id: "storage-sort-menu", accessibilityName: "Sort files") {
+            MenuItem(id: "storage-sort-name", label: "Name", hasChildItems: false, onClick: vm.sortName)
+            MenuItem(id: "storage-sort-date", label: "Date modified", hasChildItems: false, onClick: vm.sortDate)
+            MenuItem(id: "storage-sort-kind", label: "Kind", hasChildItems: false, onClick: vm.sortKind)
+            MenuItem(id: "storage-sort-size", label: "Size", hasChildItems: false, onClick: vm.sortSize)
+        }
         if (vm.remoteActive) {
             VStack(width: vm.tableWidth, height: vm.tableHeight, spacing: Metric.space12, padding: Metric.space12, alignment: .leading) {
                 Label(text: vm.remoteTitle, style: .title2)
@@ -81,20 +168,22 @@ HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spa
                 }
             }
         } else if (vm.gridActive) {
+          EventListener(id: "storage-grid-input", width: vm.browserWidth, height: vm.browserHeight, onInput: vm.fileBrowserInput) {
             VStack(spacing: 0) {
-                import nav NativeFilesNavigation
-                for (item in vm.gridRows, key: item.id, id: "storage-grid", itemHeight: 180,
-                     itemWidth: Metric.size140, spacing: Metric.space8, width: vm.tableWidth, height: vm.tableHeight,
-                     navigation: nav, selectionMode: .multiple, onSelectionChanged: vm.gridSelected, onEditCommand: vm.editCommand,
-                     onActivate: vm.gridActivated) {
-                    VStack(spacing: Metric.space8, padding: Metric.space8, alignment: .leading) {
-                        Image(id: "storage-grid-thumbnail", visible: item.hasThumbnail, source: item.thumbnail, width: 124, height: 56,
-                              fit: .Cover, cornerRadius: Metric.radius8, allowEmpty: true, accessibilityName: item.name)
-                        Image(visible: !item.hasThumbnail, iconName: item.icon, iconSource: vm.storageIconSource, iconSize: 32)
-                        Label(text: item.name, style: .body)
-                        Label(text: item.kind, style: .caption)
-                        Label(text: item.size, style: .caption)
-                        CheckBox(checked: nav.is_selected(item.id), enabled: false)
+                for (item in vm.gridRows, key: item.id, id: "storage-grid", itemHeight: vm.gridTileSize,
+                     itemWidth: vm.gridTileSize, spacing: Metric.space12, width: vm.browserWidth, height: vm.browserHeight,
+                     navigation: gridNav, selectionMode: .multiple, activateOnDoubleClick: true, toggleOnSpace: false,
+                     onSelectionChanged: vm.gridSelected, onEditCommand: vm.editCommand, onActivate: vm.gridActivated,
+                     onVisibleChanged: vm.gridVisibleChanged) {
+                    VStack(width: vm.gridTileSize, height: vm.gridTileSize, spacing: Metric.space12,
+                           padding: Metric.space12, alignment: .center,
+                           backgroundColor: item.icon == "nodesfolder" ? Color.transparent : Color.surfacePanel) {
+                        Image(id: "storage-grid-thumbnail", visible: item.hasThumbnail, source: item.thumbnail, width: 72, height: 72,
+                              fit: .Contain, allowEmpty: true, accessibilityName: item.name)
+                        Image(visible: !item.hasThumbnail, iconName: item.icon, iconSource: vm.storageIconSource, iconSize: 48)
+                        Label(text: item.name, style: .body, alignment: .center,
+                              elideRight: true, selectable: false,
+                              color: gridNav.is_selected(item.id) ? Color.blue.text : Color.text.body)
                     }
                 }
                 ContextMenu(targetId: "storage-grid", accessibilityName: "File actions") {
@@ -113,16 +202,23 @@ HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spa
                     ContextMenuItem(label: "List view", hasChildItems: false, onClick: vm.showList)
                 }
             }
+          }
         } else {
+          EventListener(id: "storage-table-input", width: vm.browserWidth, height: vm.browserHeight, onInput: vm.fileBrowserInput) {
             VStack(spacing: 0) {
                 Table(id: "storage-table", model: vm.controller, modelRevision: vm.revision,
-                      width: vm.tableWidth, height: vm.tableHeight,
+                      width: vm.browserWidth, height: vm.browserHeight, selectionColor: Color.green.selected,
                       editable: false, sortingEnabled: false, onSelectionChanged: vm.selected, onEditCommand: vm.editCommand,
+                      onRowActivated: vm.activateTableRow,
                       cellContext: "cell", columnViews: [
-                          TableColumn(key: "name", cell: HStack(spacing: Metric.space8, alignment: .center) {
+                          TableColumn(key: "name", header: LabelButton(id: "storage-header-name", text: "Name", tone: .borderless, onClick: vm.sortName),
+                                      cell: HStack(spacing: Metric.space8, alignment: .center) {
                               Image(iconName: cell.value_type, iconSource: vm.storageIconSource, iconSize: 18)
                               Label(text: cell.text, style: .body)
-                          })
+                          }),
+                          TableColumn(key: "modified", header: LabelButton(id: "storage-header-date", text: "Date modified", tone: .borderless, onClick: vm.sortDate)),
+                          TableColumn(key: "kind", header: LabelButton(id: "storage-header-kind", text: "Kind", tone: .borderless, onClick: vm.sortKind)),
+                          TableColumn(key: "size", header: LabelButton(id: "storage-header-size", text: "Size", tone: .borderless, onClick: vm.sortSize))
                       ])
                 ContextMenu(targetId: "storage-table", accessibilityName: "File actions") {
                     ContextMenuItem(label: "Open", hasChildItems: false, enabled: vm.canOpen, onClick: vm.openSelected)
@@ -151,18 +247,63 @@ HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spa
                     ContextMenuItem(label: "Reconnect", hasChildItems: false, enabled: vm.canReconnect, onClick: vm.reconnect)
                 }
             }
+          }
         }
+       }
+       ScrollView(id: "storage-inspector", visible: vm.showInspectorPanel, width: vm.inspectorOuterWidth, height: vm.storageContentHeight) {
+        VStack(width: vm.inspectorOuterWidth, rightPadding: Metric.space24, topPadding: Metric.space24,
+               spacing: Metric.space12, alignment: .leading) {
+            Label(text: "Selected file", style: .header)
+            Label(id: "storage-inspector-empty", visible: !vm.inspectorVisible, text: "Select a file to view its details.", style: .description)
+            Label(id: "storage-inspector-multiple", visible: vm.inspectorVisible && !vm.inspectorSingle, text: vm.inspectorTitle, style: .description)
+            ListItem(id: "storage-inspector-resource", visible: vm.inspectorSingle, type: .Resource,
+                     width: vm.inspectorWidth, label: vm.inspectorTitle, description: vm.inspectorDisplayKind,
+                     iconSource: vm.storageIconSource, previewIconName: vm.inspectorIcon,
+                     dateText: vm.inspectorModified, metadata1: vm.inspectorDisplaySize, metadata2: vm.inspectorLocality,
+                     statusText: vm.inspectorAvailability, showMoreMenu: false,
+                     primaryAction: vm.inspectorOpenAction, secondaryAction: vm.inspectorRevealAction, onActionTriggered: vm.inspectorAction)
+            Image(id: "storage-inspector-preview", visible: vm.inspectorSingle && vm.inspectorHasPreview,
+                  source: vm.inspectorPreview, width: vm.inspectorWidth, height: vm.inspectorWidth,
+                  fit: .Contain, allowEmpty: true, accessibilityName: vm.inspectorTitle)
+            ListItem(id: "storage-inspector-modified", visible: vm.inspectorSingle, type: .Navigation,
+                     width: vm.inspectorWidth, label: "Modified", description: vm.inspectorModified, showChevron: false, interactive: false)
+            ListItem(id: "storage-inspector-created", visible: vm.inspectorSingle, type: .Navigation,
+                     width: vm.inspectorWidth, label: "Created", description: vm.inspectorCreated, showChevron: false, interactive: false)
+            ListItem(id: "storage-inspector-contents", visible: vm.inspectorSingle, type: .Navigation,
+                     width: vm.inspectorWidth, label: "Contents", description: vm.inspectorContents, showChevron: false, interactive: false)
+            ListItem(id: "storage-inspector-location", visible: vm.inspectorSingle, type: .Navigation,
+                     width: vm.inspectorWidth, label: "Location", description: vm.inspectorLocation, iconName: "nodesfolder",
+                     iconSource: vm.storageIconSource, showChevron: false, interactive: false)
+            ListItem(id: "storage-inspector-access", visible: vm.inspectorSingle, type: .Navigation,
+                     width: vm.inspectorWidth, label: vm.inspectorFileManagerLabel, description: vm.inspectorAvailability,
+                     iconName: "application", iconSource: vm.storageIconSource, showChevron: false, interactive: false)
+            for (detail in vm.inspectorExtraRows, key: detail.id, id: "storage-inspector-extra", spacing: 0) {
+                ListItem(type: .Navigation, width: vm.inspectorWidth, label: detail.label, description: detail.value,
+                         showChevron: false, interactive: false)
+            }
+        }
+       }
+      }
         HStack(width: vm.tableWidth, height: Metric.space32, spacing: Metric.space8, alignment: .center) {
-            Label(id: "storage-status", visible: !vm.inspectorVisible, text: vm.status, style: .caption)
-            Label(id: "storage-inspector-title", visible: vm.inspectorVisible, text: vm.inspectorTitle, style: .caption)
-            Label(id: "storage-inspector-kind", visible: vm.inspectorVisible, text: vm.inspectorKind, style: .caption)
-            Label(id: "storage-inspector-size", visible: vm.inspectorVisible, text: vm.inspectorSize, style: .caption)
-            Label(id: "storage-inspector-modified", visible: vm.inspectorVisible, text: vm.inspectorModified, style: .caption)
-            Label(id: "storage-inspector-path", visible: vm.inspectorVisible, text: vm.inspectorPath, style: .caption)
+            Label(id: "storage-status", visible: !vm.fileControlsVisible, text: vm.status, style: .caption)
+            Label(id: "storage-files-summary", visible: vm.fileControlsVisible, text: vm.filesSummary, style: .caption)
             Label(text: vm.activity, style: .caption)
-            LabelButton(text: "Previous", enabled: vm.canPrevious, onClick: vm.previous)
-            LabelButton(text: "Next", enabled: vm.canNext, onClick: vm.next)
+            LabelButton(text: "Previous", visible: vm.canPrevious, onClick: vm.previous)
+            LabelButton(text: "Next", visible: vm.canNext, onClick: vm.next)
             LabelButton(text: "Reconnect", visible: vm.canReconnect, onClick: vm.reconnect)
+            Spacer()
+            Label(id: "storage-files-location", visible: vm.fileControlsVisible, text: vm.filesLocation, style: .caption)
+        }
+        Modal(id: "storage-quick-preview", title: vm.inspectorTitle, description: vm.inspectorContents,
+              preferredWidth: vm.quickPreviewWidth, open: vm.previewOpen, showIcon: false, buttonCount: 2,
+              primaryText: "Close", secondaryText: "Open", onPrimaryClicked: vm.closePreview,
+              onSecondaryClicked: vm.openPreviewFile, onCanceled: vm.closePreview, onClosed: vm.closePreview) {
+            VStack(spacing: Metric.space12) {
+                Image(visible: vm.inspectorHasPreview, source: vm.inspectorPreview, width: vm.quickPreviewImageWidth,
+                      height: vm.quickPreviewImageHeight, fit: .Contain, allowEmpty: true, accessibilityName: vm.inspectorTitle)
+                Label(visible: !vm.inspectorHasPreview, text: "A content preview is unavailable. Open the file to view its contents.",
+                      style: .description)
+            }
         }
         Modal(title: "Rename", open: vm.renameOpen, showIcon: false, buttonCount: 2,
               primaryText: "Rename", secondaryText: "Cancel", onPrimaryClicked: vm.renameSelected,
