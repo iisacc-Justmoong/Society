@@ -135,7 +135,10 @@ struct NativeFilesViewModel final {
     ii::core::Observable<std::string> ribbonSearchScope{"Current view: Files"};
     ii::core::Observable<std::vector<NativeStorageRibbonGroup>> ribbonGroups;
     ii::core::Observable<double> fileSearchWidth{205}, inspectorOuterWidth{320}, inspectorWidth{296};
-    ii::core::Observable<double> gridTileSize{148};
+    ii::core::Observable<double> gridTileSize{148}, gridDisplaySize{148}, gridDisplaySpacing{12};
+    ii::core::Observable<double> historyThumbnailSize{172}, historyGridHeight{0}, gallerySliderWidth{220}, storageFooterHeight{32};
+    ii::core::Observable<bool> generationOverview{false}, historyInfoOpen{false}, hasGenerationDetails{false}, canCopyPrompt{false};
+    ii::core::Observable<std::string> generationPrompt;
     ii::core::Observable<std::vector<NativeStorageSection>> storageSections;
     ii::core::Observable<std::vector<NativeStorageModelCard>> modelCards;
     ii::core::Observable<std::vector<NativeStorageCategory>> modelCategories;
@@ -164,6 +167,8 @@ struct NativeFilesViewModel final {
     std::function<std::function<void()>(const std::string &)> modelMenuAction, modelCategoryAction, modelJobAction, modelRetryAction;
     std::function<std::function<void()>(const std::string &)> remoteAction;
     std::function<std::function<void()>(const std::string &)> ribbonAction;
+    // The contextual target is an opaque key from the current validated page.
+    std::function<std::function<void()>(const std::string &)> historyContextAction;
     // Choose a device in the Send to device sheet.
     std::function<std::function<void()>(const std::string &)> sendAction;
     std::function<std::function<void()>(const std::string &)> nearbyAction;
@@ -179,6 +184,9 @@ struct NativeFilesViewModel final {
     std::function<void(const std::string &)> onSearchChanged;
     // The host owns the popup widget; the view model requests its presentation.
     std::function<void()> onSortMenu = [] {};
+    std::function<void()> onHistoryMenu = [] {};
+    // The host supplies the photo view's current content dimensions.
+    std::function<void(double,double)> onPhotoViewportSize;
     // The host supplies locale/time-zone formatting for daemon timestamps.
     std::function<std::string(const std::string &)> formatFileDate = [](const auto &value) { return value.empty() ? "—" : value; };
     // The host restores only keys from the current page in the collection
@@ -192,6 +200,7 @@ struct NativeFilesViewModel final {
     std::function<std::optional<std::string>(const std::vector<std::string> &)> onCopyFiles;
     // Copy path text only after the daemon has resolved every current entry.
     std::function<std::optional<std::string>(const std::vector<std::string> &)> onCopyPaths;
+    std::function<std::optional<std::string>(const std::string &)> onCopyText;
     std::function<std::optional<std::string>(std::vector<std::string> &)> onReadFiles;
     std::function<std::optional<std::string>(const std::string &)> onRevealFile;
     std::function<std::optional<std::string>(const std::vector<std::string> &)> onShareFiles;
@@ -213,6 +222,15 @@ struct NativeFilesViewModel final {
     void gridActivated(const std::string &key);
     /// The host reports visible grid keys; previews remain bounded to the viewport.
     void gridVisibleChanged(const std::vector<std::string> &keys);
+    /// Resize only the generation gallery, retaining its value across sections.
+    void setHistoryThumbnailSize(double value);
+    /// Select exactly the current right-clicked row before its menu is shown.
+    void selectHistoryContext(const std::string &key);
+    /// Open the selected file's information or available generation metadata.
+    void showHistoryInformation();
+    void closeHistoryInformation();
+    void copyGenerationPrompt();
+    void selectAllHistory();
     /// Handle the Files browser's unmodified Space key without consuming text input.
     bool fileBrowserInput(const ii::gui::WidgetInput &input);
     void closePreview();
@@ -393,6 +411,7 @@ private:
     void modelRequest(std::string_view operation, ii::core::Value::Object fields = {});
     void setSort(const std::string &field, const std::string &label);
     std::string m_container, m_root{"Files"}, m_wantedPath{"Files"}, m_generation, m_directoryRevision;
+    bool m_storageSized=false;
     std::string m_openRequest, m_pageRequest, m_stateRequest, m_activateRequest, m_openingFile, m_selected;
     std::string m_importRequest, m_importRequestContainer, m_importJob, m_importContainer, m_chooseContainer;
     std::string m_chooseFilesContainer, m_chooseFilesPath, m_chooseFilesGeneration;

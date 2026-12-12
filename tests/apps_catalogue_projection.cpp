@@ -85,4 +85,34 @@ int main() {
     const auto installerOnly = AppsCatalogueProjection{}.execute(input);
     check(!installerOnly[0].available && installerOnly[0].status == "Not available",
           "an external installer does not enable managed install or claim a system incompatibility");
+    input.dreamscapesUsesUserSource = true;
+    auto userSource = AppsCatalogueProjection{}.execute(input);
+    check(userSource[0].chooseReleaseSource && userSource[0].action == "Choose release folder" && userSource[0].available,
+          "Dreamscapes must request an explicitly selected release source");
+    const auto uninstalledDreamscapes = input.entries[1];
+    input.entries[1] = QVariantMap{{"id", "dreamscapes"}, {"name", "Dreamscapes"},
+        {"installed", true}, {"actionEnabled", true}};
+    userSource = AppsCatalogueProjection{}.execute(input);
+    check(userSource[0].action == "Open" && !userSource[0].chooseReleaseSource,
+          "an existing app must remain openable before its user release source is configured");
+    check(userSource[0].canChooseReleaseSource,
+          "an installed Dreamscapes app must also expose a separate release-folder action");
+    const auto userAgentCatalog = AppsMainAgentCatalog{}.execute(userSource);
+    check(userAgentCatalog[0].toObject().value("canChooseReleaseSource").toBool(),
+          "the agent catalogue must expose the same explicit source-selection capability");
+    input.entries[1] = uninstalledDreamscapes;
+    input.dreamscapesUserSourceReady = true;
+    userSource = AppsCatalogueProjection{}.execute(input);
+    check(!userSource[0].chooseReleaseSource && userSource[0].action == "Install",
+          "a verified user source must enable Society's managed install");
+    input.entries[1] = QVariantMap{{"id", "dreamscapes"}, {"name", "Dreamscapes"},
+        {"installed", true}, {"actionEnabled", true}, {"publishedVersion", "99.0.0"}};
+    input.installedVersions.insert(QStringLiteral("dreamscapes"), QStringLiteral("0.3.2"));
+    userSource = AppsCatalogueProjection{}.execute(input);
+    check(userSource[0].action == "Open" && !userSource[0].updateAvailable,
+          "an operator catalogue must not create a Dreamscapes update offer");
+    input.updateVersions.insert(QStringLiteral("dreamscapes"), QStringLiteral("0.3.3"));
+    userSource = AppsCatalogueProjection{}.execute(input);
+    check(userSource[0].action == "Update" && userSource[0].updateAvailable,
+          "a verified user-source update must remain available through Society");
 }

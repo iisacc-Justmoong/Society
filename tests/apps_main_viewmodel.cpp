@@ -41,6 +41,21 @@ int main() {
     check(vm.toolbarLeadingWidth.get() == 661 && vm.bodyHeight.get() == 664,
           "the reference toolbar reserves its leading region and the remaining window height");
     check(vm.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::install, "install requires an explicit action");
+    {
+        AppsMainViewModel choose;
+        auto localCatalogue = catalogue;
+        localCatalogue.products[0].chooseReleaseSource = true;
+        localCatalogue.products[0].action = "Choose release folder";
+        (void)choose.execute(localCatalogue);
+        check(choose.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::chooseReleaseSource &&
+              choose.detailExplanation.get().find("signed Dreamscapes release") != std::string::npos,
+              "choosing the user-funded source is explicit and does not start an install");
+        (void)choose.execute({.kind = Command::Kind::operation, .text = "Release folder rejected.",
+                              .id = "dreamscapes", .phase = Phase::failed});
+        check(choose.actionText.get() == "Choose release folder" &&
+              choose.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::chooseReleaseSource,
+              "a rejected release folder must offer a correctly labelled replacement action");
+    }
 
     {
         AppsMainViewModel removal;
@@ -71,6 +86,26 @@ int main() {
         check(!removal.uninstallVisible.get(), "removal is unavailable while another operation is active");
     }
 
+    {
+        AppsMainViewModel installed;
+        auto localCatalogue = catalogue;
+        localCatalogue.products[0].installed = true;
+        localCatalogue.products[0].action = "Open";
+        localCatalogue.products[0].status = "Installed";
+        localCatalogue.products[0].canChooseReleaseSource = true;
+        (void)installed.execute(localCatalogue);
+        check(installed.chooseReleaseSourceVisible.get() && installed.actionText.get() == "Open" &&
+              installed.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::open,
+              "an installed product keeps Open while offering a separate release-folder action");
+        const auto selectSource = installed.execute({.kind = Command::Kind::chooseReleaseSource});
+        check(selectSource.kind == Effect::Kind::chooseReleaseSource && selectSource.productId == "dreamscapes",
+              "choosing the release folder is an explicit effect for the selected product");
+        (void)installed.execute({.kind = Command::Kind::operation, .id = "dreamscapes", .phase = Phase::verifying});
+        check(!installed.chooseReleaseSourceVisible.get() &&
+              installed.execute({.kind = Command::Kind::chooseReleaseSource}).kind == Effect::Kind::none,
+              "a release source cannot be changed during an active update");
+    }
+
     (void)vm.execute({.kind = Command::Kind::search, .text = "  CANVAS "});
     check(vm.visibleProducts.get().size() == 1 && vm.selectedId.get() == "congregation", "search matches a case-folded description");
     check(vm.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::open, "installed products dispatch open");
@@ -78,8 +113,18 @@ int main() {
     catalogue.products[1].action = "Update";
     catalogue.products[1].status = "Update available";
     (void)vm.execute(catalogue);
-    check(vm.actionText.get() == "Update" && vm.detailFootnote.get().find("Quit") != std::string::npos,
-          "an available update tells the user to quit the app before proceeding");
+    check(vm.actionText.get() == "Update" && vm.detailFootnote.get().find("close and reopen") != std::string::npos,
+          "an available update explains the automatic restart");
+    {
+        AppsMainViewModel self;
+        auto selfCatalogue = catalogue;
+        selfCatalogue.products[1].id = "society";
+        selfCatalogue.products[1].name = "Society";
+        (void)self.execute(selfCatalogue);
+        (void)self.execute({.kind = Command::Kind::select, .text = "society"});
+        check(self.detailFootnote.get().find("close and reopen") != std::string::npos,
+              "a Society self-update explains its automatic restart");
+    }
     check(vm.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::update,
           "an installed update offer requests an update rather than launching the product");
     (void)vm.execute({.kind = Command::Kind::operation, .text = "Checking for updates", .id = "congregation", .phase = Phase::checkingUpdate});

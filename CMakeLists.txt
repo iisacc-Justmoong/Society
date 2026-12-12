@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.31)
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/single-app/Defaults.cmake")
-project(Society VERSION 0.1.8 LANGUAGES CXX)
+set(SOCIETY_RELEASE_VERSION "0.1.8" CACHE STRING "Society release version for the selected distribution")
+if(NOT SOCIETY_RELEASE_VERSION MATCHES "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$")
+    message(FATAL_ERROR "SOCIETY_RELEASE_VERSION must be a three-component semantic version")
+endif()
+project(Society VERSION "${SOCIETY_RELEASE_VERSION}" LANGUAGES CXX)
+set(IISDKBUILDER_INSTALL_NAME "iisacc Society" CACHE STRING "Installed application name")
 include(cmake/AppDistribution.cmake)
 include(cmake/MacRuntimePackages.cmake)
 society_use_local_macos_runtime_packages("${CMAKE_CURRENT_SOURCE_DIR}/resources/dependencies/macos-runtime")
@@ -16,6 +21,16 @@ endif()
 set(SOCIETY_MLX_RUNTIME_DIR "" CACHE PATH "Optional matching MLX library and Metal resource directory")
 set(SOCIETY_MLX_TEST_BUNDLE "" CACHE PATH "Optional deployed Society bundle for MLX verification")
 # Projects use the package-aware Catalog and the independent project SDK.
+# Compatibility stages can contain host libraries; never prefer them over a
+# Windows-target SDK from the selected Builder kit.
+set(_society_catalog_hints "$ENV{HOME}/.local/SDK/iiFileProvider")
+set(_society_project_hints "$ENV{HOME}/.local/SDK/iiProjectManager")
+set(_society_project_bridge_hints "$ENV{HOME}/.local/SDK/iiProjectManagerFileProvider")
+if(NOT WIN32)
+    list(PREPEND _society_catalog_hints "${CMAKE_CURRENT_SOURCE_DIR}/resources/dependencies/catalog-compat")
+    list(APPEND _society_project_hints "${CMAKE_CURRENT_SOURCE_DIR}/../../SDK/iiProjectManager/resources/dependencies/society-compat/stage")
+    list(APPEND _society_project_bridge_hints "${CMAKE_CURRENT_SOURCE_DIR}/../../SDK/iiProjectManager/resources/dependencies/society-compat/stage-bridge")
+endif()
 if(CMAKE_CROSSCOMPILING)
     foreach(project_sdk IN ITEMS iiFileProviderCatalog iiProjectManager iiProjectManagerFileProvider)
         if(NOT DEFINED ${project_sdk}_DIR OR NOT EXISTS "${${project_sdk}_DIR}/${project_sdk}Config.cmake")
@@ -23,18 +38,14 @@ if(CMAKE_CROSSCOMPILING)
         endif()
     endforeach()
 endif()
-find_package(iiFileProviderCatalog 0.8 CONFIG REQUIRED HINTS
-    "${CMAKE_CURRENT_SOURCE_DIR}/resources/dependencies/catalog-compat"
-    "$ENV{HOME}/.local/SDK/iiFileProvider")
+find_package(iiFileProviderCatalog 0.8 CONFIG REQUIRED HINTS ${_society_catalog_hints})
 get_target_property(society_catalog_include iiFileProvider::Catalog INTERFACE_INCLUDE_DIRECTORIES)
 # The legacy Qt facade includes its sibling FileCatalog.h with quotes. Exposing
 # the newer Catalog include directory transitively would mix two definitions in
 # the same translation unit. Project targets explicitly opt into the new path.
 set_property(TARGET iiFileProvider::Catalog PROPERTY INTERFACE_INCLUDE_DIRECTORIES "")
-find_package(iiProjectManager 0.1 CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiProjectManager"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../SDK/iiProjectManager/resources/dependencies/society-compat/stage")
-find_package(iiProjectManagerFileProvider 0.1 CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiProjectManagerFileProvider"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../SDK/iiProjectManager/resources/dependencies/society-compat/stage-bridge")
+find_package(iiProjectManager 0.1 CONFIG REQUIRED HINTS ${_society_project_hints})
+find_package(iiProjectManagerFileProvider 0.1 CONFIG REQUIRED HINTS ${_society_project_bridge_hints})
 # File creation is owned by iiFileProvider.
 find_package(iiFileProvider 0.7.1 CONFIG REQUIRED HINTS "$ENV{IIFILEPROVIDER_PREFIX}" "$ENV{HOME}/.local/SDK/iiFileProvider")
 find_package(iiResource 0.1 CONFIG QUIET HINTS "$ENV{HOME}/.local/SDK/iiResource")
@@ -68,14 +79,22 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 include(cmake/SdkHeaders.cmake)
 
-if(CMAKE_CROSSCOMPILING)
+if(WIN32)
+    set(_society_legacy_qml_default OFF)
+else()
+    set(_society_legacy_qml_default ON)
+endif()
+option(SOCIETY_BUILD_LEGACY_QML "Build the archived LVRS/QML compatibility views" ${_society_legacy_qml_default})
+if(CMAKE_CROSSCOMPILING AND SOCIETY_BUILD_LEGACY_QML)
     if(NOT DEFINED LVRS_DIR OR NOT EXISTS "${LVRS_DIR}/LVRSConfig.cmake")
         message(FATAL_ERROR "Set LVRS_DIR to the installed LVRS package for the target platform")
     endif()
 endif()
 find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Quick QuickControls2 Concurrent)
 include(cmake/QtApple.cmake)
-find_package(LVRS CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/LVRS")
+if(SOCIETY_BUILD_LEGACY_QML)
+    find_package(LVRS CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/LVRS")
+endif()
 set(SOCIETY_NAV_LVUI_DIR "$ENV{HOME}/.local/SDK/LVUI/lib/cmake/LVUI"
     CACHE PATH "LVUI package used by Society navigation")
 set(SOCIETY_NAV_IIGUI_PREFIX "$ENV{HOME}/.local/SDK/iiGUI"
@@ -139,7 +158,11 @@ foreach(society_sdk IN LISTS society_sdk_packages)
         endif()
     endif()
     if(society_sdk STREQUAL "iiAccountManager")
-        find_package(iiAccountManager 0.2.6 CONFIG REQUIRED COMPONENTS Quick HINTS "$ENV{HOME}/.local/SDK/iiAccountManager")
+        if(SOCIETY_BUILD_LEGACY_QML)
+            find_package(iiAccountManager 0.2.6 CONFIG REQUIRED COMPONENTS Quick HINTS "$ENV{HOME}/.local/SDK/iiAccountManager")
+        else()
+            find_package(iiAccountManager 0.2.6 CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiAccountManager")
+        endif()
     elseif(society_sdk STREQUAL "iiCalendarIntegration")
         find_package(iiCalendarIntegration 0.2 CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiCalendarIntegration")
     elseif(society_sdk STREQUAL "iiPhotoLibrary")
@@ -211,7 +234,9 @@ if(APPLE AND NOT IOS)
     add_library(SocietyUpdates STATIC
         App/Society/Updates/SocietyUpdateController.cpp App/Society/Updates/SocietyUpdateController.h
         App/Society/Updates/SocietyAccountUpdateFeed.cpp App/Society/Updates/SocietyAccountUpdateFeed.h
+        App/Society/Updates/UserReleaseSource.cpp App/Society/Updates/UserReleaseSource.h
         App/Society/Updates/ManagedApplicationUpdate.cpp App/Society/Updates/ManagedApplicationUpdate.h
+        App/Society/Updates/ManagedRestartProcessSelection.cpp App/Society/Updates/ManagedRestartProcessSelection.h
         App/Society/Updates/ManagedWorkerLoop.cpp App/Society/Updates/ManagedWorkerLoop.h
         App/Society/Updates/ProductUpdateController.cpp App/Society/Updates/ProductUpdateController.h
         App/Society/Updates/ProductUpdateTargets.cpp App/Society/Updates/ProductUpdateTargets.h)
@@ -337,6 +362,15 @@ if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
     endif()
     set_target_properties(SocietyDaemon PROPERTIES MACOSX_BUNDLE FALSE QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
 
+    if(WIN32 AND IISDKBUILDER_APP_TREE_ENTRYPOINTS_ONLY)
+        # The Builder tree names this entry Daemon.exe, while the application's
+        # existing Windows service launcher resolves SocietyDaemon.exe beside it.
+        add_custom_command(TARGET SocietyDaemon POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "$<TARGET_FILE:SocietyDaemon>" "$<TARGET_FILE_DIR:SocietyDaemon>/SocietyDaemon.exe"
+            VERBATIM)
+    endif()
+
     unset(SOCIETY_CONTAINER_DAEMON_EXECUTABLE CACHE)
     find_program(SOCIETY_CONTAINER_DAEMON_EXECUTABLE SocietyContainerDaemon
         PATHS "${iiSocietyHelper_DIR}/../../../bin" NO_DEFAULT_PATH REQUIRED)
@@ -356,12 +390,19 @@ set(society_account_sources App/Society/Account/AccountController.cpp App/Societ
 # SOC-4: license re-verification verifies Ed25519 JWS with OpenSSL (already required by iiAccountManager).
 # Every target that compiles the account sources links OpenSSL::Crypto once all targets exist.
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+set(SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY "iisacc.Dreamscapes_PENDING" CACHE STRING
+    "Verified Dreamscapes Store package family for the Windows license broker")
+if(NOT SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY MATCHES "^[A-Za-z0-9._-]+$")
+    message(FATAL_ERROR "Dreamscapes Store package family contains invalid characters")
+endif()
 function(society_link_license_verification)
     get_property(_society_targets DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" PROPERTY BUILDSYSTEM_TARGETS)
     foreach(_society_target IN LISTS _society_targets)
         get_target_property(_society_sources ${_society_target} SOURCES)
         if(_society_sources AND "App/Society/Account/LicenseVerification.cpp" IN_LIST _society_sources)
             target_link_libraries(${_society_target} PRIVATE OpenSSL::Crypto)
+            target_compile_definitions(${_society_target} PRIVATE
+                SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY="${SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY}")
         endif()
     endforeach()
 endfunction()
@@ -719,6 +760,7 @@ if(TARGET iiLocalDiffusion::ModelPackaging)
     endforeach()
 endif()
 
+if(SOCIETY_BUILD_LEGACY_QML)
 qt_add_qml_module(Society
     URI Society VERSION 1.0 RESOURCE_PREFIX "/qt/qml"
     IMPORT_PATH "${iiAccountManager_QML_IMPORT_PATH}" "${iiPhotoLibrary_QML_IMPORT_PATH}"
@@ -752,8 +794,9 @@ qt_add_qml_module(Society
         App/Society/Toolbar/icons/search.svg App/Society/Toolbar/icons/notifications.svg App/Society/Toolbar/icons/account.svg App/Society/Toolbar/icons/avatar-placeholder.svg
 )
 society_add_photo_qml(Society)
+endif()
 # GNU's PE big-object LTO plugin cannot read the generated registrar reliably.
-if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+if(SOCIETY_BUILD_LEGACY_QML AND WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/society_qmltyperegistrations.cpp"
         PROPERTIES COMPILE_OPTIONS "-fno-lto")
 endif()
@@ -766,7 +809,10 @@ get_target_property(society_qt_core_type Qt6::Core TYPE)
 if(society_qt_core_type STREQUAL "SHARED_LIBRARY")
     set_property(TARGET Society PROPERTY QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
 endif()
-target_link_libraries(Society PRIVATE Qt6::Quick Qt6::QuickControls2 iiAccountManager::Quick)
+target_link_libraries(Society PRIVATE Qt6::Quick Qt6::QuickControls2)
+if(SOCIETY_BUILD_LEGACY_QML)
+    target_link_libraries(Society PRIVATE iiAccountManager::Quick)
+endif()
 target_link_libraries(Society PRIVATE SocietyNativeNavigationSurface)
 if(APPLE AND NOT IOS)
     # Other SDK dylibs can export their own older static copy of iiNetwork.
@@ -779,7 +825,9 @@ target_link_libraries(Society PRIVATE SocietyGraphNode)
 if(APPLE AND NOT IOS)
     target_link_options(Society BEFORE PRIVATE "LINKER:-rpath,$<TARGET_FILE_DIR:iiAccountManager::iiAccountManager>")
 endif()
-lvrs_configure_qml_app(Society NO_PLATFORM_RUNTIME_TARGETS)
+if(SOCIETY_BUILD_LEGACY_QML)
+    lvrs_configure_qml_app(Society NO_PLATFORM_RUNTIME_TARGETS)
+endif()
 target_link_libraries(Society PRIVATE ${society_sdk_targets}
     iiSocietyContainer::Gui SocietyServices SocietyDiscovery SocietyGroupState Qt6::Concurrent)
 if(APPLE AND NOT IOS)
@@ -1028,7 +1076,7 @@ set_target_properties(Society PROPERTIES
     MACOSX_BUNDLE TRUE
     WIN32_EXECUTABLE TRUE
     MACOSX_BUNDLE_GUI_IDENTIFIER "com.iisacc.society"
-    MACOSX_BUNDLE_BUNDLE_NAME "Society"
+    MACOSX_BUNDLE_BUNDLE_NAME "iisacc Society"
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
 )
@@ -1189,6 +1237,9 @@ if(APPLE AND NOT IOS)
 endif()
 
 include(CTest)
+if(BUILD_TESTING AND NOT SOCIETY_BUILD_LEGACY_QML)
+    message(FATAL_ERROR "The existing Society test suite includes legacy QML fixtures; enable SOCIETY_BUILD_LEGACY_QML and provide its LVRS package, or set BUILD_TESTING=OFF for the native application build.")
+endif()
 if(APPLE AND NOT IOS AND BUILD_TESTING AND TARGET iiSDKCore::iiSDKCore)
     # Tests and their child processes must load the Core selected at configure
     # time before older SDKs contributed by transitive link dependencies. This
@@ -1424,6 +1475,11 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         target_compile_features(SocietyManagedAppImageTests PRIVATE cxx_std_23)
         target_link_libraries(SocietyManagedAppImageTests PRIVATE iiUpdateManager::Native Qt6::Core)
         add_test(NAME Society.ManagedAppImage COMMAND SocietyManagedAppImageTests "${CMAKE_CURRENT_SOURCE_DIR}/resources")
+        add_executable(SocietyUserReleaseSourceTests tests/user_release_source.cpp)
+        target_link_libraries(SocietyUserReleaseSourceTests PRIVATE SocietyUpdates Qt6::Core)
+        add_test(NAME Society.UserReleaseSource COMMAND SocietyUserReleaseSourceTests "${CMAKE_CURRENT_SOURCE_DIR}/resources")
+        add_test(NAME Society.UserReleaseBuilder COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_user_release_builder.py")
         add_executable(SocietyManagedApplicationUpdateTests tests/managed_application_update.cpp)
         target_link_libraries(SocietyManagedApplicationUpdateTests PRIVATE SocietyUpdates Qt6::Core)
         add_test(NAME Society.ManagedApplicationUpdate COMMAND SocietyManagedApplicationUpdateTests "${CMAKE_CURRENT_SOURCE_DIR}/resources")

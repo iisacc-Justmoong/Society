@@ -5,6 +5,8 @@ Society Uninstaller는 Society, Daemon과 Uninstaller의 앱 패키지 및 소�
 파일과 모델은 보존한다. 다른 iisacc 앱이 사용하는 드라이브, 공유 App Group,
 공용 계정과 Keychain도 Society 전용이라고 입증할 수 없으면 보존한다.
 
+macOS 제품 폴더에서는 `iisacc Society.app`과 이전 이름인 `Society.app`을 모두 지원한다. 두 이름이 동시에 있으면 어느 앱을 제거할지 추측하지 않고 중단한다. 선택된 번들은 기존과 같이 식별자와 서명을 검증한 뒤 제거한다.
+
 ## 검토와 실행 순서
 
 Uninstaller는 삭제 대상과 보존 정책을 보여 준 뒤 별도의 확인을 받는다. 확인하지
@@ -62,3 +64,10 @@ Uninstaller 자체의 MCP 인터페이스는 아직 없다.
 
 자동화 시험은 격리된 데이터와 가짜 패키지를 사용한다. 설치된 앱과 서비스의 실제
 제거, Windows MSI 실행, Linux 및 Windows에서의 네이티브 동작은 아직 검증하지 않았다.
+
+---
+수정: Codex (OpenAI Codex) · 2026-12-12 07:55 KST · 기존 이름과 새 이름의 제거 대상 선택 계약을 기록한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-12T07:55:52+09:00 | 기존 이름과 새 이름의 제거 대상 선택 계약을 기록한다.

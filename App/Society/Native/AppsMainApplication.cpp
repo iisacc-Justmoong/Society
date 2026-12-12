@@ -1,4 +1,5 @@
 #include "AppsMainApplication.h"
+#include "Shared/InstalledProductName.h"
 #include "AppsCatalogueProjection.h"
 #include "AppsMainAgentCatalog.h"
 #include "AppsAccountAdapter.h"
@@ -33,6 +34,8 @@
 #include "Society/Updates/SocietyAccountUpdateFeed.h"
 #include "Society/Updates/ManagedApplicationUpdate.h"
 #include "Society/Updates/ManagedApplicationWorker.h"
+#include "Society/Updates/UserReleaseSource.h"
+#include <iiUpdateManager/MacBundleTrust.h>
 #include <QTimer>
 #endif
 
@@ -62,7 +65,9 @@
 #include <QPointer>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QSettings>
 #include <QSysInfo>
+#include <QTemporaryDir>
 #include <QTextStream>
 #include <QThread>
 #include <QThreadPool>
@@ -111,6 +116,32 @@ using View = lvui_generated::AppsMain;
 using StorageView = lvui_generated::StorageMain;
 using Command = AppsMainCommand;
 using Effect = AppsMainEffect;
+
+/// Resolve the currently mounted gallery controls by their authored identities.
+/// Conditional LVUI scopes can be recreated, so generated scope ids and widget
+/// handles are deliberately not retained between user actions.
+void toggleStoragePopup(const std::optional<ii::gui::WidgetMount> &mount,
+                        std::string_view anchorId, std::string_view menuId) {
+    if (!mount) return;
+    const auto snapshots=mount->snapshot();
+    if (!snapshots) return;
+    const auto lookup=[&](std::string_view name) -> std::optional<ii::gui::Widget> {
+        const auto found=std::find_if(snapshots->begin(),snapshots->end(),[&](const auto &item) {
+            return item.id==name || (item.id.size()>name.size() && item.id.ends_with(name)
+                                    && item.id[item.id.size()-name.size()-1]=='/');
+        });
+        if (found==snapshots->end()) return {};
+        const auto widget=mount->find(found->id);
+        if (!widget) return {};
+        return *widget;
+    };
+    const auto anchor=lookup(anchorId), menu=lookup(menuId);
+    if (!anchor || !menu) return;
+    const auto state=menu->snapshot();
+    if (!state) return;
+    if (state->opened) (void)menu->close_popup();
+    else (void)menu->open_for(*anchor,0,22);
+}
 
 /// Own the existing authenticated daemon connection for one mounted Storage
 /// view. Both the connection and the view model live on the host event loop.
@@ -167,10 +198,12 @@ QString installedPath(const QString &name) {
 #if defined(Q_OS_MACOS)
     for (const auto &base : {QStringLiteral("/Applications"), QDir::homePath() + QStringLiteral("/Applications"),
                              QDir::homePath() + QStringLiteral("/Applications/iisacc")}) {
-        const auto candidate = base + '/' + name + QStringLiteral(".app");
-        std::error_code error;
-        if (std::filesystem::is_regular_file((candidate + "/Contents/MacOS/" + name).toStdString(), error))
-            return candidate;
+        for (const auto &bundle : society::products::bundleNames(name.toStdString())) {
+            const auto candidate = base + '/' + QString::fromStdString(bundle);
+            std::error_code error;
+            if (std::filesystem::is_regular_file((candidate + "/Contents/MacOS/" + name).toStdString(), error))
+                return candidate;
+        }
     }
 #else
     Q_UNUSED(name);
@@ -201,6 +234,16 @@ void observeCatalogue(EnvironmentAppsModel &catalogue, AppsCatalogueInput &input
     for (auto &entry : input.entries) {
         auto row = entry.toMap();
         const auto id = row.value("id").toString();
+        if (id == QLatin1String("dreamscapes") && input.dreamscapesUsesUserSource) {
+            // An explicitly selected, signed release folder supplies the only
+            // Dreamscapes image; remote catalogue data is never an offer.
+            row.insert("publishedVersion", QString{});
+            row.insert("minimumSystemVersion", QString{});
+            row.insert("actionEnabled", true);
+            row.insert("managedInstallAvailable", true);
+            entry = row;
+            continue;
+        }
         const auto release = catalogue.installRelease(id);
         if (!release.isEmpty()) input.minimumVersions.insert(id, release.value("minimumSystemVersion").toString());
         else if (!row.value("installed").toBool() && row.value("actionEnabled").toBool()) {
@@ -242,7 +285,7 @@ std::shared_ptr<const ii::gui::RasterImage> thumbnailRaster(const iiSocietyConta
     if (!size.isValid() || size.width() > 16384 || size.height() > 16384) return {};
     auto image = cache.load(info.filePath(), iiSocietyContainer::PreviewCache::HashPolicy::PreviewOnly).image;
     if (image.isNull()) return {};
-    return rasterFromImage(image.scaled(248, 112, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation)
+    return rasterFromImage(image.scaled(400, 400, Qt::KeepAspectRatio, Qt::SmoothTransformation)
                                .convertToFormat(QImage::Format_RGBA8888));
 }
 
@@ -462,9 +505,40 @@ int runSocietyAppsMain(int argc, char **argv) {
     if (arguments.contains(QStringLiteral("--help"))) {
         QTextStream(stdout) << "Society " << SOCIETY_APP_VERSION << " opens the Apps window.\n"
             "  --list-apps  Print this device's app catalogue as JSON.\n"
+#if defined(SOCIETY_NATIVE_UPDATES) && defined(Q_OS_MACOS)
+            "  --dreamscapes-release-source <absolute-folder>  Verify and select your release folder.\n"
+#endif
             "Use society-cli for the existing background service commands." << Qt::endl;
         return 0;
     }
+#if defined(SOCIETY_NATIVE_UPDATES) && defined(Q_OS_MACOS)
+    if (arguments.contains(QStringLiteral("--dreamscapes-release-source"))) {
+        const auto option = arguments.indexOf(QStringLiteral("--dreamscapes-release-source"));
+        const auto path = option + 1 < arguments.size() ? arguments.at(option + 1) : QString{};
+        initializeAppsResources();
+        const auto cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+        std::optional<UserRelease> release;
+        if (arguments.size() == 3 && option == 1 && QDir::isAbsolutePath(path) && !cache.isEmpty() && QDir().mkpath(cache))
+            release = readUserRelease(path, cache, QString::fromStdString(managedApplicationTrustedTeam()),
+                [](const auto &bundlePath, auto bundle, auto version, auto team) {
+                    return iisacc::updates::native::verify_mac_bundle_trust(bundlePath,
+                        {std::string(bundle), std::string(version), std::string(team)}) ==
+                            iisacc::updates::native::MacBundleTrustResult::Verified;
+                });
+        if (release) {
+            QSettings settings;
+            settings.setValue(QStringLiteral("distribution/dreamscapesUserSource"), path);
+            settings.sync();
+            if (settings.status() == QSettings::NoError) {
+                QTextStream(stdout) << QJsonDocument(QJsonObject{{"ok", true}, {"product", "dreamscapes"},
+                    {"version", release->version}}).toJson(QJsonDocument::Compact) << Qt::endl;
+                return 0;
+            }
+        }
+        QTextStream(stdout) << R"({"ok":false,"error":"The release folder could not be verified or saved."})" << Qt::endl;
+        return 1;
+    }
+#endif
     if (arguments.size() == 2 && arguments.at(1) == QLatin1String("--list-apps")) {
         const auto windowsData = resource(QStringLiteral(":/iisacc/distribution/windows-store.json"));
         const auto macData = resource(QStringLiteral(":/iisacc/distribution/macos-arm64.json"));
@@ -478,6 +552,9 @@ int runSocietyAppsMain(int argc, char **argv) {
         AppsCatalogueInput input;
         input.knownIds = std::move(known);
         input.systemVersion = QSysInfo::productVersion();
+#if defined(SOCIETY_NATIVE_UPDATES) && defined(Q_OS_MACOS)
+        input.dreamscapesUsesUserSource = platform() == EnvironmentAppsModel::DistributionPlatform::MacOSArm64;
+#endif
         observeCatalogue(catalogue, input);
         const auto products = AppsCatalogueProjection{}.execute(input);
         const QJsonObject result{{"ok", true}, {"version", QStringLiteral(SOCIETY_APP_VERSION)},
@@ -549,6 +626,9 @@ int runSocietyAppsMain(int argc, char **argv) {
     AppsCatalogueInput input;
     input.knownIds = known;
     input.systemVersion = QSysInfo::productVersion();
+#if defined(SOCIETY_NATIVE_UPDATES) && defined(Q_OS_MACOS)
+    input.dreamscapesUsesUserSource = platform() == EnvironmentAppsModel::DistributionPlatform::MacOSArm64;
+#endif
     const QDir iconDirectory(QStringLiteral(":/society/apps"));
     for (const auto &filename : iconDirectory.entryList({QStringLiteral("*.png")}, QDir::Files)) {
         const auto id = filename.left(filename.size() - 4);
@@ -650,6 +730,12 @@ int runSocietyAppsMain(int argc, char **argv) {
     QObject *accountWorker = nullptr;
     auto account = std::make_shared<AccountThreadState>();
 #ifdef SOCIETY_NATIVE_UPDATES
+    // The selected path names storage controlled by the user. Only the signed
+    // descriptor in that folder, never the path itself, authorizes a release.
+    QString dreamscapesSource = QSettings().value(QStringLiteral("distribution/dreamscapesUserSource")).toString();
+    std::optional<UserRelease> dreamscapesRelease;
+    std::uint64_t dreamscapesSourceGeneration = 0;
+    std::shared_ptr<QTemporaryDir> dreamscapesUpdateStaging;
     // Every installed catalogue product with a registered bundle identity at its
     // exact system or user Applications location is an update target. An
     // unrelated bundle or malformed version must never become one. Reobserve
@@ -683,6 +769,7 @@ int runSocietyAppsMain(int argc, char **argv) {
     // At most one update runs at a time; a staged application is not installed.
     std::optional<iisacc::updates::native::PreparedApplication> preparedUpdate;
     bool productUpdateInFlight = false;
+    bool dreamscapesUpdateInFlight = false;
 #endif
 #ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
     std::optional<society::native::NativePhotoView> photoView;
@@ -730,6 +817,7 @@ int runSocietyAppsMain(int argc, char **argv) {
         if (!scope) return;
         observeCatalogue(catalogue, input);
 #ifdef SOCIETY_NATIVE_UPDATES
+        if (dreamscapesRelease) input.minimumVersions.insert(QStringLiteral("dreamscapes"), dreamscapesRelease->minimumSystemVersion);
         input.updateVersions.clear();
         input.installedVersions.clear();
         for (const auto &candidate : updateTargets) {
@@ -788,6 +876,47 @@ int runSocietyAppsMain(int argc, char **argv) {
                 reply->deleteLater();
             });
     };
+#if defined(SOCIETY_NATIVE_UPDATES) && defined(Q_OS_MACOS)
+    // Inspect a user-selected descriptor on the installer thread: the folder
+    // can be a slow sync mount. Only a verified snapshot becomes an offer, and
+    // a later folder selection invalidates results from earlier requests.
+    const auto refreshUserRelease = [&] {
+        const auto generation = ++dreamscapesSourceGeneration;
+        input.dreamscapesUserSourceReady = false;
+        dreamscapesRelease.reset();
+        updateOffers.remove(QStringLiteral("dreamscapes"));
+        if (dreamscapesSource.isEmpty() || !worker || !installerThread.isRunning()) {publish(); return;}
+        const auto source = dreamscapesSource;
+        const auto cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+        const auto team = QString::fromStdString(managedApplicationTrustedTeam());
+        const std::weak_ptr<View::Scope> weak = scope;
+        const bool queued = QMetaObject::invokeMethod(worker, [&, source, cache, team, generation, weak, ui] {
+            std::optional<UserRelease> release;
+            if (!cache.isEmpty() && QDir().mkpath(cache))
+                release = readUserRelease(source, cache, team, [](const auto &path, auto bundle, auto version, auto developerTeam) {
+                    return iisacc::updates::native::verify_mac_bundle_trust(path,
+                        {std::string(bundle), std::string(version), std::string(developerTeam)}) ==
+                            iisacc::updates::native::MacBundleTrustResult::Verified;
+                });
+            (void)ui.post([&, source, generation, release = std::move(release), weak] {
+                if (!weak.lock() || generation != dreamscapesSourceGeneration || source != dreamscapesSource) return;
+                dreamscapesRelease = release;
+                input.dreamscapesUserSourceReady = release.has_value();
+                const auto current = initialUpdateVersions.value(QStringLiteral("dreamscapes"));
+                if (release && !current.isEmpty() && QVersionNumber::compare(QVersionNumber::fromString(release->version),
+                    QVersionNumber::fromString(current)) > 0 && QVersionNumber::compare(QVersionNumber::fromString(input.systemVersion),
+                    QVersionNumber::fromString(release->minimumSystemVersion)) >= 0 &&
+                    std::any_of(release->deltas.begin(), release->deltas.end(), [&](const auto &delta) {return delta.baseVersion == current;}))
+                    updateOffers.insert(QStringLiteral("dreamscapes"), {current, release->version});
+                (void)scope->backend_0.execute({.kind = Command::Kind::operation,
+                    .text = release ? "Release folder verified." : "The selected release folder could not be verified.",
+                    .id = "dreamscapes", .phase = release ? AppsInstallPhase::idle : AppsInstallPhase::failed});
+                publish();
+            });
+        }, Qt::QueuedConnection);
+        if (!queued) publish();
+    };
+#endif
     const auto refresh = [&] {
         catalogue.refresh();
 #ifdef SOCIETY_NATIVE_UPDATES
@@ -826,6 +955,12 @@ int runSocietyAppsMain(int argc, char **argv) {
 #endif
         publish();
         refreshDistribution();
+#if defined(SOCIETY_NATIVE_UPDATES) && defined(Q_OS_MACOS)
+        if (!productUpdateInFlight) {
+            dreamscapesSource = QSettings().value(QStringLiteral("distribution/dreamscapesUserSource")).toString();
+            refreshUserRelease();
+        }
+#endif
     };
     refreshDistribution();
 
@@ -837,6 +972,7 @@ int runSocietyAppsMain(int argc, char **argv) {
         const auto *candidate = findProductUpdateTarget(updateTargets, package.product);
         const auto fail = [&](std::string message) {
             productUpdateInFlight = false;
+            if (package.product == "dreamscapes") {dreamscapesUpdateInFlight = false; dreamscapesUpdateStaging.reset();}
             (void)scope->backend_0.execute({.kind = Command::Kind::operation, .text = std::move(message),
                 .id = package.product, .phase = AppsInstallPhase::failed});
         };
@@ -845,38 +981,52 @@ int runSocietyAppsMain(int argc, char **argv) {
         const auto target = inspectUpdateTarget(*candidate);
         if (target.version.isEmpty() || target.version != offer.first ||
             package.version != offer.second.toStdString()) { fail("The installed app changed. Refresh before updating."); return; }
-        if (target.running && candidate->id != "society") { fail("Quit " + candidate->name + " before updating, then try again."); return; }
         if (!accountWorker || !accountThread.isRunning()) { fail("The update worker is unavailable."); return; }
         const auto selected = *candidate;
         const auto targetVersion = package.version;
         const bool productDirectory = selected.id == "society";
         const auto installed = productDirectory ? currentSocietyProductDirectory() : std::filesystem::path(selected.path);
         if (installed.empty()) { fail("The Society product directory is unavailable."); return; }
+        const auto finalInstalled = selected.id == "congregation" && installed.filename() == "Congregation.app"
+            ? installed.parent_path() / "iisacc Congregation.app" : std::filesystem::path{};
         const ManagedApplicationUpdateRequest request{package, installed, selected.bundleId, managedApplicationTrustedTeam(),
             productDirectory ? iisacc::updates::native::ApplicationUpdateUnit::product_directory
-                             : iisacc::updates::native::ApplicationUpdateUnit::application_bundle};
+                             : iisacc::updates::native::ApplicationUpdateUnit::application_bundle, finalInstalled};
+        // A locally prepared tree must outlive the queued handoff. The worker
+        // makes its own durable copy before reporting the scheduling result.
+        const auto retainedUserStage = selected.id == "dreamscapes" ? dreamscapesUpdateStaging : nullptr;
+        if (selected.id == "dreamscapes" && !retainedUserStage) {fail("The prepared update is unavailable."); return;}
         const auto gate = request.installed.parent_path() / ".iisacc-update" / package.product;
         const std::weak_ptr<View::Scope> weak = scope;
         (void)scope->backend_0.execute({.kind = Command::Kind::operation, .text = "Verifying the application update…",
                                         .id = package.product, .phase = AppsInstallPhase::installing});
         const bool queued = QMetaObject::invokeMethod(accountWorker,
-            [accountWorker, request, gate, selected, targetVersion, weak, ui, &productUpdateInFlight,
-             &preparedUpdate, &updateOffers, &refresh, &inspectUpdateTarget] {
+            [accountWorker, request, gate, selected, targetVersion, weak, ui, retainedUserStage, &host, &productUpdateInFlight,
+             &preparedUpdate, &updateOffers, &refresh, &inspectUpdateTarget, &dreamscapesUpdateStaging, &dreamscapesUpdateInFlight] {
                 const ManagedApplicationUpdateServices services{managedApplicationCallbacks(),
                     [self = selected.id == "society"](const auto &directory) { return launchManagedApplicationWorker(directory, self); },
                     managedApplicationWorkerAvailable};
                 const auto result = scheduleManagedApplicationUpdate(request, services);
-                (void)ui.post([weak, result, product = selected.id, &productUpdateInFlight, &preparedUpdate] {
+                (void)ui.post([weak, result, product = selected.id, &host, &productUpdateInFlight, &preparedUpdate, &dreamscapesUpdateStaging, &dreamscapesUpdateInFlight] {
                     const auto view = weak.lock();
-                    if (!view) return;
+                    if (!view) {
+                        // A navigation change must not leave a scheduled
+                        // self-update waiting forever for its caller to exit.
+                        if (result == ManagedApplicationUpdateResult::scheduled && product == "society")
+                            (void)host.request_close();
+                        return;
+                    }
+                    if (product == "dreamscapes") dreamscapesUpdateStaging.reset();
                     if (result == ManagedApplicationUpdateResult::scheduled) {
                         preparedUpdate.reset();
                         (void)view->backend_0.execute({.kind = Command::Kind::operation,
-                            .text = product == "society" ? "Quit Society to finish the verified update." : "Applying the verified update…",
+                            .text = product == "society" ? "Restarting Society to finish the verified update…" : "Restarting the app to apply the verified update…",
                             .id = product, .phase = AppsInstallPhase::installing});
+                        if (product == "society") (void)host.request_close();
                         return;
                     }
                     productUpdateInFlight = false;
+                    if (product == "dreamscapes") dreamscapesUpdateInFlight = false;
                     const auto message = result == ManagedApplicationUpdateResult::recoveryRequired
                         ? "The update requires recovery. Open Society again to resume it."
                         : result == ManagedApplicationUpdateResult::busy
@@ -891,7 +1041,7 @@ int runSocietyAppsMain(int argc, char **argv) {
                 auto attempts = std::make_shared<int>(0);
                 QObject::connect(timer, &QTimer::timeout, accountWorker,
                     [timer, attempts, gate, selected, targetVersion, weak, ui, &productUpdateInFlight,
-                     &preparedUpdate, &updateOffers, &refresh, &inspectUpdateTarget] {
+                     &preparedUpdate, &updateOffers, &refresh, &inspectUpdateTarget, &dreamscapesUpdateInFlight] {
                         std::error_code error;
                         const auto state = std::filesystem::symlink_status(gate / "transaction", error);
                         const bool pending = !error && (std::filesystem::exists(state) || std::filesystem::is_symlink(state));
@@ -899,11 +1049,16 @@ int runSocietyAppsMain(int argc, char **argv) {
                         const bool uncertain = pending || (error && error != std::errc::no_such_file_or_directory);
                         timer->stop(); timer->deleteLater();
                         (void)ui.post([weak, selected, targetVersion, uncertain, &productUpdateInFlight,
-                                       &preparedUpdate, &updateOffers, &refresh, &inspectUpdateTarget] {
+                                       &preparedUpdate, &updateOffers, &refresh, &inspectUpdateTarget, &dreamscapesUpdateInFlight] {
                             const auto view = weak.lock();
                             if (!view) return;
                             productUpdateInFlight = false; preparedUpdate.reset();
-                            const auto installed = inspectUpdateTarget(selected);
+                            if (selected.id == "dreamscapes") dreamscapesUpdateInFlight = false;
+                            auto observed = selected;
+                            const std::filesystem::path previous(selected.path);
+                            if (selected.id == "congregation" && previous.filename() == "Congregation.app")
+                                observed.path = (previous.parent_path() / "iisacc Congregation.app").string();
+                            const auto installed = inspectUpdateTarget(observed);
                             if (!uncertain && installed.version.toStdString() == targetVersion) {
                                 updateOffers.remove(QString::fromStdString(selected.id));
                                 refresh();
@@ -933,6 +1088,33 @@ int runSocietyAppsMain(int argc, char **argv) {
             return;
         }
         if (effect.kind == Effect::Kind::refresh) { refresh(); return; }
+#if defined(SOCIETY_NATIVE_UPDATES) && defined(Q_OS_MACOS)
+        if (effect.kind == Effect::Kind::chooseReleaseSource && effect.productId == "dreamscapes") {
+            ii::gui::FileDialogOptions options;
+            options.mode = ii::gui::FileDialogMode::directory;
+            options.title = "Choose your Dreamscapes release folder";
+            const std::weak_ptr<View::Scope> weak = scope;
+            const auto started = host.choose_file(std::move(options), [&, weak](ii::core::Result<ii::gui::FileDialogSelection> result) {
+                const auto view = weak.lock();
+                if (!view || !result || result->canceled || result->paths.size() != 1) return;
+                const auto selected = QString::fromStdString(result->paths.front());
+                if (!QDir::isAbsolutePath(selected)) return;
+                QSettings settings;
+                settings.setValue(QStringLiteral("distribution/dreamscapesUserSource"), selected);
+                settings.sync();
+                if (settings.status() != QSettings::NoError) {
+                    (void)view->backend_0.execute({.kind = Command::Kind::operation,
+                        .text = "The release folder could not be saved.", .id = "dreamscapes", .phase = AppsInstallPhase::failed});
+                    return;
+                }
+                dreamscapesSource = selected;
+                refreshUserRelease();
+            });
+            if (!started) (void)scope->backend_0.execute({.kind = Command::Kind::operation,
+                .text = "The release folder chooser is unavailable.", .id = "dreamscapes", .phase = AppsInstallPhase::failed});
+            return;
+        }
+#endif
         if (effect.kind == Effect::Kind::cancel && worker) {
 #ifdef SOCIETY_NATIVE_UPDATES
             if (productUpdateInFlight && accountWorker && accountThread.isRunning()) {
@@ -1023,18 +1205,101 @@ int runSocietyAppsMain(int argc, char **argv) {
                     .id = effect.productId, .phase = AppsInstallPhase::failed});
                 return;
             }
+#if defined(Q_OS_MACOS)
+            if (candidate->id == "dreamscapes") {
+                if (!managedApplicationSupportsGate(std::filesystem::path(candidate->path))) {
+                    (void)scope->backend_0.execute({.kind = Command::Kind::operation,
+                        .text = "This Dreamscapes installation predates Society-managed updates. Its files have not been changed.",
+                        .id = effect.productId, .phase = AppsInstallPhase::failed});
+                    return;
+                }
+                if (!input.dreamscapesUserSourceReady || !dreamscapesRelease || !worker || !installerThread.isRunning() ||
+                    !accountWorker || !accountThread.isRunning() || offer.first != target.version || offer.second.isEmpty()) {
+                    (void)scope->backend_0.execute({.kind = Command::Kind::operation,
+                        .text = "Choose a verified release folder and refresh before updating.", .id = effect.productId,
+                        .phase = AppsInstallPhase::failed});
+                    return;
+                }
+                productUpdateInFlight = true;
+                dreamscapesUpdateInFlight = true;
+                (void)scope->backend_0.execute({.kind = Command::Kind::operation,
+                    .text = "Verifying your release folder…", .id = effect.productId, .phase = AppsInstallPhase::checkingUpdate});
+                const auto selected = *candidate;
+                const auto source = dreamscapesSource;
+                const auto baseVersion = target.version;
+                const auto targetVersion = offer.second;
+                const auto cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+                const auto team = QString::fromStdString(managedApplicationTrustedTeam());
+                const std::weak_ptr<View::Scope> weak = scope;
+                const bool queued = QMetaObject::invokeMethod(worker, [&, selected, source, baseVersion, targetVersion, cache, team, weak, ui] {
+                    using namespace iisacc::updates::native;
+                    std::optional<PreparedApplication> prepared;
+                    std::shared_ptr<QTemporaryDir> stage;
+                    if (!cache.isEmpty() && QDir().mkpath(cache)) {
+                        stage = std::make_shared<QTemporaryDir>(QDir(cache).filePath(QStringLiteral("society-user-update-XXXXXX")));
+                        if (stage->isValid() && QFile::setPermissions(stage->path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner)) {
+                            const auto descriptor = readUserRelease(source, stage->path(), team,
+                                [](const auto &path, auto bundle, auto version, auto developerTeam) {
+                                    return verify_mac_bundle_trust(path, {std::string(bundle), std::string(version),
+                                        std::string(developerTeam)}) == MacBundleTrustResult::Verified;
+                                });
+                            if (descriptor && descriptor->version == targetVersion &&
+                                QVersionNumber::compare(QVersionNumber::fromString(QSysInfo::productVersion()),
+                                                        QVersionNumber::fromString(descriptor->minimumSystemVersion)) >= 0) {
+                                const auto delta = std::find_if(descriptor->deltas.begin(), descriptor->deltas.end(),
+                                    [&](const auto &value) {return value.baseVersion == baseVersion;});
+                                const auto installed = std::filesystem::path(selected.path);
+                                const auto patch = stage->filePath(QStringLiteral("update.iiapp"));
+                                const auto staged = std::filesystem::path(stage->filePath(QStringLiteral("prepared.app")).toStdString());
+                                const MacBundleTrust before{selected.bundleId, baseVersion.toStdString(), team.toStdString()};
+                                const MacBundleTrust after{selected.bundleId, targetVersion.toStdString(), team.toStdString()};
+                                if (delta != descriptor->deltas.end() && verify_mac_bundle_trust(installed, before) == MacBundleTrustResult::Verified &&
+                                    copyUserReleaseArtifact(source, delta->patch, patch)) {
+                                    const ApplicationDeltaIdentity identity{delta->base, descriptor->image.identity, delta->patch.identity, {}};
+                                    const auto result = prepare_application_delta(installed, std::filesystem::path(patch.toStdString()), staged,
+                                        std::filesystem::path(stage->filePath(QStringLiteral("base.iiapp")).toStdString()),
+                                        std::filesystem::path(stage->filePath(QStringLiteral("target.iiapp")).toStdString()), identity);
+                                    if (result && verify_mac_bundle_trust(staged, after) == MacBundleTrustResult::Verified &&
+                                        managedApplicationSupportsGate(staged))
+                                        prepared = PreparedApplication{staged, selected.id, baseVersion.toStdString(), targetVersion.toStdString(),
+                                            "macos-arm64", descriptor->image.identity.sha256, descriptor->image.identity.size,
+                                            delta->base.sha256, delta->base.size};
+                                }
+                            }
+                        }
+                    }
+                    (void)ui.post([&, selected, source, baseVersion, targetVersion, prepared = std::move(prepared), stage, weak] {
+                        const auto view = weak.lock();
+                        if (!view) return;
+                        const auto current = updateOffers.value(QStringLiteral("dreamscapes"));
+                        if (!prepared || source != dreamscapesSource || current.first != baseVersion || current.second != targetVersion) {
+                            productUpdateInFlight = false;
+                            dreamscapesUpdateInFlight = false;
+                            (void)view->backend_0.execute({.kind = Command::Kind::operation,
+                                .text = "The signed incremental update could not be verified.", .id = selected.id,
+                                .phase = AppsInstallPhase::failed});
+                            return;
+                        }
+                        dreamscapesUpdateStaging = stage;
+                        preparedUpdate = std::move(*prepared);
+                        handoffUpdate(*preparedUpdate);
+                    });
+                }, Qt::QueuedConnection);
+                if (!queued) {
+                    productUpdateInFlight = false;
+                    dreamscapesUpdateInFlight = false;
+                    (void)scope->backend_0.execute({.kind = Command::Kind::operation,
+                        .text = "The update worker is unavailable.", .id = effect.productId, .phase = AppsInstallPhase::failed});
+                }
+                return;
+            }
+#endif
             if (!scope->backend_0.accountAuthenticated.get()) {
                 const bool requested = scope->backend_0.accountReady.get() && requestAccountView();
                 (void)scope->backend_0.execute({.kind = Command::Kind::operation,
                     .text = requested ? "Sign in to Society, then try the update again."
                                       : "Society account is unavailable. Try again shortly.",
                     .id = effect.productId, .phase = AppsInstallPhase::failed});
-                return;
-            }
-            if (target.running && candidate->id != "society") {
-                (void)scope->backend_0.execute({.kind = Command::Kind::operation,
-                    .text = "Quit " + candidate->name + " before updating, then try again.", .id = effect.productId,
-                    .phase = AppsInstallPhase::failed});
                 return;
             }
             if (preparedUpdate && preparedUpdate->product == candidate->id && target.version == offer.first &&
@@ -1089,8 +1354,15 @@ int runSocietyAppsMain(int argc, char **argv) {
                                                .id = effect.productId, .phase = AppsInstallPhase::openFailed});
             return;
         }
-        if (current.value("installed").toBool() || !current.value("actionEnabled").toBool()) { publish(); return; }
-        const auto release = catalogue.installRelease(id);
+        if (current.value("installed").toBool() ||
+            (!current.value("actionEnabled").toBool() && !(effect.productId == "dreamscapes" && input.dreamscapesUsesUserSource))) { publish(); return; }
+        auto release = catalogue.installRelease(id);
+#if defined(SOCIETY_NATIVE_UPDATES) && defined(Q_OS_MACOS)
+        if (effect.productId == "dreamscapes") {
+            if (!input.dreamscapesUserSourceReady || dreamscapesSource.isEmpty()) {publish(); return;}
+            release = {{"id", "dreamscapes"}, {"name", "Dreamscapes"}, {"userSourceDirectory", dreamscapesSource}};
+        }
+#endif
         if (release.isEmpty()) {
             (void)scope->backend_0.execute({.kind = Command::Kind::operation,
                 .text = "In-app installation is unavailable for this distribution.",
@@ -1145,7 +1417,10 @@ int runSocietyAppsMain(int argc, char **argv) {
                             });
                         },Qt::QueuedConnection);
                     if (!queued && *completion) (*completion)({});
-                }));
+                }, [] {
+                    auto result=ii::gui::read_clipboard();
+                    return result ? std::move(result->files) : std::vector<std::string>{};
+                }, [&mounted] { toggleStoragePopup(mounted,"photo-gallery-more","photo-gallery-actions"); }));
                 iiPhotoLibrary::presentation::PhotoActions photoActions;
                 photoActions.connect=[&] { (void)dispatchStorage([](auto &service){service.photoConnect();}); };
                 photoActions.refresh=[&] { (void)dispatchStorage([](auto &service){service.photoRefresh();}); };
@@ -1197,6 +1472,9 @@ int runSocietyAppsMain(int argc, char **argv) {
 #ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
                         model.photoSource=photoView->source;
                         model.photoAvailable.set(true);
+                        model.onPhotoViewportSize=[photo=photoView->model](double width,double height) {
+                            photo->viewportWidth.set(width); photo->viewportHeight.set(height);
+                        };
                         model.onPhotoVisibilityChanged=[&](bool visible) {
                             if (visible) photoView->model->show(); else photoView->model->hide();
                             (void)dispatchStorage([visible](auto &service){service.setPhotoVisible(visible);});
@@ -1228,6 +1506,9 @@ int runSocietyAppsMain(int argc, char **argv) {
                             if (state->opened) (void)menu->close_popup();
                             else (void)menu->open_for(*anchor, 0, 22);
                         };
+                        model.onHistoryMenu = [&mounted] {
+                            toggleStoragePopup(mounted,"history-gallery-more","history-gallery-actions");
+                        };
                         model.storageSectionAction = [&](const std::string &id) {
                             return [&, id] {
                                 if (!storageScope) return;
@@ -1242,6 +1523,11 @@ int runSocietyAppsMain(int argc, char **argv) {
                         model.onShareFiles = [](const std::vector<std::string> &paths) { return society::native::shareNativeFiles(paths); };
                         model.onCopyFiles = [](const std::vector<std::string> &paths)->std::optional<std::string> {
                             auto result=ii::gui::write_clipboard({.files=paths});
+                            if (!result) return result.error().message;
+                            return {};
+                        };
+                        model.onCopyText = [](const std::string &text)->std::optional<std::string> {
+                            auto result=ii::gui::write_clipboard({.text=text});
                             if (!result) return result.error().message;
                             return {};
                         };
@@ -1375,6 +1661,7 @@ int runSocietyAppsMain(int argc, char **argv) {
                     return [&, id] { dispatch({.kind = Command::Kind::select, .text = id}); };
                 };
                 vm.primaryAction = [&] { dispatch({.kind = Command::Kind::primaryAction}); };
+                vm.chooseReleaseSource = [&] { dispatch({.kind = Command::Kind::chooseReleaseSource}); };
                 vm.requestUninstall = [&] { dispatch({.kind = Command::Kind::requestUninstall}); };
                 vm.cancelUninstall = [&] { dispatch({.kind = Command::Kind::cancelUninstall}); };
                 vm.confirmUninstall = [&] { dispatch({.kind = Command::Kind::confirmUninstall}); };
@@ -1508,7 +1795,7 @@ int runSocietyAppsMain(int argc, char **argv) {
 #endif
             QObject::connect(&accountThread, &QThread::started, accountWorker, [accountWorker, account, accountView, accountPresentation, accountStrings, ui
 #ifdef SOCIETY_NATIVE_UPDATES
-                ,updateTargets,initialUpdateVersions,&updateOffers,&preparedUpdate,&productUpdateInFlight,&publish,&handoffUpdate
+                ,updateTargets,initialUpdateVersions,&updateOffers,&preparedUpdate,&productUpdateInFlight,&dreamscapesUpdateInFlight,&publish,&handoffUpdate
 #endif
 #ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
                 ,storagePresentation,photos
@@ -1554,6 +1841,7 @@ int runSocietyAppsMain(int argc, char **argv) {
                         (std::vector<ProductUpdateTarget> targets, QHash<QString, QString> versions) {
                     std::unordered_map<std::string, std::pair<std::string, std::string>> wanted;
                     for (const auto &target : targets) {
+                        if (target.id == "dreamscapes") continue;
                         const auto version = versions.value(QString::fromStdString(target.id));
                         if (!version.isEmpty()) wanted.emplace(target.id, std::pair{target.path, version.toStdString()});
                     }
@@ -1570,6 +1858,7 @@ int runSocietyAppsMain(int argc, char **argv) {
                         delete retired;
                     }
                     for (const auto &target : targets) {
+                        if (target.id == "dreamscapes") continue;
                         const auto initialVersion = versions.value(QString::fromStdString(target.id));
                         if (initialVersion.isEmpty()) continue;
                         if (state->updates.contains(target.id)) continue;
@@ -1681,7 +1970,7 @@ int runSocietyAppsMain(int argc, char **argv) {
                     account->adapter = new AppsAccountAdapter(controller->manager(),
                         [accountView, accountPresentation, accountStrings, ui
 #ifdef SOCIETY_NATIVE_UPDATES
-                         ,account,controller,&updateOffers,&preparedUpdate,&productUpdateInFlight,&publish
+                         ,account,controller,&updateOffers,&preparedUpdate,&productUpdateInFlight,&dreamscapesUpdateInFlight,&publish
 #endif
                         ](AppsAccountAdapter::Snapshot snapshot) {
 #ifdef SOCIETY_NATIVE_UPDATES
@@ -1697,9 +1986,13 @@ int runSocietyAppsMain(int argc, char **argv) {
                                     ++account->updateRetryGeneration[product];
                                     (void)updates->execute(ProductUpdateController::Command::cancel);
                                 }
-                                (void)ui.post([accountView, &updateOffers, &preparedUpdate, &productUpdateInFlight, &publish] {
+                                (void)ui.post([accountView, &updateOffers, &preparedUpdate, &productUpdateInFlight, &dreamscapesUpdateInFlight, &publish] {
                                     if (!accountView.lock()) return;
-                                    updateOffers.clear(); preparedUpdate.reset(); productUpdateInFlight = false; publish();
+                                    const auto local = updateOffers.take(QStringLiteral("dreamscapes"));
+                                    updateOffers.clear();
+                                    if (!local.first.isEmpty()) updateOffers.insert(QStringLiteral("dreamscapes"), local);
+                                    if (!dreamscapesUpdateInFlight) {preparedUpdate.reset(); productUpdateInFlight = false;}
+                                    publish();
                                 });
                             }
 #endif
@@ -1770,6 +2063,9 @@ int runSocietyAppsMain(int argc, char **argv) {
 #endif
             });
             installerThread.start();
+#if defined(SOCIETY_NATIVE_UPDATES) && defined(Q_OS_MACOS)
+            refreshUserRelease();
+#endif
         },
         .resized = [&](ii::gui::Size size) {
             if (scope) (void)scope->backend_0.execute({.kind = Command::Kind::resize, .width = size.width, .height = size.height});

@@ -62,7 +62,12 @@ const detail: View = VStack(id: "apps010-detail", visible: vm.hasSelection, widt
         VStack(width: 128) { Label(text: "Device", style: .caption) }
         Label(text: "This device", style: .body)
     }
-    PushButton(id: "apps010-action", text: vm.actionText, tone: .primary, visible: vm.actionVisible, onClick: vm.primaryAction)
+    HStack(width: vm.detailWidth - Metric.space40, spacing: Metric.space16, alignment: .center,
+           visible: vm.actionVisible || vm.chooseReleaseSourceVisible) {
+        PushButton(id: "apps010-action", text: vm.actionText, tone: .primary, visible: vm.actionVisible, onClick: vm.primaryAction)
+        LabelButton(id: "apps010-choose-release-source", text: "Choose release folder",
+                    visible: vm.chooseReleaseSourceVisible, onClick: vm.chooseReleaseSource)
+    }
     LabelButton(id: "apps010-uninstall", text: "Uninstall app", visible: vm.uninstallVisible, onClick: vm.requestUninstall)
     VStack(width: vm.detailWidth - Metric.space40, alignment: .stretch) {
         Label(text: vm.detailFootnote, style: .caption)

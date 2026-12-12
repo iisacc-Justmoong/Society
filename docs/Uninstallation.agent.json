@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/Uninstallation.md",
-    "sha256": "e1b0e47e82980bffc02305659e0aa13345dc64638abb44dc3fddf7a150183cab",
-    "bytes": 5111,
-    "line_count": 64,
+    "sha256": "b27f70a219e8d91f26d033b1b54183a7812ff32f35e38925a811ee51623fe940",
+    "bytes": 5689,
+    "line_count": 73,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -53,12 +53,10 @@
       "id": "b000004"
     },
     {
-      "kind": "heading",
+      "kind": "paragraph",
       "start_line": 8,
       "end_line": 8,
-      "raw": "## 검토와 실행 순서\n",
-      "level": 2,
-      "title": "검토와 실행 순서",
+      "raw": "macOS 제품 폴더에서는 `iisacc Society.app`과 이전 이름인 `Society.app`을 모두 지원한다. 두 이름이 동시에 있으면 어느 앱을 제거할지 추측하지 않고 중단한다. 선택된 번들은 기존과 같이 식별자와 서명을 검증한 뒤 제거한다.\n",
       "id": "b000005"
     },
     {
@@ -69,40 +67,40 @@
       "id": "b000006"
     },
     {
-      "kind": "paragraph",
+      "kind": "heading",
       "start_line": 10,
-      "end_line": 17,
-      "raw": "Uninstaller는 삭제 대상과 보존 정책을 보여 준 뒤 별도의 확인을 받는다. 확인하지\n않으면 아무것도 삭제하지 않는다. 확인 후에는 설치 식별을 검증하고, 자동 실행\n서비스를 해제하고, 해당 Society 프로세스의 정상 종료를 요청한다. 이후 사용자별\n수명 잠금의 배타 임대를 얻고 서비스와 프로세스가 다시 시작되지 않았는지 확인한다.\n공유 저장소 선택 잠금을 보유한 채 최신 선택을 다시 읽은 뒤 검증된 앱 데이터와\n앱 패키지를 순서대로 제거한다. 선행 단계에 실패하면 후속 단계는 실행하지 않는다.\n앱 제거 후 제품 폴더에 검증된 빌더 표식과 폴더 아이콘만 남으면 이 메타데이터와\n빈 폴더도 제거한다. 그 밖의 파일이 있으면 폴더를 보존하고 결과에 표시한다.\n",
+      "end_line": 10,
+      "raw": "## 검토와 실행 순서\n",
+      "level": 2,
+      "title": "검토와 실행 순서",
       "id": "b000007"
     },
     {
       "kind": "blank",
-      "start_line": 18,
-      "end_line": 18,
+      "start_line": 11,
+      "end_line": 11,
       "raw": "\n",
       "id": "b000008"
     },
     {
       "kind": "paragraph",
-      "start_line": 19,
-      "end_line": 23,
-      "raw": "현재 Society와 Daemon은 실행 중 수명 잠금의 공유 임대를 보유한다. 따라서 새로운\n버전의 프로세스는 제거의 배타 임대가 유지되는 동안 시작하지 않는다. 이전 버전에\n종료 채널이 없으면 자동 종료할 수 없는 프로세스를 사용자가 닫은 뒤 다시 시도해야\n한다. macOS에서는 Society가 등록한 Daemon과 컨테이너 모니터 서비스를 해제하고\n상태를 확인한다. 현재 Linux와 Windows 배포에는 대응하는 로그인 서비스 등록이 없다.\n",
+      "start_line": 12,
+      "end_line": 19,
+      "raw": "Uninstaller는 삭제 대상과 보존 정책을 보여 준 뒤 별도의 확인을 받는다. 확인하지\n않으면 아무것도 삭제하지 않는다. 확인 후에는 설치 식별을 검증하고, 자동 실행\n서비스를 해제하고, 해당 Society 프로세스의 정상 종료를 요청한다. 이후 사용자별\n수명 잠금의 배타 임대를 얻고 서비스와 프로세스가 다시 시작되지 않았는지 확인한다.\n공유 저장소 선택 잠금을 보유한 채 최신 선택을 다시 읽은 뒤 검증된 앱 데이터와\n앱 패키지를 순서대로 제거한다. 선행 단계에 실패하면 후속 단계는 실행하지 않는다.\n앱 제거 후 제품 폴더에 검증된 빌더 표식과 폴더 아이콘만 남으면 이 메타데이터와\n빈 폴더도 제거한다. 그 밖의 파일이 있으면 폴더를 보존하고 결과에 표시한다.\n",
       "id": "b000009"
     },
     {
       "kind": "blank",
-      "start_line": 24,
-      "end_line": 24,
+      "start_line": 20,
+      "end_line": 20,
       "raw": "\n",
       "id": "b000010"
     },
     {
-      "kind": "heading",
-      "start_line": 25,
+      "kind": "paragraph",
+      "start_line": 21,
       "end_line": 25,
-      "raw": "## 데이터와 공유 드라이브 보호\n",
-      "level": 2,
-      "title": "데이터와 공유 드라이브 보호",
+      "raw": "현재 Society와 Daemon은 실행 중 수명 잠금의 공유 임대를 보유한다. 따라서 새로운\n버전의 프로세스는 제거의 배타 임대가 유지되는 동안 시작하지 않는다. 이전 버전에\n종료 채널이 없으면 자동 종료할 수 없는 프로세스를 사용자가 닫은 뒤 다시 시도해야\n한다. macOS에서는 Society가 등록한 Daemon과 컨테이너 모니터 서비스를 해제하고\n상태를 확인한다. 현재 Linux와 Windows 배포에는 대응하는 로그인 서비스 등록이 없다.\n",
       "id": "b000011"
     },
     {
@@ -113,40 +111,40 @@
       "id": "b000012"
     },
     {
-      "kind": "paragraph",
+      "kind": "heading",
       "start_line": 27,
-      "end_line": 32,
-      "raw": "Society와 Daemon은 앱 전용 경로를 준비할 때 경로, 목적 및 파일시스템 신원을\n개인 인벤토리에 기록한다. 현재 선택과 환경에서 전달된 드라이브 및 그 실제 경로를\n보호하고, 기본 공유 저장소와 사용자 지정 공유 저장소도 보호한다. 선택이 변경될\n때와 주기적으로 기록을 갱신한다. 제거할 때 저장된 신원이 바뀌었거나 권한, 소유자,\n파일시스템 경계를 검증하지 못하면 해당 항목에서 중단한다. 심볼릭 링크와 Windows\n재분석 지점은 따라가지 않으며, 마운트 경계를 넘어 재귀 삭제하지 않는다.\n",
+      "end_line": 27,
+      "raw": "## 데이터와 공유 드라이브 보호\n",
+      "level": 2,
+      "title": "데이터와 공유 드라이브 보호",
       "id": "b000013"
     },
     {
       "kind": "blank",
-      "start_line": 33,
-      "end_line": 33,
+      "start_line": 28,
+      "end_line": 28,
       "raw": "\n",
       "id": "b000014"
     },
     {
       "kind": "paragraph",
-      "start_line": 34,
-      "end_line": 39,
-      "raw": "과거 설치의 파일이나 앱이 기록을 남기기 전에 이미 존재한 경로는 이름만으로\nSociety 소유라고 추정하지 않는다. 기록하지 못한 후보와 보호 경로에 겹치는 앱 데이터는\n보존하며 결과의 `unrecorded`에 남긴다. 따라서 인벤토리가 없거나 공유 드라이브가 앱\n데이터 폴더 안에 있는 설치에서는 일부 앱 전용 데이터가 남을 수 있다. 모든 사용자 지정\n생성 경로를 아직 기록하지는 않으므로 이 구현을 전체 앱 데이터의 완전한 제거로\n간주하면 안 된다.\n",
+      "start_line": 29,
+      "end_line": 34,
+      "raw": "Society와 Daemon은 앱 전용 경로를 준비할 때 경로, 목적 및 파일시스템 신원을\n개인 인벤토리에 기록한다. 현재 선택과 환경에서 전달된 드라이브 및 그 실제 경로를\n보호하고, 기본 공유 저장소와 사용자 지정 공유 저장소도 보호한다. 선택이 변경될\n때와 주기적으로 기록을 갱신한다. 제거할 때 저장된 신원이 바뀌었거나 권한, 소유자,\n파일시스템 경계를 검증하지 못하면 해당 항목에서 중단한다. 심볼릭 링크와 Windows\n재분석 지점은 따라가지 않으며, 마운트 경계를 넘어 재귀 삭제하지 않는다.\n",
       "id": "b000015"
     },
     {
       "kind": "blank",
-      "start_line": 40,
-      "end_line": 40,
+      "start_line": 35,
+      "end_line": 35,
       "raw": "\n",
       "id": "b000016"
     },
     {
-      "kind": "heading",
-      "start_line": 41,
+      "kind": "paragraph",
+      "start_line": 36,
       "end_line": 41,
-      "raw": "## 플랫폼과 결과\n",
-      "level": 2,
-      "title": "플랫폼과 결과",
+      "raw": "과거 설치의 파일이나 앱이 기록을 남기기 전에 이미 존재한 경로는 이름만으로\nSociety 소유라고 추정하지 않는다. 기록하지 못한 후보와 보호 경로에 겹치는 앱 데이터는\n보존하며 결과의 `unrecorded`에 남긴다. 따라서 인벤토리가 없거나 공유 드라이브가 앱\n데이터 폴더 안에 있는 설치에서는 일부 앱 전용 데이터가 남을 수 있다. 모든 사용자 지정\n생성 경로를 아직 기록하지는 않으므로 이 구현을 전체 앱 데이터의 완전한 제거로\n간주하면 안 된다.\n",
       "id": "b000017"
     },
     {
@@ -157,9 +155,25 @@
       "id": "b000018"
     },
     {
-      "kind": "list",
+      "kind": "heading",
       "start_line": 43,
-      "end_line": 52,
+      "end_line": 43,
+      "raw": "## 플랫폼과 결과\n",
+      "level": 2,
+      "title": "플랫폼과 결과",
+      "id": "b000019"
+    },
+    {
+      "kind": "blank",
+      "start_line": 44,
+      "end_line": 44,
+      "raw": "\n",
+      "id": "b000020"
+    },
+    {
+      "kind": "list",
+      "start_line": 45,
+      "end_line": 54,
       "raw": "- macOS는 서명과 번들 식별자를 확인하고 로그인 서비스 해제 후 검증된 번들을\n  제거한다. 현재 사용자에게 설치 파일 삭제 권한이 없으면 안전하게 중단하며,\n  관리자 권한 승격은 제공하지 않는다.\n- Linux는 iiSDKBuilder 제품과 런타임 패키지 표식을 확인한 뒤 검증된 패키지를\n  제거한다. 삭제 권한이 없거나 기존 프로세스를 정상 종료할 수 없으면 중단한다.\n- Windows는 패키지와 재분석 지점을 검사하고 설치 경로가 일치하는 Society MSI를\n  찾아 Windows Installer에 제거를 위임한다. 등록이나 설치 경로를 확인하지 못하면\n  위임하지 않는다. 위임 결과는 `pending`이며 MSI가 성공적으로 끝났다는 뜻이 아니다.\n  MSI 완료 감시와 종료 후 수명 잠금 캐시 제거는 아직 연결되지 않았다. 따라서\n  Uninstaller가 종료된 뒤 MSI가 끝날 때까지의 재실행 차단은 보장하지 못한다.\n",
       "items": [
         {
@@ -178,49 +192,107 @@
           "checked": null
         }
       ],
-      "id": "b000019"
-    },
-    {
-      "kind": "blank",
-      "start_line": 53,
-      "end_line": 53,
-      "raw": "\n",
-      "id": "b000020"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 54,
-      "end_line": 57,
-      "raw": "명령행은 `--preview`, `--uninstall --confirm`, `--status`를 제공하며 JSON 결과에서\n`removed`, `partial`, `failed`, `cancelled`, `pending`을 구분한다. `pending` 명령은\n종료 코드 3을 반환한다. 완전한 제거는 `removed`와 종료 코드 0에서만 보고한다.\nUninstaller 자체의 MCP 인터페이스는 아직 없다.\n",
       "id": "b000021"
     },
     {
       "kind": "blank",
-      "start_line": 58,
-      "end_line": 58,
+      "start_line": 55,
+      "end_line": 55,
       "raw": "\n",
       "id": "b000022"
     },
     {
       "kind": "paragraph",
-      "start_line": 59,
-      "end_line": 61,
-      "raw": "확인·취소·결과 화면의 Figma 시안은 [검토](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1342-3),\n[확인](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1342-17),\n[결과](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1342-29)이다.\n",
+      "start_line": 56,
+      "end_line": 59,
+      "raw": "명령행은 `--preview`, `--uninstall --confirm`, `--status`를 제공하며 JSON 결과에서\n`removed`, `partial`, `failed`, `cancelled`, `pending`을 구분한다. `pending` 명령은\n종료 코드 3을 반환한다. 완전한 제거는 `removed`와 종료 코드 0에서만 보고한다.\nUninstaller 자체의 MCP 인터페이스는 아직 없다.\n",
       "id": "b000023"
     },
     {
       "kind": "blank",
-      "start_line": 62,
-      "end_line": 62,
+      "start_line": 60,
+      "end_line": 60,
       "raw": "\n",
       "id": "b000024"
     },
     {
       "kind": "paragraph",
-      "start_line": 63,
-      "end_line": 64,
-      "raw": "자동화 시험은 격리된 데이터와 가짜 패키지를 사용한다. 설치된 앱과 서비스의 실제\n제거, Windows MSI 실행, Linux 및 Windows에서의 네이티브 동작은 아직 검증하지 않았다.\n",
+      "start_line": 61,
+      "end_line": 63,
+      "raw": "확인·취소·결과 화면의 Figma 시안은 [검토](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1342-3),\n[확인](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1342-17),\n[결과](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1342-29)이다.\n",
       "id": "b000025"
+    },
+    {
+      "kind": "blank",
+      "start_line": 64,
+      "end_line": 64,
+      "raw": "\n",
+      "id": "b000026"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 65,
+      "end_line": 66,
+      "raw": "자동화 시험은 격리된 데이터와 가짜 패키지를 사용한다. 설치된 앱과 서비스의 실제\n제거, Windows MSI 실행, Linux 및 Windows에서의 네이티브 동작은 아직 검증하지 않았다.\n",
+      "id": "b000027"
+    },
+    {
+      "kind": "blank",
+      "start_line": 67,
+      "end_line": 67,
+      "raw": "\n",
+      "id": "b000028"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 68,
+      "end_line": 68,
+      "raw": "---\n",
+      "id": "b000029"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 69,
+      "end_line": 69,
+      "raw": "수정: Codex (OpenAI Codex) · 2026-12-12 07:55 KST · 기존 이름과 새 이름의 제거 대상 선택 계약을 기록한다.\n",
+      "id": "b000030"
+    },
+    {
+      "kind": "blank",
+      "start_line": 70,
+      "end_line": 70,
+      "raw": "\n",
+      "id": "b000031"
+    },
+    {
+      "kind": "heading",
+      "start_line": 71,
+      "end_line": 71,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000032"
+    },
+    {
+      "kind": "blank",
+      "start_line": 72,
+      "end_line": 72,
+      "raw": "\n",
+      "id": "b000033"
+    },
+    {
+      "kind": "list",
+      "start_line": 73,
+      "end_line": 73,
+      "raw": "- 변경: Codex | 2026-12-12T07:55:52+09:00 | 기존 이름과 새 이름의 제거 대상 선택 계약을 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-12T07:55:52+09:00 | 기존 이름과 새 이름의 제거 대상 선택 계약을 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000034"
     }
   ],
   "outline": [
@@ -233,28 +305,36 @@
       "start_line": 1
     },
     {
-      "block_id": "b000005",
+      "block_id": "b000007",
       "parent_id": "b000001",
       "level": 2,
       "title": "검토와 실행 순서",
       "anchor": "검토와-실행-순서",
-      "start_line": 8
+      "start_line": 10
     },
     {
-      "block_id": "b000011",
+      "block_id": "b000013",
       "parent_id": "b000001",
       "level": 2,
       "title": "데이터와 공유 드라이브 보호",
       "anchor": "데이터와-공유-드라이브-보호",
-      "start_line": 25
+      "start_line": 27
     },
     {
-      "block_id": "b000017",
+      "block_id": "b000019",
       "parent_id": "b000001",
       "level": 2,
       "title": "플랫폼과 결과",
       "anchor": "플랫폼과-결과",
-      "start_line": 41
+      "start_line": 43
+    },
+    {
+      "block_id": "b000032",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 71
     }
   ],
   "indexes": {
@@ -274,57 +354,57 @@
         "context": "paragraph"
       },
       {
-        "block_id": "b000007",
-        "line": 11,
+        "block_id": "b000009",
+        "line": 13,
         "text": "않으면 아무것도 삭제하지 않는다. 확인 후에는 설치 식별을 검증하고, 자동 실행",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000007",
-        "line": 15,
+        "block_id": "b000009",
+        "line": 17,
         "text": "앱 패키지를 순서대로 제거한다. 선행 단계에 실패하면 후속 단계는 실행하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000009",
-        "line": 20,
+        "block_id": "b000011",
+        "line": 22,
         "text": "버전의 프로세스는 제거의 배타 임대가 유지되는 동안 시작하지 않는다. 이전 버전에",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000009",
-        "line": 21,
+        "block_id": "b000011",
+        "line": 23,
         "text": "종료 채널이 없으면 자동 종료할 수 없는 프로세스를 사용자가 닫은 뒤 다시 시도해야",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000013",
-        "line": 32,
+        "block_id": "b000015",
+        "line": 34,
         "text": "재분석 지점은 따라가지 않으며, 마운트 경계를 넘어 재귀 삭제하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000015",
-        "line": 35,
+        "block_id": "b000017",
+        "line": 37,
         "text": "Society 소유라고 추정하지 않는다. 기록하지 못한 후보와 보호 경로에 겹치는 앱 데이터는",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000019",
-        "line": 45,
+        "block_id": "b000021",
+        "line": 47,
         "text": "관리자 권한 승격은 제공하지 않는다.",
         "basis": "lexical_match",
         "context": "list"
       },
       {
-        "block_id": "b000019",
-        "line": 50,
+        "block_id": "b000021",
+        "line": 52,
         "text": "위임하지 않는다. 위임 결과는 `pending`이며 MSI가 성공적으로 끝났다는 뜻이 아니다.",
         "basis": "lexical_match",
         "context": "list"
@@ -333,25 +413,25 @@
     "commands": [],
     "links": [
       {
-        "block_id": "b000023",
+        "block_id": "b000025",
         "label": "검토",
         "target": "https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1342-3",
         "kind": "external",
-        "line": 59
+        "line": 61
       },
       {
-        "block_id": "b000023",
+        "block_id": "b000025",
         "label": "확인",
         "target": "https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1342-17",
         "kind": "external",
-        "line": 60
+        "line": 62
       },
       {
-        "block_id": "b000023",
+        "block_id": "b000025",
         "label": "결과",
         "target": "https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1342-29",
         "kind": "external",
-        "line": 61
+        "line": 63
       }
     ],
     "tables": []

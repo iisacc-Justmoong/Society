@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "mode": "application",
+  "project": {
+    "name": "Society",
+    "source": "../..",
+    "targets": ["Society"],
+    "cache": {
+      "IISDKBUILDER_PACKAGE": "ON",
+      "IISDKBUILDER_INSTALL_NAME": "iisacc Society",
+      "SOCIETY_RELEASE_VERSION": "0.1.10",
+      "SOCIETY_COMPILE_ONLY": "OFF",
+      "SOCIETY_VERIFY_RUNTIME_ON_BUILD": "OFF"
+    }
+  },
+  "sdkRoot": "../../../../SDK",
+  "buildRoot": "../../build/iiSDKBuilder",
+  "configuration": "Release",
+  "jobs": 3,
+  "timeoutSeconds": 9000,
+  "kits": [{"id": "macos-arm64", "platform": "macos", "architecture": "arm64"}]
+}

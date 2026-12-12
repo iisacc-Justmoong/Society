@@ -16,7 +16,8 @@ struct AppsMainAgentCatalog final {
                 {"description", QString::fromStdString(product.description)},
                 {"status", QString::fromStdString(product.status)}, {"action", QString::fromStdString(product.action)},
                 {"publisher", QString::fromStdString(product.publisher)},
-                {"installed", product.installed}, {"available", product.available}});
+                {"installed", product.installed}, {"available", product.available},
+                {"canChooseReleaseSource", product.canChooseReleaseSource}});
         }
         return result;
     }

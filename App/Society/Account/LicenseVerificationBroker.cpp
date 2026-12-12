@@ -9,6 +9,7 @@
 #include <QNetworkReply>
 #include <QPointer>
 #include <QRegularExpression>
+#include <cmath>
 
 using namespace society::license;
 
@@ -129,9 +130,10 @@ void AccountController::publishLicenseStatus(const QString &product) {
     if (!verifier) return;
     for (const auto &subscriber : std::as_const(licenseSubscribers_)) {
         if (!subscriber.socket || subscriber.product != product) continue;
-        QJsonObject frame{{"requestId", subscriber.requestId}, {"code", verifier->pending() ? "verification_pending" : "license_status"},
+        const bool pending=verifier->pending() || verifier->trialSyncPending();
+        QJsonObject frame{{"requestId", subscriber.requestId}, {"code", pending ? "verification_pending" : "license_status"},
                           {"status", verifier->status().toJson()}};
-        if (!verifier->pending()) frame.insert("localToken", QString::fromLatin1(verifier->localToken()));
+        if (!pending) frame.insert("localToken", QString::fromLatin1(verifier->localToken()));
         sendFrame(subscriber.socket, frame, false);
     }
 }
@@ -142,6 +144,27 @@ void AccountController::handleLicenseVerification(QLocalSocket *socket, const QJ
     const auto operation = input.value("operation").toString();
     const auto edition = input.value("edition").toString();
     const auto appVersion = input.value("appVersion").toString();
+    const bool accountTrial=input.value("accountTrial").toBool(false);
+    std::optional<TrialEvidence> trialEvidence;
+    if (input.contains("accountTrial") && !input.value("accountTrial").isBool()) {
+        sendFrame(socket, {{"code", "invalid_app_request"}, {"requestId", requestId}}, true); return;
+    }
+    if (input.contains("trialEvidence")) {
+        const auto value=input.value("trialEvidence");const auto object=value.toObject();
+        const auto expiry=object.value("expiresAt").toDouble(-1);
+        const auto subject=object.value("subject").toString();
+        static const QRegularExpression subjectRe("\\A[A-Za-z0-9_-]{1,128}\\z");
+        if (!accountTrial || product!="dreamscapes" || !value.isObject() || object.size()!=3 ||
+            !object.value("expiresAt").isDouble() || expiry<=30*86400 || expiry>9007199254740991.0 ||
+            std::floor(expiry)!=expiry || !object.value("closed").isBool() || !object.value("subject").isString() ||
+            (!subject.isEmpty() && !subjectRe.match(subject).hasMatch())) {
+            sendFrame(socket, {{"code", "invalid_app_request"}, {"requestId", requestId}}, true); return;
+        }
+        trialEvidence=TrialEvidence{qint64(expiry),object.value("closed").toBool(),subject};
+    }
+    if (accountTrial && product!="dreamscapes") {
+        sendFrame(socket, {{"code", "invalid_app_request"}, {"requestId", requestId}}, true); return;
+    }
     const bool hasClientInfo = input.contains("edition") || input.contains("appVersion");
     if (hasClientInfo && ((edition != "store" && edition != "direct") || !validAppVersion(appVersion)
                           || (edition == "store" && currentPlatform() != "windows"))) {
@@ -155,7 +178,7 @@ void AccountController::handleLicenseVerification(QLocalSocket *socket, const QJ
         socket->setProperty("subscriber", true);   // exempt from the 10 s request timeout
     }
     withBrokerAccount(socket, [broker = QPointer<AccountController>(this), socket = QPointer<QLocalSocket>(socket), input,
-                               product, requestId, operation, edition, appVersion, hasClientInfo](AccountController *account) {
+                               product, requestId, operation, edition, appVersion, hasClientInfo, accountTrial, trialEvidence](AccountController *account) {
         if (!socket || !broker) return;
         if (!account || !account->signedIn()
             || input.value("deviceId").toString() != account->manager()->deviceInfo().value("id").toString()) {
@@ -166,13 +189,17 @@ void AccountController::handleLicenseVerification(QLocalSocket *socket, const QJ
         auto *verifier = broker->licenseVerifier(product);
         if (!verifier) { sendFrame(socket, {{"code", "invalid_app_request"}, {"requestId", requestId}}, true); return; }
         verifier->start(true);
+        const auto subject=account->manager()->sessionBinding().value("subject").toString();
+        auto evidence=trialEvidence;
+        if (evidence && !evidence->subject.isEmpty() && evidence->subject!=subject) evidence.reset();
+        verifier->setAccountTrial(accountTrial,std::move(evidence),subject);
         if (hasClientInfo) verifier->setClientInfo(edition, appVersion);
         QJsonObject response{{"requestId", requestId}};
         if (operation == "license-reverify") {
             const int wait = verifier->reverify();
             response.insert("code", wait > 0 ? "rate_limited" : "reverify_started");
             if (wait > 0) response.insert("retryAfter", wait);
-        } else if (verifier->pending()) {
+        } else if (verifier->pending() || verifier->trialSyncPending()) {
             response.insert("code", "verification_pending");
         } else {
             response.insert("code", operation == "license-subscribe" ? "license_status" : "local_token");

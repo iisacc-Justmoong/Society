@@ -9,13 +9,16 @@ bool sameName(const fs::path &actual, const fs::path &expected) {
 }
 }
 
-InstallationLayoutResult installationLayout(DesktopPlatform platform, const fs::path &self) {
+InstallationLayoutResult installationLayout(DesktopPlatform platform, const fs::path &self, std::string_view macBundleName) {
     InstallationLayoutResult result;
     if (!self.is_absolute() || self.lexically_normal() != self || self == self.root_path() ||
         self.native().find(fs::path::value_type{}) != fs::path::string_type::npos) {
         result.error = "The uninstaller executable path is invalid."; return result;
     }
     if (platform == DesktopPlatform::MacOS) {
+        if (macBundleName != "Society.app" && macBundleName != "iisacc Society.app") {
+            result.error = "The Society application bundle name is invalid."; return result;
+        }
         const auto macos = self.parent_path();
         const auto contents = macos.parent_path();
         const auto bundle = contents.parent_path();
@@ -25,7 +28,7 @@ InstallationLayoutResult installationLayout(DesktopPlatform platform, const fs::
         }
         result.productRoot = bundle.parent_path();
         result.selfPackage = bundle;
-        const auto society = result.productRoot / "Society.app";
+        const auto society = result.productRoot / std::string(macBundleName);
         const auto daemon = result.productRoot / "Daemon.app";
         result.societyExecutable = society / "Contents" / "MacOS" / "Society";
         result.processExecutables = {result.societyExecutable, society / "Contents" / "MacOS" / "SocietyDaemon",

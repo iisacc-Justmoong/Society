@@ -1,0 +1,95 @@
+import vm iiPhotoLibrary.presentation.PhotoBackend
+import ui society.native.NativePhotoGalleryControls
+
+ZStack(width: vm.viewportWidth, height: vm.viewportHeight) {
+    EventListener(id: "galleryDrop", width: vm.viewportWidth, height: vm.viewportHeight,
+                  onDrop: vm.dropFiles, onSizeChanged: vm.viewportSize) {
+      VStack(width: vm.viewportWidth, height: vm.viewportHeight, alignment: .stretch, spacing: Metric.space0) {
+        HStack(id: "photo-gallery-header", width: vm.viewportWidth, height: Metric.size56, leftPadding: Metric.space16,
+               rightPadding: Metric.space16, spacing: Metric.space12, alignment: .center) {
+            Label(id: "photosTitle", text: localized("photo.title"), style: .title)
+            Spacer()
+            Slider(id: "photoSizeSlider", size: .small, from: 56, to: 400, stepSize: 1,
+                   value: vm.thumbnailSize, width: vm.compactLayout ? 88 : 220,
+                   showLabels: false, showSymbol: false, accessibilityName: localized("photo.size"))
+            IconButton(id: "photo-gallery-more", iconName: "generalmoreHorizontal", tone: .borderless,
+                       accessibilityName: "Photo actions", onClick: ui.showMenu)
+        }
+        ContextMenu(id: "photo-gallery-actions", itemWidth: 248, accessibilityName: "Photo actions") {
+            ContextMenuItem(label: "Open", enabled: vm.selectedId != "" && !vm.busy, hasChildItems: false, onClick: ui.showInformation)
+            ContextMenuItem(label: "Open with…", enabled: false, hasChildItems: false)
+            ContextMenuItem(label: "Show in folder", enabled: false, hasChildItems: false)
+            ContextMenuDivider()
+            ContextMenuItem(label: localized("photo.copy"), enabled: vm.selectedId != "" && !vm.busy, hasChildItems: false, onClick: vm.copy)
+            ContextMenuItem(label: "Paste", enabled: ui.canPaste && vm.active && !vm.busy, hasChildItems: false, onClick: ui.paste)
+            ContextMenuItem(label: localized("photo.duplicate"), enabled: vm.selectedId != "" && !vm.busy, hasChildItems: false, onClick: vm.duplicate)
+            ContextMenuItem(label: "Rename…", enabled: false, hasChildItems: false)
+            ContextMenuItem(label: "Move to…", enabled: false, hasChildItems: false)
+            ContextMenuDivider()
+            ContextMenuItem(label: "Get info", enabled: vm.selectedId != "" && !vm.busy, hasChildItems: false, onClick: ui.showInformation)
+            ContextMenuItem(label: "Select all", enabled: false, hasChildItems: false)
+            ContextMenuDivider()
+            ContextMenuItem(label: localized("photo.trash"), enabled: vm.selectedId != "" && !vm.busy, hasChildItems: false, onClick: vm.trash)
+            ContextMenuDivider()
+            ContextMenuItem(label: localized("photo.import_library"), visible: vm.access != "unsupported", enabled: !vm.busy, hasChildItems: false, onClick: vm.connectLibrary)
+            ContextMenuItem(label: localized("photo.add"), enabled: vm.active && !vm.busy, hasChildItems: false, onClick: vm.pickFiles)
+            ContextMenuItem(label: localized("photo.refresh"), enabled: vm.active && !vm.busy, hasChildItems: false, onClick: vm.refresh)
+        }
+        if (vm.empty && vm.busy) { Label(id: "loading", text: localized("photo.loading"), style: .description) }
+        if (vm.empty && !vm.busy) { Label(id: "empty", text: localized("photo.empty"), style: .description) }
+        EventListener(id: "galleryZoom", width: vm.viewportWidth,
+                      height: vm.empty ? (vm.viewportHeight > 100 ? vm.viewportHeight - 100 : 0) :
+                                         (vm.viewportHeight > 78 ? vm.viewportHeight - 78 : 0)) {
+          for (photo in vm.rows, key: photo.id, id: "photoGrid",
+               itemHeight: ui.cellSize(vm.viewportWidth, vm.thumbnailSize), itemWidth: vm.thumbnailSize, spacing: Metric.space2,
+               overscan: 2, width: vm.viewportWidth,
+               height: vm.empty ? (vm.viewportHeight > 100 ? vm.viewportHeight - 100 : 0) :
+                                  (vm.viewportHeight > 78 ? vm.viewportHeight - 78 : 0),
+               onVisibleChanged: vm.visibleItems, onPinch: vm.pinch, onDragZoom: vm.dragZoom,
+               dragZoomDistance: 180, revealKey: vm.revealKey, revealRevision: vm.revealRevision, revealAlignment: .End) {
+            ZStack {
+              Card(id: "photoTile", type: .FilePreview, title: photo.name, previewSource: photo.preview,
+                   selected: photo.selected, selectable: true, showAction: false, showMenu: false,
+                   cornerRadius: 0, width: ui.cellSize(vm.viewportWidth, vm.thumbnailSize),
+                   height: ui.cellSize(vm.viewportWidth, vm.thumbnailSize), onClick: photo.select)
+              ContextMenu(id: "photoMenu", targetId: "photoTile", showIconSlot: false,
+                          accessibilityName: localized("photo.information"), onOpened: photo.selectForMenu) {
+                ContextMenuItem(id: "photoPreviewAction", label: "Preview", enabled: !vm.busy, hasChildItems: false, onClick: photo.select)
+                ContextMenuItem(id: "photoOpen", label: localized("photo.open"), enabled: !vm.busy, hasChildItems: false, onClick: photo.open)
+                ContextMenuDivider()
+                ContextMenuItem(id: "photoCopy", label: localized("photo.copy"), enabled: !vm.busy, hasChildItems: false, onClick: photo.copy)
+                ContextMenuItem(id: "photoDuplicate", label: localized("photo.duplicate"), enabled: !vm.busy, hasChildItems: false, onClick: photo.duplicate)
+                ContextMenuItem(id: "photoShare", label: localized("photo.share"), enabled: !vm.busy && vm.canShare, hasChildItems: false, onClick: photo.share)
+                ContextMenuDivider()
+                ContextMenuItem(id: "photoInfoAction", label: "Get info", enabled: !vm.busy, hasChildItems: false, onClick: photo.select)
+                ContextMenuDivider()
+                ContextMenuItem(id: "photoTrash", label: localized("photo.trash"), enabled: !vm.busy, hasChildItems: false, onClick: photo.trash)
+              }
+              if (photo.video) { Label(id: "videoBadge", text: localized("photo.video"), style: .caption) }
+            }
+          }
+        }
+        HStack(height: Metric.size22) { Label(id: "photoStatus", text: vm.status, style: .description) }
+      }
+    }
+    Sheet(id: "photoInformation", open: vm.informationOpen, title: localized("photo.information"), presentation: .automatic,
+          scrollContent: true, dismissOnEscape: true, motionEnabled: vm.motionEnabled, onCanceled: vm.closeInformation) {
+      VStack(alignment: .stretch, spacing: Metric.space12) {
+        Image(id: "photoPreview", source: vm.selectedPreview, width: vm.thumbnailSize, height: vm.thumbnailSize,
+              fit: .Contain, accessibilityName: vm.selectedName)
+        Label(id: "photoName", text: vm.selectedName, style: .header)
+        if (vm.selectedVideo) { Label(text: vm.formatField(localized("photo.field_type"), localized("photo.video")), style: .description) }
+        if (!vm.selectedVideo) { Label(text: vm.formatField(localized("photo.field_type"), localized("photo.image")), style: .description) }
+        Label(text: vm.formatField(localized("photo.field_size"), vm.formatSize(vm.selectedBytes, localized("photo.unit_bytes"),
+              localized("photo.unit_kb"), localized("photo.unit_mb"), localized("photo.unit_gb"))), style: .description)
+        Label(text: vm.formatField(localized("photo.field_created"), vm.formatTimestamp(vm.selectedCreated)), style: .description)
+        VStack(alignment: .stretch, spacing: Metric.space8) {
+          PushButton(text: localized("photo.open"), enabled: !vm.busy, onClick: vm.openOriginal)
+          PushButton(text: localized("photo.copy"), enabled: !vm.busy, onClick: vm.copy)
+          PushButton(text: localized("photo.duplicate"), enabled: !vm.busy, onClick: vm.duplicate)
+          PushButton(text: localized("photo.share"), enabled: !vm.busy && vm.canShare, onClick: vm.share)
+          PushButton(text: localized("photo.trash"), enabled: !vm.busy, onClick: vm.trash)
+        }
+      }
+    }
+}

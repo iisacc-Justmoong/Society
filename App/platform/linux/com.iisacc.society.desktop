@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Society
+Name=iisacc Society
 Comment=Your devices and shared files
 Exec=Society %u
 MimeType=x-scheme-handler/society;

@@ -13,6 +13,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -86,7 +87,19 @@ Prepared prepare() {
     std::error_code error;
     const auto executable = fs::canonical(nativeInventoryPath(QCoreApplication::applicationFilePath()), error);
     if (error) { result.error = translated("The uninstaller executable could not be identified."); return result; }
-    result.inputs.installation = installationLayout(platform, executable);
+    std::string_view mainBundle = "Society.app";
+#if defined(Q_OS_MACOS)
+    // Only the installation boundary inspects disk. Do not guess if both
+    // variants are present; each could belong to a different installation.
+    const auto root = executable.parent_path().parent_path().parent_path().parent_path();
+    const QFileInfo legacy(qtPath(root / "Society.app"));
+    const QFileInfo branded(qtPath(root / "iisacc Society.app"));
+    const bool hasLegacy = legacy.exists() || legacy.isSymLink();
+    const bool hasBranded = branded.exists() || branded.isSymLink();
+    if (hasLegacy && hasBranded) { result.error = translated("More than one Society application is present in this product directory."); return result; }
+    if (hasBranded) mainBundle = "iisacc Society.app";
+#endif
+    result.inputs.installation = installationLayout(platform, executable, mainBundle);
     const auto installation = validateSocietyInstallation(result.inputs.installation);
     if (!installation.ok) { result.error = QString::fromStdString(installation.error); return result; }
 #if defined(Q_OS_WIN)

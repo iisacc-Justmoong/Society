@@ -12,7 +12,10 @@ namespace society::license {
 
 // Windows pipe allowlist: the single Store package family allowed to connect.
 // The final package family name is not decided yet; keep it a configuration constant.
-inline constexpr const char *WindowsStorePackageFamilyName = "iisacc.Dreamscapes_PENDING";
+#ifndef SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY
+#define SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY "iisacc.Dreamscapes_PENDING"
+#endif
+inline constexpr const char *WindowsStorePackageFamilyName = SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY;
 
 namespace broker {
 

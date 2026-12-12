@@ -1,4 +1,5 @@
 #include "Society/Updates/ManagedApplicationUpdate.h"
+#include "Society/Updates/ManagedRestartProcessSelection.h"
 #include "Society/Updates/ManagedWorkerLoop.h"
 #include "CTestSupport.h"
 #include <iiUpdateManager/ApplicationDelta.h>
@@ -16,16 +17,31 @@ std::string contents(const fs::path &path) {
 }
 
 int main(int argc, char **argv) {
+    // Only the selected installation may be stopped. Another installation
+    // with the same bundle identifier and an unknown owner remain untouched.
+    const fs::path targetBundle = "/managed/Target.app";
+    const std::vector<ManagedRestartProcess> observed{
+        {41, targetBundle, true}, {42, "/other/Target.app", false}, {41, targetBundle, true}};
+    const auto selected = selectManagedRestartProcesses(targetBundle, observed, 99);
+    CTEST_CHECK(selected && *selected == std::vector<long>{41});
+    const auto none = selectManagedRestartProcesses(targetBundle, {{42, "/other/Target.app", false}}, 99);
+    CTEST_CHECK(none && none->empty());
+    CTEST_CHECK(!selectManagedRestartProcesses(targetBundle, {{41, targetBundle, false}}, 99));
+    CTEST_CHECK(!selectManagedRestartProcesses(targetBundle, {{41, targetBundle, std::nullopt}}, 99));
+    CTEST_CHECK(!selectManagedRestartProcesses(targetBundle, {{41, {}, std::nullopt}}, 99));
+    CTEST_CHECK(!selectManagedRestartProcesses(targetBundle, {{99, targetBundle, true}}, 99));
+
     // Transient stop and lock contention must not lose an authorized update.
-    int stops = 0, observations = 0, updates = 0, pauses = 0;
+    int stops = 0, observations = 0, updates = 0, pauses = 0, relaunches = 0;
     const ManagedWorkerLoopServices transient{
         [&] { return ++stops >= 3; },
         [&](long pid) -> std::optional<bool> { CTEST_CHECK(pid == 42); return ++observations == 1; },
         [&] { ++updates; CTEST_CHECK(stops >= 3 && observations >= 2);
               return updates == 1 ? ApplicationUpdateOutcome::busy : ApplicationUpdateOutcome::applied; },
-        [&] { ++pauses; }};
+        [&] { ++pauses; },
+        [&](ApplicationUpdateOutcome outcome) { CTEST_CHECK(outcome == ApplicationUpdateOutcome::applied); ++relaunches; return true; }};
     CTEST_CHECK(runManagedWorkerLoop(42, 8, transient) == ManagedWorkerLoopResult::completed);
-    CTEST_CHECK(stops == 3 && observations == 2 && updates == 2 && pauses == 4);
+    CTEST_CHECK(stops == 3 && observations == 2 && updates == 2 && pauses == 4 && relaunches == 1);
 
     // If stopping remains impossible, never touch the journaled transaction.
     stops = updates = pauses = 0;
@@ -44,6 +60,23 @@ int main(int argc, char **argv) {
     rejected.processRunning = [](long) -> std::optional<bool> { return false; };
     rejected.runUpdate = [] { return ApplicationUpdateOutcome::rejected; };
     CTEST_CHECK(runManagedWorkerLoop(42, 3, rejected) == ManagedWorkerLoopResult::update_failed);
+    CTEST_CHECK(relaunches == 1);
+
+    // A missing job never opens an app; a successful rollback may reopen only
+    // the restored original and still reports the update as unsuccessful.
+    auto noJob = rejected;
+    noJob.runUpdate = [] { return ApplicationUpdateOutcome::no_job; };
+    CTEST_CHECK(runManagedWorkerLoop(42, 3, noJob) == ManagedWorkerLoopResult::no_job);
+    CTEST_CHECK(relaunches == 1);
+    auto rollback = rejected;
+    rollback.runUpdate = [] { return ApplicationUpdateOutcome::rolled_back; };
+    rollback.relaunchApplication = [&](auto outcome) { CTEST_CHECK(outcome == ApplicationUpdateOutcome::rolled_back); ++relaunches; return true; };
+    CTEST_CHECK(runManagedWorkerLoop(42, 3, rollback) == ManagedWorkerLoopResult::update_failed);
+    CTEST_CHECK(relaunches == 2);
+    auto cannotRelaunch = rejected;
+    cannotRelaunch.runUpdate = [] { return ApplicationUpdateOutcome::applied; };
+    cannotRelaunch.relaunchApplication = [](auto) { return false; };
+    CTEST_CHECK(runManagedWorkerLoop(42, 3, cannotRelaunch) == ManagedWorkerLoopResult::relaunch_failed);
 
     CTEST_CHECK(argc == 2);
     QTemporaryDir temporary(QString::fromLocal8Bit(argv[1]) + "/managed-update-XXXXXX");
@@ -91,15 +124,23 @@ int main(int argc, char **argv) {
                                                      [] { return true; }};
     const auto gate = prepare_application_gate(installed, "test");
     CTEST_CHECK(gate);
+    int requestedStop = 0;
+    const auto requestGracefulStop = [&](const ApplicationUpdateJob &job) {
+        CTEST_CHECK(job.installed == installed && job.product == "test");
+        ++requestedStop;
+        return true;
+    };
     {
         auto running = acquire_application_lease({*gate, ApplicationLeaseMode::running});
         CTEST_CHECK(running);
         CTEST_CHECK(scheduleManagedApplicationUpdate(request, services) == ManagedApplicationUpdateResult::scheduled);
         CTEST_CHECK(launched == *gate);
-        CTEST_CHECK(run_application_update(*gate, callbacks) == ApplicationUpdateOutcome::busy);
+        CTEST_CHECK(run_application_update(*gate, callbacks, requestGracefulStop) == ApplicationUpdateOutcome::busy);
+        CTEST_CHECK(requestedStop == 1);
         CTEST_CHECK(contents(installed / "identity") == "old");
     }
-    CTEST_CHECK(run_application_update(*gate, callbacks) == ApplicationUpdateOutcome::applied);
+    CTEST_CHECK(run_application_update(*gate, callbacks, requestGracefulStop) == ApplicationUpdateOutcome::applied);
+    CTEST_CHECK(requestedStop == 2);
     CTEST_CHECK(contents(installed / "identity") == "new");
     CTEST_CHECK(acquire_application_lease({*gate, ApplicationLeaseMode::running}));
 
@@ -140,6 +181,92 @@ int main(int argc, char **argv) {
     CTEST_CHECK(run_application_update(launched, productCallbacks) == ApplicationUpdateOutcome::applied);
     for (const auto *component : {"Society.app", "Daemon.app", "Uninstaller.app"})
         CTEST_CHECK(contents(product / component / "version") == "new");
+    CTEST_CHECK(contents(apps / "Dreamscapes.app/data") == "keep");
+
+    // An older Society worker can apply the bridge because its main bundle
+    // keeps the historical name. The bridge's worker can then apply the
+    // second complete-directory delta whose main bundle has the new name.
+    fs::remove_all(product); fs::remove_all(productTarget); fs::remove_all(productStaged);
+    const auto bridge = cache / "bridge-product", renamed = cache / "renamed-product";
+    const auto makeProduct = [&](const fs::path &rootPath, const char *mainName, const char *version) {
+        fs::create_directory(rootPath);
+        std::ofstream(rootPath / ".iisdkbuilder-package") << "iiSDKBuilder product package\n";
+        for (const auto *component : {mainName, "Daemon.app", "Uninstaller.app"}) {
+            fs::create_directory(rootPath / component);
+            std::ofstream(rootPath / component / "version") << version;
+            std::ofstream(rootPath / component / "payload") << shared;
+        }
+    };
+    makeProduct(product, "Society.app", "0.1.8");
+    makeProduct(bridge, "Society.app", "0.1.9");
+    makeProduct(renamed, "iisacc Society.app", "0.1.10");
+    const auto first = create_application_delta(product, bridge, cache / "bridge.iibundle",
+                                                 cache / "bridge-base", cache / "bridge-target");
+    CTEST_CHECK(first && first->statistics.copied_bytes > 0);
+    CTEST_CHECK(prepare_application_delta(product, cache / "bridge.iibundle", productStaged,
+                                          cache / "bridge-base", cache / "bridge-target", *first));
+    const ApplicationUpdateCallbacks bridgeCallbacks{
+        [](const auto &, const fs::path &tree, MacBundleIdentity identity) {
+            const auto version = identity == MacBundleIdentity::Original ? "0.1.8" : "0.1.9";
+            for (const auto *component : {"Society.app", "Daemon.app", "Uninstaller.app"})
+                if (contents(tree / component / "version") != version) return false;
+            return true;
+        }, [](const auto &) { return true; }};
+    const ManagedApplicationUpdateServices bridgeServices{bridgeCallbacks, [&](const auto &path) { launched = path; return true; }, [] { return true; }};
+    PreparedApplication bridgePrepared{productStaged, "society", "0.1.8", "0.1.9", "macos-arm64",
+        first->target.sha256, first->target.size, first->base.sha256, first->base.size};
+    CTEST_CHECK(scheduleManagedApplicationUpdate({bridgePrepared, product, "com.iisacc.society", "5U49ST9XZH",
+        ApplicationUpdateUnit::product_directory}, bridgeServices) == ManagedApplicationUpdateResult::scheduled);
+    CTEST_CHECK(run_application_update(launched, bridgeCallbacks) == ApplicationUpdateOutcome::applied);
+    CTEST_CHECK(contents(product / "Society.app/version") == "0.1.9");
+    const auto second = create_application_delta(product, renamed, cache / "renamed.iibundle",
+                                                  cache / "renamed-base", cache / "renamed-target");
+    CTEST_CHECK(second && second->statistics.copied_bytes > 0);
+    fs::remove_all(productStaged);
+    CTEST_CHECK(prepare_application_delta(product, cache / "renamed.iibundle", productStaged,
+                                          cache / "renamed-base", cache / "renamed-target", *second));
+    const ApplicationUpdateCallbacks renamedCallbacks{
+        [](const auto &, const fs::path &tree, MacBundleIdentity identity) {
+            const auto main = identity == MacBundleIdentity::Original ? "Society.app" : "iisacc Society.app";
+            const auto version = identity == MacBundleIdentity::Original ? "0.1.9" : "0.1.10";
+            return contents(tree / main / "version") == version &&
+                contents(tree / "Daemon.app/version") == version && contents(tree / "Uninstaller.app/version") == version;
+        }, [](const auto &) { return true; }};
+    const ManagedApplicationUpdateServices renamedServices{renamedCallbacks, [&](const auto &path) { launched = path; return true; }, [] { return true; }};
+    PreparedApplication renamedPrepared{productStaged, "society", "0.1.9", "0.1.10", "macos-arm64",
+        second->target.sha256, second->target.size, second->base.sha256, second->base.size};
+    CTEST_CHECK(scheduleManagedApplicationUpdate({renamedPrepared, product, "com.iisacc.society", "5U49ST9XZH",
+        ApplicationUpdateUnit::product_directory}, renamedServices) == ManagedApplicationUpdateResult::scheduled);
+    CTEST_CHECK(run_application_update(launched, renamedCallbacks) == ApplicationUpdateOutcome::applied);
+    CTEST_CHECK(!fs::exists(product / "Society.app") && contents(product / "iisacc Society.app/version") == "0.1.10");
+    CTEST_CHECK(contents(apps / "Dreamscapes.app/data") == "keep");
+
+    // Congregation's application-tree delta commits before its public path is
+    // renamed. The staged original and an adjacent product remain intact.
+    const auto congregation = apps / "Congregation.app", congregationTarget = cache / "congregation-target";
+    const auto congregationStage = cache / "congregation-prepared", congregationFinal = apps / "iisacc Congregation.app";
+    fs::create_directory(congregation); fs::create_directory(congregationTarget);
+    std::ofstream(congregation / "identity") << "old";
+    std::ofstream(congregationTarget / "identity") << "new";
+    std::ofstream(congregation / "payload") << shared;
+    std::ofstream(congregationTarget / "payload") << shared;
+    const auto congregationDelta = create_application_delta(congregation, congregationTarget, cache / "congregation.iiapp",
+                                                             cache / "congregation-base", cache / "congregation-image");
+    CTEST_CHECK(congregationDelta && congregationDelta->statistics.copied_bytes > 0);
+    CTEST_CHECK(prepare_application_delta(congregation, cache / "congregation.iiapp", congregationStage,
+        cache / "congregation-base", cache / "congregation-image", *congregationDelta));
+    PreparedApplication congregationPrepared{congregationStage, "congregation", "0.2.2", "0.2.3", "macos-arm64",
+        congregationDelta->target.sha256, congregationDelta->target.size,
+        congregationDelta->base.sha256, congregationDelta->base.size};
+    const ApplicationUpdateCallbacks congregationCallbacks{
+        [](const auto &, const fs::path &tree, MacBundleIdentity identity) {
+            return contents(tree / "identity") == (identity == MacBundleIdentity::Original ? "old" : "new");
+        }, [](const auto &) { return true; }};
+    const ManagedApplicationUpdateServices congregationServices{congregationCallbacks, [&](const auto &path) { launched = path; return true; }, [] { return true; }};
+    CTEST_CHECK(scheduleManagedApplicationUpdate({congregationPrepared, congregation, "com.iisacc.congregation.painter", "5U49ST9XZH",
+        ApplicationUpdateUnit::application_bundle, congregationFinal}, congregationServices) == ManagedApplicationUpdateResult::scheduled);
+    CTEST_CHECK(run_application_update(launched, congregationCallbacks) == ApplicationUpdateOutcome::applied);
+    CTEST_CHECK(!fs::exists(congregation) && contents(congregationFinal / "identity") == "new");
     CTEST_CHECK(contents(apps / "Dreamscapes.app/data") == "keep");
     return 0;
 }

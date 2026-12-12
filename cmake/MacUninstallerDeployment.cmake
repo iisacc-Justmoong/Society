@@ -14,7 +14,7 @@ function(society_mark_macos_update_worker target)
     string(SUBSTRING "${contents}" 0 ${position} before)
     string(SUBSTRING "${contents}" ${position} -1 after)
     set(output "${CMAKE_CURRENT_BINARY_DIR}/${target}-UpdateWorker.plist.in")
-    file(WRITE "${output}" "${before}\n<key>IISaccSocietyUpdateWorker</key><integer>1</integer>\n<key>IISaccSocietyPackageWorker</key><integer>2</integer>\n${after}")
+    file(WRITE "${output}" "${before}\n<key>IISaccSocietyUpdateWorker</key><integer>1</integer>\n<key>IISaccSocietyPackageWorker</key><integer>2</integer>\n<key>IISaccSocietyRestartWorker</key><integer>1</integer>\n${after}")
     set_target_properties("${target}" PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${output}")
 endfunction()
 

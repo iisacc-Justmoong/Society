@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Shared/SocietyOwnedLocations.h"
+#include <string_view>
 
 namespace society::uninstall {
 
@@ -18,7 +19,9 @@ struct InstallationLayoutResult final {
 };
 
 /// Derives only the iiSDKBuilder product layout for an explicit executable
-/// path. No path is opened or removed and no environment value is read.
-[[nodiscard]] InstallationLayoutResult installationLayout(DesktopPlatform, const std::filesystem::path &selfExecutable);
+/// path. The caller supplies the observed main bundle name on macOS. No path
+/// is opened or removed and no environment value is read by this function.
+[[nodiscard]] InstallationLayoutResult installationLayout(DesktopPlatform, const std::filesystem::path &selfExecutable,
+                                                            std::string_view macBundleName = "Society.app");
 
 } // namespace society::uninstall

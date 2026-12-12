@@ -4,7 +4,7 @@ ManagedWorkerLoopResult runManagedWorkerLoop(
     long waitForPid, unsigned attempts, const ManagedWorkerLoopServices &services) noexcept {
     using iisacc::updates::native::ApplicationUpdateOutcome;
     if (waitForPid < 0 || waitForPid == 1 || !services.requestProductStop || !services.processRunning ||
-        !services.runUpdate || !services.pause) return ManagedWorkerLoopResult::invalid_services;
+        !services.runUpdate || !services.pause || !services.relaunchApplication) return ManagedWorkerLoopResult::invalid_services;
     try {
         bool stopRequested = false;
         for (unsigned attempt = 0; attempt < attempts; ++attempt) {
@@ -17,8 +17,12 @@ ManagedWorkerLoopResult runManagedWorkerLoop(
                 }
                 if (waitForPid == 0) {
                     const auto result = services.runUpdate();
-                    if (result == ApplicationUpdateOutcome::applied || result == ApplicationUpdateOutcome::no_job)
+                    if (result == ApplicationUpdateOutcome::no_job) return ManagedWorkerLoopResult::no_job;
+                    if (result == ApplicationUpdateOutcome::applied || result == ApplicationUpdateOutcome::rolled_back) {
+                        if (!services.relaunchApplication(result)) return ManagedWorkerLoopResult::relaunch_failed;
+                        if (result == ApplicationUpdateOutcome::rolled_back) return ManagedWorkerLoopResult::update_failed;
                         return ManagedWorkerLoopResult::completed;
+                    }
                     if (result != ApplicationUpdateOutcome::busy && result != ApplicationUpdateOutcome::waiting_for_exit)
                         return ManagedWorkerLoopResult::update_failed;
                 }

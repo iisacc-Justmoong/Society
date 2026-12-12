@@ -1,4 +1,5 @@
 #include "Society/Updates/ProductUpdateTargets.h"
+#include "Shared/InstalledProductName.h"
 
 #include <stdexcept>
 #include <vector>
@@ -10,6 +11,10 @@ void check(bool condition, const char *message) {
 }
 
 int main() {
+    check(society::products::installedName("Society") == "iisacc Society" &&
+          society::products::installedName("iisacc Society") == "iisacc Society" &&
+          society::products::bundleNames("Dreamscapes") == std::vector<std::string>{"iisacc Dreamscapes.app", "Dreamscapes.app"},
+          "installed names are prefixed once and retain the previous bundle name");
     const std::vector<ProductUpdateCandidate> rows{
         {"society", "Society", "/Applications/Society/Society.app", "", true},
         {"congregation", "Congregation", "/Applications/Congregation.app", "", true},
@@ -41,6 +46,16 @@ int main() {
     check(selectProductUpdateTargets({{"congregation", "Congregation", "/Users/me/Applications/iisacc/Congregation.app", "", true}},
                                      "/Applications", "/Users/me/Applications").front().path ==
               "/Users/me/Applications/iisacc/Congregation.app", "the private managed application folder is accepted");
+    for (const auto *name : {"iisacc Congregation.app", "Congregation.app"}) {
+        const auto path = std::string("/Users/me/Applications/iisacc/") + name;
+        const auto selected = selectProductUpdateTargets({{"congregation", "Congregation", path, "", true}},
+                                                         "/Applications", "/Users/me/Applications");
+        check(selected.size() == 1 && selected.front().path == path, "both installed names can be updated");
+    }
+    const auto brandedSelf = std::string("/Applications/Society/iisacc Society.app");
+    check(selectProductUpdateTargets({{"society", "Society", brandedSelf, "", true}},
+                                     "/Applications", {}, brandedSelf).size() == 1,
+          "the branded current Society bundle can update itself");
     check(selectProductUpdateTargets({{"congregation", "Congregation", "", "com.example.other", true}}).empty(),
           "a catalogue cannot substitute another bundle identity");
     check(selectProductUpdateTargets({{"congregation", "Congregation", "", "com.iisacc.congregation.painter", true}}).size() == 1,

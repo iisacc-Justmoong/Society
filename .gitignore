@@ -63,3 +63,6 @@ resources/
 !/resources/iiSDKBuilder/
 /resources/iiSDKBuilder/*
 !/resources/iiSDKBuilder/macos-arm64-release.json
+!/resources/iiSDKBuilder/macos-arm64-name-bridge.json
+!/resources/iiSDKBuilder/macos-arm64-name-final.json
+!/resources/iiSDKBuilder/windows-x64.json

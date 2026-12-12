@@ -1,8 +1,10 @@
 #include "Society/Native/NativeFilesViewModel.h"
 #include <iiJson>
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -845,6 +847,75 @@ static void clipboardAndReveal() {
     check(copied.empty(),"ignore resolution after selection changes");
 }
 
+static void generationGallery() {
+    NativeFilesViewModel vm; std::vector<Value> sent; std::vector<std::string> selectedKeys;
+    std::string inspection, copied;
+    double photoWidth=0,photoHeight=0;
+    vm.onPhotoViewportSize=[&](double width,double height){photoWidth=width;photoHeight=height;};
+    vm.onRequest=[&](Value request){sent.push_back(std::move(request));return true;};
+    vm.onRestoreGridSelection=[&](const auto &keys){selectedKeys=keys;};
+    vm.onInspectFile=[&](const auto &token,const auto &){inspection=token;};
+    vm.onCopyText=[&](const auto &value)->std::optional<std::string>{copied=value;return {};};
+    vm.setStorageSections({{"history","Generation History","Generation History","profileCPU"}});
+    vm.resizeStorage(1100,664);
+    check(photoWidth==872 && photoHeight==632,"the host receives dimensions for the photo content");
+    vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
+    vm.activateStorageSection("history");
+    check(photoWidth==872 && photoHeight==632,"a loading gallery leaves space for its status");
+    check(vm.generationOverview.get() && !vm.gridActive.get() && vm.gridDisplaySpacing.get()==2 &&
+          vm.storageFooterHeight.get()==32 && vm.historyGridHeight.get()==576,
+          "generation history owns its gallery independently of the Files mode while loading");
+    vm.receive(response(text(sent.back(),"id"),{{"directory",json(R"({"path":"Generation History","generation":"hg","revision":"hr","status":"ready","count":4})")}}));
+    vm.receive(response(text(sent.back(),"id"),{{"generation",Value("hg")},{"revision",Value("hr")},{"offset",Value(0)},{"count",Value(4)},
+        {"entries",json(R"([{"name":"one.png","path":"Generation History/one.png","directory":false,"suffix":"png","resident":true},
+                            {"name":"two.jpg","path":"Generation History/two.jpg","directory":false,"suffix":"jpg","resident":true},
+                            {"name":"history.json","path":"Generation History/history.json","directory":false,"suffix":"json"},
+                            {"name":"old","path":"Generation History/old","directory":true}])")}}));
+    const auto rows=vm.gridRows.get();
+    check(vm.storageFooterHeight.get()==0 && vm.historyGridHeight.get()==608 && photoHeight==664,
+          "the status space is released once the gallery has loaded");
+    check(rows.size()==2 && rows[0].name=="one.png" && rows[1].name=="two.jpg",
+          "the gallery excludes metadata and legacy folders while keeping generated images");
+    vm.setHistoryThumbnailSize(250);
+    check(vm.historyThumbnailSize.get()==250 && std::abs(vm.gridDisplaySize.get()-289.333333)<0.01,
+          "the slider updates square cells while filling the gallery width");
+    vm.setHistoryThumbnailSize(1000);
+    check(vm.historyThumbnailSize.get()==400 && vm.gridDisplaySize.get()==435,"the gallery caps the slider request");
+    vm.setHistoryThumbnailSize(std::numeric_limits<double>::quiet_NaN());
+    check(vm.gridDisplaySize.get()==435,"non-finite sizes do not change the gallery");
+    vm.selectHistoryContext(rows[0].id);
+    check(vm.inspectorPath.get()=="Generation History/one.png" && selectedKeys==std::vector<std::string>{rows[0].id},
+          "a context request selects its own row");
+    const auto stale=text(sent.back(),"id");
+    vm.selectHistoryContext(rows[1].id);
+    check(vm.inspectorPath.get()=="Generation History/two.jpg" && selectedKeys==std::vector<std::string>{rows[1].id},
+          "a subsequent context request replaces the prior selection");
+    vm.receive(response(stale,{{"generation",Value("hg")},{"revision",Value("hr")},
+        {"paths",json(R"(["/fixture/Society/Generation History/one.png"])")}}));
+    check(inspection.empty(),"an old context selection cannot inspect the replacement row");
+    const auto current=text(sent.back(),"id");
+    vm.receive(response(current,{{"generation",Value("hg")},{"revision",Value("hr")},
+        {"paths",json(R"(["/fixture/Society/Generation History/two.jpg"])")}}));
+    vm.setInspectorDetails(inspection,"","",{{"prompt","Prompt","a real prompt"},{"seed","Seed","42"}},{});
+    check(vm.hasGenerationDetails.get() && vm.canCopyPrompt.get(),"real metadata enables generation actions");
+    vm.copyGenerationPrompt(); check(copied=="a real prompt","prompt copying uses the actual inspected data");
+    vm.onCopyText=[](const auto &)->std::optional<std::string>{return "Clipboard unavailable";};
+    vm.copyGenerationPrompt();
+    check(vm.hasErrors.get() && vm.storageFooterHeight.get()==32 && vm.currentError.get().find("Clipboard unavailable")!=std::string::npos,
+          "a gallery operation failure exposes its real error");
+    vm.clearErrors(); check(!vm.hasErrors.get() && vm.storageFooterHeight.get()==0,
+                            "clearing the error restores the gallery height");
+    vm.showHistoryInformation(); check(vm.historyInfoOpen.get(),"the selected item's information opens");
+    vm.selectHistoryContext("not-a-current-row");
+    check(vm.inspectorPath.get()=="Generation History/two.jpg","unknown row identities cannot redirect actions");
+    vm.selectHistoryContext(rows[0].id);
+    check(!vm.historyInfoOpen.get() && !vm.hasGenerationDetails.get() && !vm.canCopyPrompt.get(),
+          "changing selection removes the previous item's metadata and closes its sheet");
+    vm.selectAllHistory();
+    check(selectedKeys.size()==2 && !vm.inspectorSingle.get(),"select all targets the visible images");
+    vm.disconnected();
+    check(vm.storageFooterHeight.get()==32 && vm.canReconnect.get(),"the gallery exposes reconnect after disconnect");
+}
 static void selectedFileDetails() {
     NativeFilesViewModel vm; std::vector<Value> sent; std::string token, resolved;
     vm.onRequest=[&](Value request){sent.push_back(std::move(request));return true;};
@@ -890,4 +961,4 @@ static void selectedFileDetails() {
           "late inspection results and previews cannot overwrite a new selection");
 }
 
-int main() { try { run(); fileJobs(); sections(); integratedSections(); additionalFileActions(); queryAndSort(); selectionSurvivesDirectoryRefresh(); continuousDirectory(); directoryWindowLimit(); fileActivation(); rangeActions(); rowsAndEditCommands(); gridActions(); selectAllRows(); storageRibbon(); modelImport(); fileImport(); errorNotifications(); nativeStorageProviders(); deviceSelectionWaitsForBusyConnection(); modelCatalogActionsAndHistory(); clipboardAndReveal(); thumbnailsAndInspector(); selectedFileDetails(); return 0; } catch (const std::exception &e) { std::cerr<<e.what()<<'\n'; return 1; } }
+int main() { try { run(); fileJobs(); sections(); integratedSections(); additionalFileActions(); queryAndSort(); selectionSurvivesDirectoryRefresh(); continuousDirectory(); directoryWindowLimit(); fileActivation(); rangeActions(); rowsAndEditCommands(); gridActions(); selectAllRows(); storageRibbon(); modelImport(); fileImport(); errorNotifications(); nativeStorageProviders(); deviceSelectionWaitsForBusyConnection(); modelCatalogActionsAndHistory(); clipboardAndReveal(); thumbnailsAndInspector(); selectedFileDetails(); generationGallery(); return 0; } catch (const std::exception &e) { std::cerr<<e.what()<<'\n'; return 1; } }

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "mode": "application",
+  "project": {
+    "name": "Society",
+    "source": "../..",
+    "targets": ["Society"],
+    "cache": {
+      "BUILD_TESTING": "OFF",
+      "IISDKBUILDER_PACKAGE": "OFF",
+      "IISDKBUILDER_INSTALL_NAME": "iisacc Society",
+      "SOCIETY_BUILD_LEGACY_QML": "OFF",
+      "SOCIETY_COMPILE_ONLY": "OFF",
+      "SOCIETY_VERIFY_RUNTIME_ON_BUILD": "OFF"
+    }
+  },
+  "sdkRoot": "../../../../SDK",
+  "configuration": "Release",
+  "jobs": 3,
+  "timeoutSeconds": 9000,
+  "kits": [
+    {
+      "id": "windows-x64",
+      "platform": "windows",
+      "generator": "Ninja"
+    }
+  ]
+}

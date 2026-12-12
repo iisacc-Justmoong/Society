@@ -52,7 +52,9 @@ void SocietyAccountUpdateFeed::request(std::string product, std::string platform
         std::string version, std::string baseVersion, std::string format, std::string requestId, Completion done) {
     // These are the product scopes accepted by the account update service.
     // The server still checks the session, device, entitlement and release.
-    if (reply_ || (product != "society" && product != "dreamscapes" && product != "congregation") || !account_) {
+    // Dreamscapes uses an explicitly selected, independently signed release
+    // folder. Never fall back to an operator-funded account update grant.
+    if (reply_ || (product != "society" && product != "congregation") || !account_) {
         if (done) done({}, "Society account update service unavailable");
         return;
     }

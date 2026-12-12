@@ -112,6 +112,7 @@ int main() {
                 return [&vm, id] { (void)vm.execute({.kind = AppsMainCommand::Kind::select, .text = id}); };
             };
             vm.primaryAction = [&vm, &effects] { effects.push_back(vm.execute({.kind = AppsMainCommand::Kind::primaryAction})); };
+            vm.chooseReleaseSource = [&vm, &effects] { effects.push_back(vm.execute({.kind = AppsMainCommand::Kind::chooseReleaseSource})); };
             vm.requestUninstall = [&vm] { (void)vm.execute({.kind = AppsMainCommand::Kind::requestUninstall}); };
             vm.cancelUninstall = [&vm] { (void)vm.execute({.kind = AppsMainCommand::Kind::cancelUninstall}); };
             vm.confirmUninstall = [&vm, &effects] { effects.push_back(vm.execute({.kind = AppsMainCommand::Kind::confirmUninstall})); };
@@ -269,6 +270,30 @@ int main() {
     check(effects.back().kind == AppsMainEffect::Kind::account, "the toolbar avatar must request the account screen");
     good(take(view->find("apps010-account")).activate());
     check(effects.back().kind == AppsMainEffect::Kind::account, "the account entry must request the account screen");
+
+    // A managed source is chosen independently of Open, using the rendered
+    // LVUI button rather than a fabricated package-installer handoff.
+    AppsMainCommand sourceCatalogue{.kind = AppsMainCommand::Kind::catalogue};
+    sourceCatalogue.products = {{"dreamscapes", "Dreamscapes", "Images", "Installed", "Open", "iisacc", true, true, image}};
+    sourceCatalogue.products[0].canChooseReleaseSource = true;
+    (void)scope->backend_0.execute(sourceCatalogue);
+    (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::select, .text = "dreamscapes"});
+    good(view->paint({1100, 720}));
+    const auto sourceButton = take(branch.content_item("detail@3/apps010-choose-release-source"));
+    const auto sourceBounds = take(sourceButton.snapshot());
+    const auto openBounds = take(take(branch.content_item("detail@3/apps010-action")).snapshot());
+    check(sourceBounds.visible && openBounds.visible &&
+          openBounds.bounds.x + openBounds.bounds.width <= sourceBounds.bounds.x,
+          "Open and release-folder selection must be visible without overlapping");
+    good(sourceButton.activate());
+    check(effects.back().kind == AppsMainEffect::Kind::chooseReleaseSource && effects.back().productId == "dreamscapes",
+          "the release-folder button requests the selected app's explicit source chooser");
+    AppsMainCommand restoredCatalogue{.kind = AppsMainCommand::Kind::catalogue};
+    restoredCatalogue.products = {{"dreamscapes", "Dreamscapes", "Images", "Available", "Install", "iisacc", false, true, image},
+                                  {"congregation", "Congregation", "Canvas", "Installed", "Open", "iisacc", true, true, image}};
+    (void)scope->backend_0.execute(restoredCatalogue);
+    (void)scope->backend_0.execute({.kind = AppsMainCommand::Kind::select, .text = "congregation"});
+    good(view->paint({1100, 720}));
 
     // Selection and a mouse-focused editor remain usable without drawing the
     // keyboard focus outline; keyboard navigation makes that outline visible.

@@ -14,7 +14,7 @@
       "document_id": "urn:iisacc:document:e8d5bb8c34e9ead09c97715802a40b312b5105e23c0a0d473fa7a93b8583c6b2",
       "source": "AGENT.md",
       "agent_json": "docs/Entrypoints/AGENT.agent.json",
-      "source_sha256": "30af5952a02938b01a88d51f1cf713bf67be13ff67ff2030d0b0f026ea76c806",
+      "source_sha256": "cbb2391cc0c2d77c65bea7cbf0cd0556430664ebc0a6fb3465b2c55e0ef9858b",
       "role": "instructions"
     },
     {
@@ -49,7 +49,7 @@
       "document_id": "urn:iisacc:document:6eadc992fac8621adf69b5e608323604252fed1ed60bc8a273be927074465195",
       "source": "docs/AccountLicenses.md",
       "agent_json": "docs/AccountLicenses.agent.json",
-      "source_sha256": "29be022c972cf7eadae983081cf34d5da51910fa2d326fdeefbe2a4b316a7505",
+      "source_sha256": "4260856713e080f99828eef27e082dd805822ff7fca8cd48e7abd6e51ca156c0",
       "role": "guide"
     },
     {
@@ -70,7 +70,7 @@
       "document_id": "urn:iisacc:document:9828f1e89315f112f48b64792064bacc2b35e817f2de39a2418bc3edda3376a0",
       "source": "docs/AppsMainWindow.md",
       "agent_json": "docs/AppsMainWindow.agent.json",
-      "source_sha256": "5d39623669f3437d277d80b4c0382d805d6e0d45f38996f938b494fe2764fffa",
+      "source_sha256": "fbe42e28aed777b3ec1977220c19988cb8be18403dd1b45113c6547eee742133",
       "role": "guide"
     },
     {
@@ -350,7 +350,7 @@
       "document_id": "urn:iisacc:document:6c6c8beef7569345d0f3265d7f92b0a131be4133e6bcda017f19e31d8b8e315a",
       "source": "docs/NativeStorageView.md",
       "agent_json": "docs/NativeStorageView.agent.json",
-      "source_sha256": "b6ca27e35b487f64f0f00f04f608f9ff08ac886b352d0e9ea99da976e3c4cdba",
+      "source_sha256": "807a75b85e5599b0e5db4c05968d91c4c2ff705960016de50e219c2428fd321c",
       "role": "guide"
     },
     {
@@ -574,7 +574,7 @@
       "document_id": "urn:iisacc:document:113fb593e04a1e8a276bdb531b8e886da26e7690e096ad2cf4000769347cec6a",
       "source": "docs/Uninstallation.md",
       "agent_json": "docs/Uninstallation.agent.json",
-      "source_sha256": "e1b0e47e82980bffc02305659e0aa13345dc64638abb44dc3fddf7a150183cab",
+      "source_sha256": "b27f70a219e8d91f26d033b1b54183a7812ff32f35e38925a811ee51623fe940",
       "role": "guide"
     },
     {
@@ -588,7 +588,7 @@
       "document_id": "urn:iisacc:document:347e69ba94b94b36a0f6f7e7fa27ce7c68d5cc09259b5828997e78e5fa8f1935",
       "source": "docs/WindowsValidation.md",
       "agent_json": "docs/WindowsValidation.agent.json",
-      "source_sha256": "e97f0ec3314f7d7f0b16ff7498c43d77a9604f30f91c8f6e77bc69b433a8fb64",
+      "source_sha256": "481a8981e944d6e12da4a9b24ea8a833d0f447623c2e7c8494bb29028118e08b",
       "role": "guide"
     },
     {
@@ -653,6 +653,20 @@
       "agent_json": "docs/SDK-Requests-Storage-Selection.agent.json",
       "source_sha256": "70ddb6a41de672788679dabf699441c5fda7ce0c6f38b5b92778b1d95d2ba38c",
       "role": "guide"
+    },
+    {
+      "document_id": "urn:iisacc:document:7decbfe4db09afd9ae47a3e6f4c2ac81bd54e33a6efcb2a7a9e6b9d5308bb70b",
+      "source": "AGENTS.md",
+      "agent_json": "docs/Entrypoints/AGENTS.agent.json",
+      "source_sha256": "eb41d317a22f3134f42b0523560086aabb482b45335bc411f2f1aa5bc318ffd5",
+      "role": "instructions"
+    },
+    {
+      "document_id": "urn:iisacc:document:5716d67849f472c9f9b982a7a73b0fee3e2260e269dc9a0f14d190f99c887124",
+      "source": "docs/UpdatePolicy.md",
+      "agent_json": "docs/UpdatePolicy.agent.json",
+      "source_sha256": "6e784c8f55f1d33667ec1fd19d218d7684f17deedc8d90255dc40d20d1a87b38",
+      "role": "instructions"
     }
   ],
   "layout": {

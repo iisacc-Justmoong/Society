@@ -31,8 +31,17 @@ QByteArray base64UrlDecode(const QByteArray &);
 QByteArray base64UrlEncode(const QByteArray &);
 QString randomNonce();                   // base64url, 32 chars
 
+// Optional legacy evidence can shorten or close an account trial, never extend it.
+struct TrialEvidence {
+    qint64 expiresAt = 0;
+    bool closed = false;
+    QString subject;
+    bool operator==(const TrialEvidence &) const = default;
+};
 struct VerifyRequest {
     QString productId, deviceId, deviceType, appId, sessionId, platform, edition, appVersion, nonce, installationId;
+    bool accountTrial = false;
+    std::optional<TrialEvidence> trialEvidence;
     QJsonObject toJson() const;
     QString validationError() const;     // empty when the request satisfies the contract
 };
@@ -117,6 +126,10 @@ class LicenseVerifier : public QObject {
     // The app reports its edition (store|direct) and version when it connects.
     // Returns false for an invalid combination (store is Windows only).
     bool setClientInfo(const QString &edition, const QString &appVersion);
+    // Called by the broker after authenticating the current account. A
+    // changed legacy record must be synchronized before a trial token is relayed.
+    void setAccountTrial(bool required, std::optional<TrialEvidence> evidence, QString accountSubject);
+    bool trialSyncPending() const;
     QString edition() const { return edition_; }
     QString appVersion() const { return appVersion_; }
     void start(bool randomInitialDelay = true);
@@ -156,6 +169,9 @@ class LicenseVerifier : public QObject {
     int backoffStep_ = 0, initialDelayMaxMs_ = 60000;
     bool inFlight_ = false, paused_ = false, started_ = false, rerunAfterFlight_ = false;
     QString lastFailure_;
+    bool accountTrial_ = false;
+    std::optional<TrialEvidence> trialEvidence_;
+    QString trialSubject_;
     LicenseStatus lastEmitted_;
 };
 

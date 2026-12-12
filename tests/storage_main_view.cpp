@@ -2,6 +2,7 @@
 #include <iiGUI>
 #include <iiGUI/CompiledViewSource.h>
 #include <iiJson>
+#include <cmath>
 #include <memory>
 #include <source_location>
 #include <stdexcept>
@@ -57,7 +58,8 @@ int main() {
                 (void)navigation.set_state({.current_key=current,.anchor_key=current,.selected_keys=keys});
             };
             vm.storageIconSource=std::make_shared<Icons>();
-            vm.setStorageSections({{"files","Files","Files","database"},{"photos","Photos","Photos","fileTypesimage"}, {"models","Models","Models","warehouse"}});
+            vm.setStorageSections({{"files","Files","Files","database"},{"photos","Photos","Photos","fileTypesimage"},
+                {"models","Models","Models","warehouse"},{"history","Generation History","Generation History","profileCPU"}});
             vm.setModelCards({{"model-1","Example","Language","1 GB","",{{"Format","GGUF"}},true}},"");
             std::vector<NativeStorageCategory> categories;
             for (int index=0;index<23;++index) categories.push_back({"category-"+std::to_string(index),"Category "+std::to_string(index)});
@@ -298,5 +300,55 @@ int main() {
     check(scope==current && scope->backend_0.path.get()=="Photos", "hiding or resizing preserves the mounted Storage state");
     check(!take(take(embedded->content_item("storage-ribbon")).snapshot()).visible,
           "the Files ribbon is hidden in the Photos section");
+    files.onThumbnails={};
+    files.resizeStorage(1100,664);
+    good(embedded->set_options({.source=source, .width=1100, .height=664}));
+    good(take(sections.keyed_content_item("history", "storage-section")).activate());
+    const auto historyOpen=sent.back().find("id")->get().get<std::string>()->get();
+    const auto historyDirectory=ii::json::parse(R"({"path":"Generation History","generation":"history","revision":"history-r","status":"ready","count":2})");
+    check(bool(historyDirectory),"history directory fixture must parse");
+    files.receive(ii::core::Value(ii::core::Value::Object{{"type",ii::core::Value("result")},{"id",ii::core::Value(historyOpen)},
+        {"accepted",ii::core::Value(true)},{"directory",*historyDirectory}}));
+    const auto historyPage=sent.back().find("id")->get().get<std::string>()->get();
+    const auto historyRows=ii::json::parse(R"([{"name":"first.png","path":"Generation History/first.png","directory":false,"suffix":"png","resident":true},
+                                                {"name":"second.png","path":"Generation History/second.png","directory":false,"suffix":"png","resident":true}])");
+    check(bool(historyRows),"history entries fixture must parse");
+    files.receive(ii::core::Value(ii::core::Value::Object{{"type",ii::core::Value("result")},{"id",ii::core::Value(historyPage)},
+        {"accepted",ii::core::Value(true)},{"generation",ii::core::Value("history")},{"revision",ii::core::Value("history-r")},
+        {"offset",ii::core::Value(0)},{"count",ii::core::Value(2)},{"entries",*historyRows}}));
+    good(view->paint({1100,664}));
+    const auto historyRemote=take(embedded->content_item("@lvui/conditional/76"));
+    const auto historyPhotos=take(historyRemote.content_item("@lvui/conditional/89"));
+    const auto historyModels=take(historyPhotos.content_item("@lvui/conditional/93"));
+    const auto historyBranch=take(historyModels.content_item("@lvui/conditional/105"));
+    const auto historyGrid=take(historyBranch.content_item("storage-grid"));
+    const auto ids=files.gridRows.get();
+    const auto firstTile=take(take(historyGrid.keyed_content_item(ids[0].id)).snapshot());
+    const auto secondTile=take(take(historyGrid.keyed_content_item(ids[1].id)).snapshot());
+    if (std::abs(firstTile.bounds.width-172.8)>0.01 ||
+        std::abs(firstTile.bounds.height-firstTile.bounds.width)>0.01 ||
+        std::abs(secondTile.bounds.x-firstTile.bounds.x-firstTile.bounds.width-2)>0.01)
+        throw std::runtime_error("history gallery geometry: first="+std::to_string(firstTile.bounds.x)+","+
+            std::to_string(firstTile.bounds.y)+" "+std::to_string(firstTile.bounds.width)+"×"+
+            std::to_string(firstTile.bounds.height)+", second="+std::to_string(secondTile.bounds.x)+","+
+            std::to_string(secondTile.bounds.y));
+    good(view->input({.kind=ii::gui::WidgetInputKind::context_request,
+                      .x=secondTile.bounds.x+5,.y=secondTile.bounds.y+5}));
+    const auto itemMenu=take(historyGrid.keyed_content_item(ids[1].id,"history-item-menu"));
+    check(take(itemMenu.snapshot()).opened && files.inspectorPath.get()=="Generation History/second.png" &&
+          scope->backend_1.is_selected(ids[1].id),
+          "the rendered context menu selects the clicked history item");
+    good(take(historyGrid.keyed_content_item(ids[1].id,"history-item-info")).activate());
+    check(files.historyInfoOpen.get(),"the rendered context command opens the selected file's information");
+    files.closeHistoryInformation();
+    files.onHistoryMenu=[&] {
+        good(take(historyBranch.content_item("history-gallery-actions")).open_for(
+            take(historyBranch.content_item("history-gallery-more")),0,22));
+    };
+    good(take(historyBranch.content_item("history-gallery-more")).activate());
+    check(take(take(historyBranch.content_item("history-gallery-actions")).snapshot()).opened,
+          "the history toolbar opens its own menu");
+    failures=take(scope->binding_diagnostics->failures());
+    if (!failures.empty()) throw std::runtime_error("history view binding: "+failures.front().failure.error.message);
     good(view->close());
 }

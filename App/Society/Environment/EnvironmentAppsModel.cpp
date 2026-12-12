@@ -1,4 +1,5 @@
 #include "EnvironmentAppsModel.h"
+#include "Shared/InstalledProductName.h"
 #include <QDesktopServices>
 #include <QFile>
 #include <QJsonArray>
@@ -59,10 +60,12 @@ QString installedAppPath(const QString &name)
 #if defined(Q_OS_MACOS)
     for (const auto &base : {QStringLiteral("/Applications"), QDir::homePath() + "/Applications",
                              QDir::homePath() + "/Applications/iisacc"}) {
-        const auto candidate = base + '/' + name + ".app";
-        std::error_code ec;
-        if (std::filesystem::is_regular_file((candidate + "/Contents/MacOS/" + name).toStdString(), ec))
-            return candidate;
+        for (const auto &bundle : society::products::bundleNames(name.toStdString())) {
+            const auto candidate = base + '/' + QString::fromStdString(bundle);
+            std::error_code ec;
+            if (std::filesystem::is_regular_file((candidate + "/Contents/MacOS/" + name).toStdString(), ec))
+                return candidate;
+        }
     }
 #else
     Q_UNUSED(name);
@@ -196,7 +199,7 @@ void EnvironmentAppsModel::refresh()
         const bool storeAvailable = m_platform == DistributionPlatform::WindowsStore && m_storeLinks.contains(id);
         const bool releaseAvailable = m_platform == DistributionPlatform::MacOSArm64 && m_macosReleases.contains(id);
         const auto release = m_macosReleases.value(id);
-        const bool downloadAvailable = releaseAvailable && !release.url.isEmpty();
+        const bool downloadAvailable = id != QStringLiteral("dreamscapes") && releaseAvailable && !release.url.isEmpty();
         const bool imageAvailable = releaseAvailable && !release.imageUrl.isEmpty();
         const auto status = installed ? tr("Installed · This device") : releaseAvailable
             ? tr("Not installed · %1 · macOS %2+").arg(release.version, release.minimumSystemVersion) : tr("Not installed");
@@ -238,6 +241,9 @@ bool EnvironmentAppsModel::open(const QString &id)
             return m_openUrl && m_openUrl(QUrl::fromLocalFile(app.value("path").toString()));
         }
         const auto productId = app.value("distributionId", id).toString();
+        // Dreamscapes is distributed through a user-selected release folder;
+        // the old public package URL must not remain a hidden network fallback.
+        if (productId == QStringLiteral("dreamscapes")) return false;
         // An image-backed product is installed by Society's managed install
         // controller. Opening its optional package URL here would silently
         // turn the product's Install action into an external download.

@@ -1,0 +1,460 @@
+{
+  "format": "iisacc.agent-document",
+  "schema_version": 1,
+  "document_id": "urn:iisacc:document:5716d67849f472c9f9b982a7a73b0fee3e2260e269dc9a0f14d190f99c887124",
+  "project": {
+    "id": "urn:iisacc:project:Product%2FSociety",
+    "name": "Society",
+    "root": "Product/Society",
+    "kind": "application"
+  },
+  "source": {
+    "path": "docs/UpdatePolicy.md",
+    "sha256": "6e784c8f55f1d33667ec1fd19d218d7684f17deedc8d90255dc40d20d1a87b38",
+    "bytes": 4559,
+    "line_count": 36,
+    "encoding": "utf-8",
+    "language": "ko"
+  },
+  "document": {
+    "title": "Society 앱 업데이트 불변 규칙",
+    "role": "instructions",
+    "authority": "markdown_source"
+  },
+  "blocks": [
+    {
+      "kind": "heading",
+      "start_line": 1,
+      "end_line": 1,
+      "raw": "# Society 앱 업데이트 불변 규칙\n",
+      "level": 1,
+      "title": "Society 앱 업데이트 불변 규칙",
+      "id": "b000001"
+    },
+    {
+      "kind": "blank",
+      "start_line": 2,
+      "end_line": 2,
+      "raw": "\n",
+      "id": "b000002"
+    },
+    {
+      "kind": "heading",
+      "start_line": 3,
+      "end_line": 3,
+      "raw": "## 범위와 변경 권한\n",
+      "level": 2,
+      "title": "범위와 변경 권한",
+      "id": "b000003"
+    },
+    {
+      "kind": "blank",
+      "start_line": 4,
+      "end_line": 4,
+      "raw": "\n",
+      "id": "b000004"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 5,
+      "end_line": 5,
+      "raw": "이 문서는 Society 자체와 Society가 관리하는 iisacc 제품의 업데이트에 적용하는 제품 계약이다. Society, 제품 앱, 업데이트 작업자, SDK, 배포 및 서비스의 관련 작업에서 이 계약을 따른다. 사용자의 명시적 변경 지시 없이 이 규칙을 삭제·완화하거나 예외를 적용하지 않는다. 구현이 아직 이 계약을 충족하지 못하면 미완료로 기록하고 계약에 맞게 수정한다.\n",
+      "id": "b000005"
+    },
+    {
+      "kind": "blank",
+      "start_line": 6,
+      "end_line": 6,
+      "raw": "\n",
+      "id": "b000006"
+    },
+    {
+      "kind": "heading",
+      "start_line": 7,
+      "end_line": 7,
+      "raw": "## Society의 직접 증분 관리\n",
+      "level": 2,
+      "title": "Society의 직접 증분 관리",
+      "id": "b000007"
+    },
+    {
+      "kind": "blank",
+      "start_line": 8,
+      "end_line": 8,
+      "raw": "\n",
+      "id": "b000008"
+    },
+    {
+      "kind": "list",
+      "start_line": 9,
+      "end_line": 12,
+      "raw": "- Society는 앱 안에서 업데이트의 조회, 준비, 적용, 진행 상태와 결과를 관리한다. Society가 승인한 독립 작업자를 사용할 수 있으나, 작업자는 앱의 증분을 직접 적용해야 한다.\n- 업데이트는 설치된 제품의 정확한 기준에서 대상 제품 배포 디렉터리를 준비하는 증분 방식이다. 제품의 버전·증분·교체 단위는 해당 제품의 전체 배포 디렉터리이며, 여기에 속한 앱과 데몬·작업자 등 모든 구성요소를 포함한다. Society의 macOS 배포본에는 Society, Daemon, Uninstaller 및 나머지 배포 구성요소가 포함된다.\n- Society가 관리하는 업데이트에서 `.pkg`, `.msi` 등의 설치 패키지를 운영체제 설치기나 설치기 명령에 넘기거나 별도의 설치기 마법사를 여는 행위는 금지한다. 패키지 차이로 설치 패키지를 재구성해 실행하거나 전체 설치 패키지를 다시 설치하는 것도 금지한다. 사용 가능한 증분이 없거나 기준이 맞지 않으면 이유를 알리고 중단하며 설치기·재설치로 폴백하지 않는다.\n- Society의 최초 설치나 사용자가 독립적으로 선택한 공개 다운로드·스토어 배포는 별도의 배포 경로이다. 이를 Society 내 업데이트의 완료로 간주하지 않는다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "Society는 앱 안에서 업데이트의 조회, 준비, 적용, 진행 상태와 결과를 관리한다. Society가 승인한 독립 작업자를 사용할 수 있으나, 작업자는 앱의 증분을 직접 적용해야 한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "업데이트는 설치된 제품의 정확한 기준에서 대상 제품 배포 디렉터리를 준비하는 증분 방식이다. 제품의 버전·증분·교체 단위는 해당 제품의 전체 배포 디렉터리이며, 여기에 속한 앱과 데몬·작업자 등 모든 구성요소를 포함한다. Society의 macOS 배포본에는 Society, Daemon, Uninstaller 및 나머지 배포 구성요소가 포함된다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Society가 관리하는 업데이트에서 `.pkg`, `.msi` 등의 설치 패키지를 운영체제 설치기나 설치기 명령에 넘기거나 별도의 설치기 마법사를 여는 행위는 금지한다. 패키지 차이로 설치 패키지를 재구성해 실행하거나 전체 설치 패키지를 다시 설치하는 것도 금지한다. 사용 가능한 증분이 없거나 기준이 맞지 않으면 이유를 알리고 중단하며 설치기·재설치로 폴백하지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Society의 최초 설치나 사용자가 독립적으로 선택한 공개 다운로드·스토어 배포는 별도의 배포 경로이다. 이를 Society 내 업데이트의 완료로 간주하지 않는다.",
+          "checked": null
+        }
+      ],
+      "id": "b000009"
+    },
+    {
+      "kind": "blank",
+      "start_line": 13,
+      "end_line": 13,
+      "raw": "\n",
+      "id": "b000010"
+    },
+    {
+      "kind": "heading",
+      "start_line": 14,
+      "end_line": 14,
+      "raw": "## 검증과 데이터 보존\n",
+      "level": 2,
+      "title": "검증과 데이터 보존",
+      "id": "b000011"
+    },
+    {
+      "kind": "blank",
+      "start_line": 15,
+      "end_line": 15,
+      "raw": "\n",
+      "id": "b000012"
+    },
+    {
+      "kind": "list",
+      "start_line": 16,
+      "end_line": 18,
+      "raw": "- 설치된 기준과 변경분 및 대상의 크기·해시를 대조하고, 해당 제품의 게시자 서명, 제품 식별자와 버전을 검증한다. 정확한 기준을 확인할 수 없거나 신원·무결성 검증에 실패하면 적용하지 않는다.\n- 대상 제품의 실행과 업데이트를 조정하고 잠금·복구 기록을 교체 대상 밖에 둔다. 검증된 전체 배포 디렉터리를 교환하고 실패·중단 시 기존 제품을 복구할 수 있어야 한다. 공유 부모의 다른 제품과 사용자 문서·설정은 교체하거나 삭제하지 않는다.\n- 기존 설치가 현재 작업자의 경로·소유권·실행 잠금 조건을 충족하지 않으면 안전하게 중단하고 이유를 표시한다. 지원되지 않는 설치를 임의로 이전하거나 검증·잠금을 우회하지 않는다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "설치된 기준과 변경분 및 대상의 크기·해시를 대조하고, 해당 제품의 게시자 서명, 제품 식별자와 버전을 검증한다. 정확한 기준을 확인할 수 없거나 신원·무결성 검증에 실패하면 적용하지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "대상 제품의 실행과 업데이트를 조정하고 잠금·복구 기록을 교체 대상 밖에 둔다. 검증된 전체 배포 디렉터리를 교환하고 실패·중단 시 기존 제품을 복구할 수 있어야 한다. 공유 부모의 다른 제품과 사용자 문서·설정은 교체하거나 삭제하지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "기존 설치가 현재 작업자의 경로·소유권·실행 잠금 조건을 충족하지 않으면 안전하게 중단하고 이유를 표시한다. 지원되지 않는 설치를 임의로 이전하거나 검증·잠금을 우회하지 않는다.",
+          "checked": null
+        }
+      ],
+      "id": "b000013"
+    },
+    {
+      "kind": "blank",
+      "start_line": 19,
+      "end_line": 19,
+      "raw": "\n",
+      "id": "b000014"
+    },
+    {
+      "kind": "heading",
+      "start_line": 20,
+      "end_line": 20,
+      "raw": "## 자동 종료와 재실행\n",
+      "level": 2,
+      "title": "자동 종료와 재실행",
+      "id": "b000015"
+    },
+    {
+      "kind": "blank",
+      "start_line": 21,
+      "end_line": 21,
+      "raw": "\n",
+      "id": "b000016"
+    },
+    {
+      "kind": "list",
+      "start_line": 22,
+      "end_line": 25,
+      "raw": "- 업데이트 대상이 실행 중이면 정확한 제품·설치 경로의 프로세스에 정상 종료를 요청하고 종료 및 잠금 해제를 기다린다. 종료가 거부되거나 확인되지 않으면 강제 종료하거나 교체하지 않는다. 같은 제품의 다른 설치본은 대상이라는 이유만으로 종료하지 않는다.\n- 업데이트의 적용과 설치 결과 검증이 성공하면 대상 앱의 정확한 설치본을 자동으로 다시 실행한다. 사용자가 별도로 앱을 다시 열어야 하는 단계를 정상 완료 경로로 만들지 않는다.\n- 실패하여 이전 설치로 복구한 경우 복구 상태를 검증하고 기존 앱의 재실행을 시도할 수 있으나, 이를 업데이트 성공으로 표시하지 않는다. 정상 종료·복구·재실행이 불가능하면 그 상태와 이유를 알린다.\n- 다운로드 완료나 작업자에 대한 요청 수락만으로 업데이트 완료를 표시하지 않는다. 실제 적용·대상 버전 검증과 자동 재실행 결과를 각각 확인하고, 운영체제의 실행 요청 수락과 앱의 실제 기동을 구분한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "업데이트 대상이 실행 중이면 정확한 제품·설치 경로의 프로세스에 정상 종료를 요청하고 종료 및 잠금 해제를 기다린다. 종료가 거부되거나 확인되지 않으면 강제 종료하거나 교체하지 않는다. 같은 제품의 다른 설치본은 대상이라는 이유만으로 종료하지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "업데이트의 적용과 설치 결과 검증이 성공하면 대상 앱의 정확한 설치본을 자동으로 다시 실행한다. 사용자가 별도로 앱을 다시 열어야 하는 단계를 정상 완료 경로로 만들지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "실패하여 이전 설치로 복구한 경우 복구 상태를 검증하고 기존 앱의 재실행을 시도할 수 있으나, 이를 업데이트 성공으로 표시하지 않는다. 정상 종료·복구·재실행이 불가능하면 그 상태와 이유를 알린다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "다운로드 완료나 작업자에 대한 요청 수락만으로 업데이트 완료를 표시하지 않는다. 실제 적용·대상 버전 검증과 자동 재실행 결과를 각각 확인하고, 운영체제의 실행 요청 수락과 앱의 실제 기동을 구분한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000017"
+    },
+    {
+      "kind": "blank",
+      "start_line": 26,
+      "end_line": 26,
+      "raw": "\n",
+      "id": "b000018"
+    },
+    {
+      "kind": "heading",
+      "start_line": 27,
+      "end_line": 27,
+      "raw": "## 구현과 검증 상태\n",
+      "level": 2,
+      "title": "구현과 검증 상태",
+      "id": "b000019"
+    },
+    {
+      "kind": "blank",
+      "start_line": 28,
+      "end_line": 28,
+      "raw": "\n",
+      "id": "b000020"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 29,
+      "end_line": 29,
+      "raw": "이 문서는 요구되는 불변 계약이다. 특정 플랫폼이나 배포본이 이를 이미 구현했거나 실제 사용자 설치에서 검증했다는 증거는 아니다. 현재 구현 범위와 시점별 검증 결과는 [Apps 메인 윈도우 계약](AppsMainWindow.md)을 따른다.\n",
+      "id": "b000021"
+    },
+    {
+      "kind": "blank",
+      "start_line": 30,
+      "end_line": 30,
+      "raw": "\n",
+      "id": "b000022"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 31,
+      "end_line": 31,
+      "raw": "---\n",
+      "id": "b000023"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 32,
+      "end_line": 32,
+      "raw": "작성: Codex (GPT-6) · 2026-12-12 13:11 KST\n",
+      "id": "b000024"
+    },
+    {
+      "kind": "blank",
+      "start_line": 33,
+      "end_line": 33,
+      "raw": "\n",
+      "id": "b000025"
+    },
+    {
+      "kind": "heading",
+      "start_line": 34,
+      "end_line": 34,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000026"
+    },
+    {
+      "kind": "blank",
+      "start_line": 35,
+      "end_line": 35,
+      "raw": "\n",
+      "id": "b000027"
+    },
+    {
+      "kind": "list",
+      "start_line": 36,
+      "end_line": 36,
+      "raw": "- 작성: Codex | 2026-12-12T13:11:09+09:00 | 직접 증분 적용, 설치기 폴백 금지, 자동 재실행과 검증·복구 계약을 확정한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "작성: Codex | 2026-12-12T13:11:09+09:00 | 직접 증분 적용, 설치기 폴백 금지, 자동 재실행과 검증·복구 계약을 확정한다.",
+          "checked": null
+        }
+      ],
+      "id": "b000028"
+    }
+  ],
+  "outline": [
+    {
+      "block_id": "b000001",
+      "parent_id": null,
+      "level": 1,
+      "title": "Society 앱 업데이트 불변 규칙",
+      "anchor": "society-앱-업데이트-불변-규칙",
+      "start_line": 1
+    },
+    {
+      "block_id": "b000003",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "범위와 변경 권한",
+      "anchor": "범위와-변경-권한",
+      "start_line": 3
+    },
+    {
+      "block_id": "b000007",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "Society의 직접 증분 관리",
+      "anchor": "society의-직접-증분-관리",
+      "start_line": 7
+    },
+    {
+      "block_id": "b000011",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "검증과 데이터 보존",
+      "anchor": "검증과-데이터-보존",
+      "start_line": 14
+    },
+    {
+      "block_id": "b000015",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "자동 종료와 재실행",
+      "anchor": "자동-종료와-재실행",
+      "start_line": 20
+    },
+    {
+      "block_id": "b000019",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "구현과 검증 상태",
+      "anchor": "구현과-검증-상태",
+      "start_line": 27
+    },
+    {
+      "block_id": "b000026",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 34
+    }
+  ],
+  "indexes": {
+    "directive_candidates": [
+      {
+        "block_id": "b000005",
+        "line": 5,
+        "text": "이 문서는 Society 자체와 Society가 관리하는 iisacc 제품의 업데이트에 적용하는 제품 계약이다. Society, 제품 앱, 업데이트 작업자, SDK, 배포 및 서비스의 관련 작업에서 이 계약을 따른다. 사용자의 명시적 변경 지시 없이 이 규칙을 삭제·완화하거나 예외를 적용하지 않는다. 구현이 아직 이 계약을 충족하지 못하면 미완료로 기록하고 계약에 맞게 수정한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000009",
+        "line": 9,
+        "text": "- Society는 앱 안에서 업데이트의 조회, 준비, 적용, 진행 상태와 결과를 관리한다. Society가 승인한 독립 작업자를 사용할 수 있으나, 작업자는 앱의 증분을 직접 적용해야 한다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000009",
+        "line": 11,
+        "text": "- Society가 관리하는 업데이트에서 `.pkg`, `.msi` 등의 설치 패키지를 운영체제 설치기나 설치기 명령에 넘기거나 별도의 설치기 마법사를 여는 행위는 금지한다. 패키지 차이로 설치 패키지를 재구성해 실행하거나 전체 설치 패키지를 다시 설치하는 것도 금지한다. 사용 가능한 증분이 없거나 기준이 맞지 않으면 이유를 알리고 중단하며 설치기·재설치로 폴백하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000009",
+        "line": 12,
+        "text": "- Society의 최초 설치나 사용자가 독립적으로 선택한 공개 다운로드·스토어 배포는 별도의 배포 경로이다. 이를 Society 내 업데이트의 완료로 간주하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000013",
+        "line": 16,
+        "text": "- 설치된 기준과 변경분 및 대상의 크기·해시를 대조하고, 해당 제품의 게시자 서명, 제품 식별자와 버전을 검증한다. 정확한 기준을 확인할 수 없거나 신원·무결성 검증에 실패하면 적용하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000013",
+        "line": 17,
+        "text": "- 대상 제품의 실행과 업데이트를 조정하고 잠금·복구 기록을 교체 대상 밖에 둔다. 검증된 전체 배포 디렉터리를 교환하고 실패·중단 시 기존 제품을 복구할 수 있어야 한다. 공유 부모의 다른 제품과 사용자 문서·설정은 교체하거나 삭제하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000013",
+        "line": 18,
+        "text": "- 기존 설치가 현재 작업자의 경로·소유권·실행 잠금 조건을 충족하지 않으면 안전하게 중단하고 이유를 표시한다. 지원되지 않는 설치를 임의로 이전하거나 검증·잠금을 우회하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000017",
+        "line": 22,
+        "text": "- 업데이트 대상이 실행 중이면 정확한 제품·설치 경로의 프로세스에 정상 종료를 요청하고 종료 및 잠금 해제를 기다린다. 종료가 거부되거나 확인되지 않으면 강제 종료하거나 교체하지 않는다. 같은 제품의 다른 설치본은 대상이라는 이유만으로 종료하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000017",
+        "line": 24,
+        "text": "- 실패하여 이전 설치로 복구한 경우 복구 상태를 검증하고 기존 앱의 재실행을 시도할 수 있으나, 이를 업데이트 성공으로 표시하지 않는다. 정상 종료·복구·재실행이 불가능하면 그 상태와 이유를 알린다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000017",
+        "line": 25,
+        "text": "- 다운로드 완료나 작업자에 대한 요청 수락만으로 업데이트 완료를 표시하지 않는다. 실제 적용·대상 버전 검증과 자동 재실행 결과를 각각 확인하고, 운영체제의 실행 요청 수락과 앱의 실제 기동을 구분한다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000028",
+        "line": 36,
+        "text": "- 작성: Codex | 2026-12-12T13:11:09+09:00 | 직접 증분 적용, 설치기 폴백 금지, 자동 재실행과 검증·복구 계약을 확정한다.",
+        "basis": "lexical_match",
+        "context": "list"
+      }
+    ],
+    "commands": [],
+    "links": [
+      {
+        "block_id": "b000021",
+        "label": "Apps 메인 윈도우 계약",
+        "target": "AppsMainWindow.md",
+        "kind": "relative",
+        "line": 29
+      }
+    ],
+    "tables": []
+  },
+  "provenance": {
+    "generator": "codex-document-projection",
+    "version": "1.0.0",
+    "profile": "lossless-blocks-v1",
+    "derived": true
+  }
+}

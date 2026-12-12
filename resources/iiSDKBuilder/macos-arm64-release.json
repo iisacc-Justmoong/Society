@@ -7,6 +7,7 @@
     "targets": ["Society"],
     "cache": {
       "IISDKBUILDER_PACKAGE": "ON",
+      "IISDKBUILDER_INSTALL_NAME": "iisacc Society",
       "SOCIETY_COMPILE_ONLY": "OFF",
       "SOCIETY_VERIFY_RUNTIME_ON_BUILD": "OFF"
     }

@@ -15,6 +15,9 @@ struct ManagedApplicationUpdateRequest final {
     std::string bundleIdentifier, developerTeam;
     iisacc::updates::native::ApplicationUpdateUnit unit =
         iisacc::updates::native::ApplicationUpdateUnit::application_bundle;
+    // Optional absent sibling destination for a verified bundle name migration.
+    // The update worker owns no caller data and never overwrites this path.
+    std::filesystem::path finalInstalled;
 };
 
 /// The injected verifier authenticates both trees; the launcher starts an

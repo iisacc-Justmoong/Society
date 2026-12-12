@@ -1,6 +1,7 @@
 #include "AppInstallController.h"
 #include "InstallArtifact.h"
 #include "InstallTransfer.h"
+#include "Shared/InstalledProductName.h"
 
 #include <QDir>
 #include <QFile>
@@ -23,6 +24,7 @@
 #include "ManagedAppImage.h"
 #include "Society/Updates/ManagedApplicationWorker.h"
 #include "Society/Updates/ProductUpdateTargets.h"
+#include "Society/Updates/UserReleaseSource.h"
 #include <iiNetwork/Http.h>
 #include <iiSDKCore/Runtime/EventLoop.h>
 #include <iiUpdateManager/MacBundleTrust.h>
@@ -36,8 +38,10 @@ namespace {
 bool targetPresent(const QString &name) {
     for (const auto &base : {QStringLiteral("/Applications"), QDir::homePath() + QStringLiteral("/Applications"),
                              QDir::homePath() + QStringLiteral("/Applications/iisacc")}) {
-        const QFileInfo candidate(base + QLatin1Char('/') + name + QStringLiteral(".app"));
-        if (candidate.exists() || candidate.isSymLink()) return true;
+        for (const auto &bundle : society::products::bundleNames(name.toStdString())) {
+            const QFileInfo candidate(base + QLatin1Char('/') + QString::fromStdString(bundle));
+            if (candidate.exists() || candidate.isSymLink()) return true;
+        }
     }
     return false;
 }
@@ -50,17 +54,39 @@ AppsInstallOutcome install(const QVariantMap &release, QPromise<AppsInstallOutco
     using namespace iisacc::updates::native;
     const auto name = release.value("name").toString();
     const auto id = release.value("id").toString();
-    const auto version = release.value("version").toString();
-    const auto team = release.value("developerTeam").toString();
+    auto version = release.value("version").toString();
+    auto team = release.value("developerTeam").toString();
     const auto url = release.value("url").toUrl();
-    const auto expectedSize = release.value("sizeBytes").toLongLong();
-    const auto expectedHash = release.value("sha256").toByteArray();
-    const auto minimum = QVersionNumber::fromString(release.value("minimumSystemVersion").toString());
+    auto expectedSize = release.value("sizeBytes").toLongLong();
+    auto expectedHash = release.value("sha256").toByteArray();
+    auto minimum = QVersionNumber::fromString(release.value("minimumSystemVersion").toString());
     const auto current = QVersionNumber::fromString(QSysInfo::productVersion());
     const auto bundleId = registeredProductBundleId(id.toStdString());
     QFile configuration(QStringLiteral(":/iisacc/distribution/macos-arm64.json"));
     const auto trustedTeam = configuration.open(QIODevice::ReadOnly)
         ? QJsonDocument::fromJson(configuration.readAll()).object().value("developerTeam").toString() : QString{};
+    const auto cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    if (cache.isEmpty() || !QDir().mkpath(cache)) return {QObject::tr("The application download cache is unavailable.")};
+    QTemporaryDir download(cache + QStringLiteral("/society-app-download-XXXXXX"));
+    if (!download.isValid() || !QFile::setPermissions(download.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner))
+        return {QObject::tr("A private application download directory could not be created.")};
+    std::optional<UserRelease> userRelease;
+    const auto userSource = release.value("userSourceDirectory").toString();
+    if (id == QLatin1String("dreamscapes")) {
+        // Dreamscapes never silently falls back to the operator's download
+        // host. The user-selected folder is authenticated independently.
+        userRelease = readUserRelease(userSource, download.path(), trustedTeam,
+            [](const auto &path, auto bundle, auto targetVersion, auto developerTeam) {
+                return verify_mac_bundle_trust(path, {std::string(bundle), std::string(targetVersion),
+                                                     std::string(developerTeam)}) == MacBundleTrustResult::Verified;
+            });
+        if (!userRelease) return {QObject::tr("The selected Dreamscapes release could not be verified.")};
+        version = userRelease->version;
+        team = trustedTeam;
+        expectedSize = static_cast<qint64>(userRelease->image.identity.size);
+        expectedHash = QByteArray::fromStdString(userRelease->image.identity.sha256);
+        minimum = QVersionNumber::fromString(userRelease->minimumSystemVersion);
+    }
     const QRegularExpression namePattern(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9 ._-]{0,127}$"));
     const QRegularExpression versionPattern(QStringLiteral("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"));
     const QRegularExpression hashPattern(QStringLiteral("^[a-f0-9]{64}$"));
@@ -70,27 +96,29 @@ AppsInstallOutcome install(const QVariantMap &release, QPromise<AppsInstallOutco
     if (bundleId.empty() || !namePattern.match(name).hasMatch() || !versionPattern.match(version).hasMatch() ||
         !teamPattern.match(team).hasMatch() || team != trustedTeam ||
         !hashPattern.match(QString::fromLatin1(expectedHash)).hasMatch() ||
-        release.value("format").toString() != QStringLiteral("iiapp1") || !url.isValid() ||
+        (!userRelease && (release.value("format").toString() != QStringLiteral("iiapp1") || !url.isValid() ||
         url.scheme() != QLatin1String("https") || url.host() != QLatin1String("downloads.iisacc.com") ||
         url.port() != -1 || !url.userInfo().isEmpty() || url.hasQuery() || url.hasFragment() ||
-        !pathPattern.match(url.path(QUrl::FullyEncoded)).hasMatch() || expectedSize <= 0 ||
+        !pathPattern.match(url.path(QUrl::FullyEncoded)).hasMatch())) || expectedSize <= 0 ||
         expectedSize > 1024ll * 1024 * 1024 || minimum.isNull() || current.isNull())
         return {QObject::tr("The application release information is invalid.")};
     if (QVersionNumber::compare(current, minimum) < 0)
         return {QObject::tr("This app requires macOS %1 or later.").arg(minimum.toString())};
     if (targetPresent(name)) return {QObject::tr("The app is already present. Refresh the catalogue before continuing.")};
 
-    const auto cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-    if (cache.isEmpty() || !QDir().mkpath(cache)) return {QObject::tr("The application download cache is unavailable.")};
-    QTemporaryDir download(cache + QStringLiteral("/society-app-download-XXXXXX"));
-    if (!download.isValid() || !QFile::setPermissions(download.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner))
-        return {QObject::tr("A private application download directory could not be created.")};
     const auto image = download.filePath(QStringLiteral("application.iiapp"));
+    promise.setProgressRange(0, 101);
+    promise.setProgressValueAndText(0, userRelease ? QObject::tr("Copying %1 from your release folder…").arg(name)
+                                                  : QObject::tr("Downloading %1…").arg(name));
+    if (userRelease) {
+        const bool copied = copyUserReleaseArtifact(userSource, userRelease->image, image,
+                                                     [&] { return !promise.isCanceled(); });
+        if (promise.isCanceled()) return {QObject::tr("Installation was cancelled."), false, true};
+        if (!copied) return {QObject::tr("The selected application image did not match its signed release.")};
+    } else {
     QSaveFile file(image); file.setDirectWriteFallback(false);
     if (!file.open(QIODevice::WriteOnly) || !file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner))
         return {QObject::tr("The application image could not be created.")};
-    promise.setProgressRange(0, 101);
-    promise.setProgressValueAndText(0, QObject::tr("Downloading %1…").arg(name));
     ii::runtime::EventLoop loop;
     ii::network::Http client(loop);
     InstallerTransferRequest transfer;
@@ -109,6 +137,7 @@ AppsInstallOutcome install(const QVariantMap &release, QPromise<AppsInstallOutco
         return {QObject::tr("Installation was cancelled."), false, true};
     if (result.error != InstallerTransferError::none || !file.commit())
         return {QObject::tr("The application download failed or was incomplete.")};
+    }
     promise.setProgressValueAndText(100, QObject::tr("Verifying %1…").arg(name));
     QFile stored(image);
     if (!stored.open(QIODevice::ReadOnly) || !verifyInstallArtifact(stored, expectedSize, expectedHash))
@@ -129,7 +158,7 @@ AppsInstallOutcome install(const QVariantMap &release, QPromise<AppsInstallOutco
     const auto toPath = [](const QString &path) { return std::filesystem::path(path.toUtf8().constData()); };
     const ManagedAppImageRequest request{toPath(image), {static_cast<std::uint64_t>(expectedSize), expectedHash.toStdString()},
         toPath(staging.filePath(QStringLiteral("prepared.app"))),
-        toPath(QDir(apps).filePath(name + QStringLiteral(".app")))};
+        toPath(QDir(apps).filePath(QString::fromStdString(society::products::installedName(name.toStdString())) + QStringLiteral(".app")))};
     const MacBundleTrust trust{bundleId, version.toStdString(), team.toStdString()};
     bool targetAppeared = false;
     const auto applied = installManagedAppImage(request,

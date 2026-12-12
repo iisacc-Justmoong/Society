@@ -46,6 +46,7 @@ class AppDistributionTests(unittest.TestCase):
         shutil.copyfile(icon, self.product / "Society.icns")
         (self.product / "CMakeLists.txt").write_text(f'''cmake_minimum_required(VERSION 3.31)
 project(Society VERSION 1.2.3 LANGUAGES CXX)
+set(IISDKBUILDER_INSTALL_NAME "iisacc Society" CACHE STRING "Installed application name")
 include([=[{POLICY}]=])
 file(WRITE "${{CMAKE_BINARY_DIR}}/exclusions.txt" "${{IISDKBUILDER_APP_TREE_EXCLUDE}}")
 add_executable(Society App/Society/main.cpp)
@@ -75,6 +76,7 @@ endif()
         manifest = json.loads(MACOS_RELEASE.read_text())
         cache = manifest["project"]["cache"]
         self.assertEqual(cache["IISDKBUILDER_PACKAGE"], "ON")
+        self.assertEqual(cache["IISDKBUILDER_INSTALL_NAME"], "iisacc Society")
         self.assertEqual(cache["SOCIETY_COMPILE_ONLY"], "OFF")
         self.assertEqual(cache["SOCIETY_VERIFY_RUNTIME_ON_BUILD"], "OFF")
         self.assertFalse(manifest.get("run", False))
@@ -83,6 +85,23 @@ endif()
         self.assertEqual((MACOS_RELEASE.parent / manifest["sdkRoot"]).resolve(), ROOT.parents[1] / "SDK")
         self.assertEqual(manifest["kits"][0]["platform"], "macos")
         self.assertEqual(manifest["kits"][0]["architecture"], "arm64")
+
+    def test_name_migration_releases_keep_legacy_then_publish_new_name(self):
+        """The bridge remains consumable by old workers and precedes the renamed release."""
+        configs = []
+        for filename in ("macos-arm64-name-bridge.json", "macos-arm64-name-final.json"):
+            manifest = json.loads((MACOS_RELEASE.parent / filename).read_text())
+            self.assertEqual((MACOS_RELEASE.parent / manifest["project"]["source"]).resolve(), ROOT)
+            self.assertFalse(manifest.get("run", False))
+            self.assertFalse(manifest.get("deploy", False))
+            cache = manifest["project"]["cache"]
+            self.assertEqual(cache["IISDKBUILDER_PACKAGE"], "ON")
+            self.assertEqual(cache["SOCIETY_VERIFY_RUNTIME_ON_BUILD"], "OFF")
+            configs.append(cache)
+        self.assertEqual((configs[0]["SOCIETY_RELEASE_VERSION"], configs[0]["IISDKBUILDER_INSTALL_NAME"]),
+                         ("0.1.9", "Society"))
+        self.assertEqual((configs[1]["SOCIETY_RELEASE_VERSION"], configs[1]["IISDKBUILDER_INSTALL_NAME"]),
+                         ("0.1.10", "iisacc Society"))
 
     def test_discovery_selects_three_apps_and_keeps_existing_exclusions(self):
         """Select only the contract apps, including when another direct entry appears."""
@@ -159,7 +178,8 @@ install(EXPORT CoreTargets NAMESPACE iiSDKCore:: DESTINATION lib/cmake/iiSDKCore
         kit = report["kits"][0]
         self.assertEqual(kit["execution"], "not_requested")
         folder = Path(kit["packages"][0])
-        self.assertEqual({p.stem for p in folder.glob("*.app")}, REQUIRED)
+        installed = {"iisacc Society", "Daemon", "Uninstaller"}
+        self.assertEqual({p.stem for p in folder.glob("*.app")}, installed)
 
         expanded = self.builds / "expanded"
         unpack = subprocess.run(["/usr/sbin/pkgutil", "--expand-full", kit["installers"][0], str(expanded)],
@@ -171,7 +191,7 @@ install(EXPORT CoreTargets NAMESPACE iiSDKCore:: DESTINATION lib/cmake/iiSDKCore
             payload = payload / "Society"
         else:
             self.assertEqual(location, "/Applications/Society")
-        self.assertEqual({p.stem for p in payload.glob("*.app")}, REQUIRED)
+        self.assertEqual({p.stem for p in payload.glob("*.app")}, installed)
         for product_folder in (folder, payload):
             finder = subprocess.run(["/usr/bin/xattr", "-px", "com.apple.FinderInfo", str(product_folder)],
                                     capture_output=True, text=True, check=True)

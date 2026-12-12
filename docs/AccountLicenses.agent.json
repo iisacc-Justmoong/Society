@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/AccountLicenses.md",
-    "sha256": "29be022c972cf7eadae983081cf34d5da51910fa2d326fdeefbe2a4b316a7505",
-    "bytes": 10207,
-    "line_count": 118,
+    "sha256": "4260856713e080f99828eef27e082dd805822ff7fca8cd48e7abd6e51ca156c0",
+    "bytes": 12154,
+    "line_count": 146,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -39,67 +39,69 @@
       "raw": "\n"
     },
     {
-      "id": "b000003",
-      "kind": "paragraph",
+      "kind": "heading",
       "start_line": 3,
-      "end_line": 6,
-      "raw": "Society는 `AccountSession`의 iiAccountManager를 보유한다. iiAccountManager가\n`unique_ptr<LicenseManager>`로 iiLicenseManager의 구현과 상태를 내부 소유한다.\n두 SDK를 나란히 링크하거나 외부 라이선스 관리자를 계정에 주입하지 않는다.\nSociety의 빌드·실행 의존성에는 별도 iiLicenseManager 모듈이 없다.\n"
+      "end_line": 3,
+      "raw": "## 2026-12-12 Dreamscapes 실행 판정\n",
+      "level": 2,
+      "title": "2026-12-12 Dreamscapes 실행 판정",
+      "id": "b000003"
     },
     {
       "id": "b000004",
       "kind": "blank",
-      "start_line": 7,
-      "end_line": 7,
+      "start_line": 4,
+      "end_line": 4,
       "raw": "\n"
     },
     {
-      "id": "b000005",
       "kind": "paragraph",
-      "start_line": 8,
-      "end_line": 12,
-      "raw": "`ensureLicenses()`는 보안 저장소의 계정·기기별 토큰을 먼저 확인한다.\n서명·발급자·대상·계정·기기·제품·만료가 유효하면 네트워크 없이 허용한다.\n토큰이 없거나 사용할 수 없을 때 인증된 `accountLicenses` 요청으로 갱신한다.\n화면 진입과 앱 허가 요청은 이 경로를 사용한다. 사용자의 Refresh는 서버 결과로\n기존 상태를 교체한다. 정상적인 미보유 응답도 서명되며 이전 허가를 덮어쓴다.\n"
+      "start_line": 5,
+      "end_line": 14,
+      "raw": "현재 SOC-4 소스는 정상 미보유 응답의 `license: null`을 허용한다. 서명된 연간\n`paid_through`에 도달하면 남은 7일 검증 유예와 관계없이 제한한다. 서버가 서명한\n`past_due` 결제 재시도 상태는 기존 정책에 따라 유효하다. 소비 앱은 서명을 다시\n검증하며 만료 시 열람만 허용한다. Dreamscapes의 `accountTrial` 요청은 계정·제품·\n메이저 버전 장부의 30일 만료와 종료 상태를 서명에 포함한다. 과거 로컬 기록은 동일\n계정에 한해 더 이른 만료 또는 종료로만 병합한다. 브로커는 현재 계정과 서명 주체를\n대조하고 기록 이관이 확인될 때까지 오래된 체험 증명의 전달을 보류한다. 최초 확인이\n안 된 새 기기는 제한되며 최장 7일 증명도 체험 만료를 넘기지 않는다. 모바일 앱에는\n이 데몬 중개 경로가 없다. 아래 과거 실행 허가 설명 중 실행 시점에만 판정하고\n실행 내내 권한을 유지한다는 내용은 이 Dreamscapes 경로의 현재 동작이 아니다.\n",
+      "id": "b000005"
     },
     {
       "id": "b000006",
       "kind": "blank",
-      "start_line": 13,
-      "end_line": 13,
+      "start_line": 15,
+      "end_line": 15,
       "raw": "\n"
     },
     {
-      "id": "b000007",
       "kind": "paragraph",
-      "start_line": 14,
-      "end_line": 16,
-      "raw": "서버 서명 토큰의 기본 수명은 24시간이다. 세션과 제품 만료가 상한이다.\n로그아웃 시 계정 내부 상태와 보안 저장소 토큰을 삭제한다. 오프라인 상태의\n원격 폐기는 다음 명시 갱신 또는 만료 때 반영된다.\n"
+      "start_line": 16,
+      "end_line": 19,
+      "raw": "Windows Store판의 `SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY` 기본값은 미정\n자리표시자다. 실제 PFN이 확인되면 빌드 시 지정해야 하며 허용 목록을 우회하지 않는다.\nWindows 클라이언트의 교차 컴파일과 macOS 합성 서명 테스트는 실제 Windows Store\n설치본이나 운영 계정 검증이 아니다.\n",
+      "id": "b000007"
     },
     {
       "id": "b000008",
       "kind": "blank",
-      "start_line": 17,
-      "end_line": 17,
+      "start_line": 20,
+      "end_line": 20,
       "raw": "\n"
     },
     {
       "id": "b000009",
       "kind": "paragraph",
-      "start_line": 18,
-      "end_line": 26,
-      "raw": "데스크톱의 SocietyDaemon은 동기화 소유권과 별도로 로컬 허가 서비스를 준비한다.\n`127.0.0.1:49627/v1/authorize`와 같은 사용자 Unix 소켓에서 앱의 실행 허가를 처리한다.\n데몬은 보호된 세션의 암호문 리비전이 같은 동안 검증된 계정을 재사용하며 Society 창에\n의존하지 않는다. 로그아웃·교체는 요청 및 응답 직전에 다시 확인해 이전 계정 사용을 막는다.\nCongregation·Dreamscapes의 등록 제품/앱 조합만 받으며 Vincent는 제외한다. 요청 계정과\n기기가 Society와 같아야 한다. 응답은 요청 ID, 허가, 서명 토큰, 만료를 포함한다.\n브라우저 Origin, 잘못된 Host, 과대 요청, 중복 길이·전송 헤더는 거부한다.\n외부 네트워크에 수신하지 않으며 계정 쿠키와 온라인 세션 토큰을 반환하지 않는다.\n소비 앱도 서명을 검증해야 한다. 로컬의 임의 응답은 허가 근거가 아니다.\n"
+      "start_line": 21,
+      "end_line": 24,
+      "raw": "Society는 `AccountSession`의 iiAccountManager를 보유한다. iiAccountManager가\n`unique_ptr<LicenseManager>`로 iiLicenseManager의 구현과 상태를 내부 소유한다.\n두 SDK를 나란히 링크하거나 외부 라이선스 관리자를 계정에 주입하지 않는다.\nSociety의 빌드·실행 의존성에는 별도 iiLicenseManager 모듈이 없다.\n"
     },
     {
       "id": "b000010",
       "kind": "blank",
-      "start_line": 27,
-      "end_line": 27,
+      "start_line": 25,
+      "end_line": 25,
       "raw": "\n"
     },
     {
       "id": "b000011",
       "kind": "paragraph",
-      "start_line": 28,
+      "start_line": 26,
       "end_line": 30,
-      "raw": "Environment → Apps에는 검증된 라이선스 보유 여부와 연결된 앱/브라우저를 표시한다.\n제품은 설치 여부와 라이선스 상태를 구분하며, 현재 세션을 임의 해제하지 않는다.\n연결 해제는 계정 서버의 공통 레지스트리를 사용한다.\n"
+      "raw": "`ensureLicenses()`는 보안 저장소의 계정·기기별 토큰을 먼저 확인한다.\n서명·발급자·대상·계정·기기·제품·만료가 유효하면 네트워크 없이 허용한다.\n토큰이 없거나 사용할 수 없을 때 인증된 `accountLicenses` 요청으로 갱신한다.\n화면 진입과 앱 허가 요청은 이 경로를 사용한다. 사용자의 Refresh는 서버 결과로\n기존 상태를 교체한다. 정상적인 미보유 응답도 서명되며 이전 허가를 덮어쓴다.\n"
     },
     {
       "id": "b000012",
@@ -112,240 +114,359 @@
       "id": "b000013",
       "kind": "paragraph",
       "start_line": 32,
-      "end_line": 35,
-      "raw": "`SocietyAccountTests::societyMountsAccountLicenseInventory`는 내부 관리자 소유,\n로컬 토큰 재사용 시 서버 요청 0건, 실제 HTTP 허가, 다른 기기 및 브라우저 요청\n거부, 미보유·위조 주체·로그아웃과 연결 해제를 검사한다. 다른 플랫폼의 소스\n이식과 해당 플랫폼에서 두 앱을 연결한 실제 실행 검증은 구분한다.\n"
+      "end_line": 34,
+      "raw": "서버 서명 토큰의 기본 수명은 24시간이다. 세션과 제품 만료가 상한이다.\n로그아웃 시 계정 내부 상태와 보안 저장소 토큰을 삭제한다. 오프라인 상태의\n원격 폐기는 다음 명시 갱신 또는 만료 때 반영된다.\n"
     },
     {
       "id": "b000014",
       "kind": "blank",
-      "start_line": 36,
-      "end_line": 36,
+      "start_line": 35,
+      "end_line": 35,
       "raw": "\n"
     },
     {
       "id": "b000015",
       "kind": "paragraph",
-      "start_line": 37,
-      "end_line": 39,
-      "raw": "Dreamscapes와 Congregation은 시작 시 서명 허가를 확인하고 그 실행에 한해 결과를\n유지한다. 실행 중 데몬이 종료되거나 토큰이 만료되어도 편집을 중단하지 않는다.\n다음 실행에는 현재 계정과 만료되지 않은 서명 허가가 다시 필요하다.\n"
+      "start_line": 36,
+      "end_line": 44,
+      "raw": "데스크톱의 SocietyDaemon은 동기화 소유권과 별도로 로컬 허가 서비스를 준비한다.\n`127.0.0.1:49627/v1/authorize`와 같은 사용자 Unix 소켓에서 앱의 실행 허가를 처리한다.\n데몬은 보호된 세션의 암호문 리비전이 같은 동안 검증된 계정을 재사용하며 Society 창에\n의존하지 않는다. 로그아웃·교체는 요청 및 응답 직전에 다시 확인해 이전 계정 사용을 막는다.\nCongregation·Dreamscapes의 등록 제품/앱 조합만 받으며 Vincent는 제외한다. 요청 계정과\n기기가 Society와 같아야 한다. 응답은 요청 ID, 허가, 서명 토큰, 만료를 포함한다.\n브라우저 Origin, 잘못된 Host, 과대 요청, 중복 길이·전송 헤더는 거부한다.\n외부 네트워크에 수신하지 않으며 계정 쿠키와 온라인 세션 토큰을 반환하지 않는다.\n소비 앱도 서명을 검증해야 한다. 로컬의 임의 응답은 허가 근거가 아니다.\n"
     },
     {
       "id": "b000016",
       "kind": "blank",
-      "start_line": 40,
-      "end_line": 40,
+      "start_line": 45,
+      "end_line": 45,
       "raw": "\n"
     },
     {
       "id": "b000017",
-      "kind": "heading",
-      "start_line": 41,
-      "end_line": 41,
-      "raw": "## 통합 검사 준비 조건\n",
-      "level": 2,
-      "title": "통합 검사 준비 조건"
+      "kind": "paragraph",
+      "start_line": 46,
+      "end_line": 48,
+      "raw": "Environment → Apps에는 검증된 라이선스 보유 여부와 연결된 앱/브라우저를 표시한다.\n제품은 설치 여부와 라이선스 상태를 구분하며, 현재 세션을 임의 해제하지 않는다.\n연결 해제는 계정 서버의 공통 레지스트리를 사용한다.\n"
     },
     {
       "id": "b000018",
-      "kind": "blank",
-      "start_line": 42,
-      "end_line": 42,
-      "raw": "\n"
-    },
-    {
-      "id": "b000019",
-      "kind": "paragraph",
-      "start_line": 43,
-      "end_line": 46,
-      "raw": "계정 통합 검사에서 전송 연결과 호스트 서비스 준비를 구분한다. 원격 생성 RPC는\n네임스페이스 바인딩이 완료된 뒤 전송한다. 파일 잠금 충돌은 SDK가 같은 요청\n안에서 재시도하므로 연결 검사도 즉시 오류 문구를 기대하지 않고 인증 유지와\n잠금 해제 후 완료를 확인한다. 파일 실체화는 최대 30초, 별도 NAS 프로세스의 최초 바인딩은 최대 60초로 한정하며, 여러 실제 동기화 시나리오를 포함하는 전체 검사 실행 제한은 180~240초로 설정한다.\n"
-    },
-    {
-      "id": "b000020",
-      "kind": "blank",
-      "start_line": 47,
-      "end_line": 47,
-      "raw": "\n"
-    },
-    {
-      "id": "b000021",
-      "kind": "heading",
-      "start_line": 48,
-      "end_line": 48,
-      "raw": "## 동일 사용자 로컬 계정 채널\n",
-      "level": 2,
-      "title": "동일 사용자 로컬 계정 채널"
-    },
-    {
-      "id": "b000022",
       "kind": "blank",
       "start_line": 49,
       "end_line": 49,
       "raw": "\n"
     },
     {
-      "id": "b000023",
+      "id": "b000019",
       "kind": "paragraph",
       "start_line": 50,
-      "end_line": 57,
-      "raw": "Society는 macOS/Linux에서 현재 OS 사용자만 접근할 수 있는 전용 디렉터리의 Unix 소켓을\n열고 연결자의 peer credential을 확인한다. 등록된 제품 ID와 앱 ID, 현재 기기 ID, 요청 ID가\n일치할 때 현재 계정의 서명된 제품 라이선스를 반환한다. 비밀번호·서버 쿠키·온라인 Bearer는\n전달하지 않는다. 제품은 자체적으로 서명과 기기·제품·만료를 검증해야 한다. 같은 OS 사용자\n안에서 서로 다른 앱의 코드 서명을 구분하는 기능은 없다. 구형 TCP 브로커는 기존 세션 주체\n검사를 유지하며 자동 로그인용으로 사용하지 않는다. Windows/iOS의 로컬 채널은 미지원이다.\n일반 `SocietySession`은 계속 갱신할 수 있지만 두 제품은 첫 승인 후 세션을 종료하여\n현재 실행의 허가를 유지한다. 승인 전 오류나 위조 응답은 허가하지 않는다.\n"
+      "end_line": 53,
+      "raw": "`SocietyAccountTests::societyMountsAccountLicenseInventory`는 내부 관리자 소유,\n로컬 토큰 재사용 시 서버 요청 0건, 실제 HTTP 허가, 다른 기기 및 브라우저 요청\n거부, 미보유·위조 주체·로그아웃과 연결 해제를 검사한다. 다른 플랫폼의 소스\n이식과 해당 플랫폼에서 두 앱을 연결한 실제 실행 검증은 구분한다.\n"
     },
     {
-      "id": "b000024",
+      "id": "b000020",
+      "kind": "blank",
+      "start_line": 54,
+      "end_line": 54,
+      "raw": "\n"
+    },
+    {
+      "id": "b000021",
+      "kind": "paragraph",
+      "start_line": 55,
+      "end_line": 57,
+      "raw": "Dreamscapes와 Congregation은 시작 시 서명 허가를 확인하고 그 실행에 한해 결과를\n유지한다. 실행 중 데몬이 종료되거나 토큰이 만료되어도 편집을 중단하지 않는다.\n다음 실행에는 현재 계정과 만료되지 않은 서명 허가가 다시 필요하다.\n"
+    },
+    {
+      "id": "b000022",
       "kind": "blank",
       "start_line": 58,
       "end_line": 58,
       "raw": "\n"
     },
     {
+      "id": "b000023",
+      "kind": "heading",
+      "start_line": 59,
+      "end_line": 59,
+      "raw": "## 통합 검사 준비 조건\n",
+      "level": 2,
+      "title": "통합 검사 준비 조건"
+    },
+    {
+      "id": "b000024",
+      "kind": "blank",
+      "start_line": 60,
+      "end_line": 60,
+      "raw": "\n"
+    },
+    {
       "id": "b000025",
       "kind": "paragraph",
-      "start_line": 59,
-      "end_line": 60,
-      "raw": "`Society.Account` 로컬 fixture는 등록 제품의 같은 사용자 요청과 기기 결합을 검사한다.\n실제 설치본의 자동 로그인과 운영 라이선스 보유 여부는 별도 검증이다.\n"
+      "start_line": 61,
+      "end_line": 64,
+      "raw": "계정 통합 검사에서 전송 연결과 호스트 서비스 준비를 구분한다. 원격 생성 RPC는\n네임스페이스 바인딩이 완료된 뒤 전송한다. 파일 잠금 충돌은 SDK가 같은 요청\n안에서 재시도하므로 연결 검사도 즉시 오류 문구를 기대하지 않고 인증 유지와\n잠금 해제 후 완료를 확인한다. 파일 실체화는 최대 30초, 별도 NAS 프로세스의 최초 바인딩은 최대 60초로 한정하며, 여러 실제 동기화 시나리오를 포함하는 전체 검사 실행 제한은 180~240초로 설정한다.\n"
     },
     {
       "id": "b000026",
       "kind": "blank",
-      "start_line": 61,
-      "end_line": 61,
+      "start_line": 65,
+      "end_line": 65,
       "raw": "\n"
     },
     {
       "id": "b000027",
-      "kind": "paragraph",
-      "start_line": 62,
-      "end_line": 63,
-      "raw": "빌드 의존성으로 사용되는 Society 달력은 iiCalendarIntegration의 현재 연결 주입 API에 맞춰 앱이 iiFileProvider를 통해 SQLite 연결을 열고 소유한다. 기존 일정 저장 경로와 이벤트 모델은 유지한다.\n달력 및 드라이브 회귀 검사의 임시 작업 데이터는 `resources/` 아래에 생성하고 검사 후 정리한다.\n"
+      "kind": "heading",
+      "start_line": 66,
+      "end_line": 66,
+      "raw": "## 동일 사용자 로컬 계정 채널\n",
+      "level": 2,
+      "title": "동일 사용자 로컬 계정 채널"
     },
     {
       "id": "b000028",
       "kind": "blank",
-      "start_line": 64,
-      "end_line": 64,
+      "start_line": 67,
+      "end_line": 67,
       "raw": "\n"
     },
     {
       "id": "b000029",
-      "kind": "heading",
-      "start_line": 65,
-      "end_line": 65,
-      "raw": "## 로컬 원격 기능 중계\n",
-      "level": 2,
-      "title": "로컬 원격 기능 중계"
+      "kind": "paragraph",
+      "start_line": 68,
+      "end_line": 75,
+      "raw": "Society는 macOS/Linux에서 현재 OS 사용자만 접근할 수 있는 전용 디렉터리의 Unix 소켓을\n열고 연결자의 peer credential을 확인한다. 등록된 제품 ID와 앱 ID, 현재 기기 ID, 요청 ID가\n일치할 때 현재 계정의 서명된 제품 라이선스를 반환한다. 비밀번호·서버 쿠키·온라인 Bearer는\n전달하지 않는다. 제품은 자체적으로 서명과 기기·제품·만료를 검증해야 한다. 같은 OS 사용자\n안에서 서로 다른 앱의 코드 서명을 구분하는 기능은 없다. 구형 TCP 브로커는 기존 세션 주체\n검사를 유지하며 자동 로그인용으로 사용하지 않는다. Windows/iOS의 로컬 채널은 미지원이다.\n일반 `SocietySession`은 계속 갱신할 수 있지만 두 제품은 첫 승인 후 세션을 종료하여\n현재 실행의 허가를 유지한다. 승인 전 오류나 위조 응답은 허가하지 않는다.\n"
     },
     {
       "id": "b000030",
-      "kind": "blank",
-      "start_line": 66,
-      "end_line": 66,
-      "raw": "\n"
-    },
-    {
-      "id": "b000031",
-      "kind": "paragraph",
-      "start_line": 67,
-      "end_line": 70,
-      "raw": "Society 창의 계정 객체는 별도로 `iiSocietyHelper::LocalService`를 시작한다.\n현재 로그인과 서명된 제품별 라이선스가 유효한 경우에만 같은 사용자 프로세스의\n파일 전송·동기화·원격 생성 요청을 처리하며, 연결 중 계정이나 권한이 바뀌면 닫는다.\n이 서비스의 배치만으로 Dreamscapes 연결이나 실제 운영 활성화가 검증되는 것은 아니다.\n"
-    },
-    {
-      "id": "b000032",
-      "kind": "blank",
-      "start_line": 71,
-      "end_line": 71,
-      "raw": "\n"
-    },
-    {
-      "id": "b000033",
-      "kind": "paragraph",
-      "start_line": 72,
-      "end_line": 75,
-      "raw": "로컬 브로커의 제품 업데이트 요청은 현재 기기와 제품 권한을 확인한 뒤 Society의\n`AccountManager`로 서버에 전달한다. 응답 전 계정 바인딩과 권한을 다시 확인하며,\n로그인 쿠키와 서버 자격 증명은 제품에 전달하지 않는다. 제품 측 업데이트 피드 연결과\n실제 서명된 릴리스가 준비되기 전에는 업데이트 기능이 완성된 것으로 취급하지 않는다.\n"
-    },
-    {
-      "id": "b000034",
       "kind": "blank",
       "start_line": 76,
       "end_line": 76,
       "raw": "\n"
     },
     {
+      "id": "b000031",
       "kind": "paragraph",
       "start_line": 77,
-      "end_line": 86,
-      "raw": "증분 패치 허가 요청은 설치된 기준 버전 `deltaFrom`과 형식 `deltaFormat`을 함께 전달한다.\n`iiudlt1`은 설치 패키지의 차이이며 `iiapp1`은 앱 트리의 차이이다. 이 두 필드는\n제품·기기·계정 검증을 통과한 `grant` 요청에서만 허용한다.\n두 값 중 하나만 있거나 지원하지 않는 형식·잘못된 버전은 서버에 전달하지 않는다.\nmacOS의 브로커 검사는 선택된 `SOCIETY_MAC_RUNTIME_SEARCH_PATHS`를 사용해 보조\n라이브러리의 전이 의존성을 찾으며, 셸의 임의 라이브러리 경로에 의존하지 않는다.\n2026-11-23 로컬 검증에서는 기본 클라이언트 검사기가 선택된 iiSDKCore와 호환되지 않아\n`request_unavailable`로 실패했다. Congregation과 동일한 계정 SDK·Core 조합으로\n별도 검사기를 빌드하고 `SOCIETY_TEST_CLIENT_PROBE`로 지정한 재검사는 통과했다.\n기본 검사기의 SDK 선택은 아직 수정되지 않았다.\n",
-      "id": "b000035"
+      "end_line": 78,
+      "raw": "`Society.Account` 로컬 fixture는 등록 제품의 같은 사용자 요청과 기기 결합을 검사한다.\n실제 설치본의 자동 로그인과 운영 라이선스 보유 여부는 별도 검증이다.\n"
+    },
+    {
+      "id": "b000032",
+      "kind": "blank",
+      "start_line": 79,
+      "end_line": 79,
+      "raw": "\n"
+    },
+    {
+      "id": "b000033",
+      "kind": "paragraph",
+      "start_line": 80,
+      "end_line": 81,
+      "raw": "빌드 의존성으로 사용되는 Society 달력은 iiCalendarIntegration의 현재 연결 주입 API에 맞춰 앱이 iiFileProvider를 통해 SQLite 연결을 열고 소유한다. 기존 일정 저장 경로와 이벤트 모델은 유지한다.\n달력 및 드라이브 회귀 검사의 임시 작업 데이터는 `resources/` 아래에 생성하고 검사 후 정리한다.\n"
+    },
+    {
+      "id": "b000034",
+      "kind": "blank",
+      "start_line": 82,
+      "end_line": 82,
+      "raw": "\n"
+    },
+    {
+      "id": "b000035",
+      "kind": "heading",
+      "start_line": 83,
+      "end_line": 83,
+      "raw": "## 로컬 원격 기능 중계\n",
+      "level": 2,
+      "title": "로컬 원격 기능 중계"
     },
     {
       "id": "b000036",
       "kind": "blank",
-      "start_line": 87,
-      "end_line": 87,
+      "start_line": 84,
+      "end_line": 84,
       "raw": "\n"
     },
     {
+      "id": "b000037",
       "kind": "paragraph",
-      "start_line": 88,
-      "end_line": 95,
-      "raw": "Society 계정 피드는 `iiapp1` 허가를 요청할 수 있고 로컬 브로커는 허용된 형식을\n변경하지 않고 서버에 전달한다. Society 업데이트 컨트롤러의 준비 명령은 실행 중인\nmacOS 앱 번들을 기준으로 앱 트리 변경분만 요청하며, 기존 패키지 코디네이터로\n설치를 시도하지 않는다. 앱 트리 설치 작업자가 없으므로 설치 명령은 비활성이다.\n현재 Society 주 앱에는 이 컨트롤러를 사용하는 기존 환경설정 브리지의 설치 호출이\n없다. 2026-12-07 컨트롤러, 계정 피드와 증분 허가 중계의 로컬 자동 검사 및 macOS\n컴파일 전용 앱 빌드가 통과했다. 제품 앱의 앱 트리 설치 작업자, 실제 서명 검증·교체\n및 운영 릴리스는 이 중계만으로 제공되지 않는다.\n",
-      "id": "b000037"
+      "start_line": 85,
+      "end_line": 88,
+      "raw": "Society 창의 계정 객체는 별도로 `iiSocietyHelper::LocalService`를 시작한다.\n현재 로그인과 서명된 제품별 라이선스가 유효한 경우에만 같은 사용자 프로세스의\n파일 전송·동기화·원격 생성 요청을 처리하며, 연결 중 계정이나 권한이 바뀌면 닫는다.\n이 서비스의 배치만으로 Dreamscapes 연결이나 실제 운영 활성화가 검증되는 것은 아니다.\n"
     },
     {
       "id": "b000038",
       "kind": "blank",
-      "start_line": 96,
-      "end_line": 96,
+      "start_line": 89,
+      "end_line": 89,
       "raw": "\n"
     },
     {
       "id": "b000039",
+      "kind": "paragraph",
+      "start_line": 90,
+      "end_line": 93,
+      "raw": "로컬 브로커의 제품 업데이트 요청은 현재 기기와 제품 권한을 확인한 뒤 Society의\n`AccountManager`로 서버에 전달한다. 응답 전 계정 바인딩과 권한을 다시 확인하며,\n로그인 쿠키와 서버 자격 증명은 제품에 전달하지 않는다. 제품 측 업데이트 피드 연결과\n실제 서명된 릴리스가 준비되기 전에는 업데이트 기능이 완성된 것으로 취급하지 않는다.\n"
+    },
+    {
+      "id": "b000040",
+      "kind": "blank",
+      "start_line": 94,
+      "end_line": 94,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 95,
+      "end_line": 104,
+      "raw": "증분 패치 허가 요청은 설치된 기준 버전 `deltaFrom`과 형식 `deltaFormat`을 함께 전달한다.\n`iiudlt1`은 설치 패키지의 차이이며 `iiapp1`은 앱 트리의 차이이다. 이 두 필드는\n제품·기기·계정 검증을 통과한 `grant` 요청에서만 허용한다.\n두 값 중 하나만 있거나 지원하지 않는 형식·잘못된 버전은 서버에 전달하지 않는다.\nmacOS의 브로커 검사는 선택된 `SOCIETY_MAC_RUNTIME_SEARCH_PATHS`를 사용해 보조\n라이브러리의 전이 의존성을 찾으며, 셸의 임의 라이브러리 경로에 의존하지 않는다.\n2026-11-23 로컬 검증에서는 기본 클라이언트 검사기가 선택된 iiSDKCore와 호환되지 않아\n`request_unavailable`로 실패했다. Congregation과 동일한 계정 SDK·Core 조합으로\n별도 검사기를 빌드하고 `SOCIETY_TEST_CLIENT_PROBE`로 지정한 재검사는 통과했다.\n기본 검사기의 SDK 선택은 아직 수정되지 않았다.\n",
+      "id": "b000041"
+    },
+    {
+      "id": "b000042",
+      "kind": "blank",
+      "start_line": 105,
+      "end_line": 105,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 106,
+      "end_line": 113,
+      "raw": "Society 계정 피드는 `iiapp1` 허가를 요청할 수 있고 로컬 브로커는 허용된 형식을\n변경하지 않고 서버에 전달한다. Society 업데이트 컨트롤러의 준비 명령은 실행 중인\nmacOS 앱 번들을 기준으로 앱 트리 변경분만 요청하며, 기존 패키지 코디네이터로\n설치를 시도하지 않는다. 앱 트리 설치 작업자가 없으므로 설치 명령은 비활성이다.\n현재 Society 주 앱에는 이 컨트롤러를 사용하는 기존 환경설정 브리지의 설치 호출이\n없다. 2026-12-07 컨트롤러, 계정 피드와 증분 허가 중계의 로컬 자동 검사 및 macOS\n컴파일 전용 앱 빌드가 통과했다. 제품 앱의 앱 트리 설치 작업자, 실제 서명 검증·교체\n및 운영 릴리스는 이 중계만으로 제공되지 않는다.\n",
+      "id": "b000043"
+    },
+    {
+      "id": "b000044",
+      "kind": "blank",
+      "start_line": 114,
+      "end_line": 114,
+      "raw": "\n"
+    },
+    {
+      "id": "b000045",
       "kind": "heading",
-      "start_line": 97,
-      "end_line": 97,
+      "start_line": 115,
+      "end_line": 115,
       "raw": "# 데몬 기반 앱 실행 허가\n",
       "level": 1,
       "title": "데몬 기반 앱 실행 허가"
     },
     {
-      "id": "b000040",
+      "id": "b000046",
       "kind": "blank",
-      "start_line": 98,
-      "end_line": 98,
+      "start_line": 116,
+      "end_line": 116,
       "raw": "\n"
     },
     {
-      "id": "b000041",
+      "id": "b000047",
       "kind": "paragraph",
-      "start_line": 99,
-      "end_line": 105,
+      "start_line": 117,
+      "end_line": 123,
       "raw": "데스크톱의 앱 라이선스 브로커는 Society 창이 아닌 SocietyDaemon의 수명을 따른다.\n요청은 현재 세션 리비전을 확인하고 재사용한 계정의 기기와 제품에 묶인\n서명 허가를 검증한다. 복원 실패·로그아웃·위조·미보유는 새 실행을 허가하지 않는다.\n사용자에게 이미 허가된 앱의 현재 실행을 데몬 연결 변화로 중단하지 않는다.\nSociety 창은 로그인·로그아웃을 제공하며 실행 허가를 제공하기 위해 열려 있을 필요가 없다.\n기본 로컬 소켓의 데몬이 꺼져 있으면 클라이언트가 라이선스 전용 데몬을 창 없이\n기동한다. 기동 실패 또는 계정·서명 검증 실패는 새 실행을 허가하지 않는다.\n"
     },
     {
-      "id": "b000042",
+      "id": "b000048",
       "kind": "blank",
-      "start_line": 106,
-      "end_line": 106,
+      "start_line": 124,
+      "end_line": 124,
       "raw": "\n"
     },
     {
-      "id": "b000043",
+      "id": "b000049",
       "kind": "paragraph",
-      "start_line": 107,
-      "end_line": 111,
+      "start_line": 125,
+      "end_line": 129,
       "raw": "macOS 데몬은 `QCoreApplication`만 사용한다. iiAccountManager의 Keychain 완료\n신호는 Qt 이벤트 큐에서 처리하므로 GUI의 Cocoa 이벤트 루프를 기다리지 않는다.\n저장된 서명 허가를 먼저 검증하고 사용할 수 없으면 인증된 서버에서 갱신한다.\n헤드리스 저장소와 서명 라이선스의 오프라인 재사용은 별도 합성 계정 테스트로\n검사하며, 운영 계정의 실제 허가는 설치된 앱에서 별도로 확인한다.\n"
     },
     {
-      "id": "b000044",
+      "id": "b000050",
       "kind": "blank",
-      "start_line": 112,
-      "end_line": 112,
+      "start_line": 130,
+      "end_line": 130,
       "raw": "\n"
     },
     {
-      "id": "b000045",
+      "id": "b000051",
       "kind": "paragraph",
-      "start_line": 113,
-      "end_line": 118,
+      "start_line": 131,
+      "end_line": 136,
       "raw": "`local-license-v2`는 같은 사용자와 기기를 확인한 뒤 이미 검증된 서명 토큰을\n반환한다. 소비 앱은 서명과 제품 권한을 직접 검증한다. 데몬은 세션 복원을\n공유하고 저장된 암호문이 바뀌거나 삭제되면 응답 직전에도 재확인한다.\n응답 제한은 750ms이고 유효한 토큰이 없으면 허가하지 않는다. 4초 넘게 끝나지 않는 공유 계정 복원은 폐기하고 다음 요청에서 다시 시작한다. 최초 토큰 발급과\n명시적 서버 갱신에는 네트워크가 필요하며 실패 또는 지연될 수 있다.\n합성 계정과 별도 네이티브 클라이언트의 측정은 실제 설치본·운영 계정 검증이 아니다.\n"
+    },
+    {
+      "id": "b000052",
+      "kind": "blank",
+      "start_line": 137,
+      "end_line": 137,
+      "raw": "\n"
+    },
+    {
+      "kind": "thematic_break",
+      "start_line": 138,
+      "end_line": 138,
+      "raw": "---\n",
+      "id": "b000053"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 139,
+      "end_line": 139,
+      "raw": "수정: Codex (GPT-6) · 2026-12-12 10:14 KST · Dreamscapes 체험·만료 판정과 검증 범위 반영\n",
+      "id": "b000054"
+    },
+    {
+      "id": "b000055",
+      "kind": "blank",
+      "start_line": 140,
+      "end_line": 140,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 141,
+      "end_line": 141,
+      "raw": "수정: Codex (GPT-6) · 2026-12-12 11:16 KST · 계정별 체험 이력 동기화와 검증 범위 반영\n",
+      "id": "b000056"
+    },
+    {
+      "id": "b000057",
+      "kind": "blank",
+      "start_line": 142,
+      "end_line": 142,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 143,
+      "end_line": 143,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "id": "b000058"
+    },
+    {
+      "id": "b000059",
+      "kind": "blank",
+      "start_line": 144,
+      "end_line": 144,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 145,
+      "end_line": 146,
+      "raw": "- 변경: Codex | 2026-12-12T10:14:50+09:00 | Dreamscapes 체험·만료 판정과 검증 범위 반영\n- 변경: Codex | 2026-12-12T11:16:41+09:00 | 계정별 체험 이력 동기화와 검증 범위 반영\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-12T10:14:50+09:00 | Dreamscapes 체험·만료 판정과 검증 범위 반영",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-12T11:16:41+09:00 | 계정별 체험 이력 동기화와 검증 범위 반영",
+          "checked": null
+        }
+      ],
+      "id": "b000060"
     }
   ],
   "outline": [
@@ -358,169 +479,192 @@
       "start_line": 1
     },
     {
-      "block_id": "b000017",
+      "block_id": "b000003",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-12 Dreamscapes 실행 판정",
+      "anchor": "2026-12-12-dreamscapes-실행-판정",
+      "start_line": 3
+    },
+    {
+      "block_id": "b000023",
       "parent_id": "b000001",
       "level": 2,
       "title": "통합 검사 준비 조건",
       "anchor": "통합-검사-준비-조건",
-      "start_line": 41
+      "start_line": 59
     },
     {
-      "block_id": "b000021",
+      "block_id": "b000027",
       "parent_id": "b000001",
       "level": 2,
       "title": "동일 사용자 로컬 계정 채널",
       "anchor": "동일-사용자-로컬-계정-채널",
-      "start_line": 48
+      "start_line": 66
     },
     {
-      "block_id": "b000029",
+      "block_id": "b000035",
       "parent_id": "b000001",
       "level": 2,
       "title": "로컬 원격 기능 중계",
       "anchor": "로컬-원격-기능-중계",
-      "start_line": 65
+      "start_line": 83
     },
     {
-      "block_id": "b000039",
+      "block_id": "b000045",
       "parent_id": null,
       "level": 1,
       "title": "데몬 기반 앱 실행 허가",
       "anchor": "데몬-기반-앱-실행-허가",
-      "start_line": 97
+      "start_line": 115
+    },
+    {
+      "block_id": "b000058",
+      "parent_id": "b000045",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 143
     }
   ],
   "indexes": {
     "directive_candidates": [
       {
-        "block_id": "b000003",
-        "line": 5,
+        "block_id": "b000007",
+        "line": 17,
+        "text": "자리표시자다. 실제 PFN이 확인되면 빌드 시 지정해야 하며 허용 목록을 우회하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000009",
+        "line": 23,
         "text": "두 SDK를 나란히 링크하거나 외부 라이선스 관리자를 계정에 주입하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000009",
-        "line": 21,
+        "block_id": "b000015",
+        "line": 39,
         "text": "의존하지 않는다. 로그아웃·교체는 요청 및 응답 직전에 다시 확인해 이전 계정 사용을 막는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000009",
-        "line": 25,
+        "block_id": "b000015",
+        "line": 43,
         "text": "외부 네트워크에 수신하지 않으며 계정 쿠키와 온라인 세션 토큰을 반환하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000009",
-        "line": 26,
+        "block_id": "b000015",
+        "line": 44,
         "text": "소비 앱도 서명을 검증해야 한다. 로컬의 임의 응답은 허가 근거가 아니다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000011",
-        "line": 29,
+        "block_id": "b000017",
+        "line": 47,
         "text": "제품은 설치 여부와 라이선스 상태를 구분하며, 현재 세션을 임의 해제하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000015",
-        "line": 38,
+        "block_id": "b000021",
+        "line": 56,
         "text": "유지한다. 실행 중 데몬이 종료되거나 토큰이 만료되어도 편집을 중단하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000023",
-        "line": 53,
+        "block_id": "b000029",
+        "line": 71,
         "text": "전달하지 않는다. 제품은 자체적으로 서명과 기기·제품·만료를 검증해야 한다. 같은 OS 사용자",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000023",
-        "line": 55,
+        "block_id": "b000029",
+        "line": 73,
         "text": "검사를 유지하며 자동 로그인용으로 사용하지 않는다. Windows/iOS의 로컬 채널은 미지원이다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000023",
-        "line": 57,
+        "block_id": "b000029",
+        "line": 75,
         "text": "현재 실행의 허가를 유지한다. 승인 전 오류나 위조 응답은 허가하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000033",
-        "line": 74,
+        "block_id": "b000039",
+        "line": 92,
         "text": "로그인 쿠키와 서버 자격 증명은 제품에 전달하지 않는다. 제품 측 업데이트 피드 연결과",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000033",
-        "line": 75,
+        "block_id": "b000039",
+        "line": 93,
         "text": "실제 서명된 릴리스가 준비되기 전에는 업데이트 기능이 완성된 것으로 취급하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000035",
-        "line": 80,
+        "block_id": "b000041",
+        "line": 98,
         "text": "두 값 중 하나만 있거나 지원하지 않는 형식·잘못된 버전은 서버에 전달하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000035",
-        "line": 82,
+        "block_id": "b000041",
+        "line": 100,
         "text": "라이브러리의 전이 의존성을 찾으며, 셸의 임의 라이브러리 경로에 의존하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000037",
-        "line": 91,
+        "block_id": "b000043",
+        "line": 109,
         "text": "설치를 시도하지 않는다. 앱 트리 설치 작업자가 없으므로 설치 명령은 비활성이다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000041",
-        "line": 101,
+        "block_id": "b000047",
+        "line": 119,
         "text": "서명 허가를 검증한다. 복원 실패·로그아웃·위조·미보유는 새 실행을 허가하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000041",
-        "line": 102,
+        "block_id": "b000047",
+        "line": 120,
         "text": "사용자에게 이미 허가된 앱의 현재 실행을 데몬 연결 변화로 중단하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000041",
-        "line": 105,
+        "block_id": "b000047",
+        "line": 123,
         "text": "기동한다. 기동 실패 또는 계정·서명 검증 실패는 새 실행을 허가하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000045",
-        "line": 114,
+        "block_id": "b000051",
+        "line": 132,
         "text": "반환한다. 소비 앱은 서명과 제품 권한을 직접 검증한다. 데몬은 세션 복원을",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000045",
-        "line": 116,
+        "block_id": "b000051",
+        "line": 134,
         "text": "응답 제한은 750ms이고 유효한 토큰이 없으면 허가하지 않는다. 4초 넘게 끝나지 않는 공유 계정 복원은 폐기하고 다음 요청에서 다시 시작한다. 최초 토큰 발급과",
         "basis": "lexical_match",
         "context": "paragraph"

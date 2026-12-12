@@ -167,15 +167,71 @@ HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spa
                          onClick: callback(vm.modelAction(item.id)), onMenuRequested: callback(vm.modelMenuAction(item.id)))
                 }
             }
-        } else if (vm.gridActive) {
+        } else if (vm.gridActive || vm.generationOverview) {
           EventListener(id: "storage-grid-input", width: vm.browserWidth, height: vm.browserHeight, onInput: vm.fileBrowserInput) {
             VStack(spacing: 0) {
-                for (item in vm.gridRows, key: item.id, id: "storage-grid", itemHeight: vm.gridTileSize,
-                     itemWidth: vm.gridTileSize, spacing: Metric.space12, width: vm.browserWidth, height: vm.browserHeight,
+                HStack(id: "history-gallery-header", visible: vm.generationOverview, width: vm.browserWidth,
+                       height: Metric.size56, leftPadding: Metric.space16, rightPadding: Metric.space16,
+                       spacing: Metric.space12, alignment: .center) {
+                    Label(text: "Generation History", style: .title)
+                    Spacer()
+                    Slider(id: "history-size-slider", size: .small, from: 56, to: 400, stepSize: 1,
+                           width: vm.gallerySliderWidth, value: vm.historyThumbnailSize,
+                           showLabels: false, showSymbol: false, accessibilityName: "Thumbnail size",
+                           onMoved: vm.setHistoryThumbnailSize)
+                    IconButton(id: "history-gallery-more", iconName: "generalmoreHorizontal", tone: .borderless,
+                               accessibilityName: "File actions", onClick: vm.onHistoryMenu)
+                }
+                ContextMenu(id: "history-gallery-actions", itemWidth: 248, accessibilityName: "File actions") {
+                    ContextMenuItem(label: "Open", enabled: vm.canOpen, hasChildItems: false, onClick: vm.openSelected)
+                    ContextMenuItem(label: "Open with…", enabled: false, hasChildItems: false)
+                    ContextMenuItem(label: "Show in folder", enabled: vm.canRevealFile, hasChildItems: false, onClick: vm.revealSelected)
+                    ContextMenuDivider()
+                    ContextMenuItem(label: "Copy", enabled: vm.canCopyFiles, hasChildItems: false, onClick: vm.copySelected)
+                    ContextMenuItem(label: "Paste", enabled: vm.canPasteFiles, hasChildItems: false, onClick: vm.pasteFiles)
+                    ContextMenuItem(label: "Duplicate", enabled: vm.canDuplicate, hasChildItems: false, onClick: vm.duplicateSelected)
+                    ContextMenuItem(label: "Rename…", enabled: vm.canRename, hasChildItems: false, onClick: vm.showRename)
+                    ContextMenuItem(label: "Move to…", enabled: vm.canMove, hasChildItems: false, onClick: vm.showMove)
+                    ContextMenuDivider()
+                    ContextMenuItem(label: "Get info", enabled: vm.inspectorSingle, hasChildItems: false, onClick: vm.showHistoryInformation)
+                    ContextMenuItem(label: "Select all", enabled: vm.generationOverview, hasChildItems: false, onClick: vm.selectAllHistory)
+                    ContextMenuDivider()
+                    ContextMenuItem(label: "Move to trash", enabled: vm.canTrash, hasChildItems: false, onClick: vm.trashSelected)
+                }
+                for (item in vm.gridRows, key: item.id, id: "storage-grid", itemHeight: vm.gridDisplaySize,
+                     itemWidth: vm.generationOverview ? vm.historyThumbnailSize : vm.gridDisplaySize,
+                     spacing: vm.gridDisplaySpacing, width: vm.browserWidth,
+                     height: vm.generationOverview ? vm.historyGridHeight : vm.browserHeight,
                      navigation: gridNav, selectionMode: .multiple, activateOnDoubleClick: true, toggleOnSpace: false,
                      onSelectionChanged: vm.gridSelected, onEditCommand: vm.editCommand, onActivate: vm.gridActivated,
                      onVisibleChanged: vm.gridVisibleChanged) {
-                    VStack(width: vm.gridTileSize, height: vm.gridTileSize, spacing: Metric.space12,
+                  ZStack(width: vm.gridDisplaySize, height: vm.gridDisplaySize) {
+                    ZStack(id: "storage-history-tile", visible: vm.generationOverview,
+                           width: vm.gridDisplaySize, height: vm.gridDisplaySize,
+                           borderColor: Color.blue.text, borderWidth: gridNav.is_selected(item.id) ? Metric.space2 : Metric.space0) {
+                        Image(id: "history-thumbnail", visible: item.hasThumbnail, source: item.thumbnail,
+                              width: vm.gridDisplaySize, height: vm.gridDisplaySize, fit: .Cover,
+                              allowEmpty: true, accessibilityName: item.name)
+                        Image(visible: !item.hasThumbnail, iconName: item.icon, iconSource: vm.storageIconSource, iconSize: 48)
+                    }
+                    ContextMenu(id: "history-item-menu", targetId: "storage-history-tile", itemWidth: 248,
+                                accessibilityName: "File actions", onOpened: callback(vm.historyContextAction(item.id))) {
+                        ContextMenuItem(label: "Open", enabled: vm.canOpen, hasChildItems: false, onClick: vm.openSelected)
+                        ContextMenuItem(label: "Open with…", enabled: false, hasChildItems: false)
+                        ContextMenuItem(label: "Show in folder", enabled: vm.canRevealFile, hasChildItems: false, onClick: vm.revealSelected)
+                        ContextMenuDivider()
+                        ContextMenuItem(label: "Copy", enabled: vm.canCopyFiles, hasChildItems: false, onClick: vm.copySelected)
+                        ContextMenuItem(label: "Duplicate", enabled: vm.canDuplicate, hasChildItems: false, onClick: vm.duplicateSelected)
+                        ContextMenuItem(label: "Rename…", enabled: vm.canRename, hasChildItems: false, onClick: vm.showRename)
+                        ContextMenuItem(label: "Move to…", enabled: vm.canMove, hasChildItems: false, onClick: vm.showMove)
+                        ContextMenuDivider()
+                        ContextMenuItem(label: "Generation details…", enabled: vm.hasGenerationDetails, hasChildItems: false, onClick: vm.showHistoryInformation)
+                        ContextMenuItem(label: "Copy prompt", enabled: vm.canCopyPrompt, hasChildItems: false, onClick: vm.copyGenerationPrompt)
+                        ContextMenuItem(id: "history-item-info", label: "Get info", enabled: vm.inspectorSingle, hasChildItems: false, onClick: vm.showHistoryInformation)
+                        ContextMenuDivider()
+                        ContextMenuItem(label: "Move to trash", enabled: vm.canTrash, hasChildItems: false, onClick: vm.trashSelected)
+                    }
+                    VStack(visible: !vm.generationOverview, width: vm.gridDisplaySize, height: vm.gridDisplaySize, spacing: Metric.space12,
                            padding: Metric.space12, alignment: .center,
                            backgroundColor: item.icon == "nodesfolder" ? Color.transparent : Color.surfacePanel) {
                         Image(id: "storage-grid-thumbnail", visible: item.hasThumbnail, source: item.thumbnail, width: 72, height: 72,
@@ -185,21 +241,22 @@ HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spa
                               elideRight: true, selectable: false,
                               color: gridNav.is_selected(item.id) ? Color.blue.text : Color.text.body)
                     }
+                  }
                 }
                 ContextMenu(targetId: "storage-grid", accessibilityName: "File actions") {
-                    ContextMenuItem(label: "Open", hasChildItems: false, enabled: vm.canOpen, onClick: vm.openSelected)
-                    ContextMenuItem(label: "Copy", hasChildItems: false, enabled: vm.canCopyFiles, onClick: vm.copySelected)
-                    ContextMenuItem(label: "Paste", hasChildItems: false, enabled: vm.canPasteFiles, onClick: vm.pasteFiles)
-                    ContextMenuItem(label: "Show in file manager", hasChildItems: false, enabled: vm.canRevealFile, onClick: vm.revealSelected)
-                    ContextMenuItem(label: "Share…", hasChildItems: false, enabled: vm.canShareFiles, onClick: vm.shareSelected)
-                    ContextMenuItem(label: "Send to device…", hasChildItems: false, enabled: vm.canSendToDevice, onClick: vm.showSendToDevice)
-                    ContextMenuItem(label: "Rename…", hasChildItems: false, enabled: vm.canRename, onClick: vm.showRename)
-                    ContextMenuItem(label: "Duplicate", hasChildItems: false, enabled: vm.canDuplicate, onClick: vm.duplicateSelected)
-                    ContextMenuItem(label: "Move to…", hasChildItems: false, enabled: vm.canMove, onClick: vm.showMove)
-                    ContextMenuItem(label: "Move to Deleted", hasChildItems: false, enabled: vm.canTrash, onClick: vm.trashSelected)
-                    ContextMenuItem(label: "Put back", hasChildItems: false, enabled: vm.canRestore, onClick: vm.restoreSelected)
-                    ContextMenuItem(label: "Delete permanently…", hasChildItems: false, enabled: vm.canRemove, onClick: vm.showRemove)
-                    ContextMenuItem(label: "List view", hasChildItems: false, onClick: vm.showList)
+                    ContextMenuItem(label: "Open", hasChildItems: false, enabled: !vm.generationOverview && vm.canOpen, onClick: vm.openSelected)
+                    ContextMenuItem(label: "Copy", hasChildItems: false, enabled: !vm.generationOverview && vm.canCopyFiles, onClick: vm.copySelected)
+                    ContextMenuItem(label: "Paste", hasChildItems: false, enabled: !vm.generationOverview && vm.canPasteFiles, onClick: vm.pasteFiles)
+                    ContextMenuItem(label: "Show in file manager", hasChildItems: false, enabled: !vm.generationOverview && vm.canRevealFile, onClick: vm.revealSelected)
+                    ContextMenuItem(label: "Share…", hasChildItems: false, enabled: !vm.generationOverview && vm.canShareFiles, onClick: vm.shareSelected)
+                    ContextMenuItem(label: "Send to device…", hasChildItems: false, enabled: !vm.generationOverview && vm.canSendToDevice, onClick: vm.showSendToDevice)
+                    ContextMenuItem(label: "Rename…", hasChildItems: false, enabled: !vm.generationOverview && vm.canRename, onClick: vm.showRename)
+                    ContextMenuItem(label: "Duplicate", hasChildItems: false, enabled: !vm.generationOverview && vm.canDuplicate, onClick: vm.duplicateSelected)
+                    ContextMenuItem(label: "Move to…", hasChildItems: false, enabled: !vm.generationOverview && vm.canMove, onClick: vm.showMove)
+                    ContextMenuItem(label: "Move to Deleted", hasChildItems: false, enabled: !vm.generationOverview && vm.canTrash, onClick: vm.trashSelected)
+                    ContextMenuItem(label: "Put back", hasChildItems: false, enabled: !vm.generationOverview && vm.canRestore, onClick: vm.restoreSelected)
+                    ContextMenuItem(label: "Delete permanently…", hasChildItems: false, enabled: !vm.generationOverview && vm.canRemove, onClick: vm.showRemove)
+                    ContextMenuItem(label: "List view", hasChildItems: false, enabled: !vm.generationOverview, onClick: vm.showList)
                 }
             }
           }
@@ -284,10 +341,12 @@ HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spa
         }
        }
       }
-        HStack(width: vm.tableWidth, height: Metric.space32, spacing: Metric.space8, alignment: .center) {
+        HStack(width: vm.tableWidth, height: vm.storageFooterHeight, visible: vm.storageFooterHeight > 0,
+               spacing: Metric.space8, alignment: .center) {
             Label(id: "storage-status", visible: !vm.fileControlsVisible, text: vm.status, style: .caption)
             Label(id: "storage-files-summary", visible: vm.fileControlsVisible, text: vm.filesSummary, style: .caption)
             Label(text: vm.activity, style: .caption)
+            Label(visible: vm.hasErrors, text: vm.currentError, style: .caption)
             LabelButton(text: "Previous", visible: vm.canPrevious, onClick: vm.previous)
             LabelButton(text: "Next", visible: vm.canNext, onClick: vm.next)
             LabelButton(text: "Reconnect", visible: vm.canReconnect, onClick: vm.reconnect)
@@ -303,6 +362,18 @@ HStack(id: "storage-main", width: vm.storageWidth, height: vm.storageHeight, spa
                       height: vm.quickPreviewImageHeight, fit: .Contain, allowEmpty: true, accessibilityName: vm.inspectorTitle)
                 Label(visible: !vm.inspectorHasPreview, text: "A content preview is unavailable. Open the file to view its contents.",
                       style: .description)
+            }
+        }
+        Modal(id: "history-information", title: vm.inspectorTitle, open: vm.historyInfoOpen, showIcon: false,
+              buttonCount: 1, primaryText: "Close", onPrimaryClicked: vm.closeHistoryInformation,
+              onCanceled: vm.closeHistoryInformation, onClosed: vm.closeHistoryInformation) {
+            VStack(spacing: Metric.space8, alignment: .leading) {
+                Label(text: vm.inspectorDisplayKind, style: .body)
+                Label(text: vm.inspectorDisplaySize, style: .body)
+                Label(text: vm.inspectorCreated, style: .caption)
+                for (detail in vm.inspectorExtraRows, key: detail.id, spacing: Metric.space0) {
+                    Label(text: detail.label + ": " + detail.value, style: .body)
+                }
             }
         }
         Modal(title: "Rename", open: vm.renameOpen, showIcon: false, buttonCount: 2,

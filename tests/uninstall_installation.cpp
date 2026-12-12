@@ -15,6 +15,11 @@ int main() {
         if (!mac.ok || mac.productRoot != root || mac.selfPackage != root / "Uninstaller.app" ||
             mac.societyExecutable != root / "Society.app" / "Contents" / "MacOS" / "Society" || mac.packages.size() != 3)
             throw std::runtime_error("macOS product layout is incorrect");
+        const auto branded = installationLayout(DesktopPlatform::MacOS, macSelf, "iisacc Society.app");
+        if (!branded.ok || branded.societyExecutable != root / "iisacc Society.app/Contents/MacOS/Society" ||
+            branded.packages.front() != root / "iisacc Society.app" ||
+            installationLayout(DesktopPlatform::MacOS, macSelf, "../Other.app").ok)
+            throw std::runtime_error("branded macOS layout or name validation is incorrect");
         const auto winSelf = root / "Uninstaller.exe" / "bin" / "Uninstaller.exe";
         const auto win = installationLayout(DesktopPlatform::Windows, winSelf);
         if (!win.ok || win.productRoot != root || win.selfPackage != root / "Uninstaller.exe" ||

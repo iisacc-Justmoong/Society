@@ -93,8 +93,12 @@ std::optional<VerifiedLicense> decode(const QByteArray &jws, const TrustedKeys &
     out.serverTime = parseTime(p.value("serverTime"));
     out.refreshAfter = parseTime(p.value("refreshAfter"));
     out.validUntil = parseTime(p.value("validUntil"));
+    // A signed not-owned response intentionally has no license object. It is
+    // still an authoritative denial and permits the product's local trial.
+    const bool validLicense=p.value("license").isObject() ||
+        (out.decision=="not_owned" && p.value("license").isNull());
     if (p.value("v").toInt() < 1 || p.value("iss").toString().isEmpty() || out.decision.isEmpty()
-        || out.restrictedReason.isEmpty() || !p.value("license").isObject()) {
+        || out.restrictedReason.isEmpty() || !validLicense) {
         fail(error, "invalid_payload"); return std::nullopt;
     }
     if (out.verifiedAt <= 0 || out.refreshAfter < out.verifiedAt || out.validUntil < out.refreshAfter) {
@@ -155,6 +159,11 @@ QJsonObject VerifyRequest::toJson() const {
                   {"sessionId", sessionId}, {"platform", platform}, {"edition", edition},
                   {"appVersion", appVersion}, {"nonce", nonce}};
     if (!installationId.isEmpty()) o.insert("installationId", installationId);
+    if (accountTrial) {
+        o.insert("accountTrial", true);
+        if (trialEvidence) o.insert("trialEvidence", QJsonObject{{"expiresAt",double(trialEvidence->expiresAt)},
+            {"closed",trialEvidence->closed},{"subject",trialEvidence->subject}});
+    }
     return o;
 }
 QString VerifyRequest::validationError() const {
@@ -166,6 +175,11 @@ QString VerifyRequest::validationError() const {
     if (edition == "store" && platform != "windows") return "store_requires_windows";
     if (!validAppVersion(appVersion)) return "invalid_app_version";
     if (!nonceRe.match(nonce).hasMatch()) return "invalid_nonce";
+    static const QRegularExpression subjectRe("\\A[A-Za-z0-9_-]{1,128}\\z");
+    if (trialEvidence && (!accountTrial || trialEvidence->expiresAt <= 30 * 86400 ||
+        trialEvidence->expiresAt > 9007199254740991LL ||
+        (!trialEvidence->subject.isEmpty() && !subjectRe.match(trialEvidence->subject).hasMatch())))
+        return "invalid_trial_evidence";
     if (QJsonDocument(toJson()).toJson(QJsonDocument::Compact).size() > 4096) return "request_too_large";
     return {};
 }
@@ -259,6 +273,15 @@ LicenseStatus computeStatus(const VerificationRecord &r, const Clock &clock) {
     // A 2.x request stays decision=licensed with restrictedReason=major_not_covered: never judge by decision alone.
     // Equally, a non-licensed decision with reason "none" is inconsistent and restricts.
     if (r.license.decision != "licensed" && s.restrictedReason == "none") s.restrictedReason = QStringLiteral("not_owned");
+    const auto details=r.license.payload.value("license").toObject();
+    if (r.license.decision=="licensed" && s.restrictedReason=="none" && details.value("license_type")=="annual"
+        && details.value("status_reason")!="past_due") {
+        // The signed paid-through bound still applies while offline; the
+        // verification's seven-day grace must never extend an annual license.
+        const auto paidThrough=parseTime(details.value("paid_through"));
+        const auto effectiveNow=std::max(wall,r.receivedWallMs+elapsed)/1000;
+        if (paidThrough<=0 || effectiveNow>=paidThrough) s.restrictedReason="annual_expired";
+    }
     s.restricted = s.restrictedReason != "none";
     return s;
 }
@@ -300,6 +323,33 @@ bool LicenseVerifier::setClientInfo(const QString &edition, const QString &appVe
         rerunAfterFlight_ = true;   // the request in flight carries other client info
     }
     return true;
+}
+
+void LicenseVerifier::setAccountTrial(bool required, std::optional<TrialEvidence> evidence, QString subject) {
+    const bool changed=required!=accountTrial_ || evidence!=trialEvidence_ || subject!=trialSubject_;
+    accountTrial_=required;trialEvidence_=std::move(evidence);trialSubject_=std::move(subject);
+    if (!changed || !started_ || !trialSyncPending()) return;
+    if (inFlight_) rerunAfterFlight_=true;
+    else if (!paused_) scheduleAt(clock_->wallMs());
+}
+
+bool LicenseVerifier::trialSyncPending() const {
+    if (!accountTrial_) return false;
+    if (!record_.valid()) return true;
+    const auto payload=record_.license.payload;
+    if (payload.contains("accountSubject") && payload.value("accountSubject").toString()!=trialSubject_) return true;
+    // A legacy paid token remains usable while the service is being upgraded,
+    // unless a local trial record still needs to be imported.
+    if (record_.license.decision!="not_owned" && !trialEvidence_) return false;
+    if (trialSubject_.isEmpty() || payload.value("accountSubject").toString()!=trialSubject_ ||
+        !payload.value("accountTrial").isObject()) return true;
+    const auto trial=payload.value("accountTrial").toObject();
+    const auto expires=parseTime(trial.value("expiresAt"));
+    if (expires<=0 || !trial.value("closed").isBool() || !trial.value("majorVersion").isDouble() ||
+        trial.value("majorVersion").toInt(-1)!=appVersion_.section('.',0,0).toInt()) return true;
+    if (trialEvidence_ && (expires>trialEvidence_->expiresAt ||
+        (trialEvidence_->closed && !trial.value("closed").toBool()))) return true;
+    return false;
 }
 
 void LicenseVerifier::start(bool randomInitialDelay) {
@@ -387,6 +437,7 @@ void LicenseVerifier::run() {
     }
     VerifyRequest request{productId_, context->deviceId, context->deviceType, context->appId, context->sessionId,
                           currentPlatform(), edition_, appVersion_, randomNonce(), context->installationId};
+    request.accountTrial=accountTrial_;request.trialEvidence=trialEvidence_;
     if (const auto problem = request.validationError(); !problem.isEmpty()) {
         qCWarning(lcLicenseVerify) << "license verify request rejected locally" << productId_ << problem;
         lastFailure_ = "client"; retryAtMs_ = 0; emitIfChanged(); return;
@@ -421,7 +472,8 @@ void LicenseVerifier::finished(const VerifyRequest &request, const HttpResult &r
         verifiedAppVersion_ = request.appVersion;
         lastFailure_.clear(); backoffStep_ = 0; blockedUntilMs_ = 0;
         save();
-        scheduleNext();
+        if (trialSyncPending()) {lastFailure_="trial_sync";scheduleBackoff();}
+        else scheduleNext();
         break;
     }
     case 400:

@@ -1,5 +1,6 @@
 #include "NativePhotoView.h"
-#include "PhotosView.generated.h"
+#include "NativePhotoGalleryControls.h"
+#include "StoragePhotos.generated.h"
 #include <iiGUI/CompiledViewSource.h>
 #include <QFile>
 #include <QJsonDocument>
@@ -29,7 +30,9 @@ bool loadCatalog(lvui::native::AppStrings &strings,const char *language) {
     return bool(strings.replace_catalog(locale.toStdString(),std::move(entries)));
 }
 }
-NativePhotoView makeNativePhotoView(PhotoPreviewResolver::Loader loader) {
+NativePhotoView makeNativePhotoView(PhotoPreviewResolver::Loader loader,
+                                    std::function<std::vector<std::string>()> clipboardFiles,
+                                    std::function<void()> openMenu) {
     using namespace iiPhotoLibrary::presentation;
     auto model=std::make_shared<PhotoViewModel>();
     model->hide();
@@ -40,11 +43,20 @@ NativePhotoView makeNativePhotoView(PhotoPreviewResolver::Loader loader) {
     auto previews=std::make_shared<PhotoPreviewResolver>(PhotoPreviewResolver::Limits{.entries=256,.bytes=64ull*1024*1024},std::move(loader));
     auto images=std::make_shared<lvui::native::ImageServices<ii::gui::RasterImage>>();
     images->resolver.set(previews);
-    auto source=ii::gui::compiled_view_source([model,strings,images](ii::gui::WidgetBuilder &widgets) {
+    auto source=ii::gui::compiled_view_source([model,strings,images,clipboardFiles=std::move(clipboardFiles),
+                                               openMenu=std::move(openMenu)](ii::gui::WidgetBuilder &widgets) {
+        NativePhotoGalleryControls actions;
+        actions.canPaste=bool(clipboardFiles);
+        if (openMenu) actions.showMenu=openMenu;
+        actions.showInformation=[model] {showNativePhotoInformation(*model);};
+        actions.paste=[model,clipboardFiles] {
+            if (clipboardFiles) pasteNativePhotoFiles(*model,clipboardFiles());
+        };
         const auto factories=lvui::native::BackendFactories{}.with_app_strings(strings)
             .with<PhotoBackend>([model]{return PhotoBackend(model);})
+            .with<NativePhotoGalleryControls>([actions]{return actions;})
             .with<std::shared_ptr<lvui::native::ImageServices<ii::gui::RasterImage>>>([images]{return images;});
-        return lvui_generated::PhotosView::build_window_content(widgets,{}, {},nullptr,factories);
+        return lvui_generated::StoragePhotos::build(widgets,{}, {},nullptr,factories);
     });
     return {std::move(model),std::move(previews),std::move(source)};
 }

@@ -3,7 +3,10 @@
 #include "PhotoPreviewResolver.h"
 #include <iiGUI>
 #include <iiPhotoLibrary/PhotoViewModel.h>
+#include <functional>
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace society::native {
 /// The host constructs and destroys this bundle on its iiGUI thread. The
@@ -13,7 +16,10 @@ struct NativePhotoView final {
     std::shared_ptr<PhotoPreviewResolver> previews;
     std::shared_ptr<ii::gui::NativeViewSource> source;
 };
-/// Builds the SDK's unchanged LVUI photo view with host-supplied I/O. Throws
-/// if the packaged, version-matched localization catalog is invalid.
-NativePhotoView makeNativePhotoView(PhotoPreviewResolver::Loader loader);
+/// Builds Society's LVUI composition around the SDK model and host-supplied I/O.
+/// The optional clipboard callback is invoked only after an explicit Paste.
+/// Throws if the packaged, version-matched localization catalog is invalid.
+NativePhotoView makeNativePhotoView(PhotoPreviewResolver::Loader loader,
+    std::function<std::vector<std::string>()> clipboardFiles = {},
+    std::function<void()> openMenu = {});
 }

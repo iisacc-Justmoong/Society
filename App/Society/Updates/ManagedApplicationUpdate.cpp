@@ -56,7 +56,7 @@ ManagedApplicationUpdateResult scheduleManagedApplicationUpdate(
         ApplicationUpdateJob job{*gate, request.installed, staged, request.prepared.product,
             request.bundleIdentifier, request.developerTeam, request.prepared.baseVersion, request.prepared.version,
             {request.prepared.baseImageSize, request.prepared.baseImageSha256},
-            {request.prepared.imageSize, request.prepared.imageSha256}, request.unit};
+            {request.prepared.imageSize, request.prepared.imageSha256}, request.unit, request.finalInstalled};
         const auto scheduled = schedule_application_update(job, services.callbacks);
         if (scheduled == ApplicationUpdateOutcome::recovery_required) {
             durable = true;

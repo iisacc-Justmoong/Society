@@ -50,7 +50,7 @@ public:
         EnvironmentAppsModel model({}, packageOnlyCatalog(), Platform::MacOSArm64,
             [&opened](const QUrl &url) { opened.append(url); return true; },
             [](const QString &) { return QString{}; });
-        for (const auto &id : {QStringLiteral("congregation"), QStringLiteral("dreamscapes")}) {
+        for (const auto &id : {QStringLiteral("congregation")}) {
             const auto app = entry(model, id);
             CTEST_CHECK(!app.value("installed").toBool());
             CTEST_CHECK(app.value("actionEnabled").toBool());
@@ -58,9 +58,10 @@ public:
             CTEST_COMPARE(app.value("license").toString(), QString("License not verified"));
             CTEST_CHECK(model.open(id));
         }
+        CTEST_CHECK(!model.open(QStringLiteral("dreamscapes")));
+        CTEST_CHECK(!entry(model, "dreamscapes").value("actionEnabled").toBool());
         CTEST_COMPARE(opened, (QList<QUrl>{
-            QUrl("https://downloads.iisacc.com/archive/congregation/macos-arm64/0.2.0/Congregation.pkg"),
-            QUrl("https://downloads.iisacc.com/archive/dreamscapes/macos-arm64/0.2.1/iisacc-Dreamscapes-0.2.1-macos-arm64.pkg")}));
+            QUrl("https://downloads.iisacc.com/archive/congregation/macos-arm64/0.2.0/Congregation.pkg")}));
     }
 
     void installedProductsRetainOpenAndOfferSeparateDownloads()
@@ -73,22 +74,24 @@ public:
             CTEST_CHECK(entry(model, id).value("installed").toBool());
             CTEST_COMPARE(entry(model, id).value("action").toString(), QString("Open"));
             const auto installer = entry(model, id + QStringLiteral(".installer"));
-            CTEST_CHECK(!installer.isEmpty());
-            CTEST_CHECK(!installer.value("installed").toBool());
-            CTEST_CHECK(installer.value("actionEnabled").toBool());
-            CTEST_COMPARE(installer.value("action").toString(), QString("Download"));
+            if (id == QStringLiteral("dreamscapes")) CTEST_CHECK(installer.isEmpty());
+            else {
+                CTEST_CHECK(!installer.isEmpty());
+                CTEST_CHECK(!installer.value("installed").toBool());
+                CTEST_CHECK(installer.value("actionEnabled").toBool());
+                CTEST_COMPARE(installer.value("action").toString(), QString("Download"));
+            }
             const auto version = id == QStringLiteral("congregation") ? QStringLiteral("0.2.0") : QStringLiteral("0.2.1");
             CTEST_COMPARE(entry(model, id).value("publishedVersion").toString(), version);
             CTEST_CHECK(!entry(model, id).value("minimumSystemVersion").toString().isEmpty());
-            CTEST_CHECK(installer.value("status").toString().contains(version));
+            if (!installer.isEmpty()) CTEST_CHECK(installer.value("status").toString().contains(version));
             CTEST_CHECK(model.open(id)); // The injected opener records the path; no app is launched.
-            CTEST_CHECK(model.open(id + QStringLiteral(".installer")));
+            CTEST_CHECK(model.open(id + QStringLiteral(".installer")) == (id != QStringLiteral("dreamscapes")));
         }
-        CTEST_COMPARE(opened.size(), 4);
+        CTEST_COMPARE(opened.size(), 3);
         CTEST_COMPARE(opened[0], QUrl::fromLocalFile("/Applications/Congregation.app"));
         CTEST_CHECK(opened[1].toString().contains(QStringLiteral("/congregation/")));
         CTEST_COMPARE(opened[2], QUrl::fromLocalFile("/Applications/Dreamscapes.app"));
-        CTEST_CHECK(opened[3].toString().contains(QStringLiteral("/dreamscapes/")));
     }
 
     void rejectsUnpublishedInvalidAndCrossPlatformPackages()
@@ -159,8 +162,11 @@ public:
             const auto app = entry(model, id);
             if (app.value("installed").toBool()) {
                 const auto download = entry(model, id + QStringLiteral(".installer"));
-                CTEST_COMPARE(download.value("action").toString(), QString("Download"));
-                CTEST_CHECK(download.value("actionEnabled").toBool());
+                if (id == QStringLiteral("dreamscapes")) CTEST_CHECK(download.isEmpty());
+                else {
+                    CTEST_COMPARE(download.value("action").toString(), QString("Download"));
+                    CTEST_CHECK(download.value("actionEnabled").toBool());
+                }
             } else {
                 CTEST_COMPARE(app.value("action").toString(), QString("Install"));
                 CTEST_CHECK(app.value("managedInstallAvailable").toBool());

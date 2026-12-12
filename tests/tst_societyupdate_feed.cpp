@@ -64,9 +64,13 @@ private slots:
         QVERIFY(!server.updateRequests.last().contains("releaseChannel"));
         feed.cancel(); QTest::qWait(30); QVERIFY(!finished);
         server.updateHang = false; finished = false;
+        const auto beforeDreamscapes = server.updateRequests.size();
         feed.check("dreamscapes", "macos-arm64", "0.1.1", [&](auto body, auto) { value = std::move(body); finished = true; });
+        QVERIFY(finished); QVERIFY(!value); QCOMPARE(server.updateRequests.size(), beforeDreamscapes);
+        finished = false;
+        feed.check("congregation", "macos-arm64", "0.1.1", [&](auto body, auto) { value = std::move(body); finished = true; });
         QTRY_VERIFY(finished); QVERIFY(value);
-        QCOMPARE(server.updateRequests.last().value("productId").toString(), QString("dreamscapes"));
+        QCOMPARE(server.updateRequests.last().value("productId").toString(), QString("congregation"));
         QCOMPARE(server.updateRequests.last().value("currentVersion").toString(), QString("0.1.1"));
         const auto count = server.updateRequests.size();
         finished = false;

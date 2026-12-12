@@ -1,4 +1,5 @@
 #include "ProductUpdateTargets.h"
+#include "Shared/InstalledProductName.h"
 
 #include <algorithm>
 
@@ -41,15 +42,21 @@ std::vector<ProductUpdateTarget> selectProductUpdateTargets(const std::vector<Pr
         if (registered.empty() || (!candidate.bundleId.empty() && candidate.bundleId != registered)) continue;
         if (candidate.id == "society") {
             if (candidate.name != "Society" || societyApplication.empty() ||
-                candidate.observedPath != societyApplication || !societyApplication.ends_with("/Society.app")) continue;
+                candidate.observedPath != societyApplication ||
+                (!societyApplication.ends_with("/Society.app") && !societyApplication.ends_with("/iisacc Society.app"))) continue;
             targets.push_back({candidate.id, candidate.name, registered, std::string(societyApplication)});
             continue;
         }
         auto path = std::string(applications) + "/" + candidate.name + ".app";
-        if (!userApplications.empty() &&
-            (candidate.observedPath == std::string(userApplications) + "/" + candidate.name + ".app" ||
-             candidate.observedPath == std::string(userApplications) + "/iisacc/" + candidate.name + ".app"))
-            path = candidate.observedPath;
+        for (const auto &bundle : society::products::bundleNames(candidate.name)) {
+            if (candidate.observedPath == std::string(applications) + "/" + bundle ||
+                (!userApplications.empty() &&
+                 (candidate.observedPath == std::string(userApplications) + "/" + bundle ||
+                  candidate.observedPath == std::string(userApplications) + "/iisacc/" + bundle))) {
+                path = candidate.observedPath;
+                break;
+            }
+        }
         if (!candidate.observedPath.empty() && candidate.observedPath != path) continue;
         targets.push_back({candidate.id, candidate.name, registered, std::move(path)});
     }

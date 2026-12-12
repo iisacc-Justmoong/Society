@@ -48,7 +48,7 @@ struct FakeServer {
     char seed = '2';
     QJsonObject payloadFor(const QJsonObject &r) const {
         const auto t = clock->wallMs() / 1000;
-        return {{"v", 1}, {"iss", "https://iisacc.com"}, {"aud", "society-daemon"}, {"productId", r["productId"]},
+        QJsonObject result{{"v", 1}, {"iss", "https://iisacc.com"}, {"aud", "society-daemon"}, {"productId", r["productId"]},
                 {"deviceId", r["device"].toObject()["id"]}, {"installationId", r["installationId"]}, {"sessionId", r["sessionId"]},
                 {"nonce", nonceOverride.isEmpty() ? r["nonce"].toString() : nonceOverride}, {"edition", r["edition"]},
                 {"appVersion", r["appVersion"]}, {"decision", decision}, {"restrictedReason", reason},
@@ -56,6 +56,14 @@ struct FakeServer {
                                         {"license_scope", "1.x"}, {"paid_through", double(t + 300 * 86400)}}},
                 {"accountAppAccess", true}, {"serverTime", double(t)}, {"verifiedAt", double(t)},
                 {"refreshAfter", double(t + 86400)}, {"validUntil", double(t + 7 * 86400)}};
+        if (r["accountTrial"].toBool()) {
+            const auto evidence=r["trialEvidence"].toObject();
+            const auto expiry=evidence.isEmpty()?t+30*86400:qint64(evidence["expiresAt"].toDouble());
+            result["accountSubject"]="fixture-owner";
+            result["accountTrial"]=QJsonObject{{"majorVersion",r["appVersion"].toString().section('.',0,0).toInt()},
+                                               {"expiresAt",double(expiry)},{"closed",evidence["closed"].toBool()}};
+        }
+        return result;
     }
     HttpResult ok(const QJsonObject &r) const {
         QJsonObject env{{"verification", QString::fromLatin1(sign(payloadFor(r), kid, seed))},
@@ -103,6 +111,53 @@ class LicenseVerificationTests : public QObject {
         QVERIFY(r["nonce"].toString().size() >= 16);
         QCOMPARE(v->status().state, QString("verified"));
         QCOMPARE(v->localToken().split('.').size(), 3);   // raw server JWS, relayed unchanged
+    }
+    void signedNonOwnerWithNullLicenseIsAccepted() {
+        VerifyRequest request{"dreamscapes", QString(64,'a'), "desktop", "com.iisacc.society", "session-1",
+                              currentPlatform(), "direct", "1.2.0", "nonce-nonce-nonce-1", {}};
+        auto p=server.payloadFor(request.toJson());p["decision"]="not_owned";p["restrictedReason"]="not_owned";p["license"]=QJsonValue::Null;
+        const auto body=QJsonDocument(QJsonObject{{"verification",QString::fromLatin1(sign(p))}}).toJson();
+        const auto verified=verifyResponse(body,request,testKeys());
+        QVERIFY(verified);QCOMPARE(verified->decision,QString("not_owned"));
+        p["decision"]="licensed";p["restrictedReason"]="none";
+        const auto invalid=QJsonDocument(QJsonObject{{"verification",QString::fromLatin1(sign(p))}}).toJson();
+        QVERIFY(!verifyResponse(invalid,request,testKeys()));
+    }
+    void annualPaidThroughBoundsOfflineAccess() {
+        server.respond=[this](const QJsonObject &request) {
+            auto p=server.payloadFor(request);auto license=p["license"].toObject();
+            license["paid_through"]=double(clock.wallMs()/1000+10);p["license"]=license;
+            return HttpResult{200,QJsonDocument(QJsonObject{{"verification",QString::fromLatin1(sign(p))}}).toJson(),-1};
+        };
+        auto v=make();startAndVerify(*v);QVERIFY(!v->status().restricted);
+        clock.advance(10'000);QVERIFY(v->status().restricted);
+        QCOMPARE(v->status().restrictedReason,QString("annual_expired"));
+    }
+    void signedDunningRemainsLicensed() {
+        server.respond=[this](const QJsonObject &request) {
+            auto p=server.payloadFor(request);auto license=p["license"].toObject();
+            license["paid_through"]=double(clock.wallMs()/1000-60);license["status_reason"]="past_due";p["license"]=license;
+            return HttpResult{200,QJsonDocument(QJsonObject{{"verification",QString::fromLatin1(sign(p))}}).toJson(),-1};
+        };
+        auto v=make();startAndVerify(*v);QVERIFY(!v->status().restricted);
+    }
+    void accountTrialMigratesBeforeRelayingAnUnownedToken() {
+        server.decision="not_owned";server.reason="not_owned";
+        auto v=make();startAndVerify(*v);
+        QCOMPARE(server.requests.size(),1);
+        const qint64 expiry=clock.wallMs()/1000+10*86400;
+        v->setAccountTrial(true,TrialEvidence{expiry,true,{}},"fixture-owner");
+        QVERIFY(v->trialSyncPending());
+        QTRY_VERIFY(server.requests.size()>=2);
+        QTRY_VERIFY(!v->trialSyncPending());
+        const auto request=server.requests.last();
+        QVERIFY(request["accountTrial"].toBool());
+        const auto evidence=request["trialEvidence"].toObject();
+        QCOMPARE(qint64(evidence["expiresAt"].toDouble()),expiry);
+        QVERIFY(evidence["closed"].toBool());
+        QCOMPARE(v->record().license.payload["accountSubject"].toString(),QString("fixture-owner"));
+        v->setAccountTrial(true,std::nullopt,"other-owner");
+        QVERIFY(v->trialSyncPending());
     }
     void everyDecisionAndReason_data() {
         QTest::addColumn<QString>("decision"); QTest::addColumn<QString>("reason");

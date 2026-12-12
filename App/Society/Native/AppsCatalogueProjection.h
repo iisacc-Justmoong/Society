@@ -22,6 +22,10 @@ struct AppsCatalogueInput final {
     QHash<QString, QString> updateVersions;
     QString systemVersion;
     bool includeSociety = false;
+    // A local release source is explicitly selected and independently verified;
+    // it does not provide automatic access to the publisher's download host.
+    bool dreamscapesUsesUserSource = false;
+    bool dreamscapesUserSourceReady = false;
 };
 
 /// Projects the existing catalogue into 0.1.0 product values. This object

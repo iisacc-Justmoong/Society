@@ -69,6 +69,7 @@ society_stage_macos_uninstaller(SocietyUninstaller
             info = plistlib.load(stream)
             self.assertEqual(info["IISaccSocietyUpdateWorker"], 1)
             self.assertEqual(info["IISaccSocietyPackageWorker"], 2)
+            self.assertEqual(info["IISaccSocietyRestartWorker"], 1)
         with (build / "SocietyDaemon.app/Contents/Info.plist").open("rb") as stream:
             self.assertEqual(plistlib.load(stream)["IISaccSocietyPackageGate"], 2)
         return source

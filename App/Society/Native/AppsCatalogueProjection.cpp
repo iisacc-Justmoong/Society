@@ -35,8 +35,9 @@ std::vector<AppsMainProduct> AppsCatalogueProjection::execute(const AppsCatalogu
             unsupportedSystem = minimum.isNull() || current.isNull() || QVersionNumber::compare(current, minimum) < 0;
             available = available && !unsupportedSystem;
         }
+        const bool userSource = id == QLatin1String("dreamscapes") && input.dreamscapesUsesUserSource;
         auto update = installed ? input.updateVersions.value(id) : QString{};
-        if (installed && update.isEmpty()) {
+        if (installed && update.isEmpty() && !userSource) {
             const auto local = strictVersion(input.installedVersions.value(id), 3);
             const auto publishedText = value.value("publishedVersion").toString();
             const auto published = strictVersion(publishedText, 3);
@@ -46,15 +47,21 @@ std::vector<AppsMainProduct> AppsCatalogueProjection::execute(const AppsCatalogu
                 QVersionNumber::compare(system, minimum) >= 0 && QVersionNumber::compare(published, local) > 0)
                 update = publishedText;
         }
-        const auto action = !update.isEmpty() ? QStringLiteral("Update") : installed
+        // Existing users must still be able to open the installed app before
+        // they configure a user-owned release source through the CLI.
+        const bool chooseSource = userSource && !input.dreamscapesUserSourceReady && !installed;
+        if (userSource) available = !unsupportedSystem;
+        const auto action = chooseSource ? QStringLiteral("Choose release folder") : !update.isEmpty() ? QStringLiteral("Update") : installed
             ? (id == QLatin1String("society") ? QString{} : QStringLiteral("Open"))
             : available ? QStringLiteral("Install") : QString{};
-        const auto status = !update.isEmpty() ? QStringLiteral("Update %1 available").arg(update) : installed ? QStringLiteral("Installed") : available ? QStringLiteral("Available")
+        const auto status = chooseSource ? QStringLiteral("Choose your release folder") : !update.isEmpty() ? QStringLiteral("Update %1 available").arg(update) : installed ? QStringLiteral("Installed") : available ? QStringLiteral("Available")
             : unsupportedSystem ? QStringLiteral("Requires macOS %1 or later").arg(minimumText) : QStringLiteral("Not available");
         products.push_back({id.toStdString(), value.value("name").toString().toStdString(),
             value.value("description").toString().toStdString(), status.toStdString(), action.toStdString(),
             value.value("publisher").toString().toStdString(), installed, available, input.icons.value(id)});
         products.back().updateAvailable = !update.isEmpty();
+        products.back().chooseReleaseSource = chooseSource;
+        products.back().canChooseReleaseSource = userSource && installed;
     }
     return products;
 }

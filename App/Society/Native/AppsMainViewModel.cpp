@@ -53,7 +53,15 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
             if (phase_ == AppsInstallPhase::downloading) return {Effect::cancel, selected->id};
             if (phase_ == AppsInstallPhase::handedOff || phase_ == AppsInstallPhase::storeOpened) return {Effect::refresh, selected->id};
         }
-        return {selected->updateAvailable ? Effect::update : selected->installed ? Effect::open : Effect::install, selected->id};
+        return {selected->chooseReleaseSource ? Effect::chooseReleaseSource : selected->updateAvailable ? Effect::update
+                                              : selected->installed ? Effect::open : Effect::install, selected->id};
+    }
+    if (command.kind == Kind::chooseReleaseSource) {
+        if (uninstallConfirmOpen.get() || busyNow()) return {};
+        const auto selected = std::find_if(visibleProducts.get().begin(), visibleProducts.get().end(),
+            [&](const auto &product) { return product.id == selectedId.get(); });
+        return selected != visibleProducts.get().end() && selected->canChooseReleaseSource
+            ? AppsMainEffect{Effect::chooseReleaseSource, selected->id} : AppsMainEffect{};
     }
     if (command.kind == Kind::refresh) return {Effect::refresh, {}};
     if (command.kind == Kind::accountAction)
@@ -130,6 +138,7 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
     case Kind::dismissNotification: (void)feed_.dismiss(command.id); break;
     case Kind::clearNotifications: (void)feed_.clear(); break;
     case Kind::primaryAction:
+    case Kind::chooseReleaseSource:
     case Kind::refresh:
     case Kind::accountAction:
     case Kind::requestUninstall:
@@ -198,24 +207,30 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
         : hasItem && found->available ? "After verification, follow any system authorization prompts."
         : "Availability depends on the published release and platform.";
     std::string action = hasItem ? found->action : "";
+    if (hasItem && found->chooseReleaseSource) {
+        explanation = "Choose your own folder containing the signed Dreamscapes release.";
+        footnote = "Society verifies the publisher and release files before using them.";
+    }
     if (hasItem && found->updateAvailable) {
         explanation = "A newer release is available for this device.";
-        footnote = found->id == "society" ? "Quit Society after scheduling the update to let it finish."
-                                          : "Quit the app before Society applies its update.";
+        footnote = found->id == "society" ? "Society will close and reopen to finish the update."
+                                          : "Society will close and reopen the app to apply its update.";
     }
     bool showAction = hasItem && found->available && !found->action.empty();
     const bool busy = phase_ == AppsInstallPhase::checkingUpdate || phase_ == AppsInstallPhase::downloading || phase_ == AppsInstallPhase::verifying ||
         phase_ == AppsInstallPhase::installing || phase_ == AppsInstallPhase::removing || phase_ == AppsInstallPhase::handingOff;
     uninstallVisible.set(hasItem && found->installed && !busy &&
                          (found->id == "congregation" || found->id == "dreamscapes"));
+    chooseReleaseSourceVisible.set(hasItem && found->canChooseReleaseSource && !busy);
     if (hasItem && found->id == operationId_) {
         switch (phase_) {
         case AppsInstallPhase::checkingUpdate:
             status = "Checking for updates"; explanation = "Checking the current release before retrying.";
             footnote = "No application files have been changed yet."; action.clear(); showAction = false; break;
         case AppsInstallPhase::downloading:
-            status = operationMessage_; explanation = "Downloading the release for this device.";
-            footnote = "You can cancel while the download is in progress."; action = "Cancel"; showAction = true; break;
+            status = operationMessage_; explanation = found->id == "dreamscapes"
+                ? "Copying the release from your selected folder." : "Downloading the release for this device.";
+            footnote = "You can cancel while the transfer is in progress."; action = "Cancel"; showAction = true; break;
         case AppsInstallPhase::verifying:
             status = "Verifying app"; explanation = "Checking the downloaded application before installation.";
             footnote = "Installation starts only after verification succeeds."; action.clear(); showAction = false; break;
@@ -237,8 +252,12 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
             status = "Store opened"; explanation = operationMessage_;
             footnote = "Installation is confirmed only after this app is detected."; action = "Check again"; showAction = true; break;
         case AppsInstallPhase::failed:
+            if (found->chooseReleaseSource) {
+                status = "Release folder unavailable"; explanation = operationMessage_;
+                footnote = "Choose another signed release folder."; action = "Choose release folder"; showAction = found->available; break;
+            }
             status = found->updateAvailable ? "Update not completed" : "Installation failed"; explanation = operationMessage_;
-            footnote = found->updateAvailable ? "Quit the app before retrying. Installation is not yet confirmed."
+            footnote = found->updateAvailable ? "Check the app and try again. The update is not yet confirmed."
                 : found->installed ? "An app was found after the failed installation; check it before use."
                 : "Installation stops if verification or authorization fails.";
             action = found->updateAvailable ? "Try again" : found->installed ? "Open" : "Try again";

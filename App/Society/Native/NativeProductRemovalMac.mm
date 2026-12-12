@@ -117,7 +117,8 @@ ManagedProductRemovalResult removeNativeProduct(const NativeProductRemovalReques
             if (*expectedName == '\0' || target.name != expectedName || target.bundleId != registeredId ||
                 request.installedVersion.empty() || request.developerTeam.empty() ||
                 !bundle.is_absolute() || bundle.lexically_normal() != bundle ||
-                bundle.filename() != std::string(expectedName) + ".app" || !request.userApplications.is_absolute() ||
+                (bundle.filename() != std::string(expectedName) + ".app" &&
+                 bundle.filename() != std::string("iisacc ") + expectedName + ".app") || !request.userApplications.is_absolute() ||
                 (parent != fs::path("/Applications") && parent != request.userApplications &&
                  parent != request.userApplications / "iisacc")) return Result::invalid;
             std::error_code ec;
