@@ -2,6 +2,7 @@
 #include <iiJson>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 using ii::core::Value;
@@ -24,4 +25,10 @@ int main() {
     frames.reset(); std::string invalid("\0\0\0\x03",4); invalid += "bad";
     check(!frames.feed(invalid,output),"invalid JSON rejected");
     check(!BackendFrames::encode(Value("non-object")),"non-object rejected");
+    const Value nested(Value::Object{{"label",Value("한글")},{"items",Value(Value::Array{
+        Value(std::numeric_limits<std::uint64_t>::max()),Value(true),Value()})}});
+    const auto roundtrip=BackendFrames::encode(nested); check(bool(roundtrip),"encode nested Core value");
+    frames.reset(); output.clear();
+    check(frames.feed(*roundtrip,output) && output.size()==1 && output.front()==nested,
+          "nested UTF-8 and unsigned integer survive the JSON boundary");
 }

@@ -5,7 +5,7 @@
 #include <QJsonDocument>
 #include <QNetworkReply>
 #include <QRegularExpression>
-#ifndef SOCIETY_HEADLESS
+#if !defined(SOCIETY_HEADLESS) && defined(IISDK_IMPORT_IIACCOUNTMANAGER_QUICK)
 #include <QCoreApplication>
 #include <iiAccountManager>
 static void registerSocietyAccountViews() { iisacc::accounts::registerAccountViews(); }

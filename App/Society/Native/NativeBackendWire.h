@@ -1,5 +1,5 @@
 #pragma once
-#include <iiJson>
+#include <iiSDKCore/Core/Value/Value.h>
 #include <cstddef>
 #include <optional>
 #include <string>

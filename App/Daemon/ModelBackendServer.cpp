@@ -32,6 +32,11 @@
 #include <algorithm>
 #include <utility>
 #include <cerrno>
+// Windows headers expose CreateDirectory as a macro, while the SDK uses it
+// as a scoped file-job kind. This translation unit does not call the macro.
+#ifdef CreateDirectory
+#undef CreateDirectory
+#endif
 #if defined(Q_OS_UNIX)
 #include <fcntl.h>
 #include <sys/file.h>

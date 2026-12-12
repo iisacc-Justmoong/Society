@@ -10,6 +10,7 @@
 #include "PhotosView.generated.h"
 #include <iiGUI>
 #include <iiPhotoLibrary>
+#include <iiPhotoLibrary/PhotoPresentationBridge.h>
 #include <QCoreApplication>
 #include <QDebug>
 #include <QEvent>

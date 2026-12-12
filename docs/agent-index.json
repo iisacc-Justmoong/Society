@@ -588,7 +588,7 @@
       "document_id": "urn:iisacc:document:347e69ba94b94b36a0f6f7e7fa27ce7c68d5cc09259b5828997e78e5fa8f1935",
       "source": "docs/WindowsValidation.md",
       "agent_json": "docs/WindowsValidation.agent.json",
-      "source_sha256": "481a8981e944d6e12da4a9b24ea8a833d0f447623c2e7c8494bb29028118e08b",
+      "source_sha256": "b47c59e8a9eb0df4d193020ecc1ee5581f41d2352a90ab15eae5c8a6a7ed8e83",
       "role": "guide"
     },
     {

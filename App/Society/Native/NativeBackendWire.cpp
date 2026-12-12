@@ -1,4 +1,6 @@
 #include "NativeBackendWire.h"
+#include <iiJson/CoreValue.h>
+#include <iiJson/Json.h>
 #include <algorithm>
 #include <cstdint>
 
@@ -7,7 +9,7 @@ std::optional<std::string> BackendFrames::encode(const ii::core::Value &object)
 {
     if (object.kind() != ii::core::ValueKind::object) return std::nullopt;
     ii::json::Limits limits; limits.output_bytes = maximum_body;
-    const auto body = ii::json::stringify(object, limits);
+    const auto body = ii::json::stringify(ii::json::interop::fromCore(object), limits);
     if (!body || body->empty() || body->size() > maximum_body) return std::nullopt;
     const auto size = static_cast<std::uint32_t>(body->size());
     std::string frame(4, '\0');
@@ -34,10 +36,10 @@ bool BackendFrames::feed(std::string_view bytes, std::vector<ii::core::Value> &m
         if (m_pending.size() != m_expected) continue;
         ii::json::Limits limits; limits.input_bytes = maximum_body;
         auto object = ii::json::parse(m_pending, limits);
-        if (!object || object->kind() != ii::core::ValueKind::object) {
+        if (!object || object->kind() != ii::json::ValueKind::object) {
             m_error = "Invalid backend JSON object."; return false;
         }
-        messages.push_back(std::move(*object)); m_pending.clear(); m_expected = 0;
+        messages.push_back(ii::json::interop::toCore(*object)); m_pending.clear(); m_expected = 0;
     }
     return true;
 }

@@ -1,6 +1,7 @@
 #include "PhotosView.generated.h"
 #include <iiGUI>
 #include <iiPhotoLibrary>
+#include <iiPhotoLibrary/PhotoPresentationBridge.h>
 #include <QGuiApplication>
 #include <QUrl>
 #include <algorithm>

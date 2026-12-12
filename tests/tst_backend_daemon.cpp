@@ -646,7 +646,16 @@ private slots:
         })(),30000);
         QCOMPARE(status.value("job").toObject().value("path").toString(),QStringLiteral("Files/renamed.txt"));
         QVERIFY(QFileInfo::exists(root+"/Files/renamed.txt")); QVERIFY(!QFileInfo::exists(file.fileName()));
-        QVERIFY(QDir().mkdir(root+"/Files/target"));
+        const auto created=request(observer,{{"id","create-target"},{"op","fileOperation"},{"container",root},
+                                             {"action","create-directory"},{"path","Files"},{"argument","target"}});
+        QVERIFY2(created.value("accepted").toBool(),qPrintable(created.value("error").toString()));
+        const auto createJobId=created.value("jobId").toString(); QVERIFY(!createJobId.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(([&]{
+            const auto reply=request(observer,{{"id",QUuid::createUuid().toString(QUuid::WithoutBraces)},
+                                               {"op","fileJobStatus"},{"container",root},{"jobId",createJobId}});
+            return reply.value("job").toObject().value("state").toString()=="succeeded";
+        })(),30000);
+        QVERIFY(QFileInfo(root+"/Files/target").isDir());
         const auto copied=request(observer,{{"id","copy-managed-file"},{"op","fileOperation"},{"container",root},
                                             {"action","copy"},{"path",root+"/Files/renamed.txt"},{"argument","Files/target"}});
         QVERIFY2(copied.value("accepted").toBool(),qPrintable(copied.value("error").toString()));

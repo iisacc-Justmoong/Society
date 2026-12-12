@@ -2,6 +2,8 @@
 
 ## 현재 Windows x64 빌드 진입점
 
+네이티브 앱 리소스의 화면·기기·데이터 열 아이콘은 기존 Society 배포본의 동일한 리소스에서 복원하여 저장소에 포함한다. 리소스 매니페스트의 모든 입력 파일과 SVG 유효성은 독립 검사로 확인한다.
+
 `resources/iiSDKBuilder/windows-x64.json`은 MSVC x64와 Ninja를 대상으로 하는 앱 빌드 구성이다. Workspace 루트에서 Windows x64 개발 환경과 대상용 SDK를 준비한 후 다음 명령을 사용한다.
 
 ```powershell
@@ -15,7 +17,14 @@ Windows 기본 빌드는 LVUI 네이티브 앱이며 `SOCIETY_BUILD_LEGACY_QML=O
 
 빌드 산출물과 로그는 프로젝트 `build/iiSDKBuilder/` 아래에 둔다. iiSDKBuilder 앱 트리는 데몬을 `Daemon.exe`로 내보내므로 앱의 기존 서비스 실행 경로에 필요한 `SocietyDaemon.exe`도 같은 빌드 출력 디렉터리에 둔다. 빌드 결과를 개발 환경에서 직접 실행할 때에는 빌더가 생성한 `build/iiSDKBuilder/kits/windows-x64/Release/prefix/iiSDKCore/bin`과 선택한 SDK 런타임 디렉터리가 PATH에 있어야 한다. 이 구성은 CTest 시험 모음, 앱 실행, 패키지 생성과 설치를 요청하지 않으며 기존 제품 업데이트 정책을 변경하지 않는다. Society의 기존 CMake 구성에는 iiGUI와 iiSDKCore의 호환성을 위한 작은 실행 프로브가 있으므로 실제 빌드 시 구성 단계에서 별도로 동작한다. Windows에서 Society Storage 네이티브 연결은 아직 명명된 파이프 어댑터가 없어 사용할 수 없고, Windows 제품 자동 업데이트와 재시작도 이 빌드 구성만으로 제공되지 않는다.
 
-이 구성에 대한 Windows 빌드 및 실행 결과는 아직 없다. 아래 내용은 이전 Windows 구성에 대한 기록으로, 새 MSVC/LVUI 빌드의 완료 근거가 아니다.
+2026-12-13에 Windows x64 MSVC Release 빌드와 별도로 조립한 사용자별 MSI를 검증하였다. 제품 버전은 0.1.8이며, 설치 관리자는 디지털 서명되지 않았다. 이 검증은 위 공통 빌드 명령이 설치 관리자를 자동 생성한다는 뜻이 아니다.
+
+- 선택한 SDK와 외부 런타임으로 앱, 데몬 및 제거기를 빌드하고 실행 파일 6개, DLL 85개와 플러그인 17개의 의존성 폐쇄를 검사하였다.
+- MSI로 사용자별 설치를 수행하고 설치 파일 409개의 해시를 패키지 원본과 비교하였다. 설치된 앱은 격리한 런타임 경로에서 실제 창을 표시한 뒤 정상 종료하였다. 데몬의 SQLite 및 TLS 런타임 검사와 설치된 제거기의 삭제 없는 미리보기도 통과하였다.
+- 네이티브 사진 표현기와 브리지 소비자 회귀 2건, 네이티브 계정 플랫폼 구성 11건과 백엔드 값 변환 회귀를 통과하였다. 이는 전체 제품 시험 모음이나 모든 사용자 기능의 통과를 의미하지 않는다.
+- Dokan 커널 드라이버 설치와 실제 드라이브 마운트, Windows Storage 명명된 파이프 연결, 제품 자동 업데이트, 모델 추론 및 GPU 백엔드는 이 검증 범위에 포함되지 않았다. 배포 시 외부 구성요소의 라이선스와 코드 서명 상태를 별도로 확인해야 한다.
+
+아래 내용은 이전 Windows 구성에 대한 기록으로, 새 MSVC/LVUI 빌드의 완료 근거가 아니다.
 
 Windows GUI 검증은 windows QPA를 사용한다. GUI fixture에도 실제 앱과 동일한 Society App QML 리소스를 포함하여 qmldir의 상대 경로를 유지한다. SDK 헤더 재빌드 검증은 CMake 경로를 POSIX 표기로 직렬화하고 플랫폼 실행 파일 확장자를 적용한다.
 
@@ -38,6 +47,19 @@ ModelPackagingController는 SDK의 네이티브 Windows 역슬래시 출력 경�
 Windows 런타임 선택은 네이티브 exe를 우선하며, 사용자 지정 shebang 스크립트는 명시된 Python 또는 Git Bash 인터프리터에 파일 경로와 인수를 별도로 전달한다. 실제 텐서 병합 테스트용 Python은 SOCIETY_MODEL_MERGE_TEST_PYTHON CMake 옵션으로 지정한다.
 
 파일 썸네일 검증은 실제 society-preview 이미지 provider URL과 SDK thumbnailUrl을 비교하며, 한글 및 # 문자가 포함된 PNG의 Image.Ready 상태를 함께 검사한다.
+
+Windows 헤더의 디렉터리 생성 매크로가 SDK 파일 작업 종류와 충돌하지 않도록
+데몬 구현에서 매크로를 해제한다. 파일 작업 회귀는 실제 데몬 요청으로 새 디렉터리를
+만든 뒤 해당 위치에 복사한다.
+네이티브 데몬 통신은 iiSDKCore 값과 독립된 iiJson 값 사이에서 애플리케이션 소유
+어댑터로 변환한다. 중첩 값과 UTF-8, 부호 없는 정수의 왕복을 프레임 검사에 포함한다.
+계정 QML 뷰 등록은 해당 Quick 구성요소가 연결된 경우에만 수행한다. 레거시 계정
+검사는 Quick 연결 시 QML 타입의 실제 등록 여부를 확인한다.
+레거시 계정 호스트에서만 사용하는 오버레이 전환기는 레거시 QML을 선택한 경우에만
+포함한다. 네이티브 앱의 계정 화면은 별도의 LVUI 계정 뷰를 계속 사용한다.
+사진 호환 표현기는 별도 SDK 패키지의 브리지 헤더를 직접 포함하며, 소비자 검사는
+실제 브리지 생성 계약과 표현기 동작을 함께 확인한다.
+표현기 회귀는 실패 원인을 표준 오류에 출력하고 정상 실패 코드로 종료한다.
 
 병합 결과의 output/base_model/cache_dir/additional_models 경로는 SDK 결과 검증 후 QML의 슬래시 표현으로 정규화한다. 실제 CPU 텐서 연산과 결과 재읽기 검증을 수행하는 집계 테스트의 전체 한도는 600초이며 개별 작업 제한은 유지한다.
 

@@ -13,6 +13,8 @@ society_use_local_macos_runtime_packages("${CMAKE_CURRENT_SOURCE_DIR}/resources/
 # supplies the selected target package through its isolated Core prefix.
 find_package(iiSDKCore 0.20 CONFIG REQUIRED)
 find_package(iiJson CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiJson")
+include(cmake/JsonCoreAdapter.cmake)
+society_require_json_core_adapter()
 option(SOCIETY_VERIFY_RUNTIME_ON_BUILD "Launch Society to verify the macOS bundle after building" OFF)
 option(SOCIETY_COMPILE_ONLY "Compile and link Society without staging runtime resources or packaging" OFF)
 if(SOCIETY_COMPILE_ONLY AND SOCIETY_VERIFY_RUNTIME_ON_BUILD)
@@ -705,7 +707,7 @@ if(APPLE AND NOT IOS)
 else()
     target_sources(Society PRIVATE App/Society/Native/NativeFileOpenUnsupported.cpp)
 endif()
-target_link_libraries(Society PRIVATE iiJson::iiJson iiNetwork::iiNetwork)
+target_link_libraries(Society PRIVATE iiJson::CoreValue iiNetwork::iiNetwork)
 if(TARGET SocietyUpdates)
     target_compile_definitions(Society PRIVATE SOCIETY_NATIVE_UPDATES=1)
     target_link_libraries(Society PRIVATE SocietyUpdates)
@@ -1343,6 +1345,8 @@ if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
     endif()
 endif()
 if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
+    add_test(NAME Society.NativeAppsAssets COMMAND "${Python3_EXECUTABLE}" -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_native_apps_assets.py")
     if(APPLE AND NOT IOS AND TARGET SocietyProductProcessGate)
         add_test(NAME Society.ProductProcessGate COMMAND "${Python3_EXECUTABLE}" -B
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_product_process_gate.py"
@@ -2054,7 +2058,7 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
             target_link_libraries(SocietyNativeContainerFolderTests PRIVATE iiFileProvider::Catalog Qt6::Test Qt6::Quick Qt6::Network
                 SocietyNativeNavigationSurface SocietyServices SocietyRecentBackend SocietyResourceAdapter
                 SocietyWorkspaceAgentBackend SocietyContentIndex SocietyContentScheduler
-                iiSocietyContainer::iiSocietyContainer LVUI::LVUI LVUI::Native iiGUI::iiGUI iiJson::iiJson iiNetwork::iiNetwork SocietyAutoreleasePool)
+                iiSocietyContainer::iiSocietyContainer LVUI::LVUI LVUI::Native iiGUI::iiGUI iiJson::CoreValue iiNetwork::iiNetwork SocietyAutoreleasePool)
             add_test(NAME Society.NativeContainerFolder COMMAND SocietyNativeContainerFolderTests)
             set_tests_properties(Society.NativeContainerFolder PROPERTIES TIMEOUT 180)
         endif()
