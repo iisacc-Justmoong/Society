@@ -61,6 +61,13 @@ private:
     QHash<QLocalSocket *, QString> m_recentClients;
     QSet<QLocalSocket *> m_clients;
     QSet<QLocalSocket *> m_storageNetworkClients;
+    // Request IDs are unique only within a connection. Retain the provider
+    // generation with each bounded reply so a retry after replacement cannot
+    // repeat a command or replay an old provider's result.
+    struct StorageNetworkReply { QByteArray request; QJsonObject response; quint64 generation = 0; };
+    struct StorageNetworkCache { QHash<QString, StorageNetworkReply> replies; QQueue<QString> order; };
+    QHash<QLocalSocket *, StorageNetworkCache> m_storageNetworkReplies;
+    quint64 m_storageNetworkGeneration = 0;
     std::function<QJsonObject()> m_storageNetworkSnapshot;
     std::function<QJsonObject(const QJsonObject &)> m_storageNetworkCommand;
     QString m_selected, m_selectedId;

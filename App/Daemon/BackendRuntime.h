@@ -5,6 +5,8 @@
 #include <memory>
 
 class AccountController;
+class AccountDriveRegistration;
+class AccountRecordWatcher;
 class NetworkDriveController;
 class DevicePairing;
 class ModelBackendServer;
@@ -48,6 +50,8 @@ private:
     ModelBackendServer *m_models = nullptr;
     SystemDriveCoordinator *m_systemDrive = nullptr;
     std::unique_ptr<AccountController> m_account;
+    std::unique_ptr<AccountDriveRegistration> m_accountDrive;
+    std::unique_ptr<AccountRecordWatcher> m_accountRecord;
     std::unique_ptr<NetworkDriveController> m_network;
     std::unique_ptr<DevicePairing> m_pairing;
     std::unique_ptr<SyncOwnership> m_ownership;

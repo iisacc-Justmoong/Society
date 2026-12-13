@@ -2,8 +2,8 @@
 #include "ErrorNotificationQueue.h"
 #include <LVUI>
 #include <iiGUI>
-#include <iiJson>
 #include <iiSDKCore>
+#include <iiSDKCore/Core/Value/Value.h>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -207,6 +207,8 @@ struct NativeFilesViewModel final {
     // Decode previews off the UI thread. Each item is a grid row id and a
     // daemon-resolved absolute path; results return through setGridThumbnail.
     std::function<void(std::vector<std::pair<std::string, std::string>>)> onThumbnails;
+    // Stop queued and currently decoding thumbnails when their view changes.
+    std::function<void()> onCancelThumbnails;
     // Inspect a daemon-validated local selection off the UI thread. The opaque
     // request token must be returned with the result so stale replies are dropped.
     std::function<void(const std::string &, const std::string &)> onInspectFile;
@@ -222,6 +224,8 @@ struct NativeFilesViewModel final {
     void gridActivated(const std::string &key);
     /// The host reports visible grid keys; previews remain bounded to the viewport.
     void gridVisibleChanged(const std::vector<std::string> &keys);
+    /// A resolved item may have left the viewport before its reply arrived.
+    [[nodiscard]] bool thumbnailVisible(const std::string &key) const;
     /// Resize only the generation gallery, retaining its value across sections.
     void setHistoryThumbnailSize(double value);
     /// Select exactly the current right-clicked row before its menu is shown.
@@ -388,6 +392,7 @@ private:
     /// Request one local metadata read against the current daemon revision.
     void requestInspectorDetails();
     void requestThumbnails();
+    void cancelThumbnails();
     std::string request(std::string_view op, ii::core::Value::Object fields = {});
     void open(std::string value, bool retainSelection = true);
     void applyState(const ii::core::Value &state);
@@ -427,6 +432,8 @@ private:
     std::string m_loadedRevision;
     std::string m_search, m_sort{"name"};
     std::string m_remoteDevice, m_remotePeer, m_remoteCursor, m_sendPeer;
+    // Old snapshots are hidden until the local daemon acknowledges this root request.
+    std::string m_remoteRootRequest;
     std::string m_pairingQr;
     std::string m_modelMenuId, m_modelCurrentJob, m_modelSelectedJob;
     std::vector<std::string> m_selectedPaths, m_restoreSelection, m_moveTargets, m_removeTargets, m_errors;

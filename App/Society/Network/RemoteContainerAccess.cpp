@@ -1,0 +1,106 @@
+#include "RemoteContainerAccess.h"
+#include <QJsonArray>
+#include <QTimer>
+#include <QUuid>
+#include <utility>
+
+namespace {
+QJsonObject failure(const QString &error) { return {{"ok", false}, {"error", error}}; }
+QString token() { return QUuid::createUuid().toString(QUuid::WithoutBraces); }
+}
+
+RemoteContainerAccess::RemoteContainerAccess(Send send, QObject *parent)
+    : QObject(parent), send_(std::move(send)) {}
+
+QString RemoteContainerAccess::request(const QString &peer, const QJsonObject &fileRequest,
+                                       const QString &scope, const QString &container) {
+    const auto operation = fileRequest.value("op").toString();
+    if (!send_ || !requests_.isEmpty() || peer.isEmpty() || scope.isEmpty() || QUuid(container).isNull()
+        || (operation != "list" && operation != "stat" && operation != "read")) return {};
+    QJsonObject message = fileRequest;
+    message.remove("op"); message.insert("action", "drive." + operation); message.insert("container", container);
+    const auto path = fileRequest.value("path").toString();
+    if (operation == "list") {
+        const auto cursor = fileRequest.value("cursor").toString();
+        if (cursor.isEmpty()) { listingPath_ = path; listingVersion_.clear(); }
+        else if (listingPath_ != path || listingVersion_.isEmpty()) return {};
+        else message.insert("version", listingVersion_);
+    }
+    const auto id = token();
+    Request request;
+    request.peer = peer; request.container = container; request.operation = operation; request.path = path;
+    request.envelope = {{"op", "society.sync"}, {"protocol", 2}, {"namespaceVersion", 1},
+        {"scope", scope}, {"token", token()}, {"message", message}};
+    requests_.insert(id, std::move(request));
+    // RemoteFiles stores the returned id before a completion is delivered.
+    QTimer::singleShot(0, this, [this, id] { transmit(id); });
+    QTimer::singleShot(30000, this, [this, id] { finish(id, failure("host_request_timeout")); });
+    return id;
+}
+
+void RemoteContainerAccess::transmit(const QString &id) {
+    auto it = requests_.find(id); if (it == requests_.end()) return;
+    const auto transport = send_(it->peer, it->envelope);
+    if (transport.isEmpty()) { finish(id, failure("host_transport_unavailable")); return; }
+    it->transportId = transport; transports_.insert(transport, id);
+}
+
+void RemoteContainerAccess::retry(const QString &id, bool freshToken) {
+    auto it = requests_.find(id); if (it == requests_.end()) return;
+    if (freshToken) it->envelope.insert("token", token());
+    const auto delay = it->delay; it->delay = qMin(250, delay * 2);
+    QTimer::singleShot(delay, this, [this, id] { transmit(id); });
+}
+
+void RemoteContainerAccess::receive(const QString &transportId, const QJsonObject &response, const QString &transport) {
+    const auto id = transports_.take(transportId);
+    auto it = requests_.find(id); if (id.isEmpty() || it == requests_.end()) return;
+    it->transportId.clear(); it->transport = transport;
+    const auto retryable = [](const QJsonObject &value) {
+        const auto error = value.value("error").toString();
+        return error == "sync_store_busy" || error == "sync_endpoint_busy"
+            || error == "sync_container_unavailable" || error == "sync_peer_not_authorized";
+    };
+    if (!response.value("ok").toBool()) {
+        if (retryable(response)) retry(id, true); else finish(id, response);
+        return;
+    }
+    if (response.value("pending").toBool() && !response.contains("result")) { retry(id, false); return; }
+    auto result = response.value("result").toObject();
+    if (!result.value("ok").toBool()) {
+        if (retryable(result)) retry(id, true); else finish(id, result.isEmpty() ? failure("invalid_host_response") : result);
+        return;
+    }
+    if (result.value("container").toString() != it->container) { finish(id, failure("host_container_changed")); return; }
+    if (it->operation == "list") {
+        const auto version = result.value("version").toString();
+        if (!result.value("entries").isArray() || version.isEmpty()
+            || (!listingVersion_.isEmpty() && listingVersion_ != version)) {
+            finish(id, failure("invalid_host_listing")); return;
+        }
+        listingVersion_ = version;
+        QJsonArray entries;
+        for (const auto &value : result.value("entries").toArray()) {
+            const auto row = value.toObject(); const auto kind = row.value("kind").toString();
+            const auto name = it->path.isEmpty() ? row.value("path").toString() : row.value("name").toString();
+            if ((kind != "directory" && kind != "file") || name.isEmpty() || name == "." || name == ".."
+                || name.size() > 256 || name.contains('/') || name.contains('\\') || name.contains(QChar::Null)) continue;
+            entries.append(QJsonObject{{"name", name}, {"directory", kind == "directory"}, {"size", row.value("size")}});
+        }
+        result.insert("entries", entries);
+    } else if (result.value("kind") != "file") {
+        finish(id, failure("not_file")); return;
+    }
+    finish(id, result);
+}
+
+void RemoteContainerAccess::finish(const QString &id, QJsonObject response) {
+    const auto it = requests_.find(id); if (it == requests_.end()) return;
+    const auto transport = it->transport;
+    transports_.remove(it->transportId); requests_.erase(it);
+    emit completed(id, std::move(response), transport);
+}
+
+void RemoteContainerAccess::reset() {
+    requests_.clear(); transports_.clear(); listingPath_.clear(); listingVersion_.clear();
+}

@@ -1,0 +1,46 @@
+#pragma once
+
+#include <QHash>
+#include <QJsonObject>
+#include <QObject>
+#include <QString>
+#include <functional>
+
+// Adapts the Helper's authenticated drive protocol to RemoteFiles' bounded
+// list/stat/read interface. The caller owns the transport, account scope and
+// host selection; neither filesystem paths nor credentials cross this boundary.
+// All calls and callbacks run on the owning network event-loop thread.
+class RemoteContainerAccess final : public QObject {
+    Q_OBJECT
+public:
+    // Send one request on the caller's authenticated peer transport; an empty
+    // identifier means that the transport refused the request.
+    using Send = std::function<QString(const QString &, const QJsonObject &)>;
+    explicit RemoteContainerAccess(Send send, QObject *parent = nullptr);
+    // Accept one list/stat/read request; the returned id is completed later.
+    // The supplied scope and container are checked against the host response.
+    QString request(const QString &peer, const QJsonObject &fileRequest,
+                    const QString &scope, const QString &container);
+    // Accept transport replies, retry pending/busy work and discard unrelated ids.
+    void receive(const QString &transportId, const QJsonObject &response, const QString &transport);
+    // Invalidate outstanding work and pinned directory versions on disconnect.
+    void reset();
+
+signals:
+    // Returns one bounded response under the public request id and transport.
+    void completed(QString requestId, QJsonObject response, QString transport);
+
+private:
+    struct Request {
+        QString peer, container, operation, path, transport, transportId;
+        QJsonObject envelope;
+        int delay = 10;
+    };
+    void transmit(const QString &id); // Send the current idempotent envelope.
+    void finish(const QString &id, QJsonObject response); // Retire before delivering.
+    void retry(const QString &id, bool freshToken); // Preserve or replace its token as required.
+    Send send_;
+    QHash<QString, Request> requests_;
+    QHash<QString, QString> transports_;
+    QString listingPath_, listingVersion_;
+};

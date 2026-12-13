@@ -25,7 +25,10 @@ NetworkDriveController::NetworkDriveController(QObject *parent)
 NetworkDriveController::NetworkDriveController(DiscoveryService *service, QHostAddress bindAddress, QObject *parent)
     : NetworkDriveController(nativeDeviceMode(), service, bindAddress, parent) {}
 NetworkDriveController::NetworkDriveController(Mode deviceMode, DiscoveryService *service, QHostAddress bindAddress, QObject *parent)
-    : QObject(parent), m_remote([this](const auto &peer, const auto &payload) { return request(peer, payload); }),
+    : QObject(parent), m_remote([this](const auto &peer, const auto &payload) {
+          return m_containerBrowsing ? m_containerAccess.request(peer, payload, accountSyncScope(), accountContainer())
+                                     : request(peer, payload);
+      }), m_containerAccess([this](const auto &peer, const auto &payload) { return request(peer, payload); }),
       m_sync([this](const auto &peer, const auto &payload) { return request(peer, payload); }),
       m_upload([this](const auto &peer, const auto &payload) { return request(peer, payload); }),
       m_photos(new iiPhotoLibrary::PhotoController([this](const auto &peer, const auto &payload) { return request(peer, payload); }, this)), m_nearby(service, bindAddress),
@@ -56,6 +59,7 @@ NetworkDriveController::NetworkDriveController(Mode deviceMode, DiscoveryService
         emit stateChanged();
     });
     connect(&m_remote, &iiSocietyHelper::Sync::RemoteFiles::entriesChanged, this, &NetworkDriveController::entriesChanged);
+    connect(&m_containerAccess, &RemoteContainerAccess::completed, &m_remote, &iiSocietyHelper::Sync::RemoteFiles::receive);
     connect(&m_remote, &iiSocietyHelper::Sync::RemoteFiles::downloadFinished, this, &NetworkDriveController::downloadFinished);
     connect(&m_upload, &iiSocietyHelper::Sync::RemoteUpload::stateChanged, this, [this] {
         if (m_upload.busy() && !m_upload.status().isEmpty()) m_status = m_upload.status();
@@ -217,7 +221,7 @@ NetworkDriveController::~NetworkDriveController() {
     // Members emit their final stop signals before QObject clears external
     // QPointers. No UI may inspect the already-destroyed discovery member then.
     m_local.disconnect(); m_peer.disconnect(); m_nearby.disconnect();
-    m_sync.disconnect(); m_remote.disconnect(); m_upload.disconnect();
+    m_sync.disconnect(); m_remote.disconnect(); m_containerAccess.disconnect(); m_upload.disconnect();
 }
 void NetworkDriveController::shutdownForProcessExit() {
     if (m_exitShutdown) return;
@@ -585,7 +589,7 @@ void NetworkDriveController::setRuntimeEnabled(bool enabled) {
 void NetworkDriveController::setContainerPath(const QString &path) {
     if (m_container != path) m_namespace = {};
     if (path == m_container) return;
-    m_remote.reset(); cancelUploads();
+    m_containerAccess.reset(); m_remote.reset(); m_containerBrowsing = false; cancelUploads();
 #if !defined(Q_OS_IOS) && !defined(Q_OS_ANDROID) && !defined(Q_OS_WASM) && !defined(SOCIETY_CLIENT_ONLY)
     m_generationHost.close();
 #endif
@@ -719,7 +723,10 @@ bool NetworkDriveController::startSessionImpl(iiWebServer::PeerOptions options, 
     // overrides caller-supplied hosting flags.
     m_session = options; m_accountSession = accountSession;
     if (m_suspended || !m_runtimeEnabled) { m_status = tr("Device connection paused."); emit stateChanged(); return true; }
-    const bool host = hostModeAvailable() && m_mirror.isEmpty();
+    // A desktop can host only its own account-registered container. Another
+    // desktop joins the relay as a client while retaining its local container.
+    const bool host = hostModeAvailable() && m_mirror.isEmpty()
+        && accountHost() == m_account->manager()->deviceInfo().value("id").toString();
     if (host) {
         const auto drive = iiSocietyContainer::SocietyDrive::open(m_container);
         if (accountHost() != m_account->manager()->deviceInfo().value("id").toString() || !drive || accountContainer() != drive->identifier()) {
@@ -785,7 +792,7 @@ void NetworkDriveController::stopTransport() {
     m_photos->configure(m_container, m_runtimeEnabled && !m_suspended && containerReady()
         && qEnvironmentVariableIntValue("SOCIETY_DISABLE_PHOTOS") != 1);
     emit transportStopped();
-    m_sync.close(); m_verifiedSyncPeers.clear(); m_remote.reset(); cancelUploads(); m_storage.reset();
+    m_sync.close(); m_verifiedSyncPeers.clear(); m_containerAccess.reset(); m_remote.reset(); m_containerBrowsing = false; cancelUploads(); m_storage.reset();
     m_localActive = false; m_local.stop(); m_peer.stop(); emit entriesChanged(); emit hostsChanged();
 }
 QJsonObject NetworkDriveController::handleGeneration(const QString &peer, const QJsonObject &request) {
@@ -831,14 +838,28 @@ void NetworkDriveController::fail(const QString &message) {
     m_status = message; emit stateChanged();
 }
 void NetworkDriveController::refresh() {
-    if (m_localActive) { if (!m_remote.host().isEmpty()) browse(m_remote.host(), m_remote.path()); emit hostsChanged(); }
+    if (m_localActive) {
+        if (!m_remote.host().isEmpty()) {
+            if (m_containerBrowsing) browseContainer(m_remote.host(), m_remote.path());
+            else browse(m_remote.host(), m_remote.path());
+        }
+        emit hostsChanged();
+    }
     else m_peer.refreshPeers();
 }
 QString NetworkDriveController::request(const QString &host, const QJsonObject &payload) {
     if (!signedIn() || (!hosting() && host != accountHost()) || (m_localActive && !pairingAuthenticated())) return {};
     return m_localActive ? m_local.request(host, payload) : m_peer.request(host, payload);
 }
-void NetworkDriveController::browse(const QString &host, const QString &path, const QString &cursor) { m_remote.browse(host, path, cursor); }
+void NetworkDriveController::browse(const QString &host, const QString &path, const QString &cursor) {
+    if (m_remote.busy()) return;
+    m_containerAccess.reset(); m_containerBrowsing = false; m_remote.browse(host, path, cursor);
+}
+void NetworkDriveController::browseContainer(const QString &host, const QString &path, const QString &cursor) {
+    if (m_remote.busy() || !signedIn() || host != accountHost()) return;
+    if (!m_containerBrowsing) m_containerAccess.reset();
+    m_containerBrowsing = true; m_remote.browse(host, path, cursor);
+}
 void NetworkDriveController::download(const QString &path, const QUrl &destination) {
     QString error;
     const auto storage = m_container.isEmpty() ? std::nullopt
@@ -854,7 +875,8 @@ void NetworkDriveController::download(const QString &path, const QUrl &destinati
         fail(tr("Save downloaded files inside this container's Files.")); return;
     }
     if (QFileInfo::exists(checked)) { fail(tr("Downloaded files cannot replace an existing file.")); return; }
-    m_remote.download(path, QUrl::fromLocalFile(checked));
+    // The final publication must also reject a file created after this check.
+    m_remote.downloadNew(path, QUrl::fromLocalFile(checked));
 }
 void NetworkDriveController::downloadToFiles(const QString &path) {
     if (m_remote.busy()) return;
@@ -876,7 +898,7 @@ void NetworkDriveController::downloadToFiles(const QString &path) {
     download(path, QUrl::fromLocalFile(target));
 }
 void NetworkDriveController::response(const QString &id, const QJsonObject &result, const QString &transport) {
-    m_sync.receive(id, result); m_remote.receive(id, result, transport); m_upload.receive(id, result, transport);
+    m_sync.receive(id, result); m_containerAccess.receive(id, result, transport); m_remote.receive(id, result, transport); m_upload.receive(id, result, transport);
     m_photos->receive(id, result);
 }
 bool NetworkDriveController::uploadFiles(const QString &host, const QStringList &files) {

@@ -1,10 +1,10 @@
 #include "ModelBackendClient.h"
+#include "BackendServiceExecutable.h"
 #include "Shared/LocalBackendAddress.h"
 #include "Shared/LocalBackendPeer.h"
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
-#include <QFileInfo>
 #include <QJsonDocument>
 #include <QProcess>
 #include <QUuid>
@@ -24,13 +24,13 @@ ModelBackendClient::ModelBackendClient(QObject *parent, int requestTimeoutMs, st
 {
     if (!m_startService) m_startService = [] {
 #ifdef Q_OS_WIN
-        const auto executable = QDir(QCoreApplication::applicationDirPath()).filePath("SocietyDaemon.exe");
+        const auto executable = society::backend::serviceExecutable(QCoreApplication::applicationDirPath(), true);
         const QStringList arguments{"--sync"};
 #else
-        const auto executable = QDir(QCoreApplication::applicationDirPath()).filePath("SocietyDaemon");
+        const auto executable = society::backend::serviceExecutable(QCoreApplication::applicationDirPath(), false);
         const QStringList arguments{"--license-broker"};
 #endif
-        if (QFileInfo(executable).isExecutable()) QProcess::startDetached(executable, arguments);
+        if (!executable.isEmpty()) QProcess::startDetached(executable, arguments);
     };
     m_retry.setInterval(1000);
     connect(&m_retry, &QTimer::timeout, this, &ModelBackendClient::connectIfNeeded);

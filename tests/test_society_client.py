@@ -13,6 +13,15 @@ spec.loader.exec_module(society)
 
 
 class SocietyClientTests(unittest.TestCase):
+    def test_explicit_account_container_replacement(self):
+        client = society.Client(executable="society-cli")
+        with patch.object(society.subprocess, "run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0, '{"accepted":true}', '')
+            client.replace_account_container("/fixture/Society.societycontainer", confirm=True)
+            self.assertEqual(run.call_args.args[0], ["society-cli", "account", "replace-container",
+                                                     "/fixture/Society.societycontainer", "--confirm"])
+        with self.assertRaises(ValueError):
+            client.replace_account_container("/fixture/Society.societycontainer", confirm=False)
     def test_submit_and_inspect_preserve_job_identity(self):
         client = society.Client(executable="/fixture/society-cli", broker_directory="/fixture/broker")
         responses = [

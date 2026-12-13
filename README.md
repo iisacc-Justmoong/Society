@@ -93,6 +93,8 @@ When the app starts, iiSocietyHelper   0.3.1's `Helper` is run as `com.iisacc.so
 
 Society creates `Society.societycontainer` as a native directory package under the selected existing parent. Opening, creation, file operations and maintenance require that package boundary. Legacy disk images are rejected by the app; the separate low-level migration API is available only for explicitly requested maintenance.
 
+A signed-in desktop can browse the nine logical sections of the account-registered host from Devices and save selected remote files into its own Files section. The first host is registered only after the account service confirms that no host is registered; an independent local container is preserved. Society uses account-bound discovery and authenticated TLS or its configured account relay. Concurrent destination creation is protected by iiSocietyHelper 0.12.1 exclusive publication. Direct remote editing and physical cross-machine verification remain outstanding. See [automatic pairing](docs/AutomaticPairing.md).
+
 The `Society.Drive` test checks whether the UUID of the common repository matches after container selection and whether the new controller reopens the same drive. Configuration files are separated by `build/` temporary paths per test.
 
 It is a Society drive navigation app using Qt Quick and LVRS. It creates or reopens a Society directory with nine sections and connects its public Files contents to the platform file manager. The default window size is 1120 × 720, and the minimum size is 360 × 320.
@@ -163,7 +165,7 @@ An empty string is unspecified and does not create a file list model or open the
 - CMake  3.31 or more, Ninja, C++23 compiler
 - Qt 6.8.3: Quick, QuickControls2, Qt .labs.folderlistmodel, test Test module
 - Installed LVRS CMake package and QML module
-- iiSocietyHelper 0.10.0 (including Sync/Remote and native Monitoring), iiWebServer 0.6.0 or above
+- iiAccountManager 0.2.11 and iiSocietyHelper 0.12.1 (including Sync/Remote and native Monitoring), iiWebServer 0.6.0 or above
 - iiSocietyContainer 0.14.0's `DiskImage` API; macOS's APFS disk image tool
 
 Reuses existing Qt /LVRS's window, font, theme, app bootstrap. File listing, sorting, folder change detection is included in Qt
@@ -380,9 +382,30 @@ The application disables Qt QML and GPU pipeline disk caches so framework startu
 
 수정: Codex (OpenAI Codex) · 2026-12-11 12:07 KST · Society 0.1.5 운영 자체 증분과 기존 작업자의 공증 한계를 반영한다.
 
+수정: Codex (GPT-6) · 2026-12-13 14:53 KST · 계정 호스트의 원격 탐색과 검증 범위 반영
+
 ## 작성·변경 기록
 
 - 변경: Codex | 2026-12-09T21:21:00+09:00 | 앱 관리 확정 계약과 현재 구현의 차이 명시
 - 변경: Codex | 2026-12-09T22:09:00+09:00 | 직접 앱 이미지 설치 경로, 배포 선행 조건과 업데이트 적용 한계 반영
 - 변경: Codex | 2026-12-10T07:46:41+09:00 | macOS 직접 업데이트 작업자와 배포 전제 반영
 - 변경: Codex | 2026-12-11T12:07:09+09:00 | Society 0.1.5 운영 자체 증분과 기존 작업자의 공증 한계를 반영한다.
+- 변경: Codex | 2026-12-13T14:53:04+09:00 | 계정 호스트의 원격 탐색과 검증 범위 반영
+
+## Account host selection
+
+The registered host can explicitly bind its currently selected, ready container
+to the account with `society-cli account replace-container ABSOLUTE_PATH --confirm`.
+The operation checks the current host and server revision, then waits for the
+encrypted local account snapshot to contain the same binding. An uncertain
+result requires checking the registration before retrying. The Python binding
+exposes `replace_account_container(path, confirm=True)` for the same operation.
+This changes the account registration; it does not automatically discard or
+replace a container's existing synchronization history.
+
+---
+수정: Codex (GPT-6) · 2026-12-13 16:21 KST · 계정 호스트 선택 명령과 현재 SDK 요구 버전 반영
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-13T16:21:01+09:00 | 계정 호스트 선택 명령, 저장 확인 및 SDK 요구 버전 기록

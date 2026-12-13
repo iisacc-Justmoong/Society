@@ -1,7 +1,8 @@
 #include "Society/Native/NativeBackendWire.h"
-#include <iiJson>
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 using ii::core::Value;
@@ -24,4 +25,11 @@ int main() {
     frames.reset(); std::string invalid("\0\0\0\x03",4); invalid += "bad";
     check(!frames.feed(invalid,output),"invalid JSON rejected");
     check(!BackendFrames::encode(Value("non-object")),"non-object rejected");
+    const Value nested(Value::Object{{"items",Value(Value::Array{
+        Value(-42),Value(std::numeric_limits<std::uint64_t>::max()),Value("한글"),
+        Value(Value::Object{{"empty",Value()},{"ok",Value(true)}})})}});
+    const auto nestedFrame=BackendFrames::encode(nested);
+    frames.reset(); std::vector<Value> nestedOutput;
+    check(nestedFrame&&frames.feed(*nestedFrame,nestedOutput)&&nestedOutput.size()==1&&nestedOutput.front()==nested,
+        "nested values and large integers survive the JSON boundary");
 }

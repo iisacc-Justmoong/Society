@@ -1,4 +1,5 @@
 #include "Shared/BackendCommand.h"
+#include "AccountDriveCommand.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QJsonDocument>
@@ -29,6 +30,7 @@ int main(int argc, char **argv)
     auto args=app.arguments(); args.removeFirst();
     if (args==QStringList{"--help"} || args==QStringList{"-h"}) {
         QTextStream(stdout) << "Usage: society-cli [--broker DIR] status\n"
+            "       society-cli account replace-container ABSOLUTE_PATH --confirm\n"
             "       society-cli [--broker DIR] file-job submit ACTION PATH [--argument VALUE] [--container DIR]\n"
             "       society-cli [--broker DIR] file-job inspect JOB_ID [--container DIR]\n"
             "       society-cli [--broker DIR] agent status|new|cancel\n"
@@ -53,6 +55,13 @@ int main(int argc, char **argv)
     }
     auto broker=qEnvironmentVariable("SOCIETY_LOCAL_BROKER_DIR",QDir::homePath()+"/.iisacc-society-ipc-v1");
     if (args.size()>=2 && args.first()=="--broker") { broker=args.at(1); args.removeFirst(); args.removeFirst(); }
+    if (args.size()==4 && args.at(0)=="account" && args.at(1)=="replace-container" && args.at(3)=="--confirm") {
+        QCoreApplication::setOrganizationName(QStringLiteral("iisacc"));
+        QCoreApplication::setApplicationName(QStringLiteral("SocietyDaemon"));
+        const auto response=societyReplaceAccountContainer(args.at(2));
+        QTextStream(stdout) << QJsonDocument(response).toJson(QJsonDocument::Compact) << Qt::endl;
+        return response.value("accepted").toBool() ? 0 : response.value("uncertain").toBool() ? 2 : 1;
+    }
     QString operation, expected, argument; QJsonObject parameters;
     if (args==QStringList{"status"}) operation="status";
     else if (args.size()>=3 && args.at(0)=="resource" && args.at(1)=="inspect") {

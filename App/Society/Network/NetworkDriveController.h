@@ -6,6 +6,7 @@
 #include "NearbyDevices.h"
 #include "AutomaticPairing.h"
 #include "MobileSyncActivity.h"
+#include "RemoteContainerAccess.h"
 #include <iiPhotoLibrary>
 #include <iiSocietyContainer>
 #include <iiSocietyHelper/Sync/RemoteUpload.h>
@@ -127,6 +128,9 @@ public:
     Q_INVOKABLE void disconnectSession();
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void browse(const QString &host, const QString &path = {}, const QString &cursor = {});
+    // Browse every logical section of the account-registered host. The local
+    // independent container is never adopted or replaced by this operation.
+    void browseContainer(const QString &host, const QString &path = {}, const QString &cursor = {});
     Q_INVOKABLE void download(const QString &path, const QUrl &destination);
     Q_INVOKABLE void downloadToFiles(const QString &path);
     // Send regular files from this container's Files to one authorized
@@ -188,6 +192,7 @@ private:
     iiWebServer::Peer m_peer;
     iiWebServer::LanPeer m_local;
     iiSocietyHelper::Sync::RemoteFiles m_remote;
+    RemoteContainerAccess m_containerAccess;
     iiSocietyHelper::Sync::Controller m_sync;
     iiSocietyHelper::Sync::RemoteUpload m_upload;
     QStringList m_uploadQueue;
@@ -201,6 +206,7 @@ private:
     QHostAddress m_localBindAddress;
     QTimer m_discoveryTimer;
     bool m_localActive = false;
+    bool m_containerBrowsing = false;
     std::optional<iiSocietyContainer::SharedStorage> m_storage;
     QString m_container, m_status;
     QUrl m_relayUrl;

@@ -6,15 +6,18 @@
 #include "AppsAccountView.h"
 #include "AppsMain.generated.h"
 #include "StorageMain.generated.h"
-#include "NativeFilesClient.h"
+#include "NativeFilesSession.h"
 #include "NativeFileOpen.h"
+#include "ThumbnailWorker.h"
 #ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
 #include "NativePhotoView.h"
 #include "NativeStorageServices.h"
 #endif
 #include "Society/Drive/StorageNavigation.h"
 #include "Society/Files/DirectoryLocation.h"
+#include "Society/Files/ModelBackendClient.h"
 #include "Society/Network/PairingQr.h"
+#include "Shared/LocalBackendAddress.h"
 #include "Society/Account/AccountController.h"
 #include "Society/Environment/AppInstallController.h"
 #include "Society/Environment/EnvironmentAppsModel.h"
@@ -71,7 +74,6 @@
 #include <QTextStream>
 #include <QThread>
 #include <QThreadPool>
-#include <iiSocietyContainer/PreviewCache.h>
 #include <iiSocietyContainer>
 #include <QVersionNumber>
 
@@ -105,6 +107,10 @@
 #include "Daemon/platform/macos/ServiceRegistration.h"
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
+#ifdef Q_OS_WIN
+#include <fcntl.h>
+#include <io.h>
 #endif
 
 // The resource is linked from the existing catalogue adapter library. Referencing
@@ -143,22 +149,15 @@ void toggleStoragePopup(const std::optional<ii::gui::WidgetMount> &mount,
     else (void)menu->open_for(*anchor,0,22);
 }
 
-/// Own the existing authenticated daemon connection for one mounted Storage
-/// view. Both the connection and the view model live on the host event loop.
-struct StorageSession final {
-    society::native::NativeBackendConnection connection;
-    society::native::NativeFilesClient binding;
-    StorageSession(ii::runtime::EventLoop &loop, NativeFilesViewModel &model)
-        : connection(loop), binding(connection, model) {}
-};
-
 /// Resolve the same local broker address as the existing native Files view.
 std::string storageSocketPath() {
-    if (const auto *root = std::getenv("SOCIETY_LOCAL_BROKER_DIR"); root && *root)
-        return (std::filesystem::path(root) / "backend.sock").string();
-    if (const auto *home = std::getenv("HOME"); home && *home)
-        return (std::filesystem::path(home) / ".iisacc-society-ipc-v1" / "backend.sock").string();
-    return {};
+    auto root = qEnvironmentVariable("SOCIETY_LOCAL_BROKER_DIR");
+    if (root.isEmpty()) {
+        const auto home = QDir::homePath();
+        if (home.isEmpty()) return {};
+        root = home + QStringLiteral("/.iisacc-society-ipc-v1");
+    }
+    return societyBackendAddress(root).toUtf8().toStdString();
 }
 
 /// Read one bundled, release-controlled resource. Failure grants no action.
@@ -273,20 +272,6 @@ std::shared_ptr<const ii::gui::RasterImage> readIcon(const QString &name) {
     auto image = QImage(QStringLiteral(":/society/apps/") + name + QStringLiteral(".png"))
         .convertToFormat(QImage::Format_RGBA8888);
     return rasterFromImage(image);
-}
-
-/// Decode a bounded preview of a daemon-resolved image file through the
-/// container's preview cache, as the Workspace photo previews do. This reads
-/// the file, so call it only off the UI thread.
-std::shared_ptr<const ii::gui::RasterImage> thumbnailRaster(const iiSocietyContainer::PreviewCache &cache, const std::string &path) {
-    const QFileInfo info(QString::fromStdString(path));
-    if (!info.isFile() || info.isSymLink() || info.size() > 64ll * 1024 * 1024) return {};
-    const auto size = QImageReader(info.filePath()).size();
-    if (!size.isValid() || size.width() > 16384 || size.height() > 16384) return {};
-    auto image = cache.load(info.filePath(), iiSocietyContainer::PreviewCache::HashPolicy::PreviewOnly).image;
-    if (image.isNull()) return {};
-    return rasterFromImage(image.scaled(400, 400, Qt::KeepAspectRatio, Qt::SmoothTransformation)
-                               .convertToFormat(QImage::Format_RGBA8888));
 }
 
 /// Convert the former Files inspector's optional provider metadata into stable
@@ -446,6 +431,20 @@ int runSocietyAppsMain(int argc, char **argv) {
     QCoreApplication::setApplicationName(QStringLiteral("Society"));
     QCoreApplication application(argc, argv);
     const auto arguments = application.arguments();
+
+    // This child has no UI, account, network or mutable cache. A view can
+    // terminate it while an image plugin is inside an uninterruptible decode.
+    if (arguments.size() == 3 && arguments.at(1) == QLatin1String("--thumbnail-worker")) {
+#ifdef Q_OS_MACOS
+        const auto plugins = QDir(QCoreApplication::applicationDirPath()).absoluteFilePath("../PlugIns");
+        if (QDir(plugins).exists()) QCoreApplication::setLibraryPaths({plugins});
+#elif defined(Q_OS_WIN)
+        (void)_setmode(_fileno(stdout), _O_BINARY);
+#endif
+        const auto png = society::native::decodeThumbnailPng(arguments.at(2));
+        if (png.isEmpty()) return 1;
+        return std::fwrite(png.constData(), 1, size_t(png.size()), stdout) == size_t(png.size()) ? 0 : 1;
+    }
 
 #if defined(SOCIETY_NATIVE_UPDATES) && defined(Q_OS_MACOS)
     // Private, user-owned Society installations participate in the same gate
@@ -615,6 +614,16 @@ int runSocietyAppsMain(int argc, char **argv) {
     if (!qEnvironmentVariableIsSet("SOCIETY_TEST_OUTPUT_DIR") && !qEnvironmentVariableIsSet("SOCIETY_SKIP_DAEMON_AUTOSTART")
         && societyDaemonRegistration(QStringLiteral("status")).value("status").toString() == QLatin1String("not-registered"))
         (void)societyDaemonRegistration(QStringLiteral("register"));
+#endif
+#if defined(Q_OS_WIN) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
+    // Reuse the existing bounded backend connector: it probes the local
+    // service first and starts the bundled daemon only after a failed connect.
+    // The window and this connector share the Qt event loop pumped below.
+    std::unique_ptr<ModelBackendClient> desktopDaemon;
+    if (!qEnvironmentVariableIsSet("SOCIETY_TEST_OUTPUT_DIR") && !qEnvironmentVariableIsSet("SOCIETY_SKIP_DAEMON_AUTOSTART")) {
+        desktopDaemon = std::make_unique<ModelBackendClient>();
+        desktopDaemon->start();
+    }
 #endif
 
     initializeAppsResources();
@@ -1545,22 +1554,46 @@ int runSocietyAppsMain(int argc, char **argv) {
                             if (!result) return result.error().message;
                             return {};
                         };
-                        // Previews decode on a pool thread; the model drops results for rows no longer shown.
-                        model.onThumbnails = [&](std::vector<std::pair<std::string, std::string>> items) {
-                            if (!storageScope) return;
-                            const std::weak_ptr<StorageView::Scope> weak = storageScope;
-                            QThreadPool::globalInstance()->start([ui, weak, items = std::move(items)] {
-                                const iiSocietyContainer::PreviewCache cache;
+                        const std::weak_ptr<StorageView::Scope> thumbnailScope = storageScope;
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+                        // Mobile platforms cannot launch this executable as a
+                        // child. Keep their previous cooperative cancellation:
+                        // a plugin already decoding may finish on its thread.
+                        auto thumbnailEpoch = std::make_shared<std::atomic_uint64_t>(0);
+                        model.onThumbnails = [ui, thumbnailScope, thumbnailEpoch](auto items) {
+                            const auto current = thumbnailScope.lock(); if (!current) return;
+                            std::erase_if(items, [&](const auto &item) { return !current->backend_0.thumbnailVisible(item.first); });
+                            const auto generation = thumbnailEpoch->load();
+                            QThreadPool::globalInstance()->start([ui, thumbnailScope, thumbnailEpoch, generation, items = std::move(items)] {
                                 for (const auto &[id, path] : items) {
-                                    if (weak.expired()) return;
-                                    auto image = thumbnailRaster(cache, path);
-                                    if (!image) continue;
-                                    (void)ui.post([weak, id, image = std::move(image)]() mutable {
-                                        if (const auto live = weak.lock()) live->backend_0.setGridThumbnail(id, std::move(image));
+                                    if (thumbnailScope.expired() || thumbnailEpoch->load() != generation) return;
+                                    const auto png = society::native::decodeThumbnailPng(QString::fromStdString(path));
+                                    auto image = QImage::fromData(png, "PNG").convertToFormat(QImage::Format_RGBA8888);
+                                    auto raster = rasterFromImage(image);
+                                    if (!raster || thumbnailEpoch->load() != generation) continue;
+                                    (void)ui.post([thumbnailScope, thumbnailEpoch, generation, id, raster = std::move(raster)] {
+                                        if (thumbnailEpoch->load() == generation)
+                                            if (const auto live = thumbnailScope.lock()) live->backend_0.setGridThumbnail(id, raster);
                                     });
                                 }
                             });
                         };
+                        model.onCancelThumbnails = [thumbnailEpoch] { ++*thumbnailEpoch; };
+#else
+                        // A read-only child allows desktop viewport changes to
+                        // stop the active image plugin as well as its queue.
+                        auto thumbnailWorker = std::make_shared<society::native::ThumbnailWorker>(
+                            QCoreApplication::applicationFilePath(), [thumbnailScope](const std::string &id, const QImage &image) {
+                                if (const auto live = thumbnailScope.lock())
+                                    live->backend_0.setGridThumbnail(id, rasterFromImage(image.convertToFormat(QImage::Format_RGBA8888)));
+                            });
+                        model.onThumbnails = [thumbnailWorker, thumbnailScope](auto items) {
+                            const auto current = thumbnailScope.lock(); if (!current) return;
+                            std::erase_if(items, [&](const auto &item) { return !current->backend_0.thumbnailVisible(item.first); });
+                            thumbnailWorker->enqueue(std::move(items));
+                        };
+                        model.onCancelThumbnails = [thumbnailWorker] { thumbnailWorker->cancel(); };
+#endif
                         // Reuse the former Files metadata reader only after the
                         // daemon validates the selected local path. A token
                         // prevents a late inspection from changing a new selection.
@@ -1620,16 +1653,11 @@ int runSocietyAppsMain(int argc, char **argv) {
                         };
                         auto childLoop = widgets.event_loop();
                         if (!childLoop) { model.backendError("The Storage event loop is unavailable"); return; }
-                        auto session = std::make_shared<StorageSession>(childLoop->get(), model);
+                        auto session = std::make_shared<society::native::NativeFilesSession>(
+                            childLoop->get(), model, storageSocketPath());
                         model.retainServices(session);
-                        const std::weak_ptr<StorageSession> weak = session;
-                        const auto address = storageSocketPath();
-                        model.onReconnect = [weak, &model, address] {
-                            const auto session = weak.lock(); if (!session) return;
-                            session->connection.close();
-                            if (address.empty()) { model.backendError("Cannot locate the Society backend"); return; }
-                            if (auto result = session->connection.connect(address); !result) model.backendError(result.error());
-                        };
+                        const std::weak_ptr<society::native::NativeFilesSession> weak = session;
+                        model.onReconnect = [weak] { if (const auto session = weak.lock()) connectNativeFilesSession(*session); };
                         if (storageRequested) model.onReconnect();
                     }, &storageScope);
                 });

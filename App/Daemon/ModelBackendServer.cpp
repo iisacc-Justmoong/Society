@@ -32,6 +32,11 @@
 #include <algorithm>
 #include <utility>
 #include <cerrno>
+// Windows exposes CreateDirectory as a macro, but the SDK uses the same name
+// for a scoped file-job kind. This unit never calls the Windows macro.
+#ifdef CreateDirectory
+#undef CreateDirectory
+#endif
 #if defined(Q_OS_UNIX)
 #include <fcntl.h>
 #include <sys/file.h>
@@ -64,7 +69,12 @@ ModelBackendServer::ModelBackendServer(QObject *parent, UiPeerVerifier uiPeerVer
       m_contentEmbedderFactory(std::move(contentEmbedderFactory))
 {
     if (!m_uiPeerVerifier) m_uiPeerVerifier=[](QLocalSocket *socket) {
-        return societyBackendPeerMatchesExecutable(socket,QDir(QCoreApplication::applicationDirPath()).filePath("Society"));
+#ifdef Q_OS_WIN
+        constexpr bool windows = true;
+#else
+        constexpr bool windows = false;
+#endif
+        return societyBackendPeerMatchesUiExecutable(socket,QCoreApplication::applicationDirPath(),windows);
     };
     m_recent=std::make_unique<RecentBackend>();
     connect(m_recent.get(),&RecentBackend::changed,this,[this](const QJsonObject &recent) {
@@ -237,6 +247,7 @@ void ModelBackendServer::selectContainer(const QString &path)
     const bool changed = m_selected != selected;
     m_selected = selected;
     if (changed) {
+        ++m_storageNetworkGeneration;
         ++m_resourceGeneration;
         m_selectedId.clear();
         if (!selected.isEmpty()) if (const auto drive=iiSocietyContainer::SocietyDrive::open(selected))
@@ -307,6 +318,9 @@ void ModelBackendServer::broadcastState() { broadcast({{"type", "state"}, {"stat
 
 void ModelBackendServer::setStorageNetwork(std::function<QJsonObject()> snapshot,
                                             std::function<QJsonObject(const QJsonObject &)> command) {
+    // Keep old IDs as bounded tombstones: replaying a completed command on a
+    // replacement provider could repeat a transfer or pairing side effect.
+    ++m_storageNetworkGeneration;
     m_storageNetworkSnapshot=std::move(snapshot); m_storageNetworkCommand=std::move(command);
     publishStorageNetwork();
 }
@@ -336,6 +350,7 @@ void ModelBackendServer::accept()
         connect(socket, &QLocalSocket::disconnected, this, [this, socket] {
             m_recentClients.remove(socket);
             m_storageNetworkClients.remove(socket);
+            m_storageNetworkReplies.remove(socket);
 #ifdef SOCIETY_AGENT_BACKEND
             m_suggestedClients.remove(socket);
             m_spaceClients.remove(socket);
@@ -813,12 +828,38 @@ void ModelBackendServer::receive(QLocalSocket *socket, const QJsonObject &reques
     }
     const auto bytes = QJsonDocument(request).toJson(QJsonDocument::Compact);
     const bool directoryOperation = operation == "directoryOpen" || operation == "directoryState" || operation == "directoryPage" || operation == "directoryActivate" || operation == "directoryResolve";
+    const bool networkOperation = operation.startsWith("storageNetwork");
+    const auto requested = QDir::cleanPath(request.value("container").toString());
+    if (networkOperation) {
+        // Identity and the selected container are checked on every request,
+        // including retries, before consulting the connection-local cache.
+        if (!m_uiPeerVerifier(socket) && societyBackendPeerPid(socket)!=QCoreApplication::applicationPid()) {
+            send(socket,{{"type","result"},{"id",id},{"accepted",false},
+                         {"error","The Society UI is required for device browsing."}}); return;
+        }
+        if (!societySameBackendPath(requested,m_selected)) {
+            send(socket,{{"type","result"},{"id",id},{"accepted",false},
+                         {"error","The selected Society drive is unavailable or has changed."}}); return;
+        }
+        const auto client = m_storageNetworkReplies.constFind(socket);
+        if (client != m_storageNetworkReplies.cend()) {
+            const auto previous = client->replies.constFind(id);
+            if (previous != client->replies.cend()) {
+                if (previous->request != bytes) { socket->abort(); return; }
+                if (previous->generation != m_storageNetworkGeneration) {
+                    send(socket,{{"type","result"},{"id",id},{"accepted",false},
+                                 {"error","The device connection changed; submit a new request."}}); return;
+                }
+                send(socket,previous->response); return;
+            }
+        }
+    }
     auto *directory = directoryOperation ? socket->findChild<NativeDirectorySession *>() : nullptr;
     if (directory) if (const auto previous = directory->cachedReply(id)) {
         if (previous->first != bytes) { socket->abort(); return; }
         send(socket, previous->second); return;
     }
-    if (!directoryOperation && operation != "fileJobStatus" && m_replies.contains(id)) {
+    if (!directoryOperation && !networkOperation && operation != "fileJobStatus" && m_replies.contains(id)) {
         const auto previous = m_replies.value(id);
         if (previous.first != bytes) { socket->abort(); return; }
         send(socket, previous.second); return;
@@ -828,7 +869,6 @@ void ModelBackendServer::receive(QLocalSocket *socket, const QJsonObject &reques
         send(socket,{{"type","result"},{"id",id},{"accepted",false},{"error","This operation is already running; check its result before retrying."}}); return;
     }
     QJsonObject reply{{"type", "result"}, {"id", id}, {"accepted", false}};
-    const auto requested = QDir::cleanPath(request.value("container").toString());
     if (operation=="fileJobStatus" && societySameBackendPath(requested,m_selected)) {
         const auto jobId=request.value("jobId");
         if (!jobId.isString() || QUuid(jobId.toString()).isNull() || m_fileQueries.size()>=128) {
@@ -839,10 +879,8 @@ void ModelBackendServer::receive(QLocalSocket *socket, const QJsonObject &reques
     }
     if (!societySameBackendPath(requested, m_selected)) {
         reply.insert("error", "The selected Society drive is unavailable or has changed.");
-    } else if (operation.startsWith("storageNetwork")) {
-        const bool authorized=m_uiPeerVerifier(socket) || societyBackendPeerPid(socket)==QCoreApplication::applicationPid();
-        if (!authorized) reply.insert("error","The Society UI is required for device browsing.");
-        else if (operation=="storageNetworkSubscribe") {
+    } else if (networkOperation) {
+        if (operation=="storageNetworkSubscribe") {
             m_storageNetworkClients.insert(socket); reply.insert("accepted",true);
             const auto network=m_storageNetworkSnapshot?m_storageNetworkSnapshot():QJsonObject{};
             send(socket,{{"type","storageNetwork"},{"container",m_selected},{"network",network}});
@@ -960,6 +998,12 @@ void ModelBackendServer::receive(QLocalSocket *socket, const QJsonObject &reques
     }
     if (!directoryOperation && operation!="fileOperation") reply.insert("state", state());
     if (directoryOperation && directory) directory->rememberReply(id, bytes, reply);
+    else if (networkOperation) {
+        auto &cache=m_storageNetworkReplies[socket];
+        if (cache.order.size()>=32) cache.replies.remove(cache.order.dequeue());
+        cache.replies.insert(id,{bytes,reply,m_storageNetworkGeneration});
+        cache.order.enqueue(id);
+    }
     else if (!directoryOperation) {
         m_replies.insert(id, {bytes, reply}); m_replyOrder.enqueue(id);
         if (m_replyOrder.size() > 256) m_replies.remove(m_replyOrder.dequeue());

@@ -10,9 +10,11 @@
 #endif
 #endif
 #include <QLocalSocket>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QString>
+#include <QStringList>
 #ifdef Q_OS_WIN
 #include "WindowsPipePeer.h"
 // Shared with the Windows named-pipe peer verification below.
@@ -103,6 +105,30 @@ inline bool societyBackendPeerMatchesExecutable(QLocalSocket *socket, const QStr
 #else
     return !target.isEmpty() && QFileInfo(actual).canonicalFilePath() == target;
 #endif
+}
+
+// Describe UI identities relative to the daemon directory; callers still
+// verify each candidate against the PID obtained from the local socket. The
+// sibling candidate is restricted to iiSDKBuilder's exact product layout.
+inline QStringList societyBackendUiExecutableCandidates(const QString &directory, bool windows)
+{
+    if (!QDir::isAbsolutePath(directory)) return {};
+    const auto suffix = windows ? QStringLiteral(".exe") : QString();
+    const auto sensitivity = windows ? Qt::CaseInsensitive : Qt::CaseSensitive;
+    auto product = QDir(QDir::cleanPath(QDir::fromNativeSeparators(directory)));
+    const auto society = QStringLiteral("Society") + suffix;
+    QStringList candidates{product.filePath(society)};
+    if (product.dirName().compare(QStringLiteral("bin"), sensitivity) == 0 && product.cdUp()
+        && product.dirName().compare(QStringLiteral("Daemon") + suffix, sensitivity) == 0 && product.cdUp())
+        candidates.append(product.filePath(society + QStringLiteral("/bin/") + society));
+    return candidates;
+}
+
+inline bool societyBackendPeerMatchesUiExecutable(QLocalSocket *socket, const QString &directory, bool windows)
+{
+    for (const auto &candidate : societyBackendUiExecutableCandidates(directory, windows))
+        if (societyBackendPeerMatchesExecutable(socket, candidate)) return true;
+    return false;
 }
 
 #ifdef Q_OS_WIN

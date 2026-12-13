@@ -28,7 +28,7 @@
       "document_id": "urn:iisacc:document:a8e949809ff94f51752856b9cbb45c547abeab4dc549b1d63d72e710bbc83abe",
       "source": "README.md",
       "agent_json": "docs/Entrypoints/README.agent.json",
-      "source_sha256": "402ab90d9757d7150e6e280f15f52ad8d20db62debf3210a86cfc68a30915d54",
+      "source_sha256": "d1030f40290ebf62d86ccd3927c2c3cecb7a4f314777d6b214a324fe8e7b1fa5",
       "role": "overview"
     },
     {
@@ -84,7 +84,7 @@
       "document_id": "urn:iisacc:document:2ea760654df18cc49c7411d75bd7d89ad8342e64211b3d623260e83b94ef7eea",
       "source": "docs/AutomaticPairing.md",
       "agent_json": "docs/AutomaticPairing.agent.json",
-      "source_sha256": "9bb7142bcd617383f43cec51278153583930bde3b3620d5c9ac78607e682d3d4",
+      "source_sha256": "96968fdd246185357b207372b6598eacaa88f1aaba57fd5a4e063d0a8a4f1a4d",
       "role": "guide"
     },
     {
@@ -350,7 +350,7 @@
       "document_id": "urn:iisacc:document:6c6c8beef7569345d0f3265d7f92b0a131be4133e6bcda017f19e31d8b8e315a",
       "source": "docs/NativeStorageView.md",
       "agent_json": "docs/NativeStorageView.agent.json",
-      "source_sha256": "807a75b85e5599b0e5db4c05968d91c4c2ff705960016de50e219c2428fd321c",
+      "source_sha256": "acadeb3f2896ede59ab0027092d28a4fb18a82a2eeae7f5640048722a2f1966d",
       "role": "guide"
     },
     {
@@ -588,7 +588,7 @@
       "document_id": "urn:iisacc:document:347e69ba94b94b36a0f6f7e7fa27ce7c68d5cc09259b5828997e78e5fa8f1935",
       "source": "docs/WindowsValidation.md",
       "agent_json": "docs/WindowsValidation.agent.json",
-      "source_sha256": "481a8981e944d6e12da4a9b24ea8a833d0f447623c2e7c8494bb29028118e08b",
+      "source_sha256": "d869a6e5824323e98684a7c16eed6bc4616ac4221d3c3adbe411649eee19d2fb",
       "role": "guide"
     },
     {

@@ -64,6 +64,12 @@ class Client:
     def status(self) -> dict[str, Any]:
         return self._request(["status"])
 
+    def replace_account_container(self, path: str, *, confirm: bool = False) -> dict[str, Any]:
+        """Explicitly register the selected local container on its existing account host."""
+        if confirm is not True:
+            raise ValueError("confirm=True is required to change the account container")
+        return self._request(["account", "replace-container", os.fspath(path), "--confirm"], mutation=True)
+
     def agent_status(self) -> dict[str, Any]:
         return self._request(["agent", "status"])
 

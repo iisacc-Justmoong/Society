@@ -13,7 +13,17 @@ Visual Studio C++ 도구, CMake 3.31 이상, Ninja, Python, iiSDKBuilder, Qt 6.8
 
 Windows 기본 빌드는 LVUI 네이티브 앱이며 `SOCIETY_BUILD_LEGACY_QML=OFF`이다. 이전 LVRS/QML 뷰를 보존하되 이 구성의 필수 패키지로 삼지 않는다. 기존 QML 시험 모음을 따로 구성하려면 해당 호환 패키지와 `SOCIETY_BUILD_LEGACY_QML=ON`이 필요하다. Windows 빌드는 저장된 macOS 호환 스테이지를 SDK로 선택하지 않는다.
 
-빌드 산출물과 로그는 프로젝트 `build/iiSDKBuilder/` 아래에 둔다. iiSDKBuilder 앱 트리는 데몬을 `Daemon.exe`로 내보내므로 앱의 기존 서비스 실행 경로에 필요한 `SocietyDaemon.exe`도 같은 빌드 출력 디렉터리에 둔다. 빌드 결과를 개발 환경에서 직접 실행할 때에는 빌더가 생성한 `build/iiSDKBuilder/kits/windows-x64/Release/prefix/iiSDKCore/bin`과 선택한 SDK 런타임 디렉터리가 PATH에 있어야 한다. 이 구성은 CTest 시험 모음, 앱 실행, 패키지 생성과 설치를 요청하지 않으며 기존 제품 업데이트 정책을 변경하지 않는다. Society의 기존 CMake 구성에는 iiGUI와 iiSDKCore의 호환성을 위한 작은 실행 프로브가 있으므로 실제 빌드 시 구성 단계에서 별도로 동작한다. Windows에서 Society Storage 네이티브 연결은 아직 명명된 파이프 어댑터가 없어 사용할 수 없고, Windows 제품 자동 업데이트와 재시작도 이 빌드 구성만으로 제공되지 않는다.
+네이티브 전용 구성에서는 계정 Quick 모듈의 화면 등록과 기존 QML 화면을 받는 전환 프레젠터를 제외한다. 네이티브 계정 화면 자체는 계속 사용한다. 사진 프레젠터는 필요한 브리지 헤더를 직접 포함하고, 데몬의 파일 작업 열거형은 Windows `CreateDirectory` 매크로와 충돌하지 않게 한다. 백엔드 프레임 경계에서는 SDK의 코어 값과 iiJson 값이 서로 다른 형식인 경우 소유된 값을 변환하며, 두 형식이 같은 이전 SDK도 지원한다.
+
+macOS에서 Quick 임포트 없이 실제 계정 컨트롤러를 컴파일하고, Windows 매크로와 현재 사진 SDK의 모듈 임포트를 모사한 컴파일을 확인했다. 기존 iiJson과 독립된 값을 사용하는 현재 iiJson 각각으로 프레임 분할·결합 및 중첩 값과 큰 정수의 왕복을 검사했다. 전체 macOS 빌드와 iiSDKBuilder macOS 빌드, 관련 CTest 14건과 시험 환경 준비·정리 2건, 격리된 로그인·자동 페어링 계정 시험 2건이 통과했다. Bonjour 및 실제 데몬 전송 시험은 각각 같은 Mac의 별도 프로세스와 시험용 계정으로 실행했다. 이 검증은 Windows 빌드나 노트북 로그인 충돌의 재현이 아니며, 해당 충돌의 원인과 두 물리 기기 간 전송 및 Windows 호스트 수신은 확인되지 않았다.
+
+빌드 산출물과 로그는 프로젝트 `build/iiSDKBuilder/` 아래에 둔다. iiSDKBuilder 앱 트리는 데몬을 `Daemon.exe`로 내보내므로 앱의 기존 서비스 실행 경로에 필요한 `SocietyDaemon.exe`도 같은 빌드 출력 디렉터리에 둔다. 빌드 결과를 개발 환경에서 직접 실행할 때에는 빌더가 생성한 `build/iiSDKBuilder/kits/windows-x64/Release/prefix/iiSDKCore/bin`과 선택한 SDK 런타임 디렉터리가 PATH에 있어야 한다. 이 구성은 CTest 시험 모음, 앱 실행, 패키지 생성과 설치를 요청하지 않으며 기존 제품 업데이트 정책을 변경하지 않는다. Society의 기존 CMake 구성에는 iiGUI와 iiSDKCore의 호환성을 위한 작은 실행 프로브가 있으므로 실제 빌드 시 구성 단계에서 별도로 동작한다. 현재 소스에는 데몬 연결을 위한 Windows 명명된 파이프 어댑터와 상대 사용자 SID 검사가 있지만 실제 Windows 실행은 확인하지 않았다. Windows 제품 자동 업데이트와 재시작도 이 빌드 구성만으로 제공되지 않는다.
+
+iiSDKBuilder 제품 배포 구조에서는 실행 파일마다 별도 디렉터리를 사용하므로 `Society.exe/bin/Society.exe`와 `Daemon.exe/bin/Daemon.exe`가 나뉜다. 자동 시작기는 기존처럼 같은 디렉터리의 `SocietyDaemon.exe` 또는 `Daemon.exe`를 먼저 찾고, 없을 때 Society 제품 구조가 정확히 일치하면 형제 `Daemon.exe/bin/Daemon.exe`를 찾는다. Linux 제품의 `Society/bin`과 `Daemon/bin/Daemon`에도 같은 규칙을 적용한다. 다른 제품의 인접 실행 파일은 이 배포 경로로 선택하지 않는다.
+
+`Society.BackendServiceExecutable`은 macOS의 임시 파일 배치로 개발 빌드와 Windows·Linux 제품 구조, 같은 폴더 우선순위와 관계없는 제품의 거부를 검사한다. 이 변경 이후 macOS arm64 iiSDKBuilder 앱 트리와 `build/` 전체 빌드, 관련 시험 9건 및 준비·정리 2건이 통과했다. 이는 Windows 실행 파일을 빌드하거나 Windows에서 데몬 기동을 시험한 결과는 아니다.
+
+같은 계정의 LAN 기기 탐색에는 `DNSServiceGetAddrInfo`를 제공하는 Bonjour SDK와 런타임 서비스가 필요하다. 현재 변경의 Windows Qt 링크, 실제 명명된 파이프, DNS-SD, 호스트 수신과 두 기기 전송은 아직 검증하지 않았다. 사용자가 보고한 로그인 후 종료의 원인도 확인되지 않았다.
 
 이 구성에 대한 Windows 빌드 및 실행 결과는 아직 없다. 아래 내용은 이전 Windows 구성에 대한 기록으로, 새 MSVC/LVUI 빌드의 완료 근거가 아니다.
 
@@ -48,7 +58,13 @@ Models 탐색 항목의 위치 검증은 StorageNavigation의 현재 계약인 �
 모델 가져오기 창을 연속 열고 닫는 회귀에서 Qt 6.8 Windows native dialog helper의 null 객체 접근을 GDB로 확인하였다. Windows 모델 선택은 Qt Quick FileDialog의 DontUseNativeDialog 옵션을 사용하며, 다른 플랫폼의 기존 선택은 유지한다. Drive 회귀는 옵션과 파일 선택 흐름·모델 카드 탐색을 함께 검사한다.
 
 ---
+수정: Codex (GPT-6) · 2026-12-13 17:47 KST · Windows 파이프 구현과 Bonjour 검증 범위 정정
+수정: Codex (GPT-6) · 2026-12-13 20:04 KST · 제품 배포 디렉터리의 데몬 자동 시작 경로와 시험 범위 기록
+수정: Codex (GPT-6) · 2026-12-13 21:38 KST · 네이티브 전용 계정·SDK 호환성 수정과 검증 범위 기록
 
 ## 작성·변경 기록
 
 - 변경: Codex | 2026-12-12T17:40:10+09:00 | 현재 Windows x64 빌드 진입점과 미구현 연결·검증 범위를 기록함.
+- 변경: Codex | 2026-12-13T17:47:06+09:00 | 현재 Windows 파이프 구현과 Bonjour 전제 조건 및 실기기 검증 한계 정정
+- 변경: Codex | 2026-12-13T20:04:35+09:00 | 별도 배포된 Windows·Linux 데몬의 탐색과 macOS 격리 시험 기록
+- 변경: Codex | 2026-12-13T21:38:09+09:00 | 네이티브 전용 빌드 호환성 및 macOS 시험 결과와 Windows 검증 한계 기록

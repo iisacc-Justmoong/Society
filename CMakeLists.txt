@@ -159,9 +159,9 @@ foreach(society_sdk IN LISTS society_sdk_packages)
     endif()
     if(society_sdk STREQUAL "iiAccountManager")
         if(SOCIETY_BUILD_LEGACY_QML)
-            find_package(iiAccountManager 0.2.6 CONFIG REQUIRED COMPONENTS Quick HINTS "$ENV{HOME}/.local/SDK/iiAccountManager")
+            find_package(iiAccountManager 0.2.11 CONFIG REQUIRED COMPONENTS Quick HINTS "$ENV{HOME}/.local/SDK/iiAccountManager")
         else()
-            find_package(iiAccountManager 0.2.6 CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiAccountManager")
+            find_package(iiAccountManager 0.2.11 CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiAccountManager")
         endif()
     elseif(society_sdk STREQUAL "iiCalendarIntegration")
         find_package(iiCalendarIntegration 0.2 CONFIG REQUIRED HINTS "$ENV{HOME}/.local/SDK/iiCalendarIntegration")
@@ -192,7 +192,8 @@ foreach(society_sdk IN LISTS society_sdk_packages)
                 "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Compatibility/iiWebServer")
         endif()
     elseif(society_sdk STREQUAL "iiSocietyHelper")
-        find_package(iiSocietyHelper 0.11.0 CONFIG REQUIRED HINTS
+        # Exclusive remote-file publication was added in Helper 0.12.1.
+        find_package(iiSocietyHelper 0.12.1 CONFIG REQUIRED HINTS
             "${CMAKE_CURRENT_SOURCE_DIR}/resources/dependencies/iiSocietyHelper"
             "$ENV{HOME}/.local/SDK/iiSocietyHelper")
         if(NOT iiSharedCanvas_CONFIG STREQUAL society_canvas_config)
@@ -339,6 +340,8 @@ if(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
 endif()
 if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
     qt_add_executable(SocietyDaemon App/Daemon/main.cpp
+        App/Daemon/AccountDriveRegistration.cpp App/Daemon/AccountDriveRegistration.h
+        App/Daemon/AccountRecordWatcher.cpp App/Daemon/AccountRecordWatcher.h
         App/Society/Drive/ContainerRecovery.cpp App/Society/Drive/ContainerRecovery.h
         App/Daemon/DaemonApplication.h App/Daemon/DeliveryRetry.cpp App/Daemon/DeliveryRetry.h
         App/Daemon/BackendRuntime.cpp App/Daemon/BackendRuntime.h
@@ -407,7 +410,8 @@ function(society_link_license_verification)
     endforeach()
 endfunction()
 cmake_language(DEFER DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" CALL society_link_license_verification)
-add_library(SocietyDiscovery STATIC App/Society/Network/MobileSyncActivity.cpp App/Society/Network/MobileSyncActivity.h)
+add_library(SocietyDiscovery STATIC App/Society/Network/MobileSyncActivity.cpp App/Society/Network/MobileSyncActivity.h
+    App/Society/Network/RemoteContainerAccess.cpp App/Society/Network/RemoteContainerAccess.h)
 set_target_properties(SocietyDiscovery PROPERTIES AUTOMOC ON POSITION_INDEPENDENT_CODE ON)
 target_compile_features(SocietyDiscovery PUBLIC cxx_std_23)
 target_include_directories(SocietyDiscovery PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/App")
@@ -574,6 +578,7 @@ set(society_project_sources App/Society/Dashboard/ProjectWorkspace.cpp App/Socie
 set(society_job_sources App/Society/Jobs/JobStorage.h)
 set(society_model_backend_client_sources
     App/Society/Files/ModelBackendClient.cpp App/Society/Files/ModelBackendClient.h
+    App/Society/Files/BackendServiceExecutable.cpp App/Society/Files/BackendServiceExecutable.h
     App/Shared/LocalBackendAddress.h App/Shared/LocalBackendPeer.h)
 add_library(SocietyModelBackendClient STATIC ${society_model_backend_client_sources})
 set_target_properties(SocietyModelBackendClient PROPERTIES AUTOMOC ON)
@@ -683,6 +688,8 @@ qt_add_executable(Society
     App/Society/Native/AppsMainViewModel.cpp App/Society/Native/AppsMainViewModel.h
     App/Society/Notifications/AppsNotificationFeed.h
     App/Society/Native/NativeFilesViewModel.cpp App/Society/Native/NativeFilesViewModel.h
+    App/Society/Native/NativeFilesSession.cpp App/Society/Native/NativeFilesSession.h
+    App/Society/Native/ThumbnailWorker.cpp App/Society/Native/ThumbnailWorker.h
     App/Society/Native/NativeBackendConnection.cpp App/Society/Native/NativeBackendConnection.h
     App/Society/Native/NativeBackendWire.cpp App/Society/Native/NativeBackendWire.h
     "${society_storage_main_view}"
@@ -697,6 +704,11 @@ qt_add_executable(Society
         App/Society/Drive/StorageNavigation.cpp App/Society/Drive/StorageNavigation.h
         App/Society/Network/NetworkDriveController.cpp App/Society/Network/NetworkDriveController.h
 )
+if(WIN32)
+    # QLocalServer uses named pipes on Windows; the native view must use the
+    # matching transport and kernel-verified same-user identity.
+    target_compile_definitions(Society PRIVATE SOCIETY_NATIVE_QT_LOCAL=1)
+endif()
 include(cmake/AppsMainAccount.cmake)
 if(APPLE AND NOT IOS)
     target_sources(Society PRIVATE App/Society/Native/NativeFileOpenMac.mm
@@ -719,9 +731,11 @@ society_add_distribution_catalogs(Society)
 include(cmake/NativeOverlay.cmake)
 target_link_libraries(SocietyNativeNavigationSurface PRIVATE SocietyNativeOverlay)
 if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
-    qt_add_executable(SocietyCli App/Society/Commands/main.cpp ${society_backend_command_sources})
+    qt_add_executable(SocietyCli App/Society/Commands/main.cpp App/Society/Commands/AccountDriveCommand.cpp
+        App/Society/Commands/AccountDriveCommand.h ${society_backend_command_sources})
     target_include_directories(SocietyCli PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
-    target_link_libraries(SocietyCli PRIVATE Qt6::Core Qt6::Network)
+    target_link_libraries(SocietyCli PRIVATE Qt6::Core Qt6::Network iiAccountManager::iiAccountManager
+        iiSocietyHelper::iiSocietyHelper iiSocietyContainer::iiSocietyContainer)
     if(APPLE AND NOT IOS)
         target_link_libraries(SocietyCli PRIVATE iiUpdateManager::Native)
         target_compile_definitions(SocietyCli PRIVATE SOCIETY_PRODUCT_UPDATE_GATE=1)
@@ -1155,7 +1169,22 @@ if(APPLE AND NOT IOS)
             list(APPEND society_account_native_verify_arguments --library "$<TARGET_FILE:iiAccountManager::Native>")
         endif()
     endif()
-    foreach(runtime_target IN ITEMS LVRS::LVRS ${society_lvui_runtime_targets} ${society_container_runtime_targets} ${society_account_native_runtime_targets} iiSharedCanvas::Core iiDeviceMultimedia::iiDeviceMultimedia ${society_sdk_targets} ${society_agent_runtime_targets})
+    # Account presentation uses Core's task-token ABI. A previously deployed
+    # transitive library can share the same install name and version while
+    # having a different layout, so deploy and verify the selected binaries.
+    set(society_account_core_runtime_targets)
+    set(society_account_core_verify_arguments)
+    foreach(runtime_target IN ITEMS iiAccountManager::iiAccountManager iiAccountManager::Presentation
+                                    iiSDKCore::iiSDKCore iiSDKCore::Observation iiAccountManager::QtPresentationBridge)
+        if(TARGET ${runtime_target})
+            get_target_property(runtime_type ${runtime_target} TYPE)
+            if(runtime_type STREQUAL "SHARED_LIBRARY")
+                list(APPEND society_account_core_runtime_targets ${runtime_target})
+                list(APPEND society_account_core_verify_arguments --library "$<TARGET_FILE:${runtime_target}>")
+            endif()
+        endif()
+    endforeach()
+    foreach(runtime_target IN ITEMS LVRS::LVRS ${society_lvui_runtime_targets} ${society_container_runtime_targets} ${society_account_native_runtime_targets} ${society_account_core_runtime_targets} iiSharedCanvas::Core iiDeviceMultimedia::iiDeviceMultimedia ${society_sdk_targets} ${society_agent_runtime_targets})
         get_target_property(runtime_type ${runtime_target} TYPE)
         if(runtime_type STREQUAL "SHARED_LIBRARY")
             list(APPEND society_runtime_arguments --library "$<TARGET_FILE:${runtime_target}>")
@@ -1227,7 +1256,7 @@ if(APPLE AND NOT IOS)
                 --compact --quick-style Basic --configuration "$<CONFIG>" --embedded-resources-module LVRS
                 ${society_main_runtime_arguments}
             COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_macos_sdk_identity.py"
-                --app "$<TARGET_BUNDLE_DIR:Society>" ${society_container_verify_arguments} ${society_lvui_verify_arguments} ${society_account_native_verify_arguments}
+                --app "$<TARGET_BUNDLE_DIR:Society>" ${society_container_verify_arguments} ${society_lvui_verify_arguments} ${society_account_native_verify_arguments} ${society_account_core_verify_arguments}
             COMMAND "${CMAKE_COMMAND}" -E rm -f "${society_deployment_log}"
             ${society_post_build_runtime_check}
             COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_macos_footprint.py"
@@ -1398,6 +1427,21 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         COMMAND "${CMAKE_COMMAND}"
             "-DSOCIETY_ACCOUNT_PLATFORM_FILE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/NativeAccountPlatform.cmake"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/native_account_platform.cmake")
+    # Exercise the actual framed protocol with whichever iiJson ABI is selected.
+    add_executable(SocietyNativeBackendWireTests tests/native_backend_wire.cpp
+        App/Society/Native/NativeBackendWire.cpp App/Society/Native/NativeBackendWire.h)
+    set_target_properties(SocietyNativeBackendWireTests PROPERTIES AUTOMOC OFF AUTOUIC OFF)
+    target_compile_features(SocietyNativeBackendWireTests PRIVATE cxx_std_23)
+    target_include_directories(SocietyNativeBackendWireTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_link_libraries(SocietyNativeBackendWireTests PRIVATE iiJson::iiJson iiSDKCore::Runtime)
+    add_test(NAME Society.NativeBackendWire COMMAND SocietyNativeBackendWireTests)
+    # Compile the real account controller without the legacy Quick import.
+    # The native Windows configuration deliberately omits that component.
+    add_library(SocietyNativeAccountNoQuickCompile OBJECT App/Society/Account/AccountController.cpp)
+    set_target_properties(SocietyNativeAccountNoQuickCompile PROPERTIES AUTOMOC OFF AUTOUIC OFF)
+    target_compile_features(SocietyNativeAccountNoQuickCompile PRIVATE cxx_std_23)
+    target_link_libraries(SocietyNativeAccountNoQuickCompile PRIVATE
+        iiSocietyHelper::iiSocietyHelper iiAccountManager::iiAccountManager Qt6::Qml Qt6::Network)
     add_test(NAME Society.NativePhotoPlatform
         COMMAND "${CMAKE_COMMAND}"
             "-DSOCIETY_PHOTO_PLATFORM_FILE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/NativePhotoPlatform.cmake"
@@ -1437,6 +1481,21 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     target_include_directories(SocietyNativeFilesViewModelTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
     target_link_libraries(SocietyNativeFilesViewModelTests PRIVATE LVUI::LVUI LVUI::Native iiGUI::iiGUI iiJson::iiJson iiNetwork::iiNetwork)
     add_test(NAME Society.NativeFilesViewModel COMMAND SocietyNativeFilesViewModelTests)
+    qt_add_executable(SocietyAccountDriveCommandTests tests/account_drive_command.cpp
+        App/Society/Commands/AccountDriveCommand.cpp App/Society/Commands/AccountDriveCommand.h)
+    target_include_directories(SocietyAccountDriveCommandTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_link_libraries(SocietyAccountDriveCommandTests PRIVATE Qt6::Core Qt6::Network
+        iiAccountManager::iiAccountManager iiSocietyHelper::iiSocietyHelper iiSocietyContainer::iiSocietyContainer)
+    add_test(NAME Society.AccountDriveCommand COMMAND SocietyAccountDriveCommandTests)
+    qt_add_executable(SocietyNativeThumbnailWorkerTests tests/native_thumbnail_worker.cpp
+        App/Society/Native/ThumbnailWorker.cpp App/Society/Native/ThumbnailWorker.h)
+    target_include_directories(SocietyNativeThumbnailWorkerTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_link_libraries(SocietyNativeThumbnailWorkerTests PRIVATE Qt6::Core Qt6::Gui iiFileProvider::Native)
+    add_test(NAME Society.NativeThumbnailWorker COMMAND SocietyNativeThumbnailWorkerTests)
+    set_tests_properties(Society.NativeThumbnailWorker PROPERTIES TIMEOUT 20)
+    add_executable(SocietyBackendServiceExecutableTests tests/backend_service_executable.cpp)
+    target_link_libraries(SocietyBackendServiceExecutableTests PRIVATE SocietyModelBackendClient)
+    add_test(NAME Society.BackendServiceExecutable COMMAND SocietyBackendServiceExecutableTests)
     add_executable(SocietyStorageMainViewTests tests/storage_main_view.cpp App/Society/Native/NativeFilesViewModel.cpp "${society_storage_main_view}")
     target_include_directories(SocietyStorageMainViewTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App" "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Native" "${CMAKE_CURRENT_BINARY_DIR}")
     target_link_libraries(SocietyStorageMainViewTests PRIVATE LVUI::LVUI LVUI::Native iiGUI::iiGUI iiJson::iiJson iiNetwork::iiNetwork)
@@ -1563,6 +1622,33 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     set(_society_test_nonce "${SOCIETY_TEST_NONCE}")
     set(_society_state_root "${CMAKE_CURRENT_SOURCE_DIR}/resources/.state")
     set(_society_test_directory "${_society_state_root}/tests-${_society_test_nonce}")
+    qt_add_executable(SocietyNativePipeConnectionTests tests/tst_native_pipe_connection.cpp
+        App/Society/Native/NativeFilesSession.cpp App/Society/Native/NativeFilesSession.h
+        App/Society/Native/NativeFilesViewModel.cpp App/Society/Native/NativeFilesViewModel.h
+        App/Society/Native/NativeBackendConnection.cpp App/Society/Native/NativeBackendConnection.h
+        App/Society/Native/NativeBackendWire.cpp App/Society/Native/NativeBackendWire.h)
+    target_include_directories(SocietyNativePipeConnectionTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_compile_definitions(SocietyNativePipeConnectionTests PRIVATE SOCIETY_NATIVE_QT_LOCAL=1
+        SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
+    target_link_libraries(SocietyNativePipeConnectionTests PRIVATE Qt6::Test Qt6::Network iiJson::iiJson iiNetwork::iiNetwork
+        LVUI::LVUI LVUI::Native iiGUI::iiGUI)
+    add_test(NAME Society.NativePipeConnection COMMAND SocietyNativePipeConnectionTests)
+    set_tests_properties(Society.NativePipeConnection PROPERTIES TIMEOUT 30)
+    if(UNIX)
+        # Exercise the same delayed-start and restart contract with iiNetwork's
+        # Unix socket as well as the Qt local transport selected on Windows.
+        qt_add_executable(SocietyNativeSocketConnectionTests tests/tst_native_pipe_connection.cpp
+            App/Society/Native/NativeFilesSession.cpp App/Society/Native/NativeFilesSession.h
+            App/Society/Native/NativeFilesViewModel.cpp App/Society/Native/NativeFilesViewModel.h
+            App/Society/Native/NativeBackendConnection.cpp App/Society/Native/NativeBackendConnection.h
+            App/Society/Native/NativeBackendWire.cpp App/Society/Native/NativeBackendWire.h)
+        target_include_directories(SocietyNativeSocketConnectionTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+        target_compile_definitions(SocietyNativeSocketConnectionTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
+        target_link_libraries(SocietyNativeSocketConnectionTests PRIVATE Qt6::Test Qt6::Network iiJson::iiJson iiNetwork::iiNetwork
+            LVUI::LVUI LVUI::Native iiGUI::iiGUI)
+        add_test(NAME Society.NativeSocketConnection COMMAND SocietyNativeSocketConnectionTests)
+        set_tests_properties(Society.NativeSocketConnection PROPERTIES TIMEOUT 30)
+    endif()
     if(TARGET SocietyDaemonAutoreleasePoolTests)
         target_compile_definitions(SocietyDaemonAutoreleasePoolTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
     endif()
@@ -1858,6 +1944,11 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_macos_sdk_identity.py"
                 --app "$<TARGET_BUNDLE_DIR:Society>" ${society_lvui_verify_arguments})
         endif()
+        if(society_account_core_verify_arguments AND NOT SOCIETY_COMPILE_ONLY)
+            add_test(NAME Society.MacAccountCorePackage COMMAND "${Python3_EXECUTABLE}" -B
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_macos_sdk_identity.py"
+                --app "$<TARGET_BUNDLE_DIR:Society>" ${society_account_core_verify_arguments})
+        endif()
         add_test(NAME Society.MacDeploymentLayout COMMAND "${Python3_EXECUTABLE}" -B
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/deploy_layout_test.py")
         set_tests_properties(Society.MacDeploymentLayout PROPERTIES TIMEOUT 60)
@@ -1973,15 +2064,40 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     add_test(NAME Society.SyncOwnership COMMAND SocietySyncOwnershipTests)
     set_tests_properties(Society.SyncOwnership PROPERTIES TIMEOUT 15)
     qt_add_executable(SocietyNetworkTests tests/tst_networkdrive.cpp
+        App/Daemon/AccountDriveRegistration.cpp App/Daemon/AccountDriveRegistration.h
+        App/Daemon/AccountRecordWatcher.cpp App/Daemon/AccountRecordWatcher.h
         App/Society/Network/NetworkDriveController.cpp App/Society/Network/NetworkDriveController.h)
     target_include_directories(SocietyNetworkTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
     target_link_libraries(SocietyNetworkTests PRIVATE Qt6::Test Qt6::Qml Qt6::Gui
         iiAccountManager::iiAccountManager iiWebServer::iiWebServer iiSocietyContainer::iiSocietyContainer)
     target_compile_definitions(SocietyNetworkTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}"
         SOCIETY_ACCOUNT_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/account.json")
+    if(TARGET SocietyDaemon)
+        target_compile_definitions(SocietyNetworkTests PRIVATE SOCIETY_NETWORK_TEST_DAEMON="$<TARGET_FILE:SocietyDaemon>")
+        add_dependencies(SocietyNetworkTests SocietyDaemon)
+    endif()
     add_test(NAME Society.NetworkDrive COMMAND SocietyNetworkTests)
     add_test(NAME Society.ContainerAccountIsolation COMMAND SocietyNetworkTests
         differentLocalContainerDoesNotJoinAccountSynchronization)
+    add_test(NAME Society.DesktopPrivateNetwork COMMAND SocietyNetworkTests
+        firstHostRegistrationFollowsVerifiedAccountRead
+        accountRecordChangesInvalidateTheNetworkSession
+        accountSessionFollowsLoginAndLogoutFromSeparateStore
+        remoteContainerPagesStayBoundToTheirHost
+        twoDesktopsAccessTheRegisteredHostsFiles
+        secondDesktopCanUseAnAccountRelay
+        concurrentDestinationCreationIsPreserved)
+    set_tests_properties(Society.DesktopPrivateNetwork PROPERTIES TIMEOUT 180)
+    add_test(NAME Society.DesktopPrivateNetworkSystemDiscovery COMMAND SocietyNetworkTests
+        twoDesktopProcessesDiscoverAndTransferOnTheLocalNetwork)
+    set_tests_properties(Society.DesktopPrivateNetworkSystemDiscovery PROPERTIES TIMEOUT 180
+        SKIP_REGULAR_EXPRESSION "The real LAN test is disabled")
+    if(TARGET SocietyDaemon)
+        add_test(NAME Society.DaemonPrivateNetworkSystemDiscovery COMMAND SocietyNetworkTests
+            daemonHostsContainerForSeparateDesktopProcess)
+        set_tests_properties(Society.DaemonPrivateNetworkSystemDiscovery PROPERTIES TIMEOUT 180
+            SKIP_REGULAR_EXPRESSION "The real LAN test is disabled")
+    endif()
     set_tests_properties(Society.ContainerAccountIsolation PROPERTIES TIMEOUT 60)
     add_test(NAME Society.PhotoLibraryIntegration COMMAND SocietyNetworkTests photosUsesSdkAndKeepsLegacyDisableSwitch)
     set_tests_properties(Society.PhotoLibraryIntegration PROPERTIES TIMEOUT 60)
@@ -2078,6 +2194,8 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         endif()
         add_test(NAME Society.BackendDaemon COMMAND SocietyBackendDaemonTests)
         add_test(NAME Society.NativeStorageNetwork COMMAND SocietyBackendDaemonTests storageNetworkUsesSelectedDriveAndDeduplicatesCommands)
+        add_test(NAME Society.PackagedUiPeerIdentity COMMAND SocietyBackendDaemonTests packagedUiPeerIdentityHonorsDistributionRoot)
+        set_tests_properties(Society.PackagedUiPeerIdentity PROPERTIES TIMEOUT 240)
         if(TARGET SocietyWorkspaceAgentBackend)
             add_test(NAME Society.ResidentProtocol COMMAND SocietyBackendDaemonTests residentRequestsStayOnTheirOwnConnection)
             add_test(NAME Society.SpaceProtocol COMMAND SocietyBackendDaemonTests spaceProtocolChecksSessionAndContainer)
@@ -2709,7 +2827,7 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         # MLX's selected runtime imports jaccl by @rpath. These daemon tests
         # execute outside an app bundle, so use the same SDK runtime directory
         # that the application packages rather than an obsolete absolute path.
-        set_property(TEST Society.NativeStorageNetwork Society.NativeDirectoryBackend Society.NativeDirectoryReplyCache
+        set_property(TEST Society.NativeStorageNetwork Society.PackagedUiPeerIdentity Society.NativeDirectoryBackend Society.NativeDirectoryReplyCache
             Society.LocalBackendPeerIdentity Society.NativeDirectoryQuery Society.NativeDirectoryActivate Society.NativeFileJobsBackend
             APPEND PROPERTY ENVIRONMENT_MODIFICATION
             "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiLocalDiffusion::iiLocalDiffusion>"
@@ -2796,7 +2914,7 @@ endif()
 # The Windows backend uses the peer process token to reject another user's
 # local named pipe, in addition to QLocalServer's user-only access control.
 if(WIN32)
-    foreach(_society_ipc_target Society SocietyDaemon SocietyDriveBackendTests SocietyDriveTests SocietyModelImportTests)
+    foreach(_society_ipc_target Society SocietyDaemon SocietyDriveBackendTests SocietyDriveTests SocietyModelImportTests SocietyNativePipeConnectionTests)
         if(TARGET ${_society_ipc_target})
             target_link_libraries(${_society_ipc_target} PRIVATE advapi32)
         endif()

@@ -705,6 +705,39 @@ static void deviceSelectionWaitsForBusyConnection() {
           "browse the selected peer when the transport becomes available");
 }
 
+// The daemon temporarily publishes an empty network snapshot when an account
+// or network owner is replaced. A returning peer with the same ID must still
+// be browsed through the container protocol before its entries are shown.
+static void selectedDeviceReopensAfterNetworkReplacement() {
+    NativeFilesViewModel vm; std::vector<Value> sent;
+    vm.networkEnabled=true; vm.onRequest=[&](Value request){sent.push_back(std::move(request));return true;};
+    vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
+    vm.receive(json(R"({"type":"storageNetwork","container":"/fixture/Society","network":{"container":"/fixture/Society","devices":[{"id":"desk","name":"Desk","peer":"peer-1"}],"host":"peer-1","path":"","entries":[],"busy":false}})"));
+    vm.activateDevice("desk");
+    vm.receive(response(text(sent.back(),"id"),{}));
+    vm.receive(json(R"({"type":"storageNetwork","container":"/fixture/Society","network":{"container":"/fixture/Society","devices":[{"id":"desk","name":"Desk","peer":"peer-1"}],"host":"peer-1","path":"models","entries":[{"name":"old.bin","directory":false}],"cursor":"old-page","busy":false}})"));
+    check(vm.remoteCanUp.get() && vm.remoteCanMore.get(),"fixture has a nested remote page");
+    vm.remoteUp(); const auto oldBrowse=text(sent.back(),"id");
+    vm.receive(json(R"({"type":"storageNetwork","container":"/fixture/Society","network":{}})"));
+    check(vm.remoteEntries.get().empty() && !vm.remoteCanUp.get() && !vm.remoteCanMore.get(),
+          "retire the old path and page controls when the provider disappears");
+    vm.receive(Value(Value::Object{{"type",Value("result")},{"id",Value(oldBrowse)},
+                                   {"accepted",Value(false)},{"error",Value("stale error")}}));
+    check(vm.remoteStatus.get()=="Device connections are unavailable","ignore a late response from the retired provider");
+    const auto before=sent.size();
+    vm.receive(json(R"({"type":"storageNetwork","container":"/fixture/Society","network":{"container":"/fixture/Society","devices":[{"id":"desk","name":"Desk","peer":"peer-1"}],"host":"peer-1","path":"","entries":[{"name":"legacy.txt","directory":false}],"busy":false}})"));
+    check(sent.size()==before+1 && text(sent.back(),"op")=="storageNetworkBrowse"
+          && text(sent.back(),"peer")=="peer-1" && text(sent.back(),"path").empty(),
+          "reopen the same authenticated peer at its logical container root");
+    check(vm.remoteEntries.get().empty(),"do not display the old Files listing as the container root");
+    vm.receive(json(R"({"type":"storageNetwork","container":"/fixture/Society","network":{"container":"/fixture/Society","devices":[{"id":"desk","name":"Desk","peer":"peer-1"}],"host":"peer-1","path":"","entries":[{"name":"legacy.txt","directory":false}],"busy":false}})"));
+    check(vm.remoteEntries.get().empty(),"queued old snapshots remain hidden until the new root request is acknowledged");
+    vm.receive(response(text(sent.back(),"id"),{}));
+    vm.receive(json(R"({"type":"storageNetwork","container":"/fixture/Society","network":{"container":"/fixture/Society","devices":[{"id":"desk","name":"Desk","peer":"peer-1"}],"host":"peer-1","path":"","entries":[{"name":"models","directory":true}],"busy":false}})"));
+    check(vm.remoteEntries.get().size()==1 && vm.remoteEntries.get()[0].name=="models",
+          "show the new logical container listing");
+}
+
 static void nativeStorageProviders() {
     NativeFilesViewModel vm; std::vector<Value> sent; std::vector<bool> photoVisibility;
     vm.networkEnabled=true;
@@ -728,6 +761,7 @@ static void nativeStorageProviders() {
     const auto before=sent.size(); vm.activateDevice("unknown"); check(sent.size()==before,"reject unknown device");
     vm.activateDevice("desk"); check(vm.remoteActive.get() && text(sent.back(),"op")=="storageNetworkBrowse"
         && text(sent.back(),"peer")=="peer-1","browse the authenticated selected peer");
+    vm.receive(response(text(sent.back(),"id"),{}));
     vm.receive(json(R"({"type":"storageNetwork","container":"/fixture/Society","network":{"container":"/fixture/Society","devices":[{"id":"desk","name":"Desk","icon":"screens","status":"Connected","peer":"peer-1"}],"entries":[{"name":"Folder","directory":true},{"name":"photo.png","directory":false}],"host":"peer-1","path":"","cursor":"next","busy":false}})"));
     check(vm.remoteEntries.get().size()==2 && vm.remoteCanMore.get() && vm.remoteEntries.get()[1].icon=="fileTypesimage","display the authenticated remote listing");
     vm.activateRemoteEntry("photo.png"); check(text(sent.back(),"op")=="storageNetworkDownload" && text(sent.back(),"path")=="photo.png","download a listed remote file");
@@ -750,9 +784,10 @@ static void nativeStorageProviders() {
 }
 
 static void thumbnailsAndInspector() {
-    NativeFilesViewModel vm; std::vector<Value> sent; std::vector<std::pair<std::string,std::string>> previews; int previewCalls=0;
+    NativeFilesViewModel vm; std::vector<Value> sent; std::vector<std::pair<std::string,std::string>> previews; int previewCalls=0, cancellations=0;
     vm.onRequest=[&](Value value){sent.push_back(std::move(value));return true;};
     vm.onThumbnails=[&](auto items){previews=std::move(items); ++previewCalls;};
+    vm.onCancelThumbnails=[&]{++cancellations;};
     vm.receive(json(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})"));
     vm.receive(response(text(sent.back(),"id"),{{"directory",json(R"({"path":"Files","generation":"g","revision":"r","status":"ready","count":3})")}}));
     vm.receive(response(text(sent.back(),"id"),{{"generation",Value("g")},{"revision",Value("r")},{"offset",Value(0)},{"count",Value(3)},
@@ -794,11 +829,20 @@ static void thumbnailsAndInspector() {
           "stale ids and empty images are ignored");
     vm.setGridThumbnail(rows[0].id,*image);
     check(vm.gridRows.get()[0].hasThumbnail && vm.gridRows.get()[0].thumbnail==*image,"the preview attaches to its row");
+    const auto beforeViewportChange=cancellations;
+    vm.gridVisibleChanged({rows[0].id});
+    check(cancellations==beforeViewportChange+1,"a changed viewport stops obsolete thumbnail work");
+    check(vm.thumbnailVisible(rows[0].id) && !vm.thumbnailVisible(rows[1].id),
+          "the host can discard resolved rows that have left the viewport");
+    vm.gridVisibleChanged({rows[0].id});
+    check(cancellations==beforeViewportChange+1,"an unchanged viewport does not restart thumbnail work");
     vm.gridSelected({rows[1].id});
     check(vm.inspectorTitle.get()=="notes.txt" && vm.inspectorKind.get()=="txt","grid selection updates the inspector");
     check(vm.inspectorLocality.get()=="Unknown" && vm.inspectorAvailability.get()=="Availability unknown",
           "missing residency is never reported as local or remote");
+    const auto beforeRevisionChange=cancellations;
     vm.receive(json(R"({"type":"directoryChanged","directory":{"path":"Files","generation":"g","revision":"r2","status":"ready","count":1}})"));
+    check(cancellations>beforeRevisionChange,"a new directory revision cancels the previous decoder");
     vm.receive(response(text(sent.back(),"id"),{{"generation",Value("g")},{"revision",Value("r2")},{"offset",Value(0)},{"count",Value(1)},
         {"entries",json(R"([{"name":"photo.PNG","path":"Files/photo.PNG","directory":false,"suffix":"PNG"}])")}}));
     vm.setGridThumbnail(rows[0].id,*image);
@@ -961,4 +1005,4 @@ static void selectedFileDetails() {
           "late inspection results and previews cannot overwrite a new selection");
 }
 
-int main() { try { run(); fileJobs(); sections(); integratedSections(); additionalFileActions(); queryAndSort(); selectionSurvivesDirectoryRefresh(); continuousDirectory(); directoryWindowLimit(); fileActivation(); rangeActions(); rowsAndEditCommands(); gridActions(); selectAllRows(); storageRibbon(); modelImport(); fileImport(); errorNotifications(); nativeStorageProviders(); deviceSelectionWaitsForBusyConnection(); modelCatalogActionsAndHistory(); clipboardAndReveal(); thumbnailsAndInspector(); selectedFileDetails(); generationGallery(); return 0; } catch (const std::exception &e) { std::cerr<<e.what()<<'\n'; return 1; } }
+int main() { try { run(); fileJobs(); sections(); integratedSections(); additionalFileActions(); queryAndSort(); selectionSurvivesDirectoryRefresh(); continuousDirectory(); directoryWindowLimit(); fileActivation(); rangeActions(); rowsAndEditCommands(); gridActions(); selectAllRows(); storageRibbon(); modelImport(); fileImport(); errorNotifications(); nativeStorageProviders(); deviceSelectionWaitsForBusyConnection(); selectedDeviceReopensAfterNetworkReplacement(); modelCatalogActionsAndHistory(); clipboardAndReveal(); thumbnailsAndInspector(); selectedFileDetails(); generationGallery(); return 0; } catch (const std::exception &e) { std::cerr<<e.what()<<'\n'; return 1; } }

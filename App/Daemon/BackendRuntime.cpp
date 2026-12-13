@@ -1,4 +1,6 @@
 #include "BackendRuntime.h"
+#include "AccountDriveRegistration.h"
+#include "AccountRecordWatcher.h"
 #include "ModelBackendServer.h"
 #include "SystemDriveCoordinator.h"
 #include "Society/Account/AccountController.h"
@@ -8,6 +10,7 @@
 #include "Society/Services/SyncOwnership.h"
 #include <iiFileProvider>
 #include <iiSocietyContainer>
+#include <iiSocietyHelper/GroupSessionStore.h>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QJsonDocument>
@@ -23,6 +26,8 @@ BackendRuntime::~BackendRuntime()
     m_ownership.reset();
     m_pairing.reset();
     m_network.reset();
+    m_accountRecord.reset();
+    m_accountDrive.reset();
     m_account.reset();
 }
 
@@ -110,12 +115,41 @@ void BackendRuntime::updateNetwork(bool owned)
     m_networkPageOffset=0;
     m_pairing.reset();
     m_network.reset();
+    m_accountRecord.reset();
+    m_accountDrive.reset();
     m_account.reset();
     if (!owned) return;
     const auto selected = iiSocietyContainer::SharedStorage::open(m_options.container, nullptr, true);
     const auto path = selected ? selected->drive().rootPath() : m_ownership->storedContainer();
     if (path.isEmpty() || !iiSocietyContainer::SharedStorage::open(path, nullptr, true)) return;
-    m_account = m_options.loginFile.isEmpty() ? std::make_unique<AccountController>() : std::make_unique<AccountController>(m_options.accountUrl);
+    if (!m_options.loginFile.isEmpty()) {
+        m_account = std::make_unique<AccountController>(m_options.accountUrl);
+    } else if (qEnvironmentVariableIntValue("SOCIETY_DISABLE_SESSION_RESTORE") == 1) {
+        m_account = std::make_unique<AccountController>();
+    } else {
+        // The window and daemon use independent account objects but the same
+        // encrypted record. Retire the transport whenever that record changes
+        // so a later login, account switch or logout reaches the daemon too.
+        auto *store = GroupSessionStore::create();
+        const QUrl origin(qEnvironmentVariable("SOCIETY_ACCOUNT_URL", "https://iisacc.com"));
+        m_account = std::make_unique<AccountController>(origin, store, nullptr);
+        store->setParent(m_account.get());
+        const auto key = m_account->manager()->sessionStorageKey();
+        m_accountRecord = std::make_unique<AccountRecordWatcher>(store->directory(),
+            [store, key] { return store->recordRevision(key); });
+        auto *record = m_accountRecord.get();
+        connect(record, &AccountRecordWatcher::revisionChanged, this, [this, record] {
+            if (m_network) m_network->setRuntimeEnabled(false);
+            // Do not destroy the watcher from inside its own directory event.
+            QTimer::singleShot(0, this, [this, record] {
+                if (m_accountRecord.get() == record && m_ownership && m_ownership->owned()) updateNetwork(true);
+            });
+        });
+    }
+    m_accountDrive = std::make_unique<AccountDriveRegistration>(m_account->manager(), [this] {
+        const auto current = iiSocietyContainer::SharedStorage::open(m_options.container, nullptr, true);
+        return current ? current->drive().rootPath() : QString();
+    });
     m_network = std::make_unique<NetworkDriveController>();
     m_network->setContainerPath(path);
     m_network->setAccountSession(m_account.get());
@@ -276,7 +310,7 @@ QJsonObject BackendRuntime::storageNetworkCommand(const QJsonObject &request) {
         if (!cursor.isEmpty() && (peer!=m_network->currentHost() || path!=m_network->currentPath() || cursor!=m_network->nextCursor()))
             return error(tr("The device listing has changed."));
         m_networkPageOffset=cursor.isEmpty()?0:int(m_network->entries().size());
-        m_network->browse(peer,path,cursor);
+        m_network->browseContainer(peer,path,cursor);
         return {{"accepted",true}};
     }
     if (operation=="storageNetworkDownload") {

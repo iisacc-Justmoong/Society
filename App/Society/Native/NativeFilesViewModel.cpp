@@ -48,6 +48,11 @@ bool validRelative(const std::string &value) {
         begin=end+1;
     }
 }
+// Retire only replies tied to the previous remote view; pairing and uploads
+// remain tracked independently when the displayed device or provider changes.
+void retireRemoteViewRequests(std::unordered_map<std::string,std::string> &requests) {
+    std::erase_if(requests,[](const auto &request){return request.second=="browse" || request.second=="download";});
+}
 // The icon identity follows the existing Storage file-kind presentation;
 // the actual artwork remains in the shared LVUI icon catalog.
 // Raster formats the host decoder accepts for grid previews.
@@ -171,7 +176,8 @@ void NativeFilesViewModel::receive(const Value &message) {
             if (container.empty()) status.set("No Society drive selected"); return;
         }
         m_container=container; activeContainer.set(container); m_openRequest.clear(); m_pageRequest.clear(); m_stateRequest.clear();
-        m_remoteDevice.clear(); m_remotePeer.clear(); remoteActive.set(false); remoteEntries.set({});
+        m_remoteDevice.clear(); m_remotePeer.clear(); m_remoteRootRequest.clear(); remoteActive.set(false); remoteEntries.set({});
+        retireRemoteViewRequests(m_remoteRequests);
         setStorageTargets({},{},{});
         closeModelMenu(); modelJobs.set({}); modelJobItems.set({}); hasModelJobs.set(false);
         hasMoreModelItems.set(false); m_modelCurrentJob.clear(); m_modelSelectedJob.clear();
@@ -333,6 +339,7 @@ void NativeFilesViewModel::receive(const Value &message) {
     }
     if (const auto found=m_remoteRequests.find(id);found!=m_remoteRequests.end()) {
         const auto operation=found->second; m_remoteRequests.erase(found);
+        if (id==m_remoteRootRequest) m_remoteRootRequest.clear();
         if (operation=="upload") {
             const auto error=string(message,"error");
             activity.set(boolean(message,"accepted")==true?"Sending files to the device":error.empty()?"Could not send the files":error);
@@ -497,6 +504,7 @@ void NativeFilesViewModel::requestPage() {
                                            {"offset",Value(m_offset)},{"limit",Value(64)}});
 }
 void NativeFilesViewModel::clearRows() {
+    cancelThumbnails();
     previewOpen.set(false);
     historyInfoOpen.set(false); generationPrompt.set(""); hasGenerationDetails.set(false); canCopyPrompt.set(false);
     m_pendingRows.clear(); m_pendingEntries.clear(); m_pendingGrid.clear();
@@ -815,6 +823,11 @@ void NativeFilesViewModel::requestThumbnails() {
     m_thumbnailRows=std::move(rows); m_thumbnailPaths=std::move(paths);
     m_thumbnailGeneration=m_generation; m_thumbnailRevision=m_directoryRevision;
 }
+void NativeFilesViewModel::cancelThumbnails() {
+    if (onCancelThumbnails) onCancelThumbnails();
+    m_thumbnailRequest.clear(); m_thumbnailRows.clear(); m_thumbnailPaths.clear();
+    m_thumbnailGeneration.clear(); m_thumbnailRevision.clear(); m_thumbnailAttempted.clear();
+}
 void NativeFilesViewModel::setGridThumbnail(const std::string &id, std::shared_ptr<const ii::gui::RasterImage> image) {
     if (!image) return;
     auto rows=gridRows.get();
@@ -831,6 +844,7 @@ void NativeFilesViewModel::selectAll() {
 }
 void NativeFilesViewModel::showList() {
     if (!gridActive.get()) return;
+    cancelThumbnails();
     if (const auto table=controller.get()) {
         (void)table->clear_selection();
         if (!m_selectedPaths.empty() && m_selectedPaths.size()==m_entries.size()) (void)table->select_all();
@@ -863,7 +877,17 @@ void NativeFilesViewModel::gridActivated(const std::string &key) {
     openSelected();
 }
 void NativeFilesViewModel::gridVisibleChanged(const std::vector<std::string> &keys) {
-    m_visibleGridKeys=keys; requestThumbnails();
+    if (m_visibleGridKeys==keys) return;
+    // Let a pending daemon resolution finish so it can schedule the new
+    // viewport; the host filters its now-offscreen rows before decoding.
+    if (onCancelThumbnails) onCancelThumbnails();
+    m_thumbnailAttempted.clear(); m_visibleGridKeys=keys; requestThumbnails();
+}
+bool NativeFilesViewModel::thumbnailVisible(const std::string &key) const {
+    if (key.empty() || (!gridActive.get() && !generationOverview.get())) return false;
+    if (!m_visibleGridKeys.empty() && std::find(m_visibleGridKeys.begin(),m_visibleGridKeys.end(),key)==m_visibleGridKeys.end()) return false;
+    const auto &rows=gridRows.get();
+    return std::any_of(rows.begin(),rows.end(),[&](const auto &row){return row.id==key;});
 }
 void NativeFilesViewModel::setHistoryThumbnailSize(double value) {
     if (!std::isfinite(value)) return;
@@ -1082,7 +1106,8 @@ void NativeFilesViewModel::sortDate() { setSort("modified","Date"); }
 void NativeFilesViewModel::sortKind() { setSort("kind","Kind"); }
 void NativeFilesViewModel::sortSize() { setSort("size","Size"); }
 void NativeFilesViewModel::selectSection(std::string root) {
-    remoteActive.set(false); m_remoteDevice.clear(); m_remotePeer.clear(); remoteEntries.set({});
+    remoteActive.set(false); m_remoteDevice.clear(); m_remotePeer.clear(); m_remoteRootRequest.clear(); remoteEntries.set({});
+    retireRemoteViewRequests(m_remoteRequests);
     auto devices=deviceTargets.get(); for (auto &device:devices) device.selected=false; deviceTargets.set(std::move(devices));
     m_root=std::move(root); filesActive.set(m_root=="Files"); modelsActive.set(m_root=="Models"); deletedActive.set(m_root=="Deleted");
     if (m_container.empty()) {
@@ -1203,7 +1228,10 @@ void NativeFilesViewModel::activateDevice(const std::string &id) {
     auto targets=deviceTargets.get();
     const auto found=std::find_if(targets.begin(),targets.end(),[&](const auto &target){return target.id==id;});
     if (found==targets.end()) return;
-    m_remoteDevice=id; m_remotePeer=found->peer; m_remoteCursor.clear();
+    // A late reply to the previously displayed device must not update the
+    // newly selected view, even when both requests use the same transport.
+    retireRemoteViewRequests(m_remoteRequests);
+    m_remoteDevice=id; m_remotePeer=found->peer; m_remoteCursor.clear(); m_remoteRootRequest.clear(); m_remoteOffset=m_remoteCount=0;
     remoteTitle.set(found->name); remotePath.set(""); remoteEntries.set({}); remoteCanUp.set(false); remoteCanMore.set(false); remoteCanPrevious.set(false);
     remoteActive.set(true); updateOverview("");
     auto sections=storageSections.get(); for (auto &section:sections) section.selected=false; storageSections.set(std::move(sections));
@@ -1211,14 +1239,20 @@ void NativeFilesViewModel::activateDevice(const std::string &id) {
     m_remoteNeedsBrowse=!m_remotePeer.empty();
     if (m_remoteNeedsBrowse && !m_remoteBusy) {
         const auto requestId=request("storageNetworkBrowse",{{"peer",Value(m_remotePeer)},{"path",Value("")},{"cursor",Value("")}});
-        if (!requestId.empty()) {m_remoteRequests.emplace(requestId,"browse");m_remoteNeedsBrowse=false;}
+        if (!requestId.empty()) {m_remoteRequests.emplace(requestId,"browse");m_remoteRootRequest=requestId;m_remoteNeedsBrowse=false;}
         remoteStatus.set("Connecting to device");
     } else remoteStatus.set(m_remotePeer.empty()?"Keep Society open on both devices to connect automatically":"Waiting for device connection");
 }
 void NativeFilesViewModel::applyNetwork(const Value &network) {
     if (string(network,"container")!=m_container) {
         setStorageTargets({},{},{}); remoteEntries.set({}); nearbyTargets.set({}); deviceSignedIn.set(false);
-        m_remoteBusy=false;
+        // A replacement provider can rediscover the same peer ID. Retire the
+        // previous request and paging state so its Files listing cannot be
+        // mistaken for the new provider's logical container root.
+        m_remoteBusy=false; m_remoteNeedsBrowse=false; m_remotePeer.clear(); m_remoteCursor.clear(); m_remoteRootRequest.clear();
+        m_remoteOffset=m_remoteCount=0; remotePath.set("");
+        remoteCanUp.set(false); remoteCanMore.set(false); remoteCanPrevious.set(false);
+        retireRemoteViewRequests(m_remoteRequests);
         m_pairingQr.clear(); pairingHasQr.set(false); pairingImage.set({});
         if (remoteActive.get()) remoteStatus.set("Device connections are unavailable");
         return;
@@ -1261,12 +1295,22 @@ void NativeFilesViewModel::applyNetwork(const Value &network) {
     if (!remoteActive.get()) return;
     const auto selected=std::find_if(targets.begin(),targets.end(),[&](const auto &target){return target.id==m_remoteDevice;});
     const auto peer=selected==targets.end()?std::string{}:selected->peer;
-    if (peer!=m_remotePeer) {m_remotePeer=peer;m_remoteNeedsBrowse=!peer.empty();remoteEntries.set({});remotePath.set("");}
-    if (peer.empty()) {remoteStatus.set("Keep Society open on both devices to connect automatically");remoteCanMore.set(false);remoteCanPrevious.set(false);return;}
+    if (peer!=m_remotePeer) {
+        m_remotePeer=peer; m_remoteNeedsBrowse=!peer.empty(); m_remoteCursor.clear(); m_remoteRootRequest.clear(); m_remoteOffset=m_remoteCount=0;
+        remoteEntries.set({}); remotePath.set(""); remoteCanUp.set(false); remoteCanMore.set(false); remoteCanPrevious.set(false);
+        retireRemoteViewRequests(m_remoteRequests);
+    }
+    if (peer.empty()) {remoteStatus.set("Keep Society open on both devices to connect automatically");remoteCanUp.set(false);remoteCanMore.set(false);remoteCanPrevious.set(false);return;}
     const bool busy=m_remoteBusy;
+    // Snapshots sent before the root request may still be queued on the local
+    // channel. Its acknowledgement follows those snapshots on that channel.
+    if (!m_remoteRootRequest.empty()) {remoteStatus.set("Connecting to device");return;}
     if (m_remoteNeedsBrowse && !busy) {
         const auto requestId=request("storageNetworkBrowse",{{"peer",Value(peer)},{"path",Value("")},{"cursor",Value("")}});
-        if (!requestId.empty()) {m_remoteRequests.emplace(requestId,"browse");m_remoteNeedsBrowse=false;}
+        if (!requestId.empty()) {m_remoteRequests.emplace(requestId,"browse");m_remoteRootRequest=requestId;m_remoteNeedsBrowse=false;}
+        // This snapshot predates the request just submitted. Wait for the
+        // provider's next snapshot instead of rendering those stale entries.
+        remoteStatus.set("Connecting to device"); return;
     }
     if (string(network,"host")!=peer || m_remoteNeedsBrowse) {remoteStatus.set("Connecting to device");return;}
     const auto current=string(network,"path");
@@ -1467,7 +1511,7 @@ void NativeFilesViewModel::disconnected() {
     m_operationRequests.clear(); m_requestTargets.clear(); m_jobQueries.clear();
     const bool hadContainer=!m_container.empty();
     m_container.clear(); activeContainer.set(""); m_generation.clear(); m_directoryRevision.clear(); m_openRequest.clear(); m_pageRequest.clear(); m_stateRequest.clear(); m_activateRequest.clear(); m_openingFile.clear();
-    m_remoteRequests.clear(); m_remoteDevice.clear(); m_remotePeer.clear(); remoteActive.set(false); remoteEntries.set({}); setStorageTargets({},{},{});
+    m_remoteRequests.clear(); m_remoteDevice.clear(); m_remotePeer.clear(); m_remoteRootRequest.clear(); remoteActive.set(false); remoteEntries.set({}); setStorageTargets({},{},{});
     updateStorageLayout();
     m_remoteBusy=false; m_remoteNeedsBrowse=false;
     m_modelRequests.clear(); closeModelMenu(); modelJobs.set({}); modelJobItems.set({}); hasModelJobs.set(false);

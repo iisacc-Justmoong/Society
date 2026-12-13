@@ -89,6 +89,63 @@ class BackendDaemonTests final : public QObject {
         return {};
     }
 private slots:
+    // Use separate executable identities and a real local socket, because a
+    // same-process test would bypass the UI peer check in storageNetwork.
+    void packagedUiPeerIdentityHonorsDistributionRoot()
+    {
+        const auto role=qEnvironmentVariable("SOCIETY_TEST_PACKAGED_UI_ROLE");
+        if (!role.isEmpty()) {
+            QLocalSocket socket;
+            socket.connectToServer(societyBackendAddress(qEnvironmentVariable("SOCIETY_TEST_PACKAGED_UI_BROKER")));
+            QVERIFY(socket.waitForConnected(10000));
+            const auto response=request(socket,{{"id","subscribe"},{"op","storageNetworkSubscribe"},
+                {"container",qEnvironmentVariable("SOCIETY_TEST_PACKAGED_UI_CONTAINER")}});
+            QCOMPARE(response.value("id").toString(),QStringLiteral("subscribe"));
+            QCOMPARE(response.value("accepted").toBool(),role=="allowed");
+            if (role=="denied") QCOMPARE(response.value("error").toString(),
+                QStringLiteral("The Society UI is required for device browsing."));
+            return;
+        }
+        QTemporaryDir fixture(QDir::cleanPath(QStringLiteral(SOCIETY_TEST_DIRECTORY)+"/../../.ui-layout-XXXXXX"));
+        QVERIFY(fixture.isValid());
+        const auto daemon=fixture.filePath("Daemon/bin");
+        const auto app=fixture.filePath("Society/bin/Society");
+        const auto other=fixture.filePath("Other/bin/Society");
+        QVERIFY(QDir().mkpath(daemon));
+        QVERIFY(QDir().mkpath(QFileInfo(app).absolutePath()));
+        QVERIFY(QDir().mkpath(QFileInfo(other).absolutePath()));
+        QVERIFY(QFile::copy(QCoreApplication::applicationFilePath(),app));
+        QVERIFY(QFile::copy(QCoreApplication::applicationFilePath(),other));
+        const auto container=fixture.filePath("fixture.societycontainer");
+        QVERIFY(QDir().mkdir(container)); QVERIFY(iiSocietyContainer::SocietyDrive::create(container));
+        const auto broker=fixture.filePath("broker"); QVERIFY(QDir().mkdir(broker));
+        QVERIFY(QFile::setPermissions(broker,QFileDevice::ReadOwner|QFileDevice::WriteOwner|QFileDevice::ExeOwner));
+        ModelBackendServer server(nullptr,[daemon](QLocalSocket *socket) {
+            return societyBackendPeerMatchesUiExecutable(socket,daemon,false);
+        });
+        server.selectContainer(container);
+        server.setStorageNetwork([]{return QJsonObject{{"devices",QJsonArray{}}};},{});
+        QVERIFY(server.listen(broker));
+        const auto run=[&](const QString &executable,const QString &childRole) {
+            QProcess process;
+            auto environment=QProcessEnvironment::systemEnvironment();
+            environment.insert("SOCIETY_TEST_PACKAGED_UI_ROLE",childRole);
+            environment.insert("SOCIETY_TEST_PACKAGED_UI_BROKER",broker);
+            environment.insert("SOCIETY_TEST_PACKAGED_UI_CONTAINER",container);
+            process.setProcessEnvironment(environment);
+            process.start(executable,{"packagedUiPeerIdentityHonorsDistributionRoot"});
+            if (!process.waitForStarted(10000)) return false;
+            QElapsedTimer deadline; deadline.start();
+            while (process.state()!=QProcess::NotRunning && deadline.elapsed()<90000) QTest::qWait(20);
+            if (process.state()!=QProcess::NotRunning) { process.kill(); process.waitForFinished(); return false; }
+            if (process.exitStatus()!=QProcess::NormalExit || process.exitCode()!=0) {
+                qWarning().noquote() << process.readAllStandardOutput() << process.readAllStandardError(); return false;
+            }
+            return true;
+        };
+        QVERIFY2(run(app,"allowed"),"The packaged Society UI was rejected by the daemon.");
+        QVERIFY2(run(other,"denied"),"A neighboring unrelated executable was accepted as the Society UI.");
+    }
     /// Device commands remain bound to the selected drive and request ID. The
     /// provider is injected so this test never starts a real network session.
     void storageNetworkUsesSelectedDriveAndDeduplicatesCommands()
@@ -107,13 +164,30 @@ private slots:
         QVERIFY(server.listen(broker));
         QLocalSocket socket; socket.connectToServer(societyBackendAddress(broker)); QVERIFY(socket.waitForConnected(5000));
         QVERIFY(request(socket,{{"id","sub"},{"op","storageNetworkSubscribe"},{"container",root}}).value("accepted").toBool());
+        // A second verified socket may independently reuse an ID. It must be
+        // subscribed itself, not receive the first socket's cached reply.
+        QLocalSocket second; second.connectToServer(societyBackendAddress(broker)); QVERIFY(second.waitForConnected(5000));
+        QVERIFY(request(second,{{"id","sub"},{"op","storageNetworkSubscribe"},{"container",root}}).value("accepted").toBool());
+        server.publishStorageNetwork();
+        QByteArray notification;
+        QTRY_VERIFY_WITH_TIMEOUT((notification+=second.readAll()).size()>=4,5000);
+        const auto notificationSize=qFromBigEndian<quint32>(notification.constData());
+        QVERIFY(notificationSize>0 && notificationSize<=1024*1024);
+        QTRY_VERIFY_WITH_TIMEOUT((notification+=second.readAll()).size()>=qsizetype(notificationSize+4),5000);
+        QCOMPARE(QJsonDocument::fromJson(notification.mid(4,notificationSize)).object().value("type").toString(),QString("storageNetwork"));
         const QJsonObject wrong{{"id","wrong"},{"op","storageNetworkBrowse"},{"container",fixture.filePath("other")},{"peer","known"}};
         QVERIFY(!request(socket,wrong).value("accepted").toBool()); QCOMPARE(commands,0);
         const QJsonObject browse{{"id","browse"},{"op","storageNetworkBrowse"},{"container",root},{"peer","known"}};
         QVERIFY(request(socket,browse).value("accepted").toBool()); QCOMPARE(commands,1);
         QVERIFY(request(socket,browse).value("accepted").toBool()); QCOMPARE(commands,1);
         server.setStorageNetwork({},{});
+        QVERIFY(!request(socket,browse).value("accepted").toBool()); QCOMPARE(commands,1);
         QVERIFY(!request(socket,{{"id","offline"},{"op","storageNetworkBrowse"},{"container",root},{"peer","known"}}).value("accepted").toBool());
+        server.setStorageNetwork([&]{return QJsonObject{{"container",root},{"devices",QJsonArray{}}};},
+            [&](const QJsonObject &request){++commands;return QJsonObject{{"accepted",request.value("peer")=="known"}};});
+        QVERIFY(!request(socket,browse).value("accepted").toBool()); QCOMPARE(commands,1);
+        auto fresh=browse; fresh.insert("id","fresh-browse");
+        QVERIFY(request(socket,fresh).value("accepted").toBool()); QCOMPARE(commands,2);
     }
     // The daemon must reject legacy content-index requests before obtaining an
     // embedding provider, even when a caller requests explicit indexing.
@@ -523,6 +597,20 @@ private slots:
         });
         QTRY_VERIFY_WITH_TIMEOUT(future.wait_for(std::chrono::milliseconds(0))==std::future_status::ready,5000);
         const auto result=future.get(); QVERIFY(!result.ok()); QVERIFY(result.uncertain);
+    }
+    void accountReplacementRequiresAnExplicitConfirmation()
+    {
+#ifdef SOCIETY_CLI_EXECUTABLE
+        QProcess cli;
+        cli.start(QStringLiteral(SOCIETY_CLI_EXECUTABLE), {"account", "replace-container", "/fixture/Society.societycontainer"});
+        QVERIFY(cli.waitForStarted()); QTRY_COMPARE_WITH_TIMEOUT(cli.state(), QProcess::NotRunning, 10000);
+        QVERIFY(cli.exitCode() != 0);
+        const auto response = QJsonDocument::fromJson(cli.readAllStandardOutput()).object();
+        QVERIFY(!response.value("accepted").toBool());
+        QVERIFY(!response.value("uncertain").toBool());
+#else
+        QSKIP("Society CLI is unavailable in this build");
+#endif
     }
     void headlessAgentCommandsUseTheSelectedContainer()
     {
