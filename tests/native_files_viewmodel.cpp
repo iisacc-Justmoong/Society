@@ -1,6 +1,6 @@
 #include "Society/Native/NativeFilesViewModel.h"
+#include "Society/Native/NativeBackendWire.h"
 #include <iiJson>
-#include <iiJson/CoreValue.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -28,7 +28,7 @@ static Value json(const char *input) {
 #endif
     auto parsed = ii::json::parse(fixture);
     if (!parsed) throw std::runtime_error("bad fixture");
-    return ii::json::interop::toCore(*parsed);
+    return society::native::detail::protocolValue<Value>(*parsed);
 }
 static std::string text(const Value &value, const char *key) {
     auto found = value.find(key); check(bool(found), "missing field");

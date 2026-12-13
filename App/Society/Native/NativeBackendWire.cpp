@@ -1,50 +1,14 @@
 #include "NativeBackendWire.h"
 #include <iiJson/Json.h>
 #include <algorithm>
-#include <concepts>
 #include <cstdint>
-#include <type_traits>
-#include <utility>
-#include <variant>
-
-namespace {
-// The protocol owns core values, while iiJson versions may either alias that
-// type or expose a separate JSON tree. Copy only at this serialization boundary;
-// both trees own their children and enforce the same text/number invariants.
-// The caller owns the input and the returned tree, and no external state is used.
-template<class Destination, class Source>
-Destination protocolValue(const Source &source)
-{
-    if constexpr (std::same_as<Destination, Source>) {
-        return source;
-    } else {
-        return std::visit([](const auto &value) -> Destination {
-            using Item = std::decay_t<decltype(value)>;
-            if constexpr (std::same_as<Item, std::monostate>) {
-                return Destination();
-            } else if constexpr (std::same_as<Item, typename Source::Array>) {
-                typename Destination::Array result;
-                result.reserve(value.size());
-                for (const auto &child : value) result.push_back(protocolValue<Destination>(child));
-                return Destination(std::move(result));
-            } else if constexpr (std::same_as<Item, typename Source::Object>) {
-                typename Destination::Object result;
-                for (const auto &[key, child] : value) result.emplace(key, protocolValue<Destination>(child));
-                return Destination(std::move(result));
-            } else {
-                return Destination(value);
-            }
-        }, source.storage());
-    }
-}
-}
 
 namespace society::native {
 std::optional<std::string> BackendFrames::encode(const ii::core::Value &object)
 {
     if (object.kind() != ii::core::ValueKind::object) return std::nullopt;
     ii::json::Limits limits; limits.output_bytes = maximum_body;
-    const auto body = ii::json::stringify(protocolValue<ii::json::Value>(object), limits);
+    const auto body = ii::json::stringify(detail::protocolValue<ii::json::Value>(object), limits);
     if (!body || body->empty() || body->size() > maximum_body) return std::nullopt;
     const auto size = static_cast<std::uint32_t>(body->size());
     std::string frame(4, '\0');
@@ -74,7 +38,7 @@ bool BackendFrames::feed(std::string_view bytes, std::vector<ii::core::Value> &m
         if (!object || object->kind() != decltype(object->kind())::object) {
             m_error = "Invalid backend JSON object."; return false;
         }
-        messages.push_back(protocolValue<ii::core::Value>(*object)); m_pending.clear(); m_expected = 0;
+        messages.push_back(detail::protocolValue<ii::core::Value>(*object)); m_pending.clear(); m_expected = 0;
     }
     return true;
 }
