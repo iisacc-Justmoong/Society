@@ -8,6 +8,11 @@
 #include "StorageMain.generated.h"
 #include "NativeFilesClient.h"
 #include "NativeFileOpen.h"
+#if defined(_WIN32)
+#include "NativeBackendConnector.h"
+#include "NativeWindowsDaemon.h"
+#include "Shared/LocalBackendAddress.h"
+#endif
 #ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
 #include "NativePhotoView.h"
 #include "NativeStorageServices.h"
@@ -148,17 +153,33 @@ void toggleStoragePopup(const std::optional<ii::gui::WidgetMount> &mount,
 struct StorageSession final {
     society::native::NativeBackendConnection connection;
     society::native::NativeFilesClient binding;
+#if defined(_WIN32)
+    society::native::NativeBackendConnector connector;
+#endif
     StorageSession(ii::runtime::EventLoop &loop, NativeFilesViewModel &model)
-        : connection(loop), binding(connection, model) {}
+        : connection(loop), binding(connection, model)
+#if defined(_WIN32)
+        , connector(loop, connection, society::native::startBundledWindowsBackend)
+#endif
+        {
+#if defined(_WIN32)
+            connector.onError = [&model](std::string error) { model.backendError(std::move(error)); };
+#endif
+        }
 };
 
 /// Resolve the same local broker address as the existing native Files view.
 std::string storageSocketPath() {
+#if defined(_WIN32)
+    const auto directory = qEnvironmentVariable("SOCIETY_LOCAL_BROKER_DIR", QDir::homePath() + "/.iisacc-society-ipc-v1");
+    return societyBackendAddress(directory).toStdString();
+#else
     if (const auto *root = std::getenv("SOCIETY_LOCAL_BROKER_DIR"); root && *root)
         return (std::filesystem::path(root) / "backend.sock").string();
     if (const auto *home = std::getenv("HOME"); home && *home)
         return (std::filesystem::path(home) / ".iisacc-society-ipc-v1" / "backend.sock").string();
     return {};
+#endif
 }
 
 /// Read one bundled, release-controlled resource. Failure grants no action.
@@ -1626,9 +1647,13 @@ int runSocietyAppsMain(int argc, char **argv) {
                         const auto address = storageSocketPath();
                         model.onReconnect = [weak, &model, address] {
                             const auto session = weak.lock(); if (!session) return;
-                            session->connection.close();
                             if (address.empty()) { model.backendError("Cannot locate the Society backend"); return; }
+#if defined(_WIN32)
+                            session->connector.reconnect(address);
+#else
+                            session->connection.close();
                             if (auto result = session->connection.connect(address); !result) model.backendError(result.error());
+#endif
                         };
                         if (storageRequested) model.onReconnect();
                     }, &storageScope);

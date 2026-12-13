@@ -704,10 +704,69 @@ if(APPLE AND NOT IOS)
     target_sources(Society PRIVATE App/Society/Native/NativeFileOpenMac.mm
         App/Society/Native/NativeInstalledProductMac.mm App/Society/Native/NativeInstalledProduct.h)
     target_link_libraries(Society PRIVATE "-framework AppKit")
+elseif(WIN32)
+    target_sources(Society PRIVATE App/Society/Native/NativeFileOpenWindows.cpp)
+    target_link_libraries(Society PRIVATE shell32 ole32)
 else()
     target_sources(Society PRIVATE App/Society/Native/NativeFileOpenUnsupported.cpp)
 endif()
 target_link_libraries(Society PRIVATE iiJson::CoreValue iiNetwork::iiNetwork)
+if(WIN32)
+    target_link_libraries(Society PRIVATE advapi32)
+    target_sources(Society PRIVATE App/Society/Native/NativeBackendConnector.cpp App/Society/Native/NativeBackendConnector.h
+        App/Society/Native/NativeWindowsDaemon.cpp App/Society/Native/NativeWindowsDaemon.h)
+endif()
+option(SOCIETY_WINDOWS_NATIVE_PIPE_TESTS "Build isolated Windows native backend and file tests" OFF)
+if(WIN32 AND SOCIETY_WINDOWS_NATIVE_PIPE_TESTS)
+    enable_testing()
+    add_executable(SocietyWindowsNativePipeTests tests/windows_native_backend_pipe.cpp
+        App/Society/Native/NativeBackendConnection.cpp App/Society/Native/NativeBackendWire.cpp
+        App/Society/Native/NativeBackendConnector.cpp App/Society/Native/NativeWindowsDaemon.cpp)
+    target_include_directories(SocietyWindowsNativePipeTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_compile_features(SocietyWindowsNativePipeTests PRIVATE cxx_std_23)
+    target_link_libraries(SocietyWindowsNativePipeTests PRIVATE iiJson::CoreValue iiNetwork::iiNetwork iiSDKCore::Runtime advapi32)
+    add_test(NAME Society.WindowsNativeBackendPipe COMMAND SocietyWindowsNativePipeTests)
+    set_tests_properties(Society.WindowsNativeBackendPipe PROPERTIES TIMEOUT 30)
+    add_executable(SocietyWindowsOpenFixture WIN32 tests/windows_native_file_open_fixture.cpp)
+    add_executable(SocietyWindowsNativeFileOpenTests tests/windows_native_file_open.cpp
+        App/Society/Native/NativeFileOpenWindows.cpp)
+    target_include_directories(SocietyWindowsNativeFileOpenTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_compile_features(SocietyWindowsNativeFileOpenTests PRIVATE cxx_std_23)
+    target_compile_definitions(SocietyWindowsNativeFileOpenTests PRIVATE
+        SOCIETY_WINDOWS_FILE_OPEN_FIXTURE="$<TARGET_FILE:SocietyWindowsOpenFixture>")
+    target_link_libraries(SocietyWindowsNativeFileOpenTests PRIVATE shell32 ole32)
+    add_dependencies(SocietyWindowsNativeFileOpenTests SocietyWindowsOpenFixture)
+    add_test(NAME Society.WindowsNativeFileOpen COMMAND SocietyWindowsNativeFileOpenTests)
+    set_tests_properties(Society.WindowsNativeFileOpen PROPERTIES TIMEOUT 30)
+    if(TARGET SocietyWorkspaceAgentBackend)
+        add_executable(SocietyWindowsNativeFolderTests tests/native_container_folder.cpp
+            App/Daemon/ModelBackendServer.cpp App/Daemon/ModelBackendServer.h
+            App/Daemon/NativeDirectorySession.cpp App/Daemon/NativeDirectorySession.h
+            App/Daemon/WorkspaceAddService.cpp App/Society/Cleanup/CleanupPolicy.cpp
+            App/Society/Files/ModelImporter.cpp App/Society/Files/ModelImporter.h
+            App/Society/Native/NativeFilesViewModel.cpp
+            App/Society/Native/NativeBackendConnection.cpp App/Society/Native/NativeBackendWire.cpp
+            ${society_backend_command_sources})
+        set_target_properties(SocietyWindowsNativeFolderTests PROPERTIES AUTOMOC ON)
+        target_include_directories(SocietyWindowsNativeFolderTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+        target_compile_features(SocietyWindowsNativeFolderTests PRIVATE cxx_std_23)
+        target_compile_definitions(SocietyWindowsNativeFolderTests PRIVATE
+            SOCIETY_NATIVE_RESOURCE_ROOT="${CMAKE_CURRENT_BINARY_DIR}")
+        target_link_libraries(SocietyWindowsNativeFolderTests PRIVATE iiFileProvider::Catalog Qt6::Quick Qt6::Network
+            SocietyNativeNavigationSurface SocietyServices SocietyRecentBackend SocietyResourceAdapter
+            SocietyWorkspaceAgentBackend SocietyContentIndex SocietyContentScheduler
+            iiSocietyContainer::iiSocietyContainer LVUI::LVUI LVUI::Native iiGUI::iiGUI iiJson::CoreValue iiNetwork::iiNetwork
+            SocietyAutoreleasePool advapi32)
+        add_test(NAME Society.WindowsNativeContainerFolder COMMAND SocietyWindowsNativeFolderTests)
+        set_tests_properties(Society.WindowsNativeContainerFolder PROPERTIES TIMEOUT 180)
+        if(TARGET SocietyDaemon)
+            add_dependencies(SocietyWindowsNativeFolderTests SocietyDaemon)
+            add_test(NAME Society.WindowsNativeContainerDaemon COMMAND SocietyWindowsNativeFolderTests)
+            set_tests_properties(Society.WindowsNativeContainerDaemon PROPERTIES TIMEOUT 180
+                ENVIRONMENT "SOCIETY_NATIVE_TEST_DAEMON=$<TARGET_FILE:SocietyDaemon>")
+        endif()
+    endif()
+endif()
 if(TARGET SocietyUpdates)
     target_compile_definitions(Society PRIVATE SOCIETY_NATIVE_UPDATES=1)
     target_link_libraries(Society PRIVATE SocietyUpdates)
