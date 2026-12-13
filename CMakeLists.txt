@@ -716,6 +716,22 @@ if(WIN32)
     target_sources(Society PRIVATE App/Society/Native/NativeBackendConnector.cpp App/Society/Native/NativeBackendConnector.h
         App/Society/Native/NativeWindowsDaemon.cpp App/Society/Native/NativeWindowsDaemon.h)
 endif()
+option(SOCIETY_WINDOWS_RESOURCE_TESTS "Build Windows resource adapter tests" OFF)
+if(WIN32 AND SOCIETY_WINDOWS_RESOURCE_TESTS)
+    enable_testing()
+    # Exercise the read-only resource adapter without enabling the legacy QML suite.
+    find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Test)
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/resource-test-output")
+    add_executable(SocietyWindowsResourceAdapterTests tests/tst_resource_adapter.cpp)
+    set_target_properties(SocietyWindowsResourceAdapterTests PROPERTIES AUTOMOC ON)
+    target_include_directories(SocietyWindowsResourceAdapterTests BEFORE PRIVATE ${society_catalog_include})
+    target_link_libraries(SocietyWindowsResourceAdapterTests PRIVATE iiFileProvider::Catalog Qt6::Test
+        iiSocietyContainer::iiSocietyContainer SocietyResourceAdapter)
+    target_compile_definitions(SocietyWindowsResourceAdapterTests PRIVATE
+        SOCIETY_TEST_DIRECTORY="${CMAKE_CURRENT_BINARY_DIR}/resource-test-output")
+    add_test(NAME Society.WindowsResourceAdapter COMMAND SocietyWindowsResourceAdapterTests)
+    set_tests_properties(Society.WindowsResourceAdapter PROPERTIES TIMEOUT 300)
+endif()
 option(SOCIETY_WINDOWS_NATIVE_PIPE_TESTS "Build isolated Windows native backend and file tests" OFF)
 if(WIN32 AND SOCIETY_WINDOWS_NATIVE_PIPE_TESTS)
     enable_testing()
