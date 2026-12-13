@@ -32,4 +32,12 @@ int main() {
     frames.reset(); std::vector<Value> nestedOutput;
     check(nestedFrame&&frames.feed(*nestedFrame,nestedOutput)&&nestedOutput.size()==1&&nestedOutput.front()==nested,
         "nested values and large integers survive the JSON boundary");
+    {
+    const Value nested(Value::Object{{"label",Value("한글")},{"items",Value(Value::Array{
+        Value(std::numeric_limits<std::uint64_t>::max()),Value(true),Value()})}});
+    const auto roundtrip=BackendFrames::encode(nested); check(bool(roundtrip),"encode nested Core value");
+    frames.reset(); output.clear();
+    check(frames.feed(*roundtrip,output) && output.size()==1 && output.front()==nested,
+          "nested UTF-8 and unsigned integer survive the JSON boundary");
+    }
 }

@@ -47,6 +47,9 @@ resources/
 !/resources/storage/fileTypestext.svg
 !/resources/storage/RemoteChanges.svg
 !/resources/storage/generaldelete.svg
+!/resources/storage/screens.svg
+!/resources/storage/iPhoneDevice.svg
+!/resources/storage/nodesdataColumn.svg
 !/resources/apps/congregation.png
 !/resources/apps/dreamscapes.png
 !/resources/apps/portfolio.png

@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/NativeStorageView.md",
-    "sha256": "acadeb3f2896ede59ab0027092d28a4fb18a82a2eeae7f5640048722a2f1966d",
-    "bytes": 44711,
-    "line_count": 288,
+    "sha256": "dcd05a20841d9d7a3f4625962e347a86eef491c1a242ffe584e3f6930e3c9643",
+    "bytes": 48166,
+    "line_count": 322,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -49,674 +49,696 @@
       "id": "b000004",
       "kind": "blank",
       "start_line": 7,
-      "end_line": 7,
-      "raw": "\n"
+      "end_line": 8,
+      "raw": "\n\n"
     },
     {
       "id": "b000005",
-      "kind": "blank",
-      "start_line": 8,
-      "end_line": 8,
-      "raw": "\n"
-    },
-    {
       "kind": "heading",
       "start_line": 9,
       "end_line": 9,
       "raw": "## Society 0.1.0 통합 화면\n",
       "level": 2,
-      "title": "Society 0.1.0 통합 화면",
-      "id": "b000006"
+      "title": "Society 0.1.0 통합 화면"
     },
     {
-      "id": "b000007",
+      "id": "b000006",
       "kind": "blank",
       "start_line": 10,
       "end_line": 10,
       "raw": "\n"
     },
     {
+      "id": "b000007",
       "kind": "paragraph",
       "start_line": 11,
       "end_line": 11,
-      "raw": "[Storage 디자인](https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3039-5854)을 `StorageMain.lvui`와 `NativeFilesViewModel`로 구성하고 Apps 창의 `NativeView`에 부착한다. 공통 타이틀바에서 Apps와 Storage를 전환하며 Files 화면에는 아래에 기록한 간소화 이전 리본을 표시한다. Storage가 최초로 선택될 때 기존 인증된 로컬 데몬 연결을 시작하고 재연결을 제공한다. 앱 페이지를 숨기거나 창 크기를 바꿔도 Storage의 현재 폴더와 선택은 유지한다.\n",
-      "id": "b000008"
+      "raw": "[Storage 디자인](https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3039-5854)을 `StorageMain.lvui`와 `NativeFilesViewModel`로 구성하고 Apps 창의 `NativeView`에 부착한다. 공통 타이틀바에서 Apps와 Storage를 전환하며 Files 화면에는 아래에 기록한 간소화 이전 리본을 표시한다. Storage가 최초로 선택될 때 기존 인증된 로컬 데몬 연결을 시작하고 재연결을 제공한다. 앱 페이지를 숨기거나 창 크기를 바꿔도 Storage의 현재 폴더와 선택은 유지한다.\n"
     },
     {
-      "id": "b000009",
+      "id": "b000008",
       "kind": "blank",
       "start_line": 12,
       "end_line": 12,
       "raw": "\n"
     },
     {
+      "id": "b000009",
       "kind": "paragraph",
       "start_line": 13,
       "end_line": 13,
-      "raw": "왼쪽 아홉 항목의 식별자·이름·아이콘·디렉터리는 기존 `StorageNavigation`의 실제 값에서 공급한다. 알 수 없는 식별자와 상위 경로는 열지 않는다. 검색은 상단 입력에서 현재 폴더에 적용하며 폴더가 바뀌면 화면 입력과 데몬 검색 조건을 함께 비운다. 목록과 그리드, 파일 열기·복제·이동·이름 변경·삭제·복원, 새 폴더, 파일 및 모델 가져오기, 정렬과 페이지 이동은 기존 네이티브 파일 경계에 위임한다. 목록 작업은 문맥 메뉴에 있으며 상태와 페이지 이동은 하단에 표시한다.\n",
-      "id": "b000010"
+      "raw": "왼쪽 아홉 항목의 식별자·이름·아이콘·디렉터리는 기존 `StorageNavigation`의 실제 값에서 공급한다. 알 수 없는 식별자와 상위 경로는 열지 않는다. 검색은 상단 입력에서 현재 폴더에 적용하며 폴더가 바뀌면 화면 입력과 데몬 검색 조건을 함께 비운다. 목록과 그리드, 파일 열기·복제·이동·이름 변경·삭제·복원, 새 폴더, 파일 및 모델 가져오기, 정렬과 페이지 이동은 기존 네이티브 파일 경계에 위임한다. 목록 작업은 문맥 메뉴에 있으며 상태와 페이지 이동은 하단에 표시한다.\n"
     },
     {
-      "id": "b000011",
+      "id": "b000010",
       "kind": "blank",
       "start_line": 14,
       "end_line": 14,
       "raw": "\n"
     },
     {
+      "id": "b000011",
       "kind": "paragraph",
       "start_line": 15,
       "end_line": 15,
-      "raw": "[사진 갤러리](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1408-7607)는 Society의 LVUI 구성과 iiPhotoLibrary의 뷰모델·사진 공급자를 사용한다. 인증된 계정에서 Photos가 보일 때만 선택한 컨테이너의 갤러리를 활성화하고 사진 라이브러리 연결·파일 추가·새로고침·미리보기·복제·삭제를 기존 사진 서비스에 위임한다. 원본 열기와 복사는 현재 기기에서 준비할 수 있는 항목에 적용하며, 작업 도중 저장소나 화면이 바뀌면 이전 결과를 버린다. macOS 권한 요청은 네이티브 창 스레드에서 수행하고, 준비한 원본은 iiGUI 클립보드 또는 네이티브 파일 열기 경계에 전달한다. 사진 공유와 다른 기기에만 있는 원본의 요청·자동 다운로드는 이 창에 아직 연결되지 않았다.\n",
-      "id": "b000012"
+      "raw": "[사진 갤러리](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1408-7607)는 Society의 LVUI 구성과 iiPhotoLibrary의 뷰모델·사진 공급자를 사용한다. 인증된 계정에서 Photos가 보일 때만 선택한 컨테이너의 갤러리를 활성화하고 사진 라이브러리 연결·파일 추가·새로고침·미리보기·복제·삭제를 기존 사진 서비스에 위임한다. 원본 열기와 복사는 현재 기기에서 준비할 수 있는 항목에 적용하며, 작업 도중 저장소나 화면이 바뀌면 이전 결과를 버린다. macOS 권한 요청은 네이티브 창 스레드에서 수행하고, 준비한 원본은 iiGUI 클립보드 또는 네이티브 파일 열기 경계에 전달한다. 사진 공유와 다른 기기에만 있는 원본의 요청·자동 다운로드는 이 창에 아직 연결되지 않았다.\n"
     },
     {
-      "id": "b000013",
+      "id": "b000012",
       "kind": "blank",
       "start_line": 16,
       "end_line": 16,
       "raw": "\n"
     },
     {
+      "id": "b000013",
       "kind": "paragraph",
       "start_line": 17,
       "end_line": 17,
-      "raw": "[모델 카드](https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3044-2792)는 선택한 컨테이너의 실제 SDK 모델 카탈로그와 분류를 사용한다. 모델 열기, 가져오기, 작업 취소와 기록, 세부 항목 및 재시도를 기존 카탈로그와 데몬 작업에 연결한다. 카드 메뉴의 분류 변경은 현재 카탈로그의 모델과 SDK가 제공한 분류만 허용한다.\n",
-      "id": "b000014"
+      "raw": "[모델 카드](https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3044-2792)는 선택한 컨테이너의 실제 SDK 모델 카탈로그와 분류를 사용한다. 모델 열기, 가져오기, 작업 취소와 기록, 세부 항목 및 재시도를 기존 카탈로그와 데몬 작업에 연결한다. 카드 메뉴의 분류 변경은 현재 카탈로그의 모델과 SDK가 제공한 분류만 허용한다.\n"
     },
     {
-      "id": "b000015",
+      "id": "b000014",
       "kind": "blank",
       "start_line": 18,
       "end_line": 18,
       "raw": "\n"
     },
     {
+      "id": "b000015",
       "kind": "paragraph",
       "start_line": 19,
       "end_line": 19,
-      "raw": "[기기 연결 화면](https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3048-2975)은 기존 계정·동기화·서버·주변 기기 및 QR 또는 링크 페어링 경로를 사용한다. 계정에 등록된 호스트 컨테이너의 아홉 논리 영역을 탐색하고 선택한 파일을 이 기기의 Files로 내려받을 수 있다. 로컬 데몬은 현재 선택된 저장소와 인증된 UI 연결을 검사한다. 전송 크기를 제한하기 위해 기기 목록과 주변 목록은 각각 최대 64개, 원격 폴더는 한 페이지에 최대 256개를 제공한다. Guild와 Organization에는 실제 멤버십과 공유 저장소 공급자가 아직 없으므로 연결 불가 상태로 표시한다.\n",
-      "id": "b000016"
+      "raw": "[기기 연결 화면](https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3048-2975)은 기존 계정·동기화·서버·주변 기기 및 QR 또는 링크 페어링 경로를 사용한다. 계정에 등록된 호스트 컨테이너의 아홉 논리 영역을 탐색하고 선택한 파일을 이 기기의 Files로 내려받을 수 있다. 로컬 데몬은 현재 선택된 저장소와 인증된 UI 연결을 검사한다. 전송 크기를 제한하기 위해 기기 목록과 주변 목록은 각각 최대 64개, 원격 폴더는 한 페이지에 최대 256개를 제공한다. Guild와 Organization에는 실제 멤버십과 공유 저장소 공급자가 아직 없으므로 연결 불가 상태로 표시한다.\n"
     },
     {
-      "id": "b000017",
+      "id": "b000016",
       "kind": "blank",
       "start_line": 20,
       "end_line": 20,
       "raw": "\n"
     },
     {
+      "id": "b000017",
       "kind": "paragraph",
       "start_line": 21,
       "end_line": 21,
-      "raw": "표와 그리드는 LVUI의 파일 종류별 아이콘을 사용한다. 두 화면의 문맥 메뉴에서 선택한 파일과 폴더를 클립보드에 복사하고 현재 위치에 붙여넣을 수 있다. 데몬은 선택된 컨테이너와 현재 폴더의 세대·리비전 및 목록 소속을 확인한 경로만 반환하며, 붙여넣기는 기존의 파일별 지속 복사 작업으로 제출한다. 선택이나 폴더가 바뀐 뒤 도착한 응답은 무시한다. 한 항목을 선택했을 때 macOS에서는 시스템 파일 관리자에서 위치를 표시하며, 다른 플랫폼은 아직 지원되지 않음을 반환한다.\n",
-      "id": "b000018"
+      "raw": "표와 그리드는 LVUI의 파일 종류별 아이콘을 사용한다. 두 화면의 문맥 메뉴에서 선택한 파일과 폴더를 클립보드에 복사하고 현재 위치에 붙여넣을 수 있다. 데몬은 선택된 컨테이너와 현재 폴더의 세대·리비전 및 목록 소속을 확인한 경로만 반환하며, 붙여넣기는 기존의 파일별 지속 복사 작업으로 제출한다. 선택이나 폴더가 바뀐 뒤 도착한 응답은 무시한다. 한 항목을 선택했을 때 macOS와 Windows에서는 시스템 파일 관리자에서 위치를 표시하며, 다른 플랫폼은 아직 지원되지 않음을 반환한다.\n"
     },
     {
-      "id": "b000019",
+      "id": "b000018",
       "kind": "blank",
       "start_line": 22,
       "end_line": 22,
       "raw": "\n"
     },
     {
+      "id": "b000019",
       "kind": "paragraph",
       "start_line": 23,
       "end_line": 23,
-      "raw": "기존 Storage의 모든 기능이 이관된 것은 아니며, 특정 기기를 지정해 보내는 파일 공유, 표의 비연속 다중 선택과 파일 복사·붙여넣기·삭제 단축키는 아직 제공하지 않는다. 표의 문맥 메뉴 Select all은 현재 페이지 전체를 연속 범위로 선택하고, 격자는 Command/Ctrl 클릭·Shift 범위·Command/Ctrl+A 선택을 제공한다.\n",
-      "id": "b000020"
+      "raw": "기존 Storage의 모든 기능이 이관된 것은 아니며, 특정 기기를 지정해 보내는 파일 공유, 표의 비연속 다중 선택과 파일 복사·붙여넣기·삭제 단축키는 아직 제공하지 않는다. 표의 문맥 메뉴 Select all은 현재 페이지 전체를 연속 범위로 선택하고, 격자는 Command/Ctrl 클릭·Shift 범위·Command/Ctrl+A 선택을 제공한다. Windows의 시스템 공유는 아직 지원되지 않는다.\n"
     },
     {
-      "id": "b000021",
+      "id": "b000020",
       "kind": "blank",
       "start_line": 24,
       "end_line": 24,
       "raw": "\n"
     },
     {
+      "id": "b000021",
       "kind": "paragraph",
       "start_line": 25,
       "end_line": 25,
-      "raw": "2026-12-08 macOS arm64에서 iiSDKBuilder로 Society·Daemon·Uninstaller를 빌드했고 각 번들의 서명 검증과 Society 번들 구성 검사가 통과했다. `Society.NativeFilesViewModel`, `Society.StorageMainView`, `Society.NativeStorageNetwork`와 파일 조회·열기·복사 경로·작업 등 관련 CTest 9건 및 준비·정리가 통과했다. 주입된 가짜 사진 라이브러리를 사용하는 선택 사진 검사 7건도 통과해 원본 준비, 권한 위임, 취소된 공급자의 재생성 및 기존 사진 동작을 검사했다. 실제 앱 창, 사용자 사진과 원격 서비스는 실행하지 않았다.\n",
-      "id": "b000022"
+      "raw": "2026-12-08 macOS arm64에서 iiSDKBuilder로 Society·Daemon·Uninstaller를 빌드했고 각 번들의 서명 검증과 Society 번들 구성 검사가 통과했다. `Society.NativeFilesViewModel`, `Society.StorageMainView`, `Society.NativeStorageNetwork`와 파일 조회·열기·복사 경로·작업 등 관련 CTest 9건 및 준비·정리가 통과했다. 주입된 가짜 사진 라이브러리를 사용하는 선택 사진 검사 7건도 통과해 원본 준비, 권한 위임, 취소된 공급자의 재생성 및 기존 사진 동작을 검사했다. 실제 앱 창, 사용자 사진과 원격 서비스는 실행하지 않았다.\n"
     },
     {
-      "id": "b000023",
+      "id": "b000022",
       "kind": "blank",
       "start_line": 26,
       "end_line": 26,
       "raw": "\n"
     },
     {
+      "id": "b000023",
       "kind": "paragraph",
       "start_line": 27,
       "end_line": 27,
-      "raw": "브로커 프레임은 iiJson 객체와 4바이트 빅엔디언 길이를 사용하며 본문은 최대 1 MiB이다. Unix의 iiNetwork 로컬 채널은 연결 상대의 사용자 식별자를 확인한다. Windows의 네이티브 화면은 데몬과 같은 Qt 명명된 파이프 주소를 사용하고 운영체제의 연결 상대 SID를 확인한다. 분할 프레임과 검증 실패·재연결은 격리된 Qt 로컬 서버 시험으로 검사했으며 실제 Windows 파이프에서의 실행은 확인하지 않았다.\n",
-      "id": "b000024"
+      "raw": "브로커 프레임은 iiJson 객체와 4바이트 빅엔디언 길이를 사용하며 본문은 최대 1 MiB이다. Unix의 iiNetwork 로컬 채널은 연결 상대의 사용자 식별자를 확인한다. Windows의 화면은 로컬 Qt 파이프와 운영체제가 제공한 연결 상대의 SID를 사용한다. 별도의 SDK 네이티브 파이프 구현도 유지하며 서버 프로세스 토큰과 전송량을 검증한다. 실제 Windows 실행 결과는 이 병합으로 확인되지 않았다.\n"
     },
     {
-      "id": "b000025",
+      "id": "b000024",
       "kind": "blank",
       "start_line": 28,
       "end_line": 28,
       "raw": "\n"
     },
     {
-      "id": "b000026",
+      "id": "b000025",
       "kind": "paragraph",
       "start_line": 29,
-      "end_line": 35,
-      "raw": "네이티브 파일 뷰모델은 새 폴더 요청의 식별자와 서버의 폴더 세대·리비전을 분리한다.\n이전 폴더나 이전 리비전의 늦은 응답은 버린다. 항목의 상대 경로는 현재 위치의\n선택 키이며 자원의 영구 ID나 내용 해시로 취급하지 않는다. 조회·페이지·선택은\n데몬의 작업을 취소하지 않고 명시적인 오류를 표시한다. 화면 크기와 콘텐츠는 LVUI\n토큰과 재사용 위젯으로 구성한다.\n격자 선택 상태는 앱에서 import한 C++ 연결을 통해 iiGUI의 컬렉션 탐색 구현이\n관리하며, LVUI는 탐색 상태와 동작을 화면에 선언적으로 연결한다.\n"
+      "end_line": 29,
+      "raw": "Windows에서 백그라운드 서비스가 없을 때 명시적으로 주입된 실행기가 같은 앱 디렉터리의 데몬 시작을 요청한다. 인증 거부 시 새 데몬을 시작하지 않으며 시작 요청은 3초 간격으로 제한한다. 화면 세션은 연결이 복구될 때까지 재시도하되 기존 파일 변경 요청을 자동 재전송하지 않는다. `SOCIETY_DISABLE_BACKEND_AUTOSTART`와 `SOCIETY_SKIP_DAEMON_AUTOSTART`는 실행기에서 존중한다. SDK 네이티브 연결기의 별도 시험은 250 ms 간격의 최대 60회 시작 대기를 검사한다.\n"
+    },
+    {
+      "id": "b000026",
+      "kind": "blank",
+      "start_line": 30,
+      "end_line": 30,
+      "raw": "\n"
     },
     {
       "id": "b000027",
-      "kind": "blank",
-      "start_line": 36,
-      "end_line": 36,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 31,
+      "end_line": 41,
+      "raw": "Windows의 파일 열기는 유효한 절대 UTF-8 경로를 Windows 경로로 변환한 뒤 시스템의\n기본 연결 프로그램을 사용한다. 위치 표시는 시스템 파일 관리자에 위임한다. 경로가\n유효하지 않거나 파일이 없으면 실패를 반환하며, 시스템 공유는 아직 지원하지 않는다.\nWindows 네이티브 화면은 Qt GUI 애플리케이션을 만들지 않는다. 따라서 선택 항목의\n파일 정보는 유지하되 글꼴 데이터베이스가 필요한 SVG·PDF 미리보기는 표시하지 않는다.\n실제 바이트 형식이 확인된 지원 래스터 미리보기만 사용하며, 기존 Qt GUI 호스트의\n미리보기 동작은 유지한다.\nWindows 저장소 검사는 `SOCIETY_WINDOWS_NATIVE_PIPE_TESTS=ON`으로 구성한 뒤\n`ctest -R \"^Society.WindowsNative\" --output-on-failure`로 실행한다. 실제 Windows 앱\n창에서의 조작, Explorer 위치 표시의 성공 경로와 Windows 이외 플랫폼의 회귀 검사는\n이 검사에 포함되지 않는다.\n"
     },
     {
       "id": "b000028",
-      "kind": "paragraph",
-      "start_line": 37,
-      "end_line": 46,
-      "raw": "`App/Society/Native/`에는 LVUI AOT 파일 표, C++ 뷰모델, iiNetwork 연결 및\n이를 결합하는 별도 이관용 실행 파일이 있다. 파일 표는 한 번에 최대 64개 항목을\n보여 주며 Files·Models·Deleted 영역, 하위 폴더, 페이지, 빈 상태와 연결 오류를\n다룬다. 목록은 데몬의 선택된 컨테이너에서 오며, 내부 JSON 메타데이터는 컨테이너\n모델의 필터를 따른다. 선택한 파일의 이름 변경·휴지통 이동·복원은 컨테이너의\n지속 작업에 위임한다. 수락·기록·완료는 각각 표시하며 연결 복원 시 식별자를 받은\n작업은 다시 조회한다. 연결이 끊기기 전에 응답을 받지 못한 요청은 결과 확인이\n필요함을 표시하고 자동 재전송하지 않는다. 오류를 동반한 완료 통지는 작업 ID와\n실제 결과 경로를 유지하며, 이후 조회에서 작업 상태를 확인할 수 있다. 완료 전에\n보낸 오래된 상태 조회가 완료 결과를 덮어쓰지는 않는다.\n"
+      "kind": "blank",
+      "start_line": 42,
+      "end_line": 42,
+      "raw": "\n"
     },
     {
       "id": "b000029",
-      "kind": "blank",
-      "start_line": 47,
-      "end_line": 47,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 43,
+      "end_line": 49,
+      "raw": "네이티브 파일 뷰모델은 새 폴더 요청의 식별자와 서버의 폴더 세대·리비전을 분리한다.\n이전 폴더나 이전 리비전의 늦은 응답은 버린다. 항목의 상대 경로는 현재 위치의\n선택 키이며 자원의 영구 ID나 내용 해시로 취급하지 않는다. 조회·페이지·선택은\n데몬의 작업을 취소하지 않고 명시적인 오류를 표시한다. 화면 크기와 콘텐츠는 LVUI\n토큰과 재사용 위젯으로 구성한다.\n격자 선택 상태는 앱에서 import한 C++ 연결을 통해 iiGUI의 컬렉션 탐색 구현이\n관리하며, LVUI는 탐색 상태와 동작을 화면에 선언적으로 연결한다.\n"
     },
     {
       "id": "b000030",
-      "kind": "paragraph",
-      "start_line": 48,
-      "end_line": 52,
-      "raw": "파일 복제, 대상 폴더로의 이동과 현재 위치에 새 폴더를 만드는 동작도 컨테이너 작업으로 위임한다.\n이동 대상은 컨테이너 기준 상대 폴더이며, 선택이 변경되면 열린 이동 입력을 취소한다.\nDeleted에서 영구 삭제는 선택 항목을 명시적으로 확인한 뒤에만 요청한다. 내부\n메타데이터와 미리보기는 독립 항목으로 조작하지 않고 컨테이너의 파일 조작 규칙을\n따른다.\n"
+      "kind": "blank",
+      "start_line": 50,
+      "end_line": 50,
+      "raw": "\n"
     },
     {
       "id": "b000031",
-      "kind": "blank",
-      "start_line": 53,
-      "end_line": 53,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 51,
+      "end_line": 60,
+      "raw": "`App/Society/Native/`에는 LVUI AOT 파일 표, C++ 뷰모델, iiNetwork 연결 및\n이를 결합하는 별도 이관용 실행 파일이 있다. 파일 표는 한 번에 최대 64개 항목을\n보여 주며 Files·Models·Deleted 영역, 하위 폴더, 페이지, 빈 상태와 연결 오류를\n다룬다. 목록은 데몬의 선택된 컨테이너에서 오며, 내부 JSON 메타데이터는 컨테이너\n모델의 필터를 따른다. 선택한 파일의 이름 변경·휴지통 이동·복원은 컨테이너의\n지속 작업에 위임한다. 수락·기록·완료는 각각 표시하며 연결 복원 시 식별자를 받은\n작업은 다시 조회한다. 연결이 끊기기 전에 응답을 받지 못한 요청은 결과 확인이\n필요함을 표시하고 자동 재전송하지 않는다. 오류를 동반한 완료 통지는 작업 ID와\n실제 결과 경로를 유지하며, 이후 조회에서 작업 상태를 확인할 수 있다. 완료 전에\n보낸 오래된 상태 조회가 완료 결과를 덮어쓰지는 않는다.\n"
     },
     {
       "id": "b000032",
-      "kind": "paragraph",
-      "start_line": 54,
-      "end_line": 59,
-      "raw": "현재 페이지에서 연속된 여러 행을 선택하면 각 파일을 별도 지속 작업으로 제출한다.\n열기와 이름 변경은 단일 선택에서만 제공하며, 영구 삭제 확인 중 선택이 바뀌면\n확인을 취소한다. 각 작업의 거절·실패 및 전송 결과가 불확실한 항목은 나중의 성공에\n가려지지 않도록 별도로 남긴다. 이 선택 범위는 현재 페이지의 연속 행이며, 비연속\n선택과 페이지를 넘나드는 선택은 표에서 아직 제공하지 않는다. 오류 표시는 최근\n128건을 탐색할 수 있으며 오래된 오류가 한도를 초과하면 생략된 건수를 표시한다.\n"
+      "kind": "blank",
+      "start_line": 61,
+      "end_line": 61,
+      "raw": "\n"
     },
     {
       "id": "b000033",
-      "kind": "blank",
-      "start_line": 60,
-      "end_line": 60,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 62,
+      "end_line": 66,
+      "raw": "파일 복제, 대상 폴더로의 이동과 현재 위치에 새 폴더를 만드는 동작도 컨테이너 작업으로 위임한다.\n이동 대상은 컨테이너 기준 상대 폴더이며, 선택이 변경되면 열린 이동 입력을 취소한다.\nDeleted에서 영구 삭제는 선택 항목을 명시적으로 확인한 뒤에만 요청한다. 내부\n메타데이터와 미리보기는 독립 항목으로 조작하지 않고 컨테이너의 파일 조작 규칙을\n따른다.\n"
     },
     {
-      "kind": "paragraph",
-      "start_line": 61,
-      "end_line": 63,
-      "raw": "목록과 가상 그리드는 동일한 현재 페이지를 사용하며, 그리드는 여러 항목을\n개별 선택할 수 있다. 표시 형식이나 페이지를 바꿀 때 이전 선택은 해제한다.\n그리드는 파일 종류 아이콘과 파일명·종류·크기를 표시하고, 이미지 파일은 미리보기로 아이콘을 대신한다.\n",
-      "id": "b000034"
+      "id": "b000034",
+      "kind": "blank",
+      "start_line": 67,
+      "end_line": 67,
+      "raw": "\n"
     },
     {
       "id": "b000035",
-      "kind": "blank",
-      "start_line": 64,
-      "end_line": 64,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 68,
+      "end_line": 73,
+      "raw": "현재 페이지에서 연속된 여러 행을 선택하면 각 파일을 별도 지속 작업으로 제출한다.\n열기와 이름 변경은 단일 선택에서만 제공하며, 영구 삭제 확인 중 선택이 바뀌면\n확인을 취소한다. 각 작업의 거절·실패 및 전송 결과가 불확실한 항목은 나중의 성공에\n가려지지 않도록 별도로 남긴다. 이 선택 범위는 현재 페이지의 연속 행이며, 비연속\n선택과 페이지를 넘나드는 선택은 표에서 아직 제공하지 않는다. 오류 표시는 최근\n128건을 탐색할 수 있으며 오래된 오류가 한도를 초과하면 생략된 건수를 표시한다.\n"
     },
     {
       "id": "b000036",
-      "kind": "paragraph",
-      "start_line": 65,
-      "end_line": 71,
-      "raw": "Models에서는 운영체제 파일 선택기로 여러 safetensors 모델을 고를 수 있다. 선택한\n경로는 데몬의 기존 모델 가져오기 작업에 전달하고 원본은 그대로 둔다. 작업 수락과\n진행·완료를 구분하며, 선택기나 연결이 열린 동안 대상 드라이브가 바뀌면 제출하지\n않는다. Files에서는 운영체제 선택기로 고른 일반 파일을 현재 폴더에 복사하도록\n데몬에 요청한다. 파일별로 별도 지속 작업을 만들며 원본과 내부 부속 자료의 처리는\n컨테이너가 담당한다. 선택기가 열려 있는 동안 드라이브 또는 폴더가 바뀌면 요청하지\n않는다. 지원되는 원본의 정규 경로를 사용하며, 원본을 삭제하거나 이동하지 않는다.\n"
+      "kind": "blank",
+      "start_line": 74,
+      "end_line": 74,
+      "raw": "\n"
     },
     {
       "id": "b000037",
-      "kind": "blank",
-      "start_line": 72,
-      "end_line": 72,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 75,
+      "end_line": 77,
+      "raw": "목록과 가상 그리드는 동일한 현재 페이지를 사용하며, 그리드는 여러 항목을\n개별 선택할 수 있다. 표시 형식이나 페이지를 바꿀 때 이전 선택은 해제한다.\n그리드는 파일 종류 아이콘과 파일명·종류·크기를 표시하고, 이미지 파일은 미리보기로 아이콘을 대신한다.\n"
     },
     {
-      "kind": "paragraph",
-      "start_line": 73,
-      "end_line": 75,
-      "raw": "별도 이관용 화면의 현재 폴더 검색은 입력 후 Search로 적용하며, 이름·날짜·종류·크기 버튼을 다시 누르면\n정렬 방향이 바뀐다. 필터와 정렬은 데몬의 비동기 디렉터리 모델에 전달되고 페이지\n전체에 적용된다. 다른 폴더로 이동하면 검색어는 지운다.\n",
-      "id": "b000038"
+      "id": "b000038",
+      "kind": "blank",
+      "start_line": 78,
+      "end_line": 78,
+      "raw": "\n"
     },
     {
       "id": "b000039",
-      "kind": "blank",
-      "start_line": 76,
-      "end_line": 76,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 79,
+      "end_line": 85,
+      "raw": "Models에서는 운영체제 파일 선택기로 여러 safetensors 모델을 고를 수 있다. 선택한\n경로는 데몬의 기존 모델 가져오기 작업에 전달하고 원본은 그대로 둔다. 작업 수락과\n진행·완료를 구분하며, 선택기나 연결이 열린 동안 대상 드라이브가 바뀌면 제출하지\n않는다. Files에서는 운영체제 선택기로 고른 일반 파일을 현재 폴더에 복사하도록\n데몬에 요청한다. 파일별로 별도 지속 작업을 만들며 원본과 내부 부속 자료의 처리는\n컨테이너가 담당한다. 선택기가 열려 있는 동안 드라이브 또는 폴더가 바뀌면 요청하지\n않는다. 지원되는 원본의 정규 경로를 사용하며, 원본을 삭제하거나 이동하지 않는다.\n"
     },
     {
       "id": "b000040",
-      "kind": "paragraph",
-      "start_line": 77,
-      "end_line": 80,
-      "raw": "macOS의 Open은 데몬이 선택 파일의 목록 소속과 가용성을 확인한 결과를 운영체제에\n전달한다. 원격 원본 준비는 컨테이너 모델의 기존 요청을 사용하며, 사용자가 다른\n폴더로 이동한 뒤 도착한 결과는 열지 않는다. 이 요청의 수락은 전문 앱에서의 저장\n또는 판본 확정을 뜻하지 않는다. 자동 시험은 OS 파일 열기를 모의 콜백으로 대체한다.\n"
+      "kind": "blank",
+      "start_line": 86,
+      "end_line": 86,
+      "raw": "\n"
     },
     {
       "id": "b000041",
-      "kind": "blank",
-      "start_line": 81,
-      "end_line": 81,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 87,
+      "end_line": 89,
+      "raw": "별도 이관용 화면의 현재 폴더 검색은 입력 후 Search로 적용하며, 이름·날짜·종류·크기 버튼을 다시 누르면\n정렬 방향이 바뀐다. 필터와 정렬은 데몬의 비동기 디렉터리 모델에 전달되고 페이지\n전체에 적용된다. 다른 폴더로 이동하면 검색어는 지운다.\n"
     },
     {
-      "kind": "paragraph",
-      "start_line": 82,
-      "end_line": 86,
-      "raw": "macOS Society 빌드에는 이 실행 파일이 포함되며 기존 앱의 `View > Files (LVUI\npreview)`에서 별도 창으로 열 수 있다. 기존 1.0 Storage 진입점의 소스는 유지된다. 데몬을 찾을\n때 `SOCIETY_LOCAL_BROKER_DIR`을 사용하고 지정되지 않으면 사용자 홈의 기존\n브로커 경로를 사용한다. 연결이 끊기면 Reconnect로 다시 연결할 수 있으며 자동\n재접속은 아직 제공하지 않는다.\n",
-      "id": "b000042"
+      "id": "b000042",
+      "kind": "blank",
+      "start_line": 90,
+      "end_line": 90,
+      "raw": "\n"
     },
     {
       "id": "b000043",
-      "kind": "blank",
-      "start_line": 87,
-      "end_line": 87,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 91,
+      "end_line": 94,
+      "raw": "macOS의 Open은 데몬이 선택 파일의 목록 소속과 가용성을 확인한 결과를 운영체제에\n전달한다. 원격 원본 준비는 컨테이너 모델의 기존 요청을 사용하며, 사용자가 다른\n폴더로 이동한 뒤 도착한 결과는 열지 않는다. 이 요청의 수락은 전문 앱에서의 저장\n또는 판본 확정을 뜻하지 않는다. 자동 시험은 OS 파일 열기를 모의 콜백으로 대체한다.\n"
     },
     {
       "id": "b000044",
-      "kind": "paragraph",
-      "start_line": 88,
-      "end_line": 91,
-      "raw": "목록의 비연속 다중 선택·미리보기 등 기존 파일 화면의\n나머지 기능은 이관용 화면에 아직 없다. 이 실행 파일은 기존 Society의 기본\n진입점이나 설치 대체물이 아니다. 브로커와 뷰모델의 시험은 격리된 소켓과\n임시 컨테이너를 사용하며, 운영체제 창을 열거나 사용자의 실제 파일을 조작하지 않는다.\n"
-    },
-    {
-      "id": "b000045",
       "kind": "blank",
-      "start_line": 92,
-      "end_line": 92,
+      "start_line": 95,
+      "end_line": 95,
       "raw": "\n"
     },
     {
+      "id": "b000045",
+      "kind": "paragraph",
+      "start_line": 96,
+      "end_line": 100,
+      "raw": "macOS Society 빌드에는 이 실행 파일이 포함되며 기존 앱의 `View > Files (LVUI\npreview)`에서 별도 창으로 열 수 있다. 기존 1.0 Storage 진입점의 소스는 유지된다. 데몬을 찾을\n때 `SOCIETY_LOCAL_BROKER_DIR`을 사용하고 지정되지 않으면 사용자 홈의 기존\n브로커 경로를 사용한다. 연결이 끊기면 Reconnect로 다시 연결할 수 있으며 자동\n재접속은 아직 제공하지 않는다.\n"
+    },
+    {
       "id": "b000046",
+      "kind": "blank",
+      "start_line": 101,
+      "end_line": 101,
+      "raw": "\n"
+    },
+    {
+      "id": "b000047",
+      "kind": "paragraph",
+      "start_line": 102,
+      "end_line": 105,
+      "raw": "목록의 비연속 다중 선택·미리보기 등 기존 파일 화면의\n나머지 기능은 이관용 화면에 아직 없다. 이 실행 파일은 기존 Society의 기본\n진입점이나 설치 대체물이 아니다. 브로커와 뷰모델의 시험은 격리된 소켓과\n임시 컨테이너를 사용하며, 운영체제 창을 열거나 사용자의 실제 파일을 조작하지 않는다.\n"
+    },
+    {
+      "id": "b000048",
+      "kind": "blank",
+      "start_line": 106,
+      "end_line": 106,
+      "raw": "\n"
+    },
+    {
+      "id": "b000049",
       "kind": "heading",
-      "start_line": 93,
-      "end_line": 93,
+      "start_line": 107,
+      "end_line": 107,
       "raw": "## macOS 이관 구성 빌드\n",
       "level": 2,
       "title": "macOS 이관 구성 빌드"
     },
     {
-      "id": "b000047",
+      "id": "b000050",
       "kind": "blank",
-      "start_line": 94,
-      "end_line": 94,
+      "start_line": 108,
+      "end_line": 108,
       "raw": "\n"
     },
     {
-      "id": "b000048",
+      "id": "b000051",
       "kind": "paragraph",
-      "start_line": 95,
-      "end_line": 96,
+      "start_line": 109,
+      "end_line": 110,
       "raw": "아래 명령은 현재 작업공간의 네이티브 선택기용 LVUI·iiGUI 의존성과 로컬 iiSDK를\n사용한다. 실제 제품 설치나 GUI 실행은 포함하지 않는다.\n"
     },
     {
-      "id": "b000049",
+      "id": "b000052",
       "kind": "blank",
-      "start_line": 97,
-      "end_line": 97,
+      "start_line": 111,
+      "end_line": 111,
       "raw": "\n"
     },
     {
-      "id": "b000050",
+      "id": "b000053",
       "kind": "fenced_code",
-      "start_line": 98,
-      "end_line": 113,
+      "start_line": 112,
+      "end_line": 127,
       "raw": "```sh\ncmake -S App/Society/Native -B build/native-society \\\n  -DLVUI_DIR=\"$PWD/resources/dependencies/lvui-native-model-chooser/lib/cmake/LVUI\" \\\n  -DiiGUI_DIR=\"$PWD/resources/dependencies/iigui-native-model-chooser/lib/cmake/iiGUI\" \\\n  -DiiSDKCore_DIR=\"$HOME/.local/SDK/iiSDKCore/lib/cmake/iiSDKCore\" \\\n  -DiiNetwork_DIR=\"$HOME/.local/SDK/iiNetwork/lib/cmake/iiNetwork\" \\\n  -DiiJson_DIR=\"$HOME/.local/SDK/iiJson/lib/cmake/iiJson\" \\\n  -DiiSocietyContainer_DIR=\"$PWD/../../SDK/iiSocietyContainer/build/lvui-app-stage/lib/cmake/iiSocietyContainer\" \\\n  -DiiFileProviderCatalog_DIR=\"$PWD/resources/dependencies/catalog-compat/lib/cmake/iiFileProviderCatalog\" \\\n  -DQt6_DIR=\"/Volumes/Storage/Qt/6.8.3/macos/lib/cmake/Qt6\" \\\n  -Dlunasvg_DIR=\"$PWD/resources/dependencies/iigui-native-model-chooser/lib/cmake/lunasvg\" \\\n  -Dplutovg_DIR=\"$PWD/resources/dependencies/iigui-native-model-chooser/lib/cmake/plutovg\" \\\n  -DCMAKE_PREFIX_PATH=\"$HOME/.local/SDK/iiFileProvider;$HOME/.local/SDK/iiJob;$HOME/.local/SDK/Vulkan;$HOME/.local/SDK/iiColorManager\"\ncmake --build build/native-society\nctest --test-dir build/native-society --output-on-failure\n```\n",
       "language": "sh",
       "code": "cmake -S App/Society/Native -B build/native-society \\\n  -DLVUI_DIR=\"$PWD/resources/dependencies/lvui-native-model-chooser/lib/cmake/LVUI\" \\\n  -DiiGUI_DIR=\"$PWD/resources/dependencies/iigui-native-model-chooser/lib/cmake/iiGUI\" \\\n  -DiiSDKCore_DIR=\"$HOME/.local/SDK/iiSDKCore/lib/cmake/iiSDKCore\" \\\n  -DiiNetwork_DIR=\"$HOME/.local/SDK/iiNetwork/lib/cmake/iiNetwork\" \\\n  -DiiJson_DIR=\"$HOME/.local/SDK/iiJson/lib/cmake/iiJson\" \\\n  -DiiSocietyContainer_DIR=\"$PWD/../../SDK/iiSocietyContainer/build/lvui-app-stage/lib/cmake/iiSocietyContainer\" \\\n  -DiiFileProviderCatalog_DIR=\"$PWD/resources/dependencies/catalog-compat/lib/cmake/iiFileProviderCatalog\" \\\n  -DQt6_DIR=\"/Volumes/Storage/Qt/6.8.3/macos/lib/cmake/Qt6\" \\\n  -Dlunasvg_DIR=\"$PWD/resources/dependencies/iigui-native-model-chooser/lib/cmake/lunasvg\" \\\n  -Dplutovg_DIR=\"$PWD/resources/dependencies/iigui-native-model-chooser/lib/cmake/plutovg\" \\\n  -DCMAKE_PREFIX_PATH=\"$HOME/.local/SDK/iiFileProvider;$HOME/.local/SDK/iiJob;$HOME/.local/SDK/Vulkan;$HOME/.local/SDK/iiColorManager\"\ncmake --build build/native-society\nctest --test-dir build/native-society --output-on-failure\n",
       "closed": true
     },
     {
-      "id": "b000051",
-      "kind": "blank",
-      "start_line": 114,
-      "end_line": 114,
-      "raw": "\n"
-    },
-    {
-      "id": "b000052",
-      "kind": "paragraph",
-      "start_line": 115,
-      "end_line": 117,
-      "raw": "위 `iiSocietyContainer_DIR`은 `FileJobService`가 포함되도록 작업공간에서 빌드하고\n스테이징한 SDK 패키지를 가리킨다. 이 테스트 구성에서만 데몬 측 Qt Core·Network를\n함께 링크한다. LVUI 실행 파일 자체는 해당 Qt 테스트 의존성을 링크하지 않는다.\n"
-    },
-    {
-      "id": "b000053",
-      "kind": "blank",
-      "start_line": 118,
-      "end_line": 118,
-      "raw": "\n"
-    },
-    {
       "id": "b000054",
-      "kind": "paragraph",
-      "start_line": 119,
-      "end_line": 121,
-      "raw": "이 문서에 기술된 단계가 존재하는 것만으로 기존 Society 전체의 전환, 기존 기능과의\n동등성, 설치 또는 실제 운영체제의 GUI 검증이 끝난 것은 아니다. 기존 제품 경로는\n필요한 화면 및 데이터 경계가 연결되고 검증될 때까지 보존한다.\n"
-    },
-    {
-      "id": "b000055",
-      "kind": "blank",
-      "start_line": 122,
-      "end_line": 122,
-      "raw": "\n"
-    },
-    {
-      "kind": "heading",
-      "start_line": 123,
-      "end_line": 123,
-      "raw": "## 2026-12-09 전체 선택과 단축키 제약\n",
-      "level": 2,
-      "title": "2026-12-09 전체 선택과 단축키 제약",
-      "id": "b000056"
-    },
-    {
-      "id": "b000057",
-      "kind": "blank",
-      "start_line": 124,
-      "end_line": 124,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 125,
-      "end_line": 125,
-      "raw": "표의 문맥 메뉴에 Select all을 추가했다. 현재 페이지에 행이 있고 아직 모두 선택되지 않았을 때만 활성화하며, 첫 행을 기준점으로 마지막 행까지 표 컨트롤러의 범위를 넓힌 뒤 기존 범위 선택과 같은 경로로 선택 경로를 갱신한다. 따라서 복사·이동·휴지통 이동·복원·영구 삭제는 기존 파일별 작업으로 제출된다. 격자에서는 이 항목을 쓰지 않으며 iiGUI 컬렉션 탐색의 Command/Ctrl+A를 사용한다.\n",
-      "id": "b000058"
-    },
-    {
-      "id": "b000059",
-      "kind": "blank",
-      "start_line": 126,
-      "end_line": 126,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 127,
-      "end_line": 127,
-      "raw": "표의 비연속 선택은 LVUI `TableController`의 선택이 기준점과 현재 위치 한 쌍이어서 Society만으로 표현할 수 없다. 파일 복사·붙여넣기·삭제 단축키는 iiGUI가 처리되지 않은 키를 앱에 전달하지 않고, 앱 메뉴 단축키가 입력 초점과 무관하게 실행되므로 연결하지 않았다. 앱 메뉴에 Command+C·V를 걸면 도구 막대 검색창과 이름 변경·이동 입력창의 텍스트 복사·붙여넣기를 가로챈다. 두 기능은 LVUI 표의 추가 선택과 iiGUI의 초점 인식 단축키가 제공된 뒤 연결한다. 요청 내용은 [iiSDK 요청 명세](SDK-Requests-Storage-Selection.md)에 정리했다.\n",
-      "id": "b000060"
-    },
-    {
-      "id": "b000061",
       "kind": "blank",
       "start_line": 128,
       "end_line": 128,
       "raw": "\n"
     },
     {
+      "id": "b000055",
       "kind": "paragraph",
       "start_line": 129,
-      "end_line": 129,
-      "raw": "`Society.NativeFilesViewModel`의 전체 선택 검사는 행이 없을 때 무시, 범위의 시작·끝, 단일 항목 동작 비활성화, 표 순서대로 제출, 격자 전환 후 비활성화를 확인한다. 2026-12-09 macOS arm64 `build/`에서 Society 앱 대상과 함께 빌드했고 `Society.NativeFilesViewModel`, `Society.StorageMainView`, `Society.NativeLVUISyntax`가 통과했다. 실제 운영체제 창에서 표의 선택 강조가 즉시 갱신되는지는 확인하지 않았다.\n",
-      "id": "b000062"
-    },
-    {
-      "id": "b000063",
-      "kind": "blank",
-      "start_line": 130,
-      "end_line": 130,
-      "raw": "\n"
-    },
-    {
-      "kind": "heading",
-      "start_line": 131,
       "end_line": 131,
-      "raw": "## 2026-12-09 격자 미리보기와 선택 상세 정보\n",
-      "level": 2,
-      "title": "2026-12-09 격자 미리보기와 선택 상세 정보",
-      "id": "b000064"
+      "raw": "위 `iiSocietyContainer_DIR`은 `FileJobService`가 포함되도록 작업공간에서 빌드하고\n스테이징한 SDK 패키지를 가리킨다. 이 테스트 구성에서만 데몬 측 Qt Core·Network를\n함께 링크한다. LVUI 실행 파일 자체는 해당 Qt 테스트 의존성을 링크하지 않는다.\n"
     },
     {
-      "id": "b000065",
+      "id": "b000056",
       "kind": "blank",
       "start_line": 132,
       "end_line": 132,
       "raw": "\n"
     },
     {
+      "id": "b000057",
       "kind": "paragraph",
       "start_line": 133,
-      "end_line": 133,
-      "raw": "2026-12-09 당시 격자는 현재 페이지의 이미지 파일(png, jpg, jpeg, gif, webp, bmp, tif, tiff, heic, 대소문자 무시)만 골라 기존 `directoryResolve` 요청으로 데몬에 절대 경로를 받았다. 응답의 세대·리비전과 항목 수가 요청과 같고 모든 경로가 정규화된 절대 경로일 때만 Apps 호스트의 `onThumbnails`에 행 ID와 경로를 넘겼다. 당시에는 Qt 전역 스레드 풀에서 이미지를 축소 해독하여 오래된 결과를 버렸으나 진행 중인 해독 자체는 중단하지 못했다. 현재 동작은 아래 2026-12-13 취소 계약을 따른다.\n",
-      "id": "b000066"
-    },
-    {
-      "id": "b000067",
-      "kind": "blank",
-      "start_line": 134,
-      "end_line": 134,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 135,
       "end_line": 135,
-      "raw": "선택 상세 정보는 하단 상태 줄에 표시하며 별도 높이를 쓰지 않는다. 한 항목을 선택하면 항목 수 대신 이름·종류·크기·수정 시각·컨테이너 기준 경로를 보이고, 여러 항목이면 선택 개수만 보인다. 값은 이미 받은 디렉터리 페이지의 것이며 추가 요청을 하지 않는다. 격자 칸 높이는 미리보기를 위해 180으로 늘렸다.\n",
-      "id": "b000068"
+      "raw": "이 문서에 기술된 단계가 존재하는 것만으로 기존 Society 전체의 전환, 기존 기능과의\n동등성, 설치 또는 실제 운영체제의 GUI 검증이 끝난 것은 아니다. 기존 제품 경로는\n필요한 화면 및 데이터 경계가 연결되고 검증될 때까지 보존한다.\n"
     },
     {
-      "id": "b000069",
+      "id": "b000058",
       "kind": "blank",
       "start_line": 136,
       "end_line": 136,
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
+      "id": "b000059",
+      "kind": "heading",
       "start_line": 137,
       "end_line": 137,
-      "raw": "`Society.NativeFilesViewModel`의 미리보기·상세 정보 검사는 단일·범위 선택의 상세 값, 표에서의 미요청, 이미지 파일만의 해석 요청, 상대 경로 응답 거부, 검증된 경로 전달, 오래된 행 ID와 빈 이미지 무시, 새 페이지 이후의 이전 결과 폐기와 재요청을 확인한다. 실제 이미지 해독과 운영체제 창에서의 표시 모양은 확인하지 않았다.\n",
-      "id": "b000070"
+      "raw": "## 2026-12-09 전체 선택과 단축키 제약\n",
+      "level": 2,
+      "title": "2026-12-09 전체 선택과 단축키 제약"
     },
     {
-      "id": "b000071",
+      "id": "b000060",
       "kind": "blank",
       "start_line": 138,
       "end_line": 138,
       "raw": "\n"
     },
     {
-      "kind": "thematic_break",
+      "id": "b000061",
+      "kind": "paragraph",
       "start_line": 139,
       "end_line": 139,
-      "raw": "---\n",
-      "id": "b000072"
+      "raw": "표의 문맥 메뉴에 Select all을 추가했다. 현재 페이지에 행이 있고 아직 모두 선택되지 않았을 때만 활성화하며, 첫 행을 기준점으로 마지막 행까지 표 컨트롤러의 범위를 넓힌 뒤 기존 범위 선택과 같은 경로로 선택 경로를 갱신한다. 따라서 복사·이동·휴지통 이동·복원·영구 삭제는 기존 파일별 작업으로 제출된다. 격자에서는 이 항목을 쓰지 않으며 iiGUI 컬렉션 탐색의 Command/Ctrl+A를 사용한다.\n"
     },
     {
-      "kind": "paragraph",
+      "id": "b000062",
+      "kind": "blank",
       "start_line": 140,
-      "end_line": 141,
-      "raw": "수정: Society 관리자 (Grok Bot) · 2026-12-09 20:30 KST · 표 전체 선택과 단축키 제약 기록\n수정: Society 관리자 (Grok Bot) · 2026-12-09 20:50 KST · 격자 미리보기와 선택 상세 정보 기록\n",
-      "id": "b000073"
+      "end_line": 140,
+      "raw": "\n"
     },
     {
-      "id": "b000074",
+      "id": "b000063",
+      "kind": "paragraph",
+      "start_line": 141,
+      "end_line": 141,
+      "raw": "표의 비연속 선택은 LVUI `TableController`의 선택이 기준점과 현재 위치 한 쌍이어서 Society만으로 표현할 수 없다. 파일 복사·붙여넣기·삭제 단축키는 iiGUI가 처리되지 않은 키를 앱에 전달하지 않고, 앱 메뉴 단축키가 입력 초점과 무관하게 실행되므로 연결하지 않았다. 앱 메뉴에 Command+C·V를 걸면 도구 막대 검색창과 이름 변경·이동 입력창의 텍스트 복사·붙여넣기를 가로챈다. 두 기능은 LVUI 표의 추가 선택과 iiGUI의 초점 인식 단축키가 제공된 뒤 연결한다. 요청 내용은 [iiSDK 요청 명세](SDK-Requests-Storage-Selection.md)에 정리했다.\n"
+    },
+    {
+      "id": "b000064",
       "kind": "blank",
       "start_line": 142,
       "end_line": 142,
       "raw": "\n"
     },
     {
-      "kind": "heading",
+      "id": "b000065",
+      "kind": "paragraph",
       "start_line": 143,
       "end_line": 143,
-      "raw": "## 2026-12-09 파일 공유\n",
-      "level": 2,
-      "title": "2026-12-09 파일 공유",
-      "id": "b000075"
+      "raw": "`Society.NativeFilesViewModel`의 전체 선택 검사는 행이 없을 때 무시, 범위의 시작·끝, 단일 항목 동작 비활성화, 표 순서대로 제출, 격자 전환 후 비활성화를 확인한다. 2026-12-09 macOS arm64 `build/`에서 Society 앱 대상과 함께 빌드했고 `Society.NativeFilesViewModel`, `Society.StorageMainView`, `Society.NativeLVUISyntax`가 통과했다. 실제 운영체제 창에서 표의 선택 강조가 즉시 갱신되는지는 확인하지 않았다.\n"
     },
     {
-      "id": "b000076",
+      "id": "b000066",
       "kind": "blank",
       "start_line": 144,
       "end_line": 144,
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
+      "id": "b000067",
+      "kind": "heading",
       "start_line": 145,
       "end_line": 145,
-      "raw": "표와 격자의 문맥 메뉴에 Share…를 추가했다. 삭제됨 영역이 아닌 곳에서 하나 이상 선택하면 활성화되고, 복사·Finder 표시와 같은 `directoryResolve` 경로로 데몬이 검증한 절대 경로만 받은 뒤 macOS `NSSharingServicePicker`를 포인터 위치에 연다. AirDrop·메일·메시지 등 전송은 운영체제가 맡는다. 응답 전에 선택이 바뀌면 결과를 버린다. macOS 외 플랫폼은 아직 공유를 제공하지 않는다는 오류를 상태 줄에 표시한다.\n",
-      "id": "b000077"
+      "raw": "## 2026-12-09 격자 미리보기와 선택 상세 정보\n",
+      "level": 2,
+      "title": "2026-12-09 격자 미리보기와 선택 상세 정보"
     },
     {
-      "id": "b000078",
+      "id": "b000068",
       "kind": "blank",
       "start_line": 146,
       "end_line": 146,
       "raw": "\n"
     },
     {
+      "id": "b000069",
       "kind": "paragraph",
       "start_line": 147,
       "end_line": 147,
-      "raw": "같은 계정 기기 사이의 파일은 별도 공유 동작 없이 기존 경로로 오간다. 컨테이너의 `Files/`는 iiSocietyHelper `Sync::Controller`·`Replica`가 같은 계정으로 페어링된 기기와 양방향 복제하고, 다른 기기의 Files는 `Sync::RemoteFiles`로 둘러보고 이 컨테이너의 Files로 내려받을 수 있다. 특정 기기를 골라 보내는 밀어넣기는 SDK에 없으며 [계획 3.3](Society-1.0-Plan.md)에 필요한 내용을 적었다.\n",
-      "id": "b000079"
+      "raw": "2026-12-09 당시 격자는 현재 페이지의 이미지 파일(png, jpg, jpeg, gif, webp, bmp, tif, tiff, heic, 대소문자 무시)만 골라 기존 `directoryResolve` 요청으로 데몬에 절대 경로를 받았다. 응답의 세대·리비전과 항목 수가 요청과 같고 모든 경로가 정규화된 절대 경로일 때만 Apps 호스트의 `onThumbnails`에 행 ID와 경로를 넘겼다. 당시에는 Qt 전역 스레드 풀에서 이미지를 축소 해독하여 오래된 결과를 버렸으나 진행 중인 해독 자체는 중단하지 못했다. 현재 동작은 아래 2026-12-13 취소 계약을 따른다.\n"
     },
     {
-      "id": "b000080",
+      "id": "b000070",
       "kind": "blank",
       "start_line": 148,
       "end_line": 148,
       "raw": "\n"
     },
     {
+      "id": "b000071",
       "kind": "paragraph",
       "start_line": 149,
       "end_line": 149,
-      "raw": "`Society.NativeFilesViewModel`은 처리기가 없을 때 비활성화, 여러 항목 선택 시 활성화, 데몬 경로 검증 후 전달을 확인한다. 실제 창에서 공유 시트가 열리는지는 확인하지 않았다.\n",
-      "id": "b000081"
+      "raw": "선택 상세 정보는 하단 상태 줄에 표시하며 별도 높이를 쓰지 않는다. 한 항목을 선택하면 항목 수 대신 이름·종류·크기·수정 시각·컨테이너 기준 경로를 보이고, 여러 항목이면 선택 개수만 보인다. 값은 이미 받은 디렉터리 페이지의 것이며 추가 요청을 하지 않는다. 격자 칸 높이는 미리보기를 위해 180으로 늘렸다.\n"
     },
     {
-      "id": "b000082",
+      "id": "b000072",
       "kind": "blank",
       "start_line": 150,
       "end_line": 150,
       "raw": "\n"
     },
     {
-      "kind": "heading",
+      "id": "b000073",
+      "kind": "paragraph",
       "start_line": 151,
       "end_line": 151,
-      "raw": "## 2026-12-09 비연속 선택, 편집 단축키, 기기로 보내기\n",
-      "level": 2,
-      "title": "2026-12-09 비연속 선택, 편집 단축키, 기기로 보내기",
-      "id": "b000083"
+      "raw": "`Society.NativeFilesViewModel`의 미리보기·상세 정보 검사는 단일·범위 선택의 상세 값, 표에서의 미요청, 이미지 파일만의 해석 요청, 상대 경로 응답 거부, 검증된 경로 전달, 오래된 행 ID와 빈 이미지 무시, 새 페이지 이후의 이전 결과 폐기와 재요청을 확인한다. 실제 이미지 해독과 운영체제 창에서의 표시 모양은 확인하지 않았다.\n"
     },
     {
-      "id": "b000084",
+      "id": "b000074",
       "kind": "blank",
       "start_line": 152,
       "end_line": 152,
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
+      "id": "b000075",
+      "kind": "thematic_break",
       "start_line": 153,
       "end_line": 153,
-      "raw": "표 컨트롤러를 LVUI `TableSelectionMode::rows`로 바꿨다. Cmd/Ctrl+클릭은 행을 토글하고 Shift+클릭은 기준 행부터 범위를 넓히며, 선택 경로는 컨트롤러의 행 집합을 표 순서로 따른다. Select all과 Cmd/Ctrl+A는 `select_all()`을 쓴다. 범위만 넘겨 호출하는 기존 경로는 기준 행 클릭과 Shift 클릭으로 컨트롤러에 반영한다.\n",
-      "id": "b000085"
+      "raw": "---\n"
     },
     {
-      "id": "b000086",
-      "kind": "blank",
-      "start_line": 154,
-      "end_line": 154,
-      "raw": "\n"
-    },
-    {
+      "id": "b000076",
       "kind": "paragraph",
-      "start_line": 155,
+      "start_line": 154,
       "end_line": 155,
-      "raw": "표와 격자에 `onEditCommand: vm.editCommand`를 연결했다. 복사는 기존 Copy, 붙여넣기는 Paste, 삭제는 삭제됨 영역 밖에서 Move to Deleted, 삭제됨 영역에서 Delete permanently… 확인창을 연다. 잘라내기는 파일 동작으로 쓰지 않는다. 입력 필드에 초점이 있으면 iiGUI가 명령을 넘기지 않으므로 텍스트 복사·붙여넣기는 그대로이다. 앱 메뉴 단축키는 걸지 않았다.\n",
-      "id": "b000087"
+      "raw": "수정: Society 관리자 (Grok Bot) · 2026-12-09 20:30 KST · 표 전체 선택과 단축키 제약 기록\n수정: Society 관리자 (Grok Bot) · 2026-12-09 20:50 KST · 격자 미리보기와 선택 상세 정보 기록\n"
     },
     {
-      "id": "b000088",
+      "id": "b000077",
       "kind": "blank",
       "start_line": 156,
       "end_line": 156,
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
+      "id": "b000078",
+      "kind": "heading",
       "start_line": 157,
       "end_line": 157,
-      "raw": "표·격자 문맥 메뉴에 Send to device…를 추가했다. 연결된(피어가 있는) 기기가 있고 삭제됨 영역이 아닌 곳에서 선택하면 활성화된다. 시트에서 기기를 고르면 `directoryResolve`로 데몬이 검증한 절대 경로를 받고 `storageNetworkUpload {peer, files}`를 보낸다. 데몬은 기기 연결과 진행 중 전송을 확인하고, `NetworkDriveController::uploadFiles`가 각 파일이 이 컨테이너 Files 안의 심벌릭 링크가 아닌 일반 파일인지 다시 확인한 뒤 iiSocietyHelper `RemoteUpload`로 한 개씩 보낸다. 상대 기기 Files의 최상위에 같은 이름으로 만들며 이미 있으면 실패로 알린다. 호스트 쪽은 `uploadingFilesHandler`로 기존 Files 처리기를 감쌌다(LAN·서버 피어 두 경로).\n",
-      "id": "b000089"
+      "raw": "## 2026-12-09 파일 공유\n",
+      "level": 2,
+      "title": "2026-12-09 파일 공유"
     },
     {
-      "id": "b000090",
+      "id": "b000079",
       "kind": "blank",
       "start_line": 158,
       "end_line": 158,
       "raw": "\n"
     },
     {
+      "id": "b000080",
       "kind": "paragraph",
       "start_line": 159,
       "end_line": 159,
-      "raw": "`Society.NativeFilesViewModel`의 새 검사는 토글한 두 행만 삭제·복사되는지, 잘라내기 무시, 연결 기기 유무에 따른 활성화, 시트 선택 후 경로 해석과 `storageNetworkUpload` 전송을 확인한다. 2026-12-09 macOS arm64 `build/`에서 Society·SocietyDaemon과 관련 시험을 빌드했고 `Society.NativeFilesViewModel`, `Society.StorageMainView`, `Society.NativeLVUISyntax`, `Society.NativeStorageNetwork`, `Society.NetworkDrive`, `Society.Drive`, `Society.NetworkRuntimeAbi`가 통과했다. 실제 두 기기 사이의 전송과 운영체제 창의 키 입력은 확인하지 않았다.\n",
-      "id": "b000091"
+      "raw": "표와 격자의 문맥 메뉴에 Share…를 추가했다. 삭제됨 영역이 아닌 곳에서 하나 이상 선택하면 활성화되고, 복사·Finder 표시와 같은 `directoryResolve` 경로로 데몬이 검증한 절대 경로만 받은 뒤 macOS `NSSharingServicePicker`를 포인터 위치에 연다. AirDrop·메일·메시지 등 전송은 운영체제가 맡는다. 응답 전에 선택이 바뀌면 결과를 버린다. macOS 외 플랫폼은 아직 공유를 제공하지 않는다는 오류를 상태 줄에 표시한다.\n"
     },
     {
-      "id": "b000092",
+      "id": "b000081",
       "kind": "blank",
       "start_line": 160,
       "end_line": 160,
       "raw": "\n"
     },
     {
-      "kind": "heading",
+      "id": "b000082",
+      "kind": "paragraph",
       "start_line": 161,
       "end_line": 161,
-      "raw": "## 2026-12-11 간소화 이전 Files 화면 복원\n",
-      "level": 2,
-      "title": "2026-12-11 간소화 이전 Files 화면 복원",
-      "id": "b000093"
+      "raw": "같은 계정 기기 사이의 파일은 별도 공유 동작 없이 기존 경로로 오간다. 컨테이너의 `Files/`는 iiSocietyHelper `Sync::Controller`·`Replica`가 같은 계정으로 페어링된 기기와 양방향 복제하고, 다른 기기의 Files는 `Sync::RemoteFiles`로 둘러보고 이 컨테이너의 Files로 내려받을 수 있다. 특정 기기를 골라 보내는 밀어넣기는 SDK에 없으며 [계획 3.3](Society-1.0-Plan.md)에 필요한 내용을 적었다.\n"
     },
     {
-      "id": "b000094",
+      "id": "b000083",
       "kind": "blank",
       "start_line": 162,
       "end_line": 162,
       "raw": "\n"
     },
     {
+      "id": "b000084",
       "kind": "paragraph",
       "start_line": 163,
       "end_line": 163,
-      "raw": "[간소화 이전 Society Figma의 Storage 화면](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=39-876)을 기준으로 LVUI와 iiGUI로 Files 화면을 다시 구성했다. 기존 Storage 내 다른 영역과 서비스 연결은 유지한다.\n",
-      "id": "b000095"
+      "raw": "`Society.NativeFilesViewModel`은 처리기가 없을 때 비활성화, 여러 항목 선택 시 활성화, 데몬 경로 검증 후 전달을 확인한다. 실제 창에서 공유 시트가 열리는지는 확인하지 않았다.\n"
     },
     {
-      "id": "b000096",
+      "id": "b000085",
       "kind": "blank",
       "start_line": 164,
       "end_line": 164,
       "raw": "\n"
     },
     {
-      "kind": "list",
+      "id": "b000086",
+      "kind": "heading",
       "start_line": 165,
+      "end_line": 165,
+      "raw": "## 2026-12-09 비연속 선택, 편집 단축키, 기기로 보내기\n",
+      "level": 2,
+      "title": "2026-12-09 비연속 선택, 편집 단축키, 기기로 보내기"
+    },
+    {
+      "id": "b000087",
+      "kind": "blank",
+      "start_line": 166,
+      "end_line": 166,
+      "raw": "\n"
+    },
+    {
+      "id": "b000088",
+      "kind": "paragraph",
+      "start_line": 167,
+      "end_line": 167,
+      "raw": "표 컨트롤러를 LVUI `TableSelectionMode::rows`로 바꿨다. Cmd/Ctrl+클릭은 행을 토글하고 Shift+클릭은 기준 행부터 범위를 넓히며, 선택 경로는 컨트롤러의 행 집합을 표 순서로 따른다. Select all과 Cmd/Ctrl+A는 `select_all()`을 쓴다. 범위만 넘겨 호출하는 기존 경로는 기준 행 클릭과 Shift 클릭으로 컨트롤러에 반영한다.\n"
+    },
+    {
+      "id": "b000089",
+      "kind": "blank",
+      "start_line": 168,
+      "end_line": 168,
+      "raw": "\n"
+    },
+    {
+      "id": "b000090",
+      "kind": "paragraph",
+      "start_line": 169,
+      "end_line": 169,
+      "raw": "표와 격자에 `onEditCommand: vm.editCommand`를 연결했다. 복사는 기존 Copy, 붙여넣기는 Paste, 삭제는 삭제됨 영역 밖에서 Move to Deleted, 삭제됨 영역에서 Delete permanently… 확인창을 연다. 잘라내기는 파일 동작으로 쓰지 않는다. 입력 필드에 초점이 있으면 iiGUI가 명령을 넘기지 않으므로 텍스트 복사·붙여넣기는 그대로이다. 앱 메뉴 단축키는 걸지 않았다.\n"
+    },
+    {
+      "id": "b000091",
+      "kind": "blank",
+      "start_line": 170,
       "end_line": 170,
+      "raw": "\n"
+    },
+    {
+      "id": "b000092",
+      "kind": "paragraph",
+      "start_line": 171,
+      "end_line": 171,
+      "raw": "표·격자 문맥 메뉴에 Send to device…를 추가했다. 연결된(피어가 있는) 기기가 있고 삭제됨 영역이 아닌 곳에서 선택하면 활성화된다. 시트에서 기기를 고르면 `directoryResolve`로 데몬이 검증한 절대 경로를 받고 `storageNetworkUpload {peer, files}`를 보낸다. 데몬은 기기 연결과 진행 중 전송을 확인하고, `NetworkDriveController::uploadFiles`가 각 파일이 이 컨테이너 Files 안의 심벌릭 링크가 아닌 일반 파일인지 다시 확인한 뒤 iiSocietyHelper `RemoteUpload`로 한 개씩 보낸다. 상대 기기 Files의 최상위에 같은 이름으로 만들며 이미 있으면 실패로 알린다. 호스트 쪽은 `uploadingFilesHandler`로 기존 Files 처리기를 감쌌다(LAN·서버 피어 두 경로).\n"
+    },
+    {
+      "id": "b000093",
+      "kind": "blank",
+      "start_line": 172,
+      "end_line": 172,
+      "raw": "\n"
+    },
+    {
+      "id": "b000094",
+      "kind": "paragraph",
+      "start_line": 173,
+      "end_line": 173,
+      "raw": "`Society.NativeFilesViewModel`의 새 검사는 토글한 두 행만 삭제·복사되는지, 잘라내기 무시, 연결 기기 유무에 따른 활성화, 시트 선택 후 경로 해석과 `storageNetworkUpload` 전송을 확인한다. 2026-12-09 macOS arm64 `build/`에서 Society·SocietyDaemon과 관련 시험을 빌드했고 `Society.NativeFilesViewModel`, `Society.StorageMainView`, `Society.NativeLVUISyntax`, `Society.NativeStorageNetwork`, `Society.NetworkDrive`, `Society.Drive`, `Society.NetworkRuntimeAbi`가 통과했다. 실제 두 기기 사이의 전송과 운영체제 창의 키 입력은 확인하지 않았다.\n"
+    },
+    {
+      "id": "b000095",
+      "kind": "blank",
+      "start_line": 174,
+      "end_line": 174,
+      "raw": "\n"
+    },
+    {
+      "id": "b000096",
+      "kind": "heading",
+      "start_line": 175,
+      "end_line": 175,
+      "raw": "## 2026-12-11 간소화 이전 Files 화면 복원\n",
+      "level": 2,
+      "title": "2026-12-11 간소화 이전 Files 화면 복원"
+    },
+    {
+      "id": "b000097",
+      "kind": "blank",
+      "start_line": 176,
+      "end_line": 176,
+      "raw": "\n"
+    },
+    {
+      "id": "b000098",
+      "kind": "paragraph",
+      "start_line": 177,
+      "end_line": 177,
+      "raw": "[간소화 이전 Society Figma의 Storage 화면](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=39-876)을 기준으로 LVUI와 iiGUI로 Files 화면을 다시 구성했다. 기존 Storage 내 다른 영역과 서비스 연결은 유지한다.\n"
+    },
+    {
+      "id": "b000099",
+      "kind": "blank",
+      "start_line": 178,
+      "end_line": 178,
+      "raw": "\n"
+    },
+    {
+      "id": "b000100",
+      "kind": "list",
+      "start_line": 179,
+      "end_line": 184,
       "raw": "- 탐색 영역, 목록·격자 전환, 정렬 메뉴, 즉시 검색, 파일 표, 선택 상세 패널과 하단 상태·위치를 복원했다. 넓은 화면에서는 상세 패널을 표시하고 좁은 화면에서는 목록 공간을 우선한다. 격자는 정사각형 미리보기와 파일명을 사용한다.\n- 목록과 격자를 전환할 때 선택과 상세 정보를 유지한다. 정렬·검색 또는 같은 폴더의 새 리비전에서 선택 경로가 새 목록 구간에 실제 존재하면 해당 행이나 격자 키를 다시 선택하고, 사라진 항목과 다른 컨테이너의 선택은 복원하지 않는다. 수정 시각은 호스트가 현지 시간으로 표시한다.\n- 행과 격자 항목의 더블 클릭 및 Enter는 기존 데몬의 파일 활성화 경로를 사용한다. 스페이스바는 선택된 로컬 파일의 빠른 미리보기를 열고 닫는다. 입력 필드, 디렉터리와 원격 파일에는 미리보기 단축키를 적용하지 않는다.\n- 단일 로컬 파일은 데몬이 정규화된 절대 경로를 확인한 뒤 기존 `DirectoryLocation`과 파일 제공자의 준비 경로에서 생성일, 내용, 미리보기와 제공 가능한 분류·관리 메타데이터를 비동기로 읽는다. 선택·컨테이너·세대·리비전이 바뀌면 늦은 결과를 버린다. 원격 파일을 상세 정보나 미리보기만을 위해 다운로드하지 않는다. 제공되지 않은 정보는 만들어내지 않는다.\n- 데몬의 64개 단위 응답은 세대·리비전·순서와 항목 수를 확인한 뒤 조합해 한 목록으로 게시한다. 일반적인 큰 폴더에서도 64개마다 이동할 필요가 없다. iiGUI 표와 LVUI 컬렉션의 최대 65,536행을 넘는 경우에만 Previous·Next로 구간을 이동하며, 선택 복원은 현재 구간에 존재하는 항목으로 한정한다.\n- 격자 이미지는 한 번에 최대 64개 경로만 해석한다. 처음에는 최대 64개를 미리 요청할 수 있고, 표시 범위가 바뀌면 필요한 새 항목을 우선 요청한다. 진행 중인 파일 경로 해석도 64개씩 나누며, 전체 응답이 검증되기 전에는 복사·공유 동작을 실행하지 않는다. 파일 변경과 기기 전송은 기존 서비스 한도에 맞춰 선택을 64개 이하로 제한하고 상태 줄에 알린다.\n",
       "items": [
         {
@@ -749,78 +771,78 @@
           "text": "격자 이미지는 한 번에 최대 64개 경로만 해석한다. 처음에는 최대 64개를 미리 요청할 수 있고, 표시 범위가 바뀌면 필요한 새 항목을 우선 요청한다. 진행 중인 파일 경로 해석도 64개씩 나누며, 전체 응답이 검증되기 전에는 복사·공유 동작을 실행하지 않는다. 파일 변경과 기기 전송은 기존 서비스 한도에 맞춰 선택을 64개 이하로 제한하고 상태 줄에 알린다.",
           "checked": null
         }
-      ],
-      "id": "b000097"
+      ]
     },
     {
-      "id": "b000098",
+      "id": "b000101",
       "kind": "blank",
-      "start_line": 171,
-      "end_line": 171,
+      "start_line": 185,
+      "end_line": 185,
       "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 172,
-      "end_line": 172,
-      "raw": "macOS arm64에서 iiSDKBuilder로 Society·Daemon·Uninstaller를 빌드했다. Society 관련 CTest 10건과 준비·정리 2건, LVUI·iiGUI 표와 컬렉션 CTest 10건, 기존 파일 정보 공급자의 지정 테스트가 통과했다. 130개 항목의 연속 표·격자와 미리보기, 대량 복사의 분할·취소, 65,536행 한도와 그 다음 구간도 자동 검사했다. 위젯 검사는 창 없이 합성 입력을 사용했으며 실제 운영체제 창의 모양·입력, 다른 운영체제와 실제 원격 서비스는 확인하지 않았다. 기존 파일 정보 공급자 검사는 프로젝트의 iiSharedCanvas 런타임 경로를 명시해 실행했다.\n",
-      "id": "b000099"
-    },
-    {
-      "id": "b000100",
-      "kind": "blank",
-      "start_line": 173,
-      "end_line": 173,
-      "raw": "\n"
-    },
-    {
-      "kind": "heading",
-      "start_line": 174,
-      "end_line": 174,
-      "raw": "## 2026-12-11 Files 리본 복원\n",
-      "level": 2,
-      "title": "2026-12-11 Files 리본 복원",
-      "id": "b000101"
     },
     {
       "id": "b000102",
-      "kind": "blank",
-      "start_line": 175,
-      "end_line": 175,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 186,
+      "end_line": 186,
+      "raw": "macOS arm64에서 iiSDKBuilder로 Society·Daemon·Uninstaller를 빌드했다. Society 관련 CTest 10건과 준비·정리 2건, LVUI·iiGUI 표와 컬렉션 CTest 10건, 기존 파일 정보 공급자의 지정 테스트가 통과했다. 130개 항목의 연속 표·격자와 미리보기, 대량 복사의 분할·취소, 65,536행 한도와 그 다음 구간도 자동 검사했다. 위젯 검사는 창 없이 합성 입력을 사용했으며 실제 운영체제 창의 모양·입력, 다른 운영체제와 실제 원격 서비스는 확인하지 않았다. 기존 파일 정보 공급자 검사는 프로젝트의 iiSharedCanvas 런타임 경로를 명시해 실행했다.\n"
     },
     {
-      "kind": "paragraph",
-      "start_line": 176,
-      "end_line": 176,
-      "raw": "[원본 Figma의 Files 리본](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1379-10370)을 파일 목록과 선택 상세 패널 위에 배치한다. Home, Share, View, Manage, Add, Search 탭과 원본의 명령 그룹·구분선을 LVUI 탭, 버튼, 구분선으로 구성한다. 좁은 창에서는 탭과 명령 그룹을 각각 가로로 스크롤한다. 사진·모델·원격 기기 화면에서는 Files 리본을 숨기고 해당 화면의 전체 높이를 유지한다. 탭과 명령 아이콘은 기존 Workspace LVUI 아이콘 리소스를 Storage 호스트의 아이콘 공급자에 추가해 사용한다.\n",
-      "id": "b000103"
+      "id": "b000103",
+      "kind": "blank",
+      "start_line": 187,
+      "end_line": 187,
+      "raw": "\n"
     },
     {
       "id": "b000104",
-      "kind": "blank",
-      "start_line": 177,
-      "end_line": 177,
-      "raw": "\n"
+      "kind": "heading",
+      "start_line": 188,
+      "end_line": 188,
+      "raw": "## 2026-12-11 Files 리본 복원\n",
+      "level": 2,
+      "title": "2026-12-11 Files 리본 복원"
     },
     {
-      "kind": "paragraph",
-      "start_line": 178,
-      "end_line": 178,
-      "raw": "원본에서 선택 탭은 녹색 배경을 갖지만 현재 LVUI의 밑줄형 Tab은 선택 배경 없이 기본 파란 밑줄을 사용한다. 앱에서 컴포넌트를 덮어쓰지 않았으므로 이 선택 표시의 시각적 차이는 남아 있다.\n",
-      "id": "b000105"
+      "id": "b000105",
+      "kind": "blank",
+      "start_line": 189,
+      "end_line": 189,
+      "raw": "\n"
     },
     {
       "id": "b000106",
+      "kind": "paragraph",
+      "start_line": 190,
+      "end_line": 190,
+      "raw": "[원본 Figma의 Files 리본](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1379-10370)을 파일 목록과 선택 상세 패널 위에 배치한다. Home, Share, View, Manage, Add, Search 탭과 원본의 명령 그룹·구분선을 LVUI 탭, 버튼, 구분선으로 구성한다. 좁은 창에서는 탭과 명령 그룹을 각각 가로로 스크롤한다. 사진·모델·원격 기기 화면에서는 Files 리본을 숨기고 해당 화면의 전체 높이를 유지한다. 탭과 명령 아이콘은 기존 Workspace LVUI 아이콘 리소스를 Storage 호스트의 아이콘 공급자에 추가해 사용한다.\n"
+    },
+    {
+      "id": "b000107",
       "kind": "blank",
-      "start_line": 179,
-      "end_line": 179,
+      "start_line": 191,
+      "end_line": 191,
       "raw": "\n"
     },
     {
+      "id": "b000108",
+      "kind": "paragraph",
+      "start_line": 192,
+      "end_line": 192,
+      "raw": "원본에서 선택 탭은 녹색 배경을 갖지만 현재 LVUI의 밑줄형 Tab은 선택 배경 없이 기본 파란 밑줄을 사용한다. 앱에서 컴포넌트를 덮어쓰지 않았으므로 이 선택 표시의 시각적 차이는 남아 있다.\n"
+    },
+    {
+      "id": "b000109",
+      "kind": "blank",
+      "start_line": 193,
+      "end_line": 193,
+      "raw": "\n"
+    },
+    {
+      "id": "b000110",
       "kind": "list",
-      "start_line": 180,
-      "end_line": 183,
+      "start_line": 194,
+      "end_line": 197,
       "raw": "- Home의 복사·붙여넣기, 경로 복사, 이동, 이름 변경, 삭제, 새 폴더, 파일 가져오기, 복제, 열기와 선택 명령을 기존 파일 경계에 연결한다. Copy path는 현재 선택을 데몬이 검증한 절대 경로로 해석한 다음 호스트 클립보드에 텍스트로 전달하며, 선택·세대·리비전이 바뀐 뒤의 응답은 버린다.\n- 표와 격자의 전체 선택·해제는 실제 선택 컨트롤러와 뷰모델을 함께 갱신한다. 선택 반전은 격자와 최대 256개 행의 표에서 제공한다. 표 컨트롤러의 개별 행 전환 비용을 제한하기 위해 더 큰 표에서는 반전 명령을 비활성화한다.\n- Share의 공유는 기존 시스템 공유 경로를 사용하며 Send copy는 연결된 기기로 보내는 기존 시트를 연다. View의 목록·격자, 정렬, 새로고침, 로컬 파일 미리보기와 상위 폴더는 기존 동작을 사용한다. Add의 파일 가져오기와 새 폴더도 같은 파일 서비스를 사용한다.\n- Search 입력과 Reset은 파일 도구 막대 및 데몬의 현재 폴더 검색 조건과 동기화한다. 현재 폴더는 공급자의 실제 경로로 표시한다. Cut, Copy to, Open with, Properties, 파일 유형 필터, 링크·접근 권한, 버전 기록, 프로젝트 등 아직 대응 서비스나 동작이 없는 명령은 비활성화한다. 이러한 명령은 기능이 구현된 것으로 표시하지 않는다.\n",
       "items": [
         {
@@ -843,78 +865,78 @@
           "text": "Search 입력과 Reset은 파일 도구 막대 및 데몬의 현재 폴더 검색 조건과 동기화한다. 현재 폴더는 공급자의 실제 경로로 표시한다. Cut, Copy to, Open with, Properties, 파일 유형 필터, 링크·접근 권한, 버전 기록, 프로젝트 등 아직 대응 서비스나 동작이 없는 명령은 비활성화한다. 이러한 명령은 기능이 구현된 것으로 표시하지 않는다.",
           "checked": null
         }
-      ],
-      "id": "b000107"
+      ]
     },
     {
-      "id": "b000108",
+      "id": "b000111",
       "kind": "blank",
-      "start_line": 184,
-      "end_line": 184,
+      "start_line": 198,
+      "end_line": 198,
       "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 185,
-      "end_line": 185,
-      "raw": "`Society.NativeFilesViewModel`은 탭별 명령과 활성 상태, 표·격자 선택, 검증된 경로 복사와 오래된 응답 폐기, 검색과 폴더 변경을 검사한다. `Society.StorageMainView`는 창 없는 LVUI 위젯 트리에서 리본 배치, 탭 전환, 전체 선택과 선택 해제 버튼을 검사한다. 실제 운영체제 창에서의 시각적 결과와 원격 서비스는 이 검사 범위에 포함되지 않는다.\n",
-      "id": "b000109"
-    },
-    {
-      "id": "b000110",
-      "kind": "blank",
-      "start_line": 186,
-      "end_line": 186,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 187,
-      "end_line": 187,
-      "raw": "2026-12-11 macOS arm64에서 최종 변경을 포함한 iiSDKBuilder의 Society·Daemon·Uninstaller 빌드와 패키지 생성이 성공했다. 관련 CTest 13건과 준비·정리 2건이 통과했고 리본에서 참조하는 아이콘 59종이 기존 Workspace 아이콘 리소스에 있는지 확인했다. 생성된 앱을 실행하거나 설치하지 않았다.\n",
-      "id": "b000111"
     },
     {
       "id": "b000112",
-      "kind": "blank",
-      "start_line": 188,
-      "end_line": 188,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 199,
+      "end_line": 199,
+      "raw": "`Society.NativeFilesViewModel`은 탭별 명령과 활성 상태, 표·격자 선택, 검증된 경로 복사와 오래된 응답 폐기, 검색과 폴더 변경을 검사한다. `Society.StorageMainView`는 창 없는 LVUI 위젯 트리에서 리본 배치, 탭 전환, 전체 선택과 선택 해제 버튼을 검사한다. 실제 운영체제 창에서의 시각적 결과와 원격 서비스는 이 검사 범위에 포함되지 않는다.\n"
     },
     {
-      "kind": "heading",
-      "start_line": 189,
-      "end_line": 189,
-      "raw": "## 2026-12-12 Photos와 Generation History 갤러리\n",
-      "level": 2,
-      "title": "2026-12-12 Photos와 Generation History 갤러리",
-      "id": "b000113"
+      "id": "b000113",
+      "kind": "blank",
+      "start_line": 200,
+      "end_line": 200,
+      "raw": "\n"
     },
     {
       "id": "b000114",
-      "kind": "blank",
-      "start_line": 190,
-      "end_line": 190,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 201,
+      "end_line": 201,
+      "raw": "2026-12-11 macOS arm64에서 최종 변경을 포함한 iiSDKBuilder의 Society·Daemon·Uninstaller 빌드와 패키지 생성이 성공했다. 관련 CTest 13건과 준비·정리 2건이 통과했고 리본에서 참조하는 아이콘 59종이 기존 Workspace 아이콘 리소스에 있는지 확인했다. 생성된 앱을 실행하거나 설치하지 않았다.\n"
     },
     {
-      "kind": "paragraph",
-      "start_line": 191,
-      "end_line": 191,
-      "raw": "[Photos](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1408-7607)와 [Generation History](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1408-8126)를 LVUI의 정사각형 가상 격자로 표시한다. 제목 행의 제목 없는 슬라이더 오른쪽에 더보기 버튼을 배치하고, 셀 사이는 가로·세로 모두 2 px이다. 슬라이더는 56–400 범위의 요청 크기로 열 수를 정하며, 남은 폭을 열에 나누므로 실제 셀의 가로·세로 길이는 요청값과 다를 수 있다. 창 크기와 슬라이더 변화는 실제 표시 영역과 함께 반영한다.\n",
-      "id": "b000115"
+      "id": "b000115",
+      "kind": "blank",
+      "start_line": 202,
+      "end_line": 202,
+      "raw": "\n"
     },
     {
       "id": "b000116",
+      "kind": "heading",
+      "start_line": 203,
+      "end_line": 203,
+      "raw": "## 2026-12-12 Photos와 Generation History 갤러리\n",
+      "level": 2,
+      "title": "2026-12-12 Photos와 Generation History 갤러리"
+    },
+    {
+      "id": "b000117",
       "kind": "blank",
-      "start_line": 192,
-      "end_line": 192,
+      "start_line": 204,
+      "end_line": 204,
       "raw": "\n"
     },
     {
+      "id": "b000118",
+      "kind": "paragraph",
+      "start_line": 205,
+      "end_line": 205,
+      "raw": "[Photos](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1408-7607)와 [Generation History](https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1408-8126)를 LVUI의 정사각형 가상 격자로 표시한다. 제목 행의 제목 없는 슬라이더 오른쪽에 더보기 버튼을 배치하고, 셀 사이는 가로·세로 모두 2 px이다. 슬라이더는 56–400 범위의 요청 크기로 열 수를 정하며, 남은 폭을 열에 나누므로 실제 셀의 가로·세로 길이는 요청값과 다를 수 있다. 창 크기와 슬라이더 변화는 실제 표시 영역과 함께 반영한다.\n"
+    },
+    {
+      "id": "b000119",
+      "kind": "blank",
+      "start_line": 206,
+      "end_line": 206,
+      "raw": "\n"
+    },
+    {
+      "id": "b000120",
       "kind": "list",
-      "start_line": 193,
-      "end_line": 196,
+      "start_line": 207,
+      "end_line": 210,
       "raw": "- Photos는 iiPhotoLibrary의 현재 사진·동영상 행과 공급자가 만든 미리보기를 사용한다. 클릭은 기존 미리보기 정보 시트를 열고, 우클릭은 해당 사진 하나를 선택한 뒤 Preview, View original, Copy, Duplicate, Share, Get info와 Move to trash를 표시한다. Preview와 Get info는 이미지와 메타데이터가 있는 같은 정보 시트를 사용한다. 원본 열기·복사는 기존 공급자가 준비한 열람용 파일을 사용하며, 준비할 수 없으면 실제 오류를 표시한다.\n- Photos 더보기 메뉴는 기존 사진 라이브러리 연결, 파일 추가와 새로고침을 유지하며 클립보드 파일 붙여넣기를 기존 사진 추가 경계로 보낸다. 현재 사진 공급자의 단일 선택 및 기능 범위에 따라 Open with, Show in folder, Rename, Move to, Select all과 Share는 비활성화한다. 원본의 사전 가용성은 현재 사진 뷰모델이 제공하지 않으므로 원본 준비 실패는 실행 후 상태로 알린다.\n- Generation History는 기존 데몬이 확인한 `Generation History/` 바로 아래의 이미지 파일을 표시하고 내부 JSON과 이전 폴더는 제외한다. 썸네일과 선택 파일의 상세 정보는 현재 폴더의 세대·리비전을 확인해 요청하며, 선택이 바뀐 뒤 도착한 결과는 버린다. 우클릭은 대상 하나만 선택하고 기존 열기·위치 표시·복사·복제·이름 변경·이동·휴지통 작업에 연결한다. 더보기의 전체 선택은 현재 표시 구간에 적용하며 파일 변경은 기존 64개 선택 한도를 따른다.\n- 생성 정보와 프롬프트는 공급자가 실제로 제공한 비어 있지 않은 메타데이터에서만 활성화한다. Generation History의 Open with와 Paste는 현재 대응 경로가 없어 비활성화한다. 파일 열기와 시스템 파일 관리자의 위치 표시는 macOS 네이티브 경계가 구현되어 있으며, 해당 경계가 없는 플랫폼은 미지원 오류를 반환한다. 갤러리의 로딩·오류·구간 이동이 필요할 때 상태 영역을 표시한다.\n",
       "items": [
         {
@@ -937,94 +959,94 @@
           "text": "생성 정보와 프롬프트는 공급자가 실제로 제공한 비어 있지 않은 메타데이터에서만 활성화한다. Generation History의 Open with와 Paste는 현재 대응 경로가 없어 비활성화한다. 파일 열기와 시스템 파일 관리자의 위치 표시는 macOS 네이티브 경계가 구현되어 있으며, 해당 경계가 없는 플랫폼은 미지원 오류를 반환한다. 갤러리의 로딩·오류·구간 이동이 필요할 때 상태 영역을 표시한다.",
           "checked": null
         }
-      ],
-      "id": "b000117"
+      ]
     },
     {
-      "id": "b000118",
+      "id": "b000121",
       "kind": "blank",
-      "start_line": 197,
-      "end_line": 197,
+      "start_line": 211,
+      "end_line": 211,
       "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 198,
-      "end_line": 198,
-      "raw": "2026-12-12 macOS arm64에서 `build/` 전체 빌드와 iiSDKBuilder의 Society·Daemon·Uninstaller 릴리스 빌드 및 패키지 생성이 성공했다. 갤러리, 앱 셸, LVUI 패키지, 파일 데몬·탐색·작업과 사진 연동에 관한 CTest 23건과 가짜 사진 공급자를 사용하는 선택 사례 9건이 통과했다. 헤드리스 위젯 검사는 80개 사진의 스크롤, 실제 공급자 미리보기의 렌더러 전달, 빈 보관함, 슬라이더, 2 px 간격, 우클릭 대상과 늦은 메타데이터 폐기를 확인한다. 실제 Society 앱과 사용자 사진·계정, 다른 운영체제는 실행하거나 검증하지 않았으며 설치본도 갱신하지 않았다.\n",
-      "id": "b000119"
-    },
-    {
-      "id": "b000120",
-      "kind": "blank",
-      "start_line": 199,
-      "end_line": 199,
-      "raw": "\n"
-    },
-    {
-      "kind": "heading",
-      "start_line": 200,
-      "end_line": 200,
-      "raw": "## 2026-12-13 계정 호스트의 원격 컨테이너\n",
-      "level": 2,
-      "title": "2026-12-13 계정 호스트의 원격 컨테이너",
-      "id": "b000121"
     },
     {
       "id": "b000122",
-      "kind": "blank",
-      "start_line": 201,
-      "end_line": 201,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 212,
+      "end_line": 212,
+      "raw": "2026-12-12 macOS arm64에서 `build/` 전체 빌드와 iiSDKBuilder의 Society·Daemon·Uninstaller 릴리스 빌드 및 패키지 생성이 성공했다. 갤러리, 앱 셸, LVUI 패키지, 파일 데몬·탐색·작업과 사진 연동에 관한 CTest 23건과 가짜 사진 공급자를 사용하는 선택 사례 9건이 통과했다. 헤드리스 위젯 검사는 80개 사진의 스크롤, 실제 공급자 미리보기의 렌더러 전달, 빈 보관함, 슬라이더, 2 px 간격, 우클릭 대상과 늦은 메타데이터 폐기를 확인한다. 실제 Society 앱과 사용자 사진·계정, 다른 운영체제는 실행하거나 검증하지 않았으며 설치본도 갱신하지 않았다.\n"
     },
     {
-      "kind": "paragraph",
-      "start_line": 202,
-      "end_line": 202,
-      "raw": "데몬이 계정의 등록 호스트에 연결하고 Storage의 Devices가 `drive.list/stat/read`로 아홉 논리 영역을 표시한다. 독립된 이 기기의 컨테이너 UUID와 파일은 교체하지 않는다. 수신 파일은 로컬 Files에 저장하며, 전송 중 같은 이름이 새로 생기면 원자적 독점 게시에 실패해 그 파일을 보존한다. 별도의 기존 파일 전송은 Files 경계와 기존 권한을 따른다. Windows·Linux에서는 기존 로컬 서비스 연결기가 데몬에 먼저 연결하고 부재 시 번들 데몬 시작을 요청한다.\n",
-      "id": "b000123"
+      "id": "b000123",
+      "kind": "blank",
+      "start_line": 213,
+      "end_line": 213,
+      "raw": "\n"
     },
     {
       "id": "b000124",
-      "kind": "blank",
-      "start_line": 203,
-      "end_line": 203,
-      "raw": "\n"
+      "kind": "heading",
+      "start_line": 214,
+      "end_line": 214,
+      "raw": "## 2026-12-13 계정 호스트의 원격 컨테이너\n",
+      "level": 2,
+      "title": "2026-12-13 계정 호스트의 원격 컨테이너"
     },
     {
-      "kind": "paragraph",
-      "start_line": 204,
-      "end_line": 204,
-      "raw": "macOS arm64에서 전체 빌드와 iiSDKBuilder 빌드, `Society.DesktopPrivateNetwork`, `Society.NativePipeConnection`을 포함한 관련 CTest 12건과 준비·정리 2건이 통과했다. Windows용 기존 파이프 식별 헤더는 교차 컴파일 문법 검사만 했다. 실제 Windows·Linux 빌드와 두 물리 기기의 앱 실행, 사용자 계정과 원격 서비스는 확인하지 않았다.\n",
-      "id": "b000125"
+      "id": "b000125",
+      "kind": "blank",
+      "start_line": 215,
+      "end_line": 215,
+      "raw": "\n"
     },
     {
       "id": "b000126",
-      "kind": "blank",
-      "start_line": 205,
-      "end_line": 205,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 216,
+      "end_line": 216,
+      "raw": "데몬이 계정의 등록 호스트에 연결하고 Storage의 Devices가 `drive.list/stat/read`로 아홉 논리 영역을 표시한다. 독립된 이 기기의 컨테이너 UUID와 파일은 교체하지 않는다. 수신 파일은 로컬 Files에 저장하며, 전송 중 같은 이름이 새로 생기면 원자적 독점 게시에 실패해 그 파일을 보존한다. 별도의 기존 파일 전송은 Files 경계와 기존 권한을 따른다. Windows·Linux에서는 기존 로컬 서비스 연결기가 데몬에 먼저 연결하고 부재 시 번들 데몬 시작을 요청한다.\n"
     },
     {
-      "kind": "heading",
-      "start_line": 206,
-      "end_line": 206,
-      "raw": "## 작성·변경 기록\n",
-      "level": 2,
-      "title": "작성·변경 기록",
-      "id": "b000127"
+      "id": "b000127",
+      "kind": "blank",
+      "start_line": 217,
+      "end_line": 217,
+      "raw": "\n"
     },
     {
       "id": "b000128",
+      "kind": "paragraph",
+      "start_line": 218,
+      "end_line": 218,
+      "raw": "macOS arm64에서 전체 빌드와 iiSDKBuilder 빌드, `Society.DesktopPrivateNetwork`, `Society.NativePipeConnection`을 포함한 관련 CTest 12건과 준비·정리 2건이 통과했다. Windows용 기존 파이프 식별 헤더는 교차 컴파일 문법 검사만 했다. 실제 Windows·Linux 빌드와 두 물리 기기의 앱 실행, 사용자 계정과 원격 서비스는 확인하지 않았다.\n"
+    },
+    {
+      "id": "b000129",
       "kind": "blank",
-      "start_line": 207,
-      "end_line": 207,
+      "start_line": 219,
+      "end_line": 219,
       "raw": "\n"
     },
     {
+      "id": "b000130",
+      "kind": "heading",
+      "start_line": 220,
+      "end_line": 220,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000131",
+      "kind": "blank",
+      "start_line": 221,
+      "end_line": 221,
+      "raw": "\n"
+    },
+    {
+      "id": "b000132",
       "kind": "list",
-      "start_line": 208,
-      "end_line": 216,
+      "start_line": 222,
+      "end_line": 230,
       "raw": "- 변경: Grok Bot (Society 관리자) | 2026-12-09T20:30:00+09:00 | 표 전체 선택, 격자 선택 동작과 SDK 의존 단축키 제약 기록\n- 변경: Grok Bot (Society 관리자) | 2026-12-09T20:50:00+09:00 | 격자 이미지 미리보기, 선택 상세 정보와 검증 범위 기록, SDK 요청 명세 연결\n- 변경: Grok Bot (Society 관리자) | 2026-12-09T21:10:00+09:00 | 문맥 메뉴 Share…(macOS 공유 시트)와 같은 계정 기기 간 기존 전송 경로 기록\n- 변경: Grok Bot (Society 관리자) | 2026-12-09T22:50:00+09:00 | 표 비연속 선택, 표·격자 편집 단축키, Send to device…와 검증 범위 기록\n- 변경: Codex | 2026-12-11T09:31:36+09:00 | 간소화 이전 Files 화면과 입력·상세 정보, 검증 범위 기록\n- 변경: Codex | 2026-12-11T09:54:06+09:00 | 내부 페이지를 연속 목록으로 조합하고 대량 선택·미리보기 한도 기록\n- 변경: Codex | 2026-12-11T10:18:48+09:00 | Figma Files 리본, 명령 연결과 지원 범위 기록\n- 변경: Codex | 2026-12-11T10:29:20+09:00 | 선택 탭의 시각 차이와 최종 빌드·회귀 결과 기록\n- 변경: Codex | 2026-12-12T10:17:24+09:00 | Photos·Generation History 갤러리, 메뉴 지원 범위와 검증 결과 기록\n",
       "items": [
         {
@@ -1072,85 +1094,106 @@
           "text": "변경: Codex | 2026-12-12T10:17:24+09:00 | Photos·Generation History 갤러리, 메뉴 지원 범위와 검증 결과 기록",
           "checked": null
         }
-      ],
-      "id": "b000129"
-    },
-    {
-      "id": "b000130",
-      "kind": "blank",
-      "start_line": 217,
-      "end_line": 217,
-      "raw": "\n"
-    },
-    {
-      "kind": "thematic_break",
-      "start_line": 218,
-      "end_line": 218,
-      "raw": "---\n",
-      "id": "b000131"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 219,
-      "end_line": 223,
-      "raw": "수정: Codex (OpenAI Codex) · 2026-12-11 09:31 KST · 이전 Storage 화면 복원 내용과 검증 범위 추가\n수정: Codex (OpenAI Codex) · 2026-12-11 09:54 KST · 연속 목록과 검증된 구간·선택 제한 반영\n수정: Codex (OpenAI Codex) · 2026-12-11 10:18 KST · Files 리본의 배치·명령·검사 범위 추가\n수정: Codex (OpenAI Codex) · 2026-12-11 10:29 KST · LVUI 탭 표시 차이와 최종 검증 결과 기록\n수정: Codex (OpenAI Codex) · 2026-12-12 10:17 KST · 사진과 생성 기록 갤러리 구현 및 검증 기록\n",
-      "id": "b000132"
+      ]
     },
     {
       "id": "b000133",
       "kind": "blank",
-      "start_line": 224,
-      "end_line": 224,
+      "start_line": 231,
+      "end_line": 231,
       "raw": "\n"
     },
     {
       "id": "b000134",
-      "kind": "blank",
-      "start_line": 225,
-      "end_line": 225,
-      "raw": "\n"
-    },
-    {
       "kind": "thematic_break",
-      "start_line": 226,
-      "end_line": 226,
-      "raw": "---\n",
-      "id": "b000135"
+      "start_line": 232,
+      "end_line": 232,
+      "raw": "---\n"
     },
     {
+      "id": "b000135",
       "kind": "paragraph",
-      "start_line": 227,
-      "end_line": 227,
-      "raw": "수정: Codex (GPT-6) · 2026-12-13 14:53 KST · 원격 호스트의 아홉 영역과 데몬 통신·검증 범위 반영\n",
-      "id": "b000136"
+      "start_line": 233,
+      "end_line": 237,
+      "raw": "수정: Codex (OpenAI Codex) · 2026-12-11 09:31 KST · 이전 Storage 화면 복원 내용과 검증 범위 추가\n수정: Codex (OpenAI Codex) · 2026-12-11 09:54 KST · 연속 목록과 검증된 구간·선택 제한 반영\n수정: Codex (OpenAI Codex) · 2026-12-11 10:18 KST · Files 리본의 배치·명령·검사 범위 추가\n수정: Codex (OpenAI Codex) · 2026-12-11 10:29 KST · LVUI 탭 표시 차이와 최종 검증 결과 기록\n수정: Codex (OpenAI Codex) · 2026-12-12 10:17 KST · 사진과 생성 기록 갤러리 구현 및 검증 기록\n"
+    },
+    {
+      "id": "b000136",
+      "kind": "blank",
+      "start_line": 238,
+      "end_line": 238,
+      "raw": "\n"
     },
     {
       "id": "b000137",
-      "kind": "blank",
-      "start_line": 228,
-      "end_line": 228,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 239,
+      "end_line": 242,
+      "raw": "Windows에서 데몬이 반환한 파일 경로는 슬래시를 사용할 수 있다. 기본 앱으로 열기와\n파일 관리자에 위치 표시를 요청하기 전에 Windows 셸의 기본 경로 구분자로 변환한다.\n절대 경로, 유효한 UTF-8, 실제 파일 존재와 기존 장치 경로 거부 검사는 유지한다.\n회귀 검사는 한글·공백과 슬래시가 포함된 실제 파일 경로를 셸이 해석하는지 확인한다.\n"
     },
     {
-      "kind": "heading",
-      "start_line": 229,
-      "end_line": 229,
-      "raw": "## 작성·변경 기록\n",
-      "level": 2,
-      "title": "작성·변경 기록",
-      "id": "b000138"
+      "id": "b000138",
+      "kind": "blank",
+      "start_line": 243,
+      "end_line": 243,
+      "raw": "\n"
     },
     {
       "id": "b000139",
+      "kind": "paragraph",
+      "start_line": 244,
+      "end_line": 247,
+      "raw": "파일 격자의 각 항목은 자체 작업 메뉴를 갖는다. 메뉴를 열 때 현재 페이지와 디렉터리\n리비전에 속한 항목을 확인하고, 선택되지 않은 항목이면 그 항목만 선택한다. 이미 선택된\n항목이면 여러 항목 선택을 유지한다. 오래된 항목 키는 현재 선택을 바꾸지 못한다.\n뷰모델 회귀 검사의 가상 절대 경로는 Windows와 POSIX 환경에 맞게 구성한다.\n"
+    },
+    {
+      "id": "b000140",
       "kind": "blank",
-      "start_line": 230,
-      "end_line": 230,
+      "start_line": 248,
+      "end_line": 249,
+      "raw": "\n\n"
+    },
+    {
+      "id": "b000141",
+      "kind": "thematic_break",
+      "start_line": 250,
+      "end_line": 250,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000142",
+      "kind": "paragraph",
+      "start_line": 251,
+      "end_line": 251,
+      "raw": "수정: Codex (GPT-6) · 2026-12-13 14:53 KST · 원격 호스트의 아홉 영역과 데몬 통신·검증 범위 반영\n"
+    },
+    {
+      "id": "b000143",
+      "kind": "blank",
+      "start_line": 252,
+      "end_line": 252,
       "raw": "\n"
     },
     {
+      "id": "b000144",
+      "kind": "heading",
+      "start_line": 253,
+      "end_line": 253,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000145",
+      "kind": "blank",
+      "start_line": 254,
+      "end_line": 254,
+      "raw": "\n"
+    },
+    {
+      "id": "b000146",
       "kind": "list",
-      "start_line": 231,
-      "end_line": 231,
+      "start_line": 255,
+      "end_line": 255,
       "raw": "- 변경: Codex | 2026-12-13T14:53:04+09:00 | 원격 호스트의 아홉 영역과 데몬 통신·검증 범위 반영\n",
       "items": [
         {
@@ -1158,269 +1201,269 @@
           "text": "변경: Codex | 2026-12-13T14:53:04+09:00 | 원격 호스트의 아홉 영역과 데몬 통신·검증 범위 반영",
           "checked": null
         }
-      ],
-      "id": "b000140"
-    },
-    {
-      "id": "b000141",
-      "kind": "blank",
-      "start_line": 232,
-      "end_line": 232,
-      "raw": "\n"
-    },
-    {
-      "kind": "heading",
-      "start_line": 233,
-      "end_line": 233,
-      "raw": "## 2026-12-13 썸네일 취소와 실제 입력\n",
-      "level": 2,
-      "title": "2026-12-13 썸네일 취소와 실제 입력",
-      "id": "b000142"
-    },
-    {
-      "id": "b000143",
-      "kind": "blank",
-      "start_line": 234,
-      "end_line": 234,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 235,
-      "end_line": 235,
-      "raw": "데스크톱 Files 격자의 미리보기 해독은 읽기 전용 보조 프로세스에서 한 건씩 수행한다. 표시 범위, 보기 모드, 폴더 세대·리비전 또는 화면 수명이 바뀌면 대기 작업을 비우고 진행 중인 보조 프로세스를 종료한다. 새로운 표시 범위에 속하지 않는 경로 응답과 오래된 결과도 버린다. 입력 크기와 픽셀 수, 출력 크기는 제한하며 원본이나 캐시를 수정하지 않는다. iOS와 Android는 프로세스 생성 대신 스레드 경계를 사용하므로 대기 작업과 결과는 취소되지만 이미 시작한 이미지 플러그인 해독은 끝까지 실행될 수 있다.\n",
-      "id": "b000144"
-    },
-    {
-      "id": "b000145",
-      "kind": "blank",
-      "start_line": 236,
-      "end_line": 236,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 237,
-      "end_line": 237,
-      "raw": "느린 시험용 해독 프로세스를 실제로 시작한 다음 취소하고 후속 요청이 먼저 끝나는지 검사한다. 별도로 생성한 PNG가 제한된 크기로 해독되는지도 검사한다. macOS에서 현재 빌드의 실제 Society 창으로 목록과 격자의 `Command+A`, 목록의 `Shift+아래 방향키`를 확인했다. 이전에 설치된 앱의 동작과 현재 빌드 결과는 구분한다.\n",
-      "id": "b000146"
+      ]
     },
     {
       "id": "b000147",
-      "kind": "blank",
-      "start_line": 238,
-      "end_line": 238,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 239,
-      "end_line": 239,
-      "raw": "추가로 실제 Qt PNG 디코더가 유효한 이미지의 일부를 읽고 다음 데이터를 기다리는 지점에서 보조 프로세스를 취소하는 시험을 세 번 연속 통과했다. 같은 입력을 사용하는 대조 실행에서는 나머지 데이터를 제공하면 썸네일이 정상적으로 완성되며, 취소한 실행에서는 결과가 나오지 않고 다음 요청이 완료된다. 입력 지연과 자식 실행 파일은 시험 전용이며, 이 검사는 배포된 Society 앱의 `--thumbnail-worker` 실행 파일을 직접 중단한 증거는 아니다.\n",
-      "id": "b000148"
-    },
-    {
-      "id": "b000149",
-      "kind": "blank",
-      "start_line": 240,
-      "end_line": 240,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 241,
-      "end_line": 241,
-      "raw": "별도 macOS arm64 실험에서 현재 빌드의 Society 번들에 포함된 `--thumbnail-worker`는 생성한 8192×4096 PNG를 400×200 PNG로 정상 변환했다. 같은 실행 파일의 다른 프로세스가 생성 이미지를 열고 있는 것을 관찰한 뒤 직접 종료했다. 프로세스 표본에서는 해독 함수의 호출 위치가 확인되지 않았으므로 이 별도 실험은 이미지 파일을 연 상태에서 종료한 증거이다. 처음에는 개발 셸의 `DYLD_LIBRARY_PATH`가 오래된 SDK를 우선하여 심볼 오류가 발생했으며, `DYLD_` 환경 변수를 제거한 실행에서는 위 변환과 종료를 확인했다. 생성 이미지는 실험 후 삭제했다.\n",
-      "id": "b000150"
-    },
-    {
-      "id": "b000151",
-      "kind": "blank",
-      "start_line": 242,
-      "end_line": 242,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 243,
-      "end_line": 243,
-      "raw": "이후 macOS arm64의 기존 `build/` 전체 빌드와 썸네일·Storage 뷰·로컬 연결·사설 네트워크 관련 자동 시험 8건 및 시험 준비·정리 2건이 통과했다.\n",
-      "id": "b000152"
-    },
-    {
-      "id": "b000153",
-      "kind": "blank",
-      "start_line": 244,
-      "end_line": 244,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 245,
-      "end_line": 245,
-      "raw": "느린 프로세스는 종료되고 다음 프로세스가 시작되는 것을 관찰했다. 다만 차가운 프로세스 시작이 오래 걸린 실행에서는 후속 완료의 5초 검사에 걸렸고, 같은 검사를 재실행했을 때 세 번 연속 통과했다. 이 변동은 실제 운영체제의 시작 시간에 대한 보장을 뜻하지 않는다.\n",
-      "id": "b000154"
-    },
-    {
-      "id": "b000155",
-      "kind": "blank",
-      "start_line": 246,
-      "end_line": 246,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 247,
-      "end_line": 247,
-      "raw": "실제 Windows 랩탑에서는 사용자가 로그인 후 앱이 종료되었다고 보고했다. 충돌 기록은 아직 확보하지 못했고 두 물리 기기의 전송과 Windows 호스트의 받기는 확인하지 못했다.\n",
-      "id": "b000156"
-    },
-    {
-      "id": "b000157",
-      "kind": "blank",
-      "start_line": 248,
-      "end_line": 248,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 249,
-      "end_line": 249,
-      "raw": "최종 macOS 회귀에서 계정, 네트워크 드라이브, 썸네일과 데몬 검사가 통과했다. 데몬 검사는 앞선 실행에서 브로커 소켓 생성이 늦어 실패했고, 다른 실행에서는 변경하지 않은 컨테이너·파일 제공 모듈 사이의 메타데이터 리비전 충돌로 파일 작업이 실패해 전체 제한 시간에 걸렸다. 이후 같은 검사가 통과했지만 이 간헐적 시작 지연과 충돌의 원인은 해결되었다고 판단하지 않는다.\n",
-      "id": "b000158"
-    },
-    {
-      "id": "b000159",
-      "kind": "blank",
-      "start_line": 250,
-      "end_line": 250,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 251,
-      "end_line": 251,
-      "raw": "macOS 번들은 구성 시 선택한 계정 SDK와 공통 코어의 공유 라이브러리를 명시적으로 포함하고, 번들 안의 바이너리 식별자가 선택된 파일과 일치하는지 검사한다. 같은 이름과 버전의 이전 라이브러리가 남아 있어 계정 뷰의 실행 계약이 달라지는 경우 배포 전에 실패한다. `Society.MacAccountCorePackage`는 실제 번들을 대상으로 이 경계를 다시 확인한다. 이 수정이 Windows 로그인 종료의 원인이라는 근거는 없다.\n",
-      "id": "b000160"
-    },
-    {
-      "id": "b000161",
-      "kind": "blank",
-      "start_line": 252,
-      "end_line": 252,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 253,
-      "end_line": 253,
-      "raw": "Storage를 연 뒤 로컬 데몬이 아직 준비되지 않았거나 재시작으로 연결이 끊기면, 해당 화면의 세션은 같은 주소와 기존 상대 사용자 검증을 사용해 자동으로 다시 연결한다. 한 번에 하나의 연결 시도만 유지하고, 같은 오류를 반복 통지하지 않는다. 연결이 복구되면 데몬이 선택한 컨테이너의 상태와 기기 목록 구독을 다시 받는다. 연결이 끊긴 동안 결과가 불확실해진 파일 변경 작업을 자동으로 다시 실행하지는 않는다.\n",
-      "id": "b000162"
-    },
-    {
-      "id": "b000163",
-      "kind": "blank",
-      "start_line": 254,
-      "end_line": 254,
-      "raw": "\n"
-    },
-    {
-      "kind": "paragraph",
-      "start_line": 255,
-      "end_line": 255,
-      "raw": "데몬이 계정 또는 네트워크 제공자를 재구성할 때 선택된 기기의 이전 경로, 페이지 정보와 탐색·내려받기 응답은 현재 화면에서 폐기한다. 같은 기기가 다시 연결되더라도 이전 Files 목록을 컨테이너 루트로 표시하지 않고, 루트 재조회 이후의 새 목록을 기다린다. 같은 로컬 채널에서 새 루트 요청의 확인 응답보다 앞서 도착하는 이전 스냅샷은 연속해서 들어와도 표시하지 않는다. `Society.NativeFilesViewModel`은 제공자 중단, 늦게 도착한 이전 응답과 연속 스냅샷, 같은 기기의 복귀와 루트 재조회를 검사한다. 최종 macOS arm64 iiSDKBuilder 빌드와 관련 CTest 7건, 시험 환경 준비·정리가 통과했다.\n",
-      "id": "b000164"
-    },
-    {
-      "id": "b000165",
       "kind": "blank",
       "start_line": 256,
       "end_line": 256,
       "raw": "\n"
     },
     {
-      "kind": "paragraph",
+      "id": "b000148",
+      "kind": "heading",
       "start_line": 257,
       "end_line": 257,
-      "raw": "macOS의 격리된 실제 로컬 서버에서 Qt 로컬 연결과 iiNetwork Unix 소켓 각각에 대해 데몬의 지연 기동, 연결 후 재시작, 컨테이너 상태와 기기 목록 재구독을 검사했다. `Society.NativePipeConnection`, `Society.NativeSocketConnection`, 뷰모델·데몬 및 두 데스크톱의 합성 계정 전송 등 관련 CTest 6건과 준비·정리 2건이 통과했다. 실제 Windows 명명된 파이프와 사용자 보고 로그인 종료, 두 물리 기기의 전송이나 Windows 호스트 받기는 이 시험으로 검증하지 않았다.\n",
-      "id": "b000166"
+      "raw": "## 2026-12-13 썸네일 취소와 실제 입력\n",
+      "level": 2,
+      "title": "2026-12-13 썸네일 취소와 실제 입력"
     },
     {
-      "id": "b000167",
+      "id": "b000149",
       "kind": "blank",
       "start_line": 258,
       "end_line": 258,
       "raw": "\n"
     },
     {
+      "id": "b000150",
       "kind": "paragraph",
       "start_line": 259,
       "end_line": 259,
-      "raw": "기본 macOS 릴리스 빌더 설정은 이 환경에서 계정 SDK 0.2.10을 찾아 필요한 0.2.11에 미달해 구성 단계에서 실패했다. 작업 공간에 준비된 계정 SDK 및 관련 의존성 경로를 명시한 iiSDKBuilder 빌드는 Society, Daemon, Uninstaller 세 앱의 arm64 산출물을 검증했다. 이 빌드에서는 앱 실행, 설치, 배포와 패키지 생성을 요청하지 않았다.\n",
-      "id": "b000168"
+      "raw": "데스크톱 Files 격자의 미리보기 해독은 읽기 전용 보조 프로세스에서 한 건씩 수행한다. 표시 범위, 보기 모드, 폴더 세대·리비전 또는 화면 수명이 바뀌면 대기 작업을 비우고 진행 중인 보조 프로세스를 종료한다. 새로운 표시 범위에 속하지 않는 경로 응답과 오래된 결과도 버린다. 입력 크기와 픽셀 수, 출력 크기는 제한하며 원본이나 캐시를 수정하지 않는다. iOS와 Android는 프로세스 생성 대신 스레드 경계를 사용하므로 대기 작업과 결과는 취소되지만 이미 시작한 이미지 플러그인 해독은 끝까지 실행될 수 있다.\n"
     },
     {
-      "id": "b000169",
+      "id": "b000151",
       "kind": "blank",
       "start_line": 260,
       "end_line": 260,
       "raw": "\n"
     },
     {
+      "id": "b000152",
       "kind": "paragraph",
       "start_line": 261,
       "end_line": 261,
-      "raw": "추가 macOS arm64 실험에서는 현재 `build/iiSDKBuilderApps/Society.app`의 실제 `--thumbnail-worker`를 앱과 같은 `ThumbnailWorker` 구현이 시작했다. 해독 구간을 관찰할 수 있도록 생성한 유효한 8192×4096 PNG를 먼저 정상 실행하여 400×200 결과를 확인했다. 취소 실행에서는 시험용 감독기가 운영체제 표본 수집 동안 워커의 진행을 제어했고, 두 번 모두 수집된 주 스레드 표본이 `decodeThumbnailPng`에서 `QImageReader::read`와 `png_read_image`·`png_read_row`를 실행하는 상태를 가리켰다. 수집 종료 시 정지된 워커에 실제 `ThumbnailWorker::cancel()`을 호출하자 두 실행에서 첫 자식은 `CrashExit`과 종료 코드 9로 끝났고, 이전 결과 없이 다음 작은 이미지의 썸네일이 완성되었다. 시험 입력의 SHA-256은 전후에 같았다. 이 검증은 실제 제품 워커와 취소 구현을 사용하지만, 시험용 감독기와 일시 정지로 관찰 시점을 제어한 것이며 실제 Storage 화면 조작으로 취소한 결과는 아니다.\n",
-      "id": "b000170"
+      "raw": "느린 시험용 해독 프로세스를 실제로 시작한 다음 취소하고 후속 요청이 먼저 끝나는지 검사한다. 별도로 생성한 PNG가 제한된 크기로 해독되는지도 검사한다. macOS에서 현재 빌드의 실제 Society 창으로 목록과 격자의 `Command+A`, 목록의 `Shift+아래 방향키`를 확인했다. 이전에 설치된 앱의 동작과 현재 빌드 결과는 구분한다.\n"
     },
     {
-      "id": "b000171",
+      "id": "b000153",
       "kind": "blank",
       "start_line": 262,
       "end_line": 262,
       "raw": "\n"
     },
     {
-      "kind": "thematic_break",
+      "id": "b000154",
+      "kind": "paragraph",
       "start_line": 263,
       "end_line": 263,
-      "raw": "---\n",
-      "id": "b000172"
+      "raw": "추가로 실제 Qt PNG 디코더가 유효한 이미지의 일부를 읽고 다음 데이터를 기다리는 지점에서 보조 프로세스를 취소하는 시험을 세 번 연속 통과했다. 같은 입력을 사용하는 대조 실행에서는 나머지 데이터를 제공하면 썸네일이 정상적으로 완성되며, 취소한 실행에서는 결과가 나오지 않고 다음 요청이 완료된다. 입력 지연과 자식 실행 파일은 시험 전용이며, 이 검사는 배포된 Society 앱의 `--thumbnail-worker` 실행 파일을 직접 중단한 증거는 아니다.\n"
     },
     {
-      "kind": "paragraph",
+      "id": "b000155",
+      "kind": "blank",
       "start_line": 264,
+      "end_line": 264,
+      "raw": "\n"
+    },
+    {
+      "id": "b000156",
+      "kind": "paragraph",
+      "start_line": 265,
+      "end_line": 265,
+      "raw": "별도 macOS arm64 실험에서 현재 빌드의 Society 번들에 포함된 `--thumbnail-worker`는 생성한 8192×4096 PNG를 400×200 PNG로 정상 변환했다. 같은 실행 파일의 다른 프로세스가 생성 이미지를 열고 있는 것을 관찰한 뒤 직접 종료했다. 프로세스 표본에서는 해독 함수의 호출 위치가 확인되지 않았으므로 이 별도 실험은 이미지 파일을 연 상태에서 종료한 증거이다. 처음에는 개발 셸의 `DYLD_LIBRARY_PATH`가 오래된 SDK를 우선하여 심볼 오류가 발생했으며, `DYLD_` 환경 변수를 제거한 실행에서는 위 변환과 종료를 확인했다. 생성 이미지는 실험 후 삭제했다.\n"
+    },
+    {
+      "id": "b000157",
+      "kind": "blank",
+      "start_line": 266,
+      "end_line": 266,
+      "raw": "\n"
+    },
+    {
+      "id": "b000158",
+      "kind": "paragraph",
+      "start_line": 267,
+      "end_line": 267,
+      "raw": "이후 macOS arm64의 기존 `build/` 전체 빌드와 썸네일·Storage 뷰·로컬 연결·사설 네트워크 관련 자동 시험 8건 및 시험 준비·정리 2건이 통과했다.\n"
+    },
+    {
+      "id": "b000159",
+      "kind": "blank",
+      "start_line": 268,
+      "end_line": 268,
+      "raw": "\n"
+    },
+    {
+      "id": "b000160",
+      "kind": "paragraph",
+      "start_line": 269,
+      "end_line": 269,
+      "raw": "느린 프로세스는 종료되고 다음 프로세스가 시작되는 것을 관찰했다. 다만 차가운 프로세스 시작이 오래 걸린 실행에서는 후속 완료의 5초 검사에 걸렸고, 같은 검사를 재실행했을 때 세 번 연속 통과했다. 이 변동은 실제 운영체제의 시작 시간에 대한 보장을 뜻하지 않는다.\n"
+    },
+    {
+      "id": "b000161",
+      "kind": "blank",
+      "start_line": 270,
+      "end_line": 270,
+      "raw": "\n"
+    },
+    {
+      "id": "b000162",
+      "kind": "paragraph",
+      "start_line": 271,
+      "end_line": 271,
+      "raw": "실제 Windows 랩탑에서는 사용자가 로그인 후 앱이 종료되었다고 보고했다. 충돌 기록은 아직 확보하지 못했고 두 물리 기기의 전송과 Windows 호스트의 받기는 확인하지 못했다.\n"
+    },
+    {
+      "id": "b000163",
+      "kind": "blank",
+      "start_line": 272,
+      "end_line": 272,
+      "raw": "\n"
+    },
+    {
+      "id": "b000164",
+      "kind": "paragraph",
+      "start_line": 273,
+      "end_line": 273,
+      "raw": "최종 macOS 회귀에서 계정, 네트워크 드라이브, 썸네일과 데몬 검사가 통과했다. 데몬 검사는 앞선 실행에서 브로커 소켓 생성이 늦어 실패했고, 다른 실행에서는 변경하지 않은 컨테이너·파일 제공 모듈 사이의 메타데이터 리비전 충돌로 파일 작업이 실패해 전체 제한 시간에 걸렸다. 이후 같은 검사가 통과했지만 이 간헐적 시작 지연과 충돌의 원인은 해결되었다고 판단하지 않는다.\n"
+    },
+    {
+      "id": "b000165",
+      "kind": "blank",
+      "start_line": 274,
       "end_line": 274,
-      "raw": "수정: Codex (GPT-6) · 2026-12-13 16:21 KST · 데스크톱 해독 취소, 실제 창 입력 및 Windows 검증 한계 기록\n수정: Codex (GPT-6) · 2026-12-13 16:36 KST · 썸네일 취소 회귀의 초회 시간 초과와 재검증 기록\n수정: Codex (GPT-6) · 2026-12-13 17:05 KST · 데몬 회귀의 간헐적 실패와 재검사 결과 기록\n수정: Codex (GPT-6) · 2026-12-13 17:31 KST · 계정 SDK와 공통 코어 번들 식별 검증 기록\n수정: Codex (GPT-6) · 2026-12-13 18:47 KST · Storage 데몬 재연결 계약과 빌드·시험 범위 기록\n수정: Codex (GPT-6) · 2026-12-13 19:01 KST · 네트워크 제공자 교체 시 원격 목록 재조회 계약 기록\n수정: Codex (GPT-6) · 2026-12-13 19:16 KST · 연속된 이전 스냅샷의 표시 차단과 최종 검증 기록\n수정: Codex (GPT-6) · 2026-12-13 19:25 KST · 실제 PNG 디코더 진행 중 취소와 대조 시험 범위 기록\n수정: Codex (GPT-6) · 2026-12-13 19:30 KST · macOS 번들 보조 실행 파일의 해독과 입력 중 종료 관찰 기록\n수정: Codex (GPT-6) · 2026-12-13 19:39 KST · 전체 빌드와 관련 회귀 결과 기록\n수정: Codex (GPT-6) · 2026-12-13 21:56 KST · 제품 워커의 PNG 해독 중 취소와 후속 처리 검증 기록\n",
-      "id": "b000173"
+      "raw": "\n"
+    },
+    {
+      "id": "b000166",
+      "kind": "paragraph",
+      "start_line": 275,
+      "end_line": 275,
+      "raw": "macOS 번들은 구성 시 선택한 계정 SDK와 공통 코어의 공유 라이브러리를 명시적으로 포함하고, 번들 안의 바이너리 식별자가 선택된 파일과 일치하는지 검사한다. 같은 이름과 버전의 이전 라이브러리가 남아 있어 계정 뷰의 실행 계약이 달라지는 경우 배포 전에 실패한다. `Society.MacAccountCorePackage`는 실제 번들을 대상으로 이 경계를 다시 확인한다. 이 수정이 Windows 로그인 종료의 원인이라는 근거는 없다.\n"
+    },
+    {
+      "id": "b000167",
+      "kind": "blank",
+      "start_line": 276,
+      "end_line": 276,
+      "raw": "\n"
+    },
+    {
+      "id": "b000168",
+      "kind": "paragraph",
+      "start_line": 277,
+      "end_line": 277,
+      "raw": "Storage를 연 뒤 로컬 데몬이 아직 준비되지 않았거나 재시작으로 연결이 끊기면, 해당 화면의 세션은 같은 주소와 기존 상대 사용자 검증을 사용해 자동으로 다시 연결한다. 한 번에 하나의 연결 시도만 유지하고, 같은 오류를 반복 통지하지 않는다. 연결이 복구되면 데몬이 선택한 컨테이너의 상태와 기기 목록 구독을 다시 받는다. 연결이 끊긴 동안 결과가 불확실해진 파일 변경 작업을 자동으로 다시 실행하지는 않는다.\n"
+    },
+    {
+      "id": "b000169",
+      "kind": "blank",
+      "start_line": 278,
+      "end_line": 278,
+      "raw": "\n"
+    },
+    {
+      "id": "b000170",
+      "kind": "paragraph",
+      "start_line": 279,
+      "end_line": 279,
+      "raw": "데몬이 계정 또는 네트워크 제공자를 재구성할 때 선택된 기기의 이전 경로, 페이지 정보와 탐색·내려받기 응답은 현재 화면에서 폐기한다. 같은 기기가 다시 연결되더라도 이전 Files 목록을 컨테이너 루트로 표시하지 않고, 루트 재조회 이후의 새 목록을 기다린다. 같은 로컬 채널에서 새 루트 요청의 확인 응답보다 앞서 도착하는 이전 스냅샷은 연속해서 들어와도 표시하지 않는다. `Society.NativeFilesViewModel`은 제공자 중단, 늦게 도착한 이전 응답과 연속 스냅샷, 같은 기기의 복귀와 루트 재조회를 검사한다. 최종 macOS arm64 iiSDKBuilder 빌드와 관련 CTest 7건, 시험 환경 준비·정리가 통과했다.\n"
+    },
+    {
+      "id": "b000171",
+      "kind": "blank",
+      "start_line": 280,
+      "end_line": 280,
+      "raw": "\n"
+    },
+    {
+      "id": "b000172",
+      "kind": "paragraph",
+      "start_line": 281,
+      "end_line": 281,
+      "raw": "macOS의 격리된 실제 로컬 서버에서 Qt 로컬 연결과 iiNetwork Unix 소켓 각각에 대해 데몬의 지연 기동, 연결 후 재시작, 컨테이너 상태와 기기 목록 재구독을 검사했다. `Society.NativePipeConnection`, `Society.NativeSocketConnection`, 뷰모델·데몬 및 두 데스크톱의 합성 계정 전송 등 관련 CTest 6건과 준비·정리 2건이 통과했다. 실제 Windows 명명된 파이프와 사용자 보고 로그인 종료, 두 물리 기기의 전송이나 Windows 호스트 받기는 이 시험으로 검증하지 않았다.\n"
+    },
+    {
+      "id": "b000173",
+      "kind": "blank",
+      "start_line": 282,
+      "end_line": 282,
+      "raw": "\n"
     },
     {
       "id": "b000174",
-      "kind": "blank",
-      "start_line": 275,
-      "end_line": 275,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 283,
+      "end_line": 283,
+      "raw": "기본 macOS 릴리스 빌더 설정은 이 환경에서 계정 SDK 0.2.10을 찾아 필요한 0.2.11에 미달해 구성 단계에서 실패했다. 작업 공간에 준비된 계정 SDK 및 관련 의존성 경로를 명시한 iiSDKBuilder 빌드는 Society, Daemon, Uninstaller 세 앱의 arm64 산출물을 검증했다. 이 빌드에서는 앱 실행, 설치, 배포와 패키지 생성을 요청하지 않았다.\n"
     },
     {
-      "kind": "heading",
-      "start_line": 276,
-      "end_line": 276,
-      "raw": "## 작성·변경 기록\n",
-      "level": 2,
-      "title": "작성·변경 기록",
-      "id": "b000175"
+      "id": "b000175",
+      "kind": "blank",
+      "start_line": 284,
+      "end_line": 284,
+      "raw": "\n"
     },
     {
       "id": "b000176",
+      "kind": "paragraph",
+      "start_line": 285,
+      "end_line": 285,
+      "raw": "추가 macOS arm64 실험에서는 현재 `build/iiSDKBuilderApps/Society.app`의 실제 `--thumbnail-worker`를 앱과 같은 `ThumbnailWorker` 구현이 시작했다. 해독 구간을 관찰할 수 있도록 생성한 유효한 8192×4096 PNG를 먼저 정상 실행하여 400×200 결과를 확인했다. 취소 실행에서는 시험용 감독기가 운영체제 표본 수집 동안 워커의 진행을 제어했고, 두 번 모두 수집된 주 스레드 표본이 `decodeThumbnailPng`에서 `QImageReader::read`와 `png_read_image`·`png_read_row`를 실행하는 상태를 가리켰다. 수집 종료 시 정지된 워커에 실제 `ThumbnailWorker::cancel()`을 호출하자 두 실행에서 첫 자식은 `CrashExit`과 종료 코드 9로 끝났고, 이전 결과 없이 다음 작은 이미지의 썸네일이 완성되었다. 시험 입력의 SHA-256은 전후에 같았다. 이 검증은 실제 제품 워커와 취소 구현을 사용하지만, 시험용 감독기와 일시 정지로 관찰 시점을 제어한 것이며 실제 Storage 화면 조작으로 취소한 결과는 아니다.\n"
+    },
+    {
+      "id": "b000177",
       "kind": "blank",
-      "start_line": 277,
-      "end_line": 277,
+      "start_line": 286,
+      "end_line": 286,
       "raw": "\n"
     },
     {
+      "id": "b000178",
+      "kind": "thematic_break",
+      "start_line": 287,
+      "end_line": 287,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000179",
+      "kind": "paragraph",
+      "start_line": 288,
+      "end_line": 298,
+      "raw": "수정: Codex (GPT-6) · 2026-12-13 16:21 KST · 데스크톱 해독 취소, 실제 창 입력 및 Windows 검증 한계 기록\n수정: Codex (GPT-6) · 2026-12-13 16:36 KST · 썸네일 취소 회귀의 초회 시간 초과와 재검증 기록\n수정: Codex (GPT-6) · 2026-12-13 17:05 KST · 데몬 회귀의 간헐적 실패와 재검사 결과 기록\n수정: Codex (GPT-6) · 2026-12-13 17:31 KST · 계정 SDK와 공통 코어 번들 식별 검증 기록\n수정: Codex (GPT-6) · 2026-12-13 18:47 KST · Storage 데몬 재연결 계약과 빌드·시험 범위 기록\n수정: Codex (GPT-6) · 2026-12-13 19:01 KST · 네트워크 제공자 교체 시 원격 목록 재조회 계약 기록\n수정: Codex (GPT-6) · 2026-12-13 19:16 KST · 연속된 이전 스냅샷의 표시 차단과 최종 검증 기록\n수정: Codex (GPT-6) · 2026-12-13 19:25 KST · 실제 PNG 디코더 진행 중 취소와 대조 시험 범위 기록\n수정: Codex (GPT-6) · 2026-12-13 19:30 KST · macOS 번들 보조 실행 파일의 해독과 입력 중 종료 관찰 기록\n수정: Codex (GPT-6) · 2026-12-13 19:39 KST · 전체 빌드와 관련 회귀 결과 기록\n수정: Codex (GPT-6) · 2026-12-13 21:56 KST · 제품 워커의 PNG 해독 중 취소와 후속 처리 검증 기록\n"
+    },
+    {
+      "id": "b000180",
+      "kind": "blank",
+      "start_line": 299,
+      "end_line": 299,
+      "raw": "\n"
+    },
+    {
+      "id": "b000181",
+      "kind": "heading",
+      "start_line": 300,
+      "end_line": 300,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000182",
+      "kind": "blank",
+      "start_line": 301,
+      "end_line": 301,
+      "raw": "\n"
+    },
+    {
+      "id": "b000183",
       "kind": "list",
-      "start_line": 278,
-      "end_line": 288,
+      "start_line": 302,
+      "end_line": 312,
       "raw": "- 변경: Codex | 2026-12-13T16:21:01+09:00 | 썸네일 해독 취소와 실제 키 입력, 미확인 Windows 충돌 기록\n- 변경: Codex | 2026-12-13T16:36:55+09:00 | 초회 프로세스 시작 지연과 동일 검사의 연속 통과 기록\n- 변경: Codex | 2026-12-13T17:05:36+09:00 | 데몬 회귀의 시작 지연과 메타데이터 충돌, 이후 통과 기록\n- 변경: Codex | 2026-12-13T17:31:34+09:00 | macOS 계정 SDK와 공통 코어의 번들 식별 검증 추가\n- 변경: Codex | 2026-12-13T18:47:17+09:00 | Storage 데몬 지연 기동·재시작 복구와 빌드·시험 범위 기록\n- 변경: Codex | 2026-12-13T19:01:19+09:00 | 네트워크 제공자 교체와 늦은 응답 이후 원격 컨테이너 루트 재조회 기록\n- 변경: Codex | 2026-12-13T19:16:11+09:00 | 새 요청 확인 전의 이전 스냅샷 처리와 최종 빌드·시험 기록\n- 변경: Codex | 2026-12-13T19:25:07+09:00 | 실제 PNG 디코더의 입력 대기 중 취소 및 정상 완료 대조 시험 기록\n- 변경: Codex | 2026-12-13T19:30:11+09:00 | 실제 번들 보조 실행 파일과 개발 셸 라이브러리 경로의 검증 범위 기록\n- 변경: Codex | 2026-12-13T19:39:40+09:00 | macOS 전체 빌드와 썸네일·Storage 관련 회귀 결과 기록\n- 변경: Codex | 2026-12-13T21:56:49+09:00 | 실제 번들 워커의 PNG 해독 표본, 취소 종료 및 후속 썸네일 검증 기록\n",
       "items": [
         {
@@ -1478,8 +1521,84 @@
           "text": "변경: Codex | 2026-12-13T21:56:49+09:00 | 실제 번들 워커의 PNG 해독 표본, 취소 종료 및 후속 썸네일 검증 기록",
           "checked": null
         }
-      ],
-      "id": "b000177"
+      ]
+    },
+    {
+      "id": "b000184",
+      "kind": "blank",
+      "start_line": 313,
+      "end_line": 313,
+      "raw": "\n"
+    },
+    {
+      "id": "b000185",
+      "kind": "paragraph",
+      "start_line": 314,
+      "end_line": 314,
+      "raw": "2026-12-13 병합 중 macOS에서 기존 구성의 컴파일·연결 설정을 사용해 격리된 자동 시험 실행 파일을 만들었다. Qt 로컬 파이프의 시작 제한·지연 연결·재연결·상대 검증 네 사례와 Unix 소켓의 세 사례가 통과했다. Windows 네이티브 파이프 구현은 MinGW Windows 대상 구문 검사만 통과했으며 실제 Windows 연결·앱 실행과 전체 제품 빌드는 이 결과에 포함되지 않는다.\n"
+    },
+    {
+      "id": "b000186",
+      "kind": "blank",
+      "start_line": 315,
+      "end_line": 315,
+      "raw": "\n"
+    },
+    {
+      "id": "b000187",
+      "kind": "thematic_break",
+      "start_line": 316,
+      "end_line": 316,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000188",
+      "kind": "paragraph",
+      "start_line": 317,
+      "end_line": 317,
+      "raw": "수정: Codex (GPT-6) · 2026-12-13 22:40 KST · Windows 저장소와 맥 재연결 계약 병합\n"
+    },
+    {
+      "id": "b000189",
+      "kind": "blank",
+      "start_line": 318,
+      "end_line": 318,
+      "raw": "\n"
+    },
+    {
+      "id": "b000190",
+      "kind": "heading",
+      "start_line": 319,
+      "end_line": 319,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000191",
+      "kind": "blank",
+      "start_line": 320,
+      "end_line": 320,
+      "raw": "\n"
+    },
+    {
+      "id": "b000192",
+      "kind": "list",
+      "start_line": 321,
+      "end_line": 322,
+      "raw": "- 변경: Codex | 2026-12-13T22:40:18+09:00 | 양쪽 연결 방식, 재연결과 Windows 파일 동작을 함께 기록한다.\n- 변경: Codex | 2026-12-13T22:54:36+09:00 | 병합 과정의 격리 연결 시험과 Windows 교차 구문 검사 범위 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-13T22:40:18+09:00 | 양쪽 연결 방식, 재연결과 Windows 파일 동작을 함께 기록한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-13T22:54:36+09:00 | 병합 과정의 격리 연결 시험과 Windows 교차 구문 검사 범위 기록.",
+          "checked": null
+        }
+      ]
     }
   ],
   "outline": [
@@ -1492,7 +1611,7 @@
       "start_line": 1
     },
     {
-      "block_id": "b000006",
+      "block_id": "b000005",
       "parent_id": "b000001",
       "level": 2,
       "title": "Society 0.1.0 통합 화면",
@@ -1500,108 +1619,116 @@
       "start_line": 9
     },
     {
-      "block_id": "b000046",
+      "block_id": "b000049",
       "parent_id": "b000001",
       "level": 2,
       "title": "macOS 이관 구성 빌드",
       "anchor": "macos-이관-구성-빌드",
-      "start_line": 93
+      "start_line": 107
     },
     {
-      "block_id": "b000056",
+      "block_id": "b000059",
       "parent_id": "b000001",
       "level": 2,
       "title": "2026-12-09 전체 선택과 단축키 제약",
       "anchor": "2026-12-09-전체-선택과-단축키-제약",
-      "start_line": 123
+      "start_line": 137
     },
     {
-      "block_id": "b000064",
+      "block_id": "b000067",
       "parent_id": "b000001",
       "level": 2,
       "title": "2026-12-09 격자 미리보기와 선택 상세 정보",
       "anchor": "2026-12-09-격자-미리보기와-선택-상세-정보",
-      "start_line": 131
+      "start_line": 145
     },
     {
-      "block_id": "b000075",
+      "block_id": "b000078",
       "parent_id": "b000001",
       "level": 2,
       "title": "2026-12-09 파일 공유",
       "anchor": "2026-12-09-파일-공유",
-      "start_line": 143
+      "start_line": 157
     },
     {
-      "block_id": "b000083",
+      "block_id": "b000086",
       "parent_id": "b000001",
       "level": 2,
       "title": "2026-12-09 비연속 선택, 편집 단축키, 기기로 보내기",
       "anchor": "2026-12-09-비연속-선택-편집-단축키-기기로-보내기",
-      "start_line": 151
+      "start_line": 165
     },
     {
-      "block_id": "b000093",
+      "block_id": "b000096",
       "parent_id": "b000001",
       "level": 2,
       "title": "2026-12-11 간소화 이전 Files 화면 복원",
       "anchor": "2026-12-11-간소화-이전-files-화면-복원",
-      "start_line": 161
+      "start_line": 175
     },
     {
-      "block_id": "b000101",
+      "block_id": "b000104",
       "parent_id": "b000001",
       "level": 2,
       "title": "2026-12-11 Files 리본 복원",
       "anchor": "2026-12-11-files-리본-복원",
-      "start_line": 174
+      "start_line": 188
     },
     {
-      "block_id": "b000113",
+      "block_id": "b000116",
       "parent_id": "b000001",
       "level": 2,
       "title": "2026-12-12 Photos와 Generation History 갤러리",
       "anchor": "2026-12-12-photos와-generation-history-갤러리",
-      "start_line": 189
+      "start_line": 203
     },
     {
-      "block_id": "b000121",
+      "block_id": "b000124",
       "parent_id": "b000001",
       "level": 2,
       "title": "2026-12-13 계정 호스트의 원격 컨테이너",
       "anchor": "2026-12-13-계정-호스트의-원격-컨테이너",
-      "start_line": 200
+      "start_line": 214
     },
     {
-      "block_id": "b000127",
+      "block_id": "b000130",
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-1-2-2-2-2-2-2-2-2-2-2-2",
-      "start_line": 206
+      "anchor": "작성변경-기록",
+      "start_line": 220
     },
     {
-      "block_id": "b000138",
+      "block_id": "b000144",
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-1-2-2-2-2-2-2-2-2-2-2-2-1",
-      "start_line": 229
+      "anchor": "작성변경-기록-1",
+      "start_line": 253
     },
     {
-      "block_id": "b000142",
+      "block_id": "b000148",
       "parent_id": "b000001",
       "level": 2,
       "title": "2026-12-13 썸네일 취소와 실제 입력",
       "anchor": "2026-12-13-썸네일-취소와-실제-입력",
-      "start_line": 233
+      "start_line": 257
     },
     {
-      "block_id": "b000175",
+      "block_id": "b000181",
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-1-2-2-2-2-2-2-2-2-2-2-2-2",
-      "start_line": 276
+      "anchor": "작성변경-기록-2",
+      "start_line": 300
+    },
+    {
+      "block_id": "b000190",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-3",
+      "start_line": 319
     }
   ],
   "indexes": {
@@ -1614,169 +1741,183 @@
         "context": "paragraph"
       },
       {
-        "block_id": "b000020",
+        "block_id": "b000019",
         "line": 23,
-        "text": "기존 Storage의 모든 기능이 이관된 것은 아니며, 특정 기기를 지정해 보내는 파일 공유, 표의 비연속 다중 선택과 파일 복사·붙여넣기·삭제 단축키는 아직 제공하지 않는다. 표의 문맥 메뉴 Select all은 현재 페이지 전체를 연속 범위로 선택하고, 격자는 Command/Ctrl 클릭·Shift 범위·Command/Ctrl+A 선택을 제공한다.",
+        "text": "기존 Storage의 모든 기능이 이관된 것은 아니며, 특정 기기를 지정해 보내는 파일 공유, 표의 비연속 다중 선택과 파일 복사·붙여넣기·삭제 단축키는 아직 제공하지 않는다. 표의 문맥 메뉴 Select all은 현재 페이지 전체를 연속 범위로 선택하고, 격자는 Command/Ctrl 클릭·Shift 범위·Command/Ctrl+A 선택을 제공한다. Windows의 시스템 공유는 아직 지원되지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000026",
-        "line": 31,
+        "block_id": "b000025",
+        "line": 29,
+        "text": "Windows에서 백그라운드 서비스가 없을 때 명시적으로 주입된 실행기가 같은 앱 디렉터리의 데몬 시작을 요청한다. 인증 거부 시 새 데몬을 시작하지 않으며 시작 요청은 3초 간격으로 제한한다. 화면 세션은 연결이 복구될 때까지 재시도하되 기존 파일 변경 요청을 자동 재전송하지 않는다. `SOCIETY_DISABLE_BACKEND_AUTOSTART`와 `SOCIETY_SKIP_DAEMON_AUTOSTART`는 실행기에서 존중한다. SDK 네이티브 연결기의 별도 시험은 250 ms 간격의 최대 60회 시작 대기를 검사한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000027",
+        "line": 33,
+        "text": "유효하지 않거나 파일이 없으면 실패를 반환하며, 시스템 공유는 아직 지원하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000027",
+        "line": 35,
+        "text": "파일 정보는 유지하되 글꼴 데이터베이스가 필요한 SVG·PDF 미리보기는 표시하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000029",
+        "line": 45,
         "text": "선택 키이며 자원의 영구 ID나 내용 해시로 취급하지 않는다. 조회·페이지·선택은",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000028",
-        "line": 44,
+        "block_id": "b000031",
+        "line": 58,
         "text": "필요함을 표시하고 자동 재전송하지 않는다. 오류를 동반한 완료 통지는 작업 ID와",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000032",
-        "line": 58,
+        "block_id": "b000035",
+        "line": 72,
         "text": "선택과 페이지를 넘나드는 선택은 표에서 아직 제공하지 않는다. 오류 표시는 최근",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000036",
-        "line": 71,
+        "block_id": "b000039",
+        "line": 85,
         "text": "않는다. 지원되는 원본의 정규 경로를 사용하며, 원본을 삭제하거나 이동하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000040",
-        "line": 80,
+        "block_id": "b000043",
+        "line": 94,
         "text": "또는 판본 확정을 뜻하지 않는다. 자동 시험은 OS 파일 열기를 모의 콜백으로 대체한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000042",
-        "line": 86,
+        "block_id": "b000045",
+        "line": 100,
         "text": "재접속은 아직 제공하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000044",
-        "line": 91,
+        "block_id": "b000047",
+        "line": 105,
         "text": "임시 컨테이너를 사용하며, 운영체제 창을 열거나 사용자의 실제 파일을 조작하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000048",
-        "line": 96,
+        "block_id": "b000051",
+        "line": 110,
         "text": "사용한다. 실제 제품 설치나 GUI 실행은 포함하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000052",
-        "line": 117,
+        "block_id": "b000055",
+        "line": 131,
         "text": "함께 링크한다. LVUI 실행 파일 자체는 해당 Qt 테스트 의존성을 링크하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000054",
-        "line": 121,
-        "text": "필요한 화면 및 데이터 경계가 연결되고 검증될 때까지 보존한다.",
-        "basis": "lexical_match",
-        "context": "paragraph"
-      },
-      {
-        "block_id": "b000068",
-        "line": 135,
+        "block_id": "b000071",
+        "line": 149,
         "text": "선택 상세 정보는 하단 상태 줄에 표시하며 별도 높이를 쓰지 않는다. 한 항목을 선택하면 항목 수 대신 이름·종류·크기·수정 시각·컨테이너 기준 경로를 보이고, 여러 항목이면 선택 개수만 보인다. 값은 이미 받은 디렉터리 페이지의 것이며 추가 요청을 하지 않는다. 격자 칸 높이는 미리보기를 위해 180으로 늘렸다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000077",
-        "line": 145,
+        "block_id": "b000080",
+        "line": 159,
         "text": "표와 격자의 문맥 메뉴에 Share…를 추가했다. 삭제됨 영역이 아닌 곳에서 하나 이상 선택하면 활성화되고, 복사·Finder 표시와 같은 `directoryResolve` 경로로 데몬이 검증한 절대 경로만 받은 뒤 macOS `NSSharingServicePicker`를 포인터 위치에 연다. AirDrop·메일·메시지 등 전송은 운영체제가 맡는다. 응답 전에 선택이 바뀌면 결과를 버린다. macOS 외 플랫폼은 아직 공유를 제공하지 않는다는 오류를 상태 줄에 표시한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000097",
-        "line": 166,
+        "block_id": "b000100",
+        "line": 180,
         "text": "- 목록과 격자를 전환할 때 선택과 상세 정보를 유지한다. 정렬·검색 또는 같은 폴더의 새 리비전에서 선택 경로가 새 목록 구간에 실제 존재하면 해당 행이나 격자 키를 다시 선택하고, 사라진 항목과 다른 컨테이너의 선택은 복원하지 않는다. 수정 시각은 호스트가 현지 시간으로 표시한다.",
         "basis": "lexical_match",
         "context": "list"
       },
       {
-        "block_id": "b000097",
-        "line": 167,
+        "block_id": "b000100",
+        "line": 181,
         "text": "- 행과 격자 항목의 더블 클릭 및 Enter는 기존 데몬의 파일 활성화 경로를 사용한다. 스페이스바는 선택된 로컬 파일의 빠른 미리보기를 열고 닫는다. 입력 필드, 디렉터리와 원격 파일에는 미리보기 단축키를 적용하지 않는다.",
         "basis": "lexical_match",
         "context": "list"
       },
       {
-        "block_id": "b000097",
-        "line": 168,
+        "block_id": "b000100",
+        "line": 182,
         "text": "- 단일 로컬 파일은 데몬이 정규화된 절대 경로를 확인한 뒤 기존 `DirectoryLocation`과 파일 제공자의 준비 경로에서 생성일, 내용, 미리보기와 제공 가능한 분류·관리 메타데이터를 비동기로 읽는다. 선택·컨테이너·세대·리비전이 바뀌면 늦은 결과를 버린다. 원격 파일을 상세 정보나 미리보기만을 위해 다운로드하지 않는다. 제공되지 않은 정보는 만들어내지 않는다.",
         "basis": "lexical_match",
         "context": "list"
       },
       {
-        "block_id": "b000097",
-        "line": 170,
+        "block_id": "b000100",
+        "line": 184,
         "text": "- 격자 이미지는 한 번에 최대 64개 경로만 해석한다. 처음에는 최대 64개를 미리 요청할 수 있고, 표시 범위가 바뀌면 필요한 새 항목을 우선 요청한다. 진행 중인 파일 경로 해석도 64개씩 나누며, 전체 응답이 검증되기 전에는 복사·공유 동작을 실행하지 않는다. 파일 변경과 기기 전송은 기존 서비스 한도에 맞춰 선택을 64개 이하로 제한하고 상태 줄에 알린다.",
         "basis": "lexical_match",
         "context": "list"
       },
       {
-        "block_id": "b000107",
-        "line": 183,
+        "block_id": "b000110",
+        "line": 197,
         "text": "- Search 입력과 Reset은 파일 도구 막대 및 데몬의 현재 폴더 검색 조건과 동기화한다. 현재 폴더는 공급자의 실제 경로로 표시한다. Cut, Copy to, Open with, Properties, 파일 유형 필터, 링크·접근 권한, 버전 기록, 프로젝트 등 아직 대응 서비스나 동작이 없는 명령은 비활성화한다. 이러한 명령은 기능이 구현된 것으로 표시하지 않는다.",
         "basis": "lexical_match",
         "context": "list"
       },
       {
-        "block_id": "b000123",
-        "line": 202,
+        "block_id": "b000126",
+        "line": 216,
         "text": "데몬이 계정의 등록 호스트에 연결하고 Storage의 Devices가 `drive.list/stat/read`로 아홉 논리 영역을 표시한다. 독립된 이 기기의 컨테이너 UUID와 파일은 교체하지 않는다. 수신 파일은 로컬 Files에 저장하며, 전송 중 같은 이름이 새로 생기면 원자적 독점 게시에 실패해 그 파일을 보존한다. 별도의 기존 파일 전송은 Files 경계와 기존 권한을 따른다. Windows·Linux에서는 기존 로컬 서비스 연결기가 데몬에 먼저 연결하고 부재 시 번들 데몬 시작을 요청한다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000144",
-        "line": 235,
+        "block_id": "b000150",
+        "line": 259,
         "text": "데스크톱 Files 격자의 미리보기 해독은 읽기 전용 보조 프로세스에서 한 건씩 수행한다. 표시 범위, 보기 모드, 폴더 세대·리비전 또는 화면 수명이 바뀌면 대기 작업을 비우고 진행 중인 보조 프로세스를 종료한다. 새로운 표시 범위에 속하지 않는 경로 응답과 오래된 결과도 버린다. 입력 크기와 픽셀 수, 출력 크기는 제한하며 원본이나 캐시를 수정하지 않는다. iOS와 Android는 프로세스 생성 대신 스레드 경계를 사용하므로 대기 작업과 결과는 취소되지만 이미 시작한 이미지 플러그인 해독은 끝까지 실행될 수 있다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000154",
-        "line": 245,
+        "block_id": "b000160",
+        "line": 269,
         "text": "느린 프로세스는 종료되고 다음 프로세스가 시작되는 것을 관찰했다. 다만 차가운 프로세스 시작이 오래 걸린 실행에서는 후속 완료의 5초 검사에 걸렸고, 같은 검사를 재실행했을 때 세 번 연속 통과했다. 이 변동은 실제 운영체제의 시작 시간에 대한 보장을 뜻하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000158",
-        "line": 249,
+        "block_id": "b000164",
+        "line": 273,
         "text": "최종 macOS 회귀에서 계정, 네트워크 드라이브, 썸네일과 데몬 검사가 통과했다. 데몬 검사는 앞선 실행에서 브로커 소켓 생성이 늦어 실패했고, 다른 실행에서는 변경하지 않은 컨테이너·파일 제공 모듈 사이의 메타데이터 리비전 충돌로 파일 작업이 실패해 전체 제한 시간에 걸렸다. 이후 같은 검사가 통과했지만 이 간헐적 시작 지연과 충돌의 원인은 해결되었다고 판단하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000162",
-        "line": 253,
+        "block_id": "b000168",
+        "line": 277,
         "text": "Storage를 연 뒤 로컬 데몬이 아직 준비되지 않았거나 재시작으로 연결이 끊기면, 해당 화면의 세션은 같은 주소와 기존 상대 사용자 검증을 사용해 자동으로 다시 연결한다. 한 번에 하나의 연결 시도만 유지하고, 같은 오류를 반복 통지하지 않는다. 연결이 복구되면 데몬이 선택한 컨테이너의 상태와 기기 목록 구독을 다시 받는다. 연결이 끊긴 동안 결과가 불확실해진 파일 변경 작업을 자동으로 다시 실행하지는 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000164",
-        "line": 255,
+        "block_id": "b000170",
+        "line": 279,
         "text": "데몬이 계정 또는 네트워크 제공자를 재구성할 때 선택된 기기의 이전 경로, 페이지 정보와 탐색·내려받기 응답은 현재 화면에서 폐기한다. 같은 기기가 다시 연결되더라도 이전 Files 목록을 컨테이너 루트로 표시하지 않고, 루트 재조회 이후의 새 목록을 기다린다. 같은 로컬 채널에서 새 루트 요청의 확인 응답보다 앞서 도착하는 이전 스냅샷은 연속해서 들어와도 표시하지 않는다. `Society.NativeFilesViewModel`은 제공자 중단, 늦게 도착한 이전 응답과 연속 스냅샷, 같은 기기의 복귀와 루트 재조회를 검사한다. 최종 macOS arm64 iiSDKBuilder 빌드와 관련 CTest 7건, 시험 환경 준비·정리가 통과했다.",
         "basis": "lexical_match",
         "context": "paragraph"
@@ -1784,7 +1925,7 @@
     ],
     "commands": [
       {
-        "block_id": "b000050",
+        "block_id": "b000053",
         "language": "sh",
         "code": "cmake -S App/Society/Native -B build/native-society \\\n  -DLVUI_DIR=\"$PWD/resources/dependencies/lvui-native-model-chooser/lib/cmake/LVUI\" \\\n  -DiiGUI_DIR=\"$PWD/resources/dependencies/iigui-native-model-chooser/lib/cmake/iiGUI\" \\\n  -DiiSDKCore_DIR=\"$HOME/.local/SDK/iiSDKCore/lib/cmake/iiSDKCore\" \\\n  -DiiNetwork_DIR=\"$HOME/.local/SDK/iiNetwork/lib/cmake/iiNetwork\" \\\n  -DiiJson_DIR=\"$HOME/.local/SDK/iiJson/lib/cmake/iiJson\" \\\n  -DiiSocietyContainer_DIR=\"$PWD/../../SDK/iiSocietyContainer/build/lvui-app-stage/lib/cmake/iiSocietyContainer\" \\\n  -DiiFileProviderCatalog_DIR=\"$PWD/resources/dependencies/catalog-compat/lib/cmake/iiFileProviderCatalog\" \\\n  -DQt6_DIR=\"/Volumes/Storage/Qt/6.8.3/macos/lib/cmake/Qt6\" \\\n  -Dlunasvg_DIR=\"$PWD/resources/dependencies/iigui-native-model-chooser/lib/cmake/lunasvg\" \\\n  -Dplutovg_DIR=\"$PWD/resources/dependencies/iigui-native-model-chooser/lib/cmake/plutovg\" \\\n  -DCMAKE_PREFIX_PATH=\"$HOME/.local/SDK/iiFileProvider;$HOME/.local/SDK/iiJob;$HOME/.local/SDK/Vulkan;$HOME/.local/SDK/iiColorManager\"\ncmake --build build/native-society\nctest --test-dir build/native-society --output-on-failure\n"
       }
@@ -1805,80 +1946,80 @@
         "line": 5
       },
       {
-        "block_id": "b000008",
+        "block_id": "b000007",
         "label": "Storage 디자인",
         "target": "https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3039-5854",
         "kind": "external",
         "line": 11
       },
       {
-        "block_id": "b000012",
+        "block_id": "b000011",
         "label": "사진 갤러리",
         "target": "https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1408-7607",
         "kind": "external",
         "line": 15
       },
       {
-        "block_id": "b000014",
+        "block_id": "b000013",
         "label": "모델 카드",
         "target": "https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3044-2792",
         "kind": "external",
         "line": 17
       },
       {
-        "block_id": "b000016",
+        "block_id": "b000015",
         "label": "기기 연결 화면",
         "target": "https://www.figma.com/design/rhV1YUuLdBHiXXv29e7Gag/Society--temp-?node-id=3048-2975",
         "kind": "external",
         "line": 19
       },
       {
-        "block_id": "b000060",
+        "block_id": "b000063",
         "label": "iiSDK 요청 명세",
         "target": "SDK-Requests-Storage-Selection.md",
         "kind": "relative",
-        "line": 127
+        "line": 141
       },
       {
-        "block_id": "b000079",
+        "block_id": "b000082",
         "label": "계획 3.3",
         "target": "Society-1.0-Plan.md",
         "kind": "relative",
-        "line": 147
+        "line": 161
       },
       {
-        "block_id": "b000095",
+        "block_id": "b000098",
         "label": "간소화 이전 Society Figma의 Storage 화면",
         "target": "https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=39-876",
         "kind": "external",
-        "line": 163
+        "line": 177
       },
       {
-        "block_id": "b000103",
+        "block_id": "b000106",
         "label": "원본 Figma의 Files 리본",
         "target": "https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1379-10370",
         "kind": "external",
-        "line": 176
+        "line": 190
       },
       {
-        "block_id": "b000115",
+        "block_id": "b000118",
         "label": "Photos",
         "target": "https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1408-7607",
         "kind": "external",
-        "line": 191
+        "line": 205
       },
       {
-        "block_id": "b000115",
+        "block_id": "b000118",
         "label": "Generation History",
         "target": "https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1408-8126",
         "kind": "external",
-        "line": 191
+        "line": 205
       }
     ],
     "tables": []
   },
   "provenance": {
-    "generator": "codex-document-projection",
+    "generator": "workspace-docs",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

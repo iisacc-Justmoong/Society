@@ -130,6 +130,22 @@ Inspection inspect(const QString &container,const QString &logicalPath) {
                 return out;
             }
         }
+        // A new directory-owned storage may not have been indexed yet and
+        // need not contain a legacy repository. Report the absent observation
+        // without creating one; existing or redirected legacy state still goes
+        // through the repository's validation below.
+        statusError.clear();
+        const auto legacy=std::filesystem::symlink_status(root/".society-file-provider",statusError);
+        if (statusError && statusError!=std::errc::no_such_file_or_directory)
+            throw std::runtime_error(statusError.message());
+        if (!std::filesystem::exists(legacy) && !std::filesystem::is_symlink(legacy)) {
+            const auto path=storage->filePath(chosen->section,chosen->relative,&error);
+            if (path.isEmpty() || !QFileInfo(path).isFile())
+                out.error=error.isEmpty()?QStringLiteral("The file is unavailable."):error;
+            else
+                out.error="The file has no current resource observation; reindex it before inspecting.";
+            return out;
+        }
         auto repository=storage->fileRepository({},iiSocietyContainer::FileRepository::Access::ReadOnly,
                                                  iiSocietyContainer::FileRepository::Intent::Background);
         return inspectSelection(*storage,*repository,*chosen);

@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/Files.md",
-    "sha256": "7f9709a835a8ebc2e9fa63a838110b53228d42757c20c5e71cb34191ec481563",
-    "bytes": 12927,
-    "line_count": 141,
+    "sha256": "1430c76e67735a8e93624e4dd68ade683e2b7934c2834f6f106f65010be97161",
+    "bytes": 13406,
+    "line_count": 146,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -338,14 +338,35 @@
       "id": "b000045",
       "kind": "paragraph",
       "start_line": 137,
-      "end_line": 138,
-      "raw": "여러 자원에 걸친 뷰·필터와 비동기 색인의 목표 및 현재 구현 경계는\n[자원 검색과 뷰](ResourceSearchAndViews.md)에 정리한다.\n"
+      "end_line": 140,
+      "raw": "읽기 전용 자원 조회는 아직 관찰되지 않은 기존 파일에 대해 재색인이 필요하다는 오류를\n반환한다. 이 조회는 관찰 기록이나 구형 저장소를 생성하지 않는다. 없는 파일과 유효하지\n않거나 리디렉션된 기존 저장소는 각각의 오류로 구분하며, 색인이 끝난 파일은 실제 관찰된\n자원 ID를 반환한다. 파일을 만든 직후의 조회가 즉시 성공한다고 보장하지 않는다.\n"
     },
     {
       "id": "b000046",
-      "kind": "paragraph",
-      "start_line": 140,
+      "kind": "blank",
+      "start_line": 141,
       "end_line": 141,
+      "raw": "\n"
+    },
+    {
+      "id": "b000047",
+      "kind": "paragraph",
+      "start_line": 142,
+      "end_line": 143,
+      "raw": "여러 자원에 걸친 뷰·필터와 비동기 색인의 목표 및 현재 구현 경계는\n[자원 검색과 뷰](ResourceSearchAndViews.md)에 정리한다.\n"
+    },
+    {
+      "id": "b000048",
+      "kind": "blank",
+      "start_line": 144,
+      "end_line": 144,
+      "raw": "\n"
+    },
+    {
+      "id": "b000049",
+      "kind": "paragraph",
+      "start_line": 145,
+      "end_line": 146,
       "raw": "네이티브 Files 화면의 하위 빌드는 상위 Society 빌드가 선택한 iiJson 및 iiNetwork 패키지를 사용한다.\n이를 통해 화면과 앱이 서로 다른 SDK 헤더나 바이너리를 참조하지 않도록 한다.\n"
     }
   ],
@@ -438,6 +459,20 @@
         "text": "갱신으로 하위 폴더를 만들거나 복원하지 않는다. `Documents`, `Audios`, `3D objects`도",
         "basis": "lexical_match",
         "context": "paragraph"
+      },
+      {
+        "block_id": "b000045",
+        "line": 138,
+        "text": "반환한다. 이 조회는 관찰 기록이나 구형 저장소를 생성하지 않는다. 없는 파일과 유효하지",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000045",
+        "line": 140,
+        "text": "자원 ID를 반환한다. 파일을 만든 직후의 조회가 즉시 성공한다고 보장하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
       }
     ],
     "commands": [],
@@ -492,11 +527,11 @@
         "line": 135
       },
       {
-        "block_id": "b000045",
+        "block_id": "b000047",
         "label": "자원 검색과 뷰",
         "target": "ResourceSearchAndViews.md",
         "kind": "relative",
-        "line": 138
+        "line": 143
       }
     ],
     "tables": []

@@ -18,6 +18,48 @@ namespace r=ii::resource;
 class ResourceAdapterTest final : public QObject {
     Q_OBJECT
 private slots:
+    void unobservedFilesDoNotRequireOrCreateLegacyStorage() {
+        QTemporaryDir fixture(QStringLiteral(SOCIETY_TEST_DIRECTORY)+"/resource-pending-XXXXXX");
+        QVERIFY(fixture.isValid());
+        const auto root=fixture.filePath("drive.societycontainer");
+        QVERIFY(QDir().mkdir(root)); QVERIFY(iiSocietyContainer::SocietyDrive::create(root));
+        QFile file(root+"/Files/asset.txt"); QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(file.write("alpha"),qint64(5)); file.close();
+        const auto pending=QStringLiteral("The file has no current resource observation; reindex it before inspecting.");
+        const auto initial=society::resources::inspect(root,"Files/asset.txt");
+        QCOMPARE(initial.error,pending); QVERIFY(initial.snapshot.isEmpty());
+        QCOMPARE(society::resources::inspect(root,"Files/missing.txt").error,QStringLiteral("The file is unavailable."));
+        QVERIFY(QDir().mkdir(root+"/Files/folder"));
+        QCOMPARE(society::resources::inspect(root,"Files/folder").error,QStringLiteral("The file is unavailable."));
+        QVERIFY(!QFileInfo::exists(root+"/.society-file-provider"));
+        QVERIFY(!QFileInfo::exists(root+"/.iisacc-file-provider/metadata-paths.sqlite3"));
+        QVERIFY(file.open(QIODevice::ReadOnly)); QCOMPARE(file.readAll(),QByteArray("alpha")); file.close();
+
+        iiFileProvider::DirectoryMetadataIndex index(std::filesystem::path(root.toStdU16String()),
+            iiFileProvider::DirectoryMetadataIndex::Access::Create);
+        const auto metadata=QJsonDocument::fromJson(QByteArray::fromStdString(index.indexAsset("Files/asset.txt"))).object();
+        const auto observed=society::resources::inspect(root,"Files/asset.txt");
+        QVERIFY2(observed.error.isEmpty(),qPrintable(observed.error));
+        QCOMPARE(observed.snapshot.value("resource").toObject().value("id"),metadata.value("fileKey"));
+        QCOMPARE(observed.snapshot.value("provenance").toString(),QStringLiteral("directory_metadata"));
+        QFile second(root+"/Files/unobserved.txt"); QVERIFY(second.open(QIODevice::WriteOnly)); second.close();
+        QCOMPARE(society::resources::inspect(root,"Files/unobserved.txt").error,pending);
+        QVERIFY(!QFileInfo::exists(root+"/.society-file-provider"));
+    }
+
+    void invalidLegacyStorageIsNotReportedAsUnobserved() {
+        QTemporaryDir fixture(QStringLiteral(SOCIETY_TEST_DIRECTORY)+"/resource-invalid-legacy-XXXXXX");
+        QVERIFY(fixture.isValid());
+        const auto root=fixture.filePath("drive.societycontainer");
+        QVERIFY(QDir().mkdir(root)); QVERIFY(iiSocietyContainer::SocietyDrive::create(root));
+        QFile file(root+"/Files/asset.txt"); QVERIFY(file.open(QIODevice::WriteOnly)); file.close();
+        QVERIFY(QDir().mkdir(root+"/.society-file-provider"));
+        const auto result=society::resources::inspect(root,"Files/asset.txt");
+        QVERIFY(!result.error.isEmpty());
+        QVERIFY(result.error!=QStringLiteral("The file has no current resource observation; reindex it before inspecting."));
+        QVERIFY(result.snapshot.isEmpty());
+    }
+
     // A directory-owned hash and metadata can be inspected without creating
     // a legacy object store or asserting an immutable content revision.
     void inspectsDirectoryOwnedHashAndMetadata() {

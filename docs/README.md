@@ -5,9 +5,9 @@
 
 Markdown is the maintained human source. Agent JSON is a structured, source-traceable projection.
 
-- Document: [`AGENT.md`](../AGENT.md); Agent JSON: [JSON](Entrypoints/AGENT.agent.json)
-- Document: [`LICENSING.md`](../LICENSING.md); Agent JSON: [JSON](Entrypoints/LICENSING.agent.json)
-- Document: [`README.md`](../README.md); Agent JSON: [JSON](Entrypoints/README.agent.json)
+- Document: [`AGENT.md`](../AGENT.md); Agent JSON: [JSON](entrypoints/AGENT.agent.json)
+- Document: [`LICENSING.md`](../LICENSING.md); Agent JSON: [JSON](entrypoints/LICENSING.agent.json)
+- Document: [`README.md`](../README.md); Agent JSON: [JSON](entrypoints/README.agent.json)
 - Document: [`docs/AIIntegrationNames.md`](AIIntegrationNames.md); Agent JSON: [JSON](AIIntegrationNames.agent.json)
 - Document: [`docs/Account.md`](Account.md); Agent JSON: [JSON](Account.agent.json)
 - Document: [`docs/AccountLicenses.md`](AccountLicenses.md); Agent JSON: [JSON](AccountLicenses.agent.json)
@@ -79,6 +79,7 @@ Markdown is the maintained human source. Agent JSON is a structured, source-trac
 - Document: [`docs/Tools.md`](Tools.md); Agent JSON: [JSON](Tools.agent.json)
 - Document: [`docs/ToolsDesktopConcept.md`](ToolsDesktopConcept.md); Agent JSON: [JSON](ToolsDesktopConcept.agent.json)
 - Document: [`docs/VersionTrashReplicaBackup.md`](VersionTrashReplicaBackup.md); Agent JSON: [JSON](VersionTrashReplicaBackup.agent.json)
+- Document: [`docs/WindowsBuildAndRun.md`](WindowsBuildAndRun.md); Agent JSON: [JSON](WindowsBuildAndRun.agent.json)
 - Document: [`docs/WindowsValidation.md`](WindowsValidation.md); Agent JSON: [JSON](WindowsValidation.agent.json)
 - Document: [`docs/WorkspaceAgent.md`](WorkspaceAgent.md); Agent JSON: [JSON](WorkspaceAgent.agent.json)
 - Document: [`docs/WorkspaceAgentTools.md`](WorkspaceAgentTools.md); Agent JSON: [JSON](WorkspaceAgentTools.agent.json)
@@ -91,3 +92,17 @@ Markdown is the maintained human source. Agent JSON is a structured, source-trac
 - Document: [`docs/Society-1.0-Plan.md`](Society-1.0-Plan.md); Agent JSON: [JSON](Society-1.0-Plan.agent.json)
 - Document: [`docs/SDK-Requests-Storage-Selection.md`](SDK-Requests-Storage-Selection.md); Agent JSON: [JSON](SDK-Requests-Storage-Selection.agent.json)
 <!-- workspace-docs:document-map:end -->
+
+---
+
+수정: Codex (GPT-6) · 2026-12-13 22:04 KST · 과거 Windows 문서를 색인에 추가
+
+## 작성·변경 기록
+- 변경: Codex | 2026-12-13T22:04:54+09:00 | 과거 Windows 문서를 색인에 추가.
+
+---
+수정: Codex (GPT-6) · 2026-12-13 22:40 KST · 문서 경로의 대소문자 교정
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-13T22:40:54+09:00 | 실제 JSON 파일명과 문서 링크를 일치시킨다.

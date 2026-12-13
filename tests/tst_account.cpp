@@ -42,6 +42,12 @@ class AccountTests : public QObject {
         QTRY_COMPARE_WITH_TIMEOUT(map.requestState(request).value("state").toString(), QString("ready"), 30000);
     }
 private slots:
+    void linkedAccountQuickViewsAreRegistered()
+    {
+#if defined(IISDK_IMPORT_IIACCOUNTMANAGER_QUICK)
+        QVERIFY(qmlTypeId("iiAccountManager", 1, 0, "AccountViews") >= 0);
+#endif
+    }
     void societyMountsAccountLicenseInventory() {
         AccountServer server;QVERIFY(server.server.listen(QHostAddress::LocalHost));
         MemorySessionStore localTokens;
