@@ -1,5 +1,7 @@
 # Society
 
+The [historical Windows build record](docs/WindowsBuildAndRun.md) describes an older Qt/LVRS source revision. Current update requirements are in the [update policy](docs/UpdatePolicy.md).
+
 The current macOS arm64 release is Society 0.1.5, built with LVUI and iiGUI.
 The shared title bar switches between the Apps catalogue and a Storage file
 view in the same window. Apps presents products detected on this device and
@@ -383,6 +385,7 @@ The application disables Qt QML and GPU pipeline disk caches so framework startu
 수정: Codex (OpenAI Codex) · 2026-12-11 12:07 KST · Society 0.1.5 운영 자체 증분과 기존 작업자의 공증 한계를 반영한다.
 
 수정: Codex (GPT-6) · 2026-12-13 14:53 KST · 계정 호스트의 원격 탐색과 검증 범위 반영
+수정: Codex (GPT-6) · 2026-12-13 22:04 KST · 과거 Windows 빌드 기록과 현재 업데이트 정책의 범위를 구분
 
 ## 작성·변경 기록
 
@@ -390,6 +393,7 @@ The application disables Qt QML and GPU pipeline disk caches so framework startu
 - 변경: Codex | 2026-12-09T22:09:00+09:00 | 직접 앱 이미지 설치 경로, 배포 선행 조건과 업데이트 적용 한계 반영
 - 변경: Codex | 2026-12-10T07:46:41+09:00 | macOS 직접 업데이트 작업자와 배포 전제 반영
 - 변경: Codex | 2026-12-11T12:07:09+09:00 | Society 0.1.5 운영 자체 증분과 기존 작업자의 공증 한계를 반영한다.
+- 변경: Codex | 2026-12-13T22:04:54+09:00 | 과거 Windows 빌드 기록과 현재 업데이트 정책의 범위를 구분.
 - 변경: Codex | 2026-12-13T14:53:04+09:00 | 계정 호스트의 원격 탐색과 검증 범위 반영
 
 ## Account host selection
@@ -409,3 +413,10 @@ replace a container's existing synchronization history.
 ## 작성·변경 기록
 
 - 변경: Codex | 2026-12-13T16:21:01+09:00 | 계정 호스트 선택 명령, 저장 확인 및 SDK 요구 버전 기록
+
+---
+수정: Codex (GPT-6) · 2026-12-13 22:40 KST · Windows 저장소와 기존 맥 변경의 범위 병합
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-13T22:40:18+09:00 | Windows와 맥의 기존 기능 설명 및 기록을 함께 유지한다.

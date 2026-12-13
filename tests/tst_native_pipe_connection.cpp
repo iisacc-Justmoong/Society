@@ -15,6 +15,30 @@ using ii::core::Value;
 class NativePipeConnectionTests final : public QObject {
     Q_OBJECT
 private slots:
+#if defined(SOCIETY_NATIVE_QT_LOCAL)
+    // An unavailable backend may be started by an injected host, but frequent
+    // connection retries must not start duplicate daemon processes.
+    void missingServiceRequestsOneThrottledStart() {
+        QTemporaryDir root(QDir::cleanPath(QStringLiteral(SOCIETY_TEST_DIRECTORY) + "/../start-XXXXXX"));
+        QVERIFY(root.isValid());
+        const auto address = societyBackendAddress(root.path());
+        ii::runtime::EventLoop loop;
+        NativeFilesViewModel model;
+        NativeFilesSession session(loop, model, address.toUtf8().toStdString(), 25);
+        int launches = 0;
+        session.startBackend = [&] { ++launches; return true; };
+        connectNativeFilesSession(session);
+        QTRY_COMPARE_WITH_TIMEOUT(launches, 1, 3000);
+        QTest::qWait(200);
+        QCOMPARE(launches, 1);
+        QLocalServer server;
+        server.setSocketOptions(QLocalServer::UserAccessOption);
+        QVERIFY2(server.listen(address), qPrintable(server.errorString()));
+        QTRY_VERIFY_WITH_TIMEOUT(server.hasPendingConnections(), 5000);
+        QCOMPARE(launches, 1);
+    }
+#endif
+
     // Storage can open before the background service is ready. Once that
     // service starts or restarts, the same view must receive its drive and
     // subscribe to device updates without another user action.

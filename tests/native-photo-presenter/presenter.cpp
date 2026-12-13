@@ -2,13 +2,20 @@
 #include "Society/Native/NativeModalPresence.h"
 #include "Society/Native/OverlayShutdown.h"
 #include <iiPhotoLibrary>
+#include <iiPhotoLibrary/PhotoPresentationBridge.h>
+#include <type_traits>
 #include <QEvent>
+
+static_assert(std::is_constructible_v<iiPhotoLibrary::presentation::PhotoPresentationBridge,
+    iiPhotoLibrary::PhotoController*, std::shared_ptr<iiPhotoLibrary::presentation::PhotoViewModel>,
+    std::function<void()>, std::function<void(std::string_view)>, QObject*>);
 #include <QGuiApplication>
 #include <QPointer>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <cstdio>
 #include <memory>
 #include <stdexcept>
 
@@ -76,6 +83,7 @@ private:
 };
 }
 int main(int argc,char** argv){
+  try {
     QGuiApplication app(argc,argv);society::native::OverlayShutdown shutdown;QObject lifetime,invalid;
     QQuickWindow window;auto* overlay=new QQuickItem(window.contentItem());
     using society::native::installNativePhotoPresenter;
@@ -185,5 +193,10 @@ Controls.ApplicationWindow {
     delete controlsWindow;events();
     QEvent quit(QEvent::Quit);QCoreApplication::sendEvent(&app,&quit);events();
     check(shutdown.isClosing(),"Photo presenter did not join application shutdown");
+    return 0;
+  } catch (const std::exception& error) {
+    std::fprintf(stderr, "Photo presenter test: %s\n", error.what());
+    return 1;
+  }
 }
 #include "presenter.moc"

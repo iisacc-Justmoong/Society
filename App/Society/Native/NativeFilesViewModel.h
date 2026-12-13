@@ -168,7 +168,7 @@ struct NativeFilesViewModel final {
     std::function<std::function<void()>(const std::string &)> remoteAction;
     std::function<std::function<void()>(const std::string &)> ribbonAction;
     // The contextual target is an opaque key from the current validated page.
-    std::function<std::function<void()>(const std::string &)> historyContextAction;
+    std::function<std::function<void()>(const std::string &)> historyContextAction, fileContextAction;
     // Choose a device in the Send to device sheet.
     std::function<std::function<void()>(const std::string &)> sendAction;
     std::function<std::function<void()>(const std::string &)> nearbyAction;
@@ -230,6 +230,8 @@ struct NativeFilesViewModel final {
     void setHistoryThumbnailSize(double value);
     /// Select exactly the current right-clicked row before its menu is shown.
     void selectHistoryContext(const std::string &key);
+    /// Select a current file tile before opening its contextual menu.
+    void selectFileContext(const std::string &key);
     /// Open the selected file's information or available generation metadata.
     void showHistoryInformation();
     void closeHistoryInformation();

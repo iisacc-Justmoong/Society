@@ -19,6 +19,20 @@ void report(NativeFilesSession &session, std::string error) {
     if (session.presentError) session.presentError(std::move(error));
 }
 
+// Only an absent local service authorizes a bounded startup request. A denied
+// peer never does. Retries stay on the owning thread and cannot flood launches.
+void reportOrStart(NativeFilesSession &session, std::string error) {
+    if (session.connection.lastFailure() == NativeBackendConnection::ConnectFailure::unavailable && session.startBackend) {
+        const auto now = std::chrono::steady_clock::now();
+        if (!session.lastStart || now - *session.lastStart >= std::chrono::seconds(3)) {
+            session.lastStart = now;
+            if (!session.startBackend()) report(session, std::move(error));
+        }
+        return;
+    }
+    report(session, std::move(error));
+}
+
 void attempt(NativeFilesSession &session) {
     if (session.pending || session.connection.connected()) return;
     // iiNetwork retains a failed socket state until explicitly closed. The
@@ -27,7 +41,7 @@ void attempt(NativeFilesSession &session) {
     session.pending = true;
     if (auto result = session.connection.connect(session.address); !result) {
         session.pending = false;
-        report(session, result.error());
+        reportOrStart(session, result.error());
     }
 }
 }
@@ -43,7 +57,7 @@ void connectNativeFilesSession(NativeFilesSession &session) {
             if (disconnected) disconnected();
         };
         session.connection.onConnected = [state] { state->pending = false; state->lastError.clear(); };
-        session.connection.onError = [state](std::string error) { state->pending = false; report(*state, std::move(error)); };
+        session.connection.onError = [state](std::string error) { state->pending = false; reportOrStart(*state, std::move(error)); };
         QObject::connect(&session.retry, &QTimer::timeout, &session.retry, [state] { attempt(*state); });
     }
     if (session.address.empty()) { report(session, "Cannot locate the Society backend"); return; }

@@ -2,7 +2,9 @@
 
 #include "NativeFilesClient.h"
 #include <QTimer>
+#include <chrono>
 #include <functional>
+#include <optional>
 #include <string>
 
 namespace society::native {
@@ -20,6 +22,10 @@ struct NativeFilesSession final {
     NativeFilesClient binding;
     std::string address, lastError;
     std::function<void(std::string)> presentError;
+    // The host supplies any daemon launcher; the session never discovers or
+    // starts an executable through an implicit global dependency.
+    std::function<bool()> startBackend;
+    std::optional<std::chrono::steady_clock::time_point> lastStart;
     bool pending = false, initialized = false;
     QTimer retry;
 };

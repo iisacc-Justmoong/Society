@@ -9,6 +9,9 @@
 #include "NativeFilesSession.h"
 #include "NativeFileOpen.h"
 #include "ThumbnailWorker.h"
+#if defined(_WIN32)
+#include "NativeWindowsDaemon.h"
+#endif
 #ifdef SOCIETY_NATIVE_STORAGE_PHOTOS
 #include "NativePhotoView.h"
 #include "NativeStorageServices.h"
@@ -1655,6 +1658,9 @@ int runSocietyAppsMain(int argc, char **argv) {
                         if (!childLoop) { model.backendError("The Storage event loop is unavailable"); return; }
                         auto session = std::make_shared<society::native::NativeFilesSession>(
                             childLoop->get(), model, storageSocketPath());
+#if defined(_WIN32)
+                        session->startBackend = society::native::startBundledWindowsBackend;
+#endif
                         model.retainServices(session);
                         const std::weak_ptr<society::native::NativeFilesSession> weak = session;
                         model.onReconnect = [weak] { if (const auto session = weak.lock()) connectNativeFilesSession(*session); };

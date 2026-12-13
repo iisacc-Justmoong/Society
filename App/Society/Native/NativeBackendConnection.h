@@ -13,6 +13,7 @@ namespace society::native {
 // The connection and its callbacks belong to the Core event-loop thread.
 class NativeBackendConnection final {
 public:
+    enum class ConnectFailure { none, unavailable, busy, rejected, invalid, internal };
     using PeerVerifier = std::function<bool(const std::optional<ii::network::PeerCredentials> &)>;
     explicit NativeBackendConnection(ii::runtime::EventLoop &, PeerVerifier = {});
     ~NativeBackendConnection();
@@ -22,6 +23,7 @@ public:
     [[nodiscard]] std::expected<void, std::string> connect(const std::string &path);
     [[nodiscard]] bool send(const ii::core::Value &message);
     [[nodiscard]] bool connected() const noexcept;
+    [[nodiscard]] ConnectFailure lastFailure() const noexcept;
     void close();
 
     std::function<void()> onConnected, onDisconnected;

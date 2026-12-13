@@ -10,6 +10,11 @@
 #include <iiSocietyContainer>
 #include <QJsonDocument>
 #include <QJsonArray>
+#if defined(Q_OS_WIN)
+#include <QBuffer>
+#include <QCoreApplication>
+#include <QGuiApplication>
+#endif
 
 DirectoryLocation::DirectoryLocation(QObject *parent) : QObject(parent) {}
 DirectoryLocation::~DirectoryLocation() { if (m_inspectionWatcher) m_inspectionWatcher->waitForFinished(); }
@@ -19,6 +24,28 @@ QUrl DirectoryLocation::folderUrl() const { return m_folderUrl; }
 QString DirectoryLocation::errorString() const { return m_errorString; }
 
 namespace {
+#if defined(Q_OS_WIN)
+// The native Windows host has a QCoreApplication. Qt's SVG and PDF image
+// handlers may require QGuiApplication's font database and abort without it.
+// Keep metadata and verified raster previews; never trust a claimed MIME type
+// alone, since QImageReader detects the image format from the actual bytes.
+bool canDecodePreview(const QJsonObject &preview)
+{
+    if (qobject_cast<QGuiApplication *>(QCoreApplication::instance())) return true;
+    const auto mime=preview.value("mimeType").toString().toLower();
+    if (!mime.startsWith(QStringLiteral("image/")) || mime==QStringLiteral("image/svg+xml")) return false;
+    const auto encoded=preview.value("data").toString();
+    if (encoded.isEmpty() || encoded.size()>16*1024*1024) return false;
+    auto bytes=QByteArray::fromBase64(encoded.toLatin1());
+    QBuffer buffer(&bytes);
+    if (!buffer.open(QIODevice::ReadOnly)) return false;
+    const auto format=QImageReader::imageFormat(&buffer).toLower();
+    return format=="png" || format=="jpeg" || format=="jpg" || format=="gif" || format=="webp"
+        || format=="bmp" || format=="tif" || format=="tiff" || format=="tga" || format=="wbmp"
+        || format=="ico" || format=="icns" || format=="heic" || format=="heif" || format=="avif";
+}
+#endif
+
 QVariantMap describe(const QString &folder, const QString &path, bool prepare)
 {
     const QFileInfo info(path);
@@ -70,7 +97,10 @@ QVariantMap describe(const QString &folder, const QString &path, bool prepare)
             result.insert("managedStatus", managed.value("status").toString());
             for (const auto *key : {"objectKey", "rawKey", "version", "rawVersion", "sessionKey", "sessionDescription", "sessionStartedAtNs", "application", "originalName", "originalSha256", "ontologyRevision"})
                 result.insert(QString::fromLatin1(key), managed.value(QString::fromLatin1(key)).toVariant());
-            result.insert("previewSource", QUrl("data:" + preview.value("mimeType").toString() + ";base64," + preview.value("data").toString()));
+#if defined(Q_OS_WIN)
+            if (canDecodePreview(preview))
+#endif
+                result.insert("previewSource", QUrl("data:" + preview.value("mimeType").toString() + ";base64," + preview.value("data").toString()));
             const auto properties = details.value("properties").toObject().toVariantMap();
             result.insert("properties", properties);
             const auto width = properties.value("width").toString(), height = properties.value("height").toString();
