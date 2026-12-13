@@ -743,6 +743,7 @@ if(WIN32 AND SOCIETY_WINDOWS_NATIVE_PIPE_TESTS)
             App/Daemon/ModelBackendServer.cpp App/Daemon/ModelBackendServer.h
             App/Daemon/NativeDirectorySession.cpp App/Daemon/NativeDirectorySession.h
             App/Daemon/WorkspaceAddService.cpp App/Society/Cleanup/CleanupPolicy.cpp
+            App/Society/Files/DirectoryLocation.cpp App/Society/Files/DirectoryLocation.h
             App/Society/Files/ModelImporter.cpp App/Society/Files/ModelImporter.h
             App/Society/Native/NativeFilesViewModel.cpp
             App/Society/Native/NativeBackendConnection.cpp App/Society/Native/NativeBackendWire.cpp
@@ -752,13 +753,16 @@ if(WIN32 AND SOCIETY_WINDOWS_NATIVE_PIPE_TESTS)
         target_compile_features(SocietyWindowsNativeFolderTests PRIVATE cxx_std_23)
         target_compile_definitions(SocietyWindowsNativeFolderTests PRIVATE
             SOCIETY_NATIVE_RESOURCE_ROOT="${CMAKE_CURRENT_BINARY_DIR}")
-        target_link_libraries(SocietyWindowsNativeFolderTests PRIVATE iiFileProvider::Catalog Qt6::Quick Qt6::Network
+        target_link_libraries(SocietyWindowsNativeFolderTests PRIVATE iiFileProvider::Catalog Qt6::Quick Qt6::Network Qt6::Concurrent
             SocietyNativeNavigationSurface SocietyServices SocietyRecentBackend SocietyResourceAdapter
             SocietyWorkspaceAgentBackend SocietyContentIndex SocietyContentScheduler
             iiSocietyContainer::iiSocietyContainer LVUI::LVUI LVUI::Native iiGUI::iiGUI iiJson::CoreValue iiNetwork::iiNetwork
             SocietyAutoreleasePool advapi32)
         add_test(NAME Society.WindowsNativeContainerFolder COMMAND SocietyWindowsNativeFolderTests)
         set_tests_properties(Society.WindowsNativeContainerFolder PROPERTIES TIMEOUT 180)
+        add_test(NAME Society.WindowsNativeGuiInspector COMMAND SocietyWindowsNativeFolderTests)
+        set_tests_properties(Society.WindowsNativeGuiInspector PROPERTIES TIMEOUT 60
+            ENVIRONMENT "SOCIETY_TEST_GUI_INSPECTOR=1;QT_QPA_PLATFORM=offscreen")
         if(TARGET SocietyDaemon)
             add_dependencies(SocietyWindowsNativeFolderTests SocietyDaemon)
             add_test(NAME Society.WindowsNativeContainerDaemon COMMAND SocietyWindowsNativeFolderTests)

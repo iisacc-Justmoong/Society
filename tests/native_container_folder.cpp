@@ -7,6 +7,13 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#ifdef Q_OS_WIN
+#include "Society/Files/DirectoryLocation.h"
+#include <QBuffer>
+#include <QImageReader>
+#include <QImage>
+#include <QGuiApplication>
+#endif
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QTemporaryDir>
@@ -45,6 +52,32 @@ void run() {
     inside.write("inside"); inside.close();
     QFile ordinary(root+"/Files/original.txt"); check(ordinary.open(QIODevice::WriteOnly),"create ordinary file");
     ordinary.write("file"); ordinary.close();
+#ifdef Q_OS_WIN
+    // The native UI owns a QCoreApplication, not a Qt GUI application. A
+    // text-file inspector must not call a renderer that requires QFontDatabase.
+    const auto details=DirectoryLocation::inspectDetails(root+"/Files",ordinary.fileName());
+    check(details.contains("created"),"inspect text with a core application");
+    const auto preview=details.value("previewSource").toUrl().toString();
+    check(!preview.startsWith("data:image/svg+xml"),"do not render SVG previews without a GUI application");
+    const auto marker=preview.indexOf(";base64,");
+    if (preview.startsWith("data:image/") && marker>=0) {
+        auto bytes=QByteArray::fromBase64(preview.mid(marker+8).toLatin1());
+        QBuffer buffer(&bytes); check(buffer.open(QIODevice::ReadOnly),"open inspector preview");
+        QImageReader reader(&buffer); (void)reader.read();
+    }
+    QImage sample(4,3,QImage::Format_ARGB32); sample.fill(Qt::red);
+    const auto imagePath=root+"/Files/raster.png";
+    check(sample.save(imagePath),"create raster fixture");
+    const auto raster=DirectoryLocation::inspectDetails(root+"/Files",imagePath);
+    const auto rasterPreview=raster.value("previewSource").toUrl().toString();
+    check(rasterPreview.startsWith("data:image/"),"preserve supported raster previews");
+    const auto rasterMarker=rasterPreview.indexOf(";base64,");
+    check(rasterMarker>=0,"raster preview contains embedded bytes");
+    auto rasterBytes=QByteArray::fromBase64(rasterPreview.mid(rasterMarker+8).toLatin1());
+    QBuffer rasterBuffer(&rasterBytes); check(rasterBuffer.open(QIODevice::ReadOnly),"open raster preview");
+    QImageReader rasterReader(&rasterBuffer); check(!rasterReader.read().isNull(),"decode raster without a GUI application");
+    check(QFile::remove(imagePath),"remove isolated raster fixture before listing");
+#endif
     const auto broker=fixture.filePath("broker"); check(QDir().mkdir(broker),"create broker directory");
     check(QFile::setPermissions(broker,QFileDevice::ReadOwner|QFileDevice::WriteOwner|QFileDevice::ExeOwner),"secure broker");
 #ifdef Q_OS_WIN
@@ -165,8 +198,29 @@ void run() {
 #endif
     connection.close(); qunsetenv("SOCIETY_JOB_STATE_ROOT");
 }
+#ifdef Q_OS_WIN
+void runGuiInspector() {
+    QTemporaryDir fixture(QStringLiteral(SOCIETY_NATIVE_RESOURCE_ROOT)+"/.native-inspector-gui-XXXXXX");
+    check(fixture.isValid(),"create GUI inspector fixture");
+    QFile text(fixture.filePath("preview.txt")); check(text.open(QIODevice::WriteOnly),"create GUI text fixture");
+    text.write("GUI inspector preview"); text.close();
+    const auto details=DirectoryLocation::inspectDetails(fixture.path(),text.fileName());
+    const auto preview=details.value("previewSource").toUrl().toString();
+    check(preview.startsWith("data:image/svg+xml;base64,"),"retain SVG previews with a Qt GUI application");
+    const auto marker=preview.indexOf(";base64,");
+    auto bytes=QByteArray::fromBase64(preview.mid(marker+8).toLatin1());
+    QBuffer buffer(&bytes); check(buffer.open(QIODevice::ReadOnly),"open GUI inspector preview");
+    QImageReader reader(&buffer); check(!reader.read().isNull(),"render SVG with a Qt GUI application");
+}
+#endif
 }
 int main(int argc,char **argv) {
+#ifdef Q_OS_WIN
+    if (qEnvironmentVariableIntValue("SOCIETY_TEST_GUI_INSPECTOR")==1) {
+        QGuiApplication app(argc,argv);
+        try { runGuiInspector(); return 0; } catch (const std::exception &error) { std::cerr<<error.what()<<'\n'; return 1; }
+    }
+#endif
     QCoreApplication app(argc,argv);
     try { run(); return 0; } catch (const std::exception &error) { std::cerr<<error.what()<<'\n'; return 1; }
 }

@@ -41,6 +41,10 @@ Windows에서 Storage를 열 때 데몬이 없으면 같은 앱 디렉터리의 
 Windows의 파일 열기는 유효한 절대 UTF-8 경로를 Windows 경로로 변환한 뒤 시스템의
 기본 연결 프로그램을 사용한다. 위치 표시는 시스템 파일 관리자에 위임한다. 경로가
 유효하지 않거나 파일이 없으면 실패를 반환하며, 시스템 공유는 아직 지원하지 않는다.
+Windows 네이티브 화면은 Qt GUI 애플리케이션을 만들지 않는다. 따라서 선택 항목의
+파일 정보는 유지하되 글꼴 데이터베이스가 필요한 SVG·PDF 미리보기는 표시하지 않는다.
+실제 바이트 형식이 확인된 지원 래스터 미리보기만 사용하며, 기존 Qt GUI 호스트의
+미리보기 동작은 유지한다.
 Windows 저장소 검사는 `SOCIETY_WINDOWS_NATIVE_PIPE_TESTS=ON`으로 구성한 뒤
 `ctest -R "^Society.WindowsNative" --output-on-failure`로 실행한다. 실제 Windows 앱
 창에서의 조작, Explorer 위치 표시의 성공 경로와 Windows 이외 플랫폼의 회귀 검사는
