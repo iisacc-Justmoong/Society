@@ -176,16 +176,28 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT((notification+=second.readAll()).size()>=qsizetype(notificationSize+4),5000);
         QCOMPARE(QJsonDocument::fromJson(notification.mid(4,notificationSize)).object().value("type").toString(),QString("storageNetwork"));
         const QJsonObject wrong{{"id","wrong"},{"op","storageNetworkBrowse"},{"container",fixture.filePath("other")},{"peer","known"}};
-        QVERIFY(!request(socket,wrong).value("accepted").toBool()); QCOMPARE(commands,0);
+        const auto wrongReply=request(socket,wrong);
+        QCOMPARE(wrongReply.value("id").toString(),QStringLiteral("wrong"));
+        QVERIFY(!wrongReply.value("accepted").toBool()); QCOMPARE(commands,0);
         const QJsonObject browse{{"id","browse"},{"op","storageNetworkBrowse"},{"container",root},{"peer","known"}};
         QVERIFY(request(socket,browse).value("accepted").toBool()); QCOMPARE(commands,1);
         QVERIFY(request(socket,browse).value("accepted").toBool()); QCOMPARE(commands,1);
         server.setStorageNetwork({},{});
-        QVERIFY(!request(socket,browse).value("accepted").toBool()); QCOMPARE(commands,1);
-        QVERIFY(!request(socket,{{"id","offline"},{"op","storageNetworkBrowse"},{"container",root},{"peer","known"}}).value("accepted").toBool());
+        const auto stale=request(socket,browse);
+        QCOMPARE(stale.value("id").toString(),QStringLiteral("browse"));
+        QVERIFY(!stale.value("accepted").toBool());
+        QCOMPARE(stale.value("error").toString(),QStringLiteral("The device connection changed; submit a new request."));
+        QCOMPARE(commands,1);
+        const auto offline=request(socket,{{"id","offline"},{"op","storageNetworkBrowse"},{"container",root},{"peer","known"}});
+        QCOMPARE(offline.value("id").toString(),QStringLiteral("offline"));
+        QVERIFY(!offline.value("accepted").toBool());
         server.setStorageNetwork([&]{return QJsonObject{{"container",root},{"devices",QJsonArray{}}};},
             [&](const QJsonObject &request){++commands;return QJsonObject{{"accepted",request.value("peer")=="known"}};});
-        QVERIFY(!request(socket,browse).value("accepted").toBool()); QCOMPARE(commands,1);
+        const auto staleAfterRestore=request(socket,browse);
+        QCOMPARE(staleAfterRestore.value("id").toString(),QStringLiteral("browse"));
+        QVERIFY(!staleAfterRestore.value("accepted").toBool());
+        QCOMPARE(staleAfterRestore.value("error").toString(),QStringLiteral("The device connection changed; submit a new request."));
+        QCOMPARE(commands,1);
         auto fresh=browse; fresh.insert("id","fresh-browse");
         QVERIFY(request(socket,fresh).value("accepted").toBool()); QCOMPARE(commands,2);
     }
