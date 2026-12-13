@@ -1,8 +1,10 @@
 #include "Society/Native/NativeFileOpen.h"
+#include "Society/Native/NativeFileOpenWindows_p.h"
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <shlobj.h>
 #include <array>
 #include <chrono>
 #include <filesystem>
@@ -52,6 +54,18 @@ static void run() {
     } cleanup{fixture, parent};
     const auto executable = fixture / L"열기 fixture.exe", marker = fixture / L"opened.txt";
     std::filesystem::copy_file(std::filesystem::path(SOCIETY_WINDOWS_FILE_OPEN_FIXTURE), executable);
+    const auto generic = executable.generic_wstring();
+    check(generic.find(L'/') != std::wstring::npos, "fixture uses forward separators");
+    const auto shellPath = society::native::detail::windowsShellPath(utf8(generic));
+    check(bool(shellPath), "validate the existing Unicode shell path");
+    const auto apartment = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    check(SUCCEEDED(apartment), "initialize the test shell apartment");
+    PIDLIST_ABSOLUTE item = nullptr;
+    const auto parsed = SHParseDisplayName(shellPath->c_str(), nullptr, &item, 0, nullptr);
+    const bool located = SUCCEEDED(parsed) && item;
+    if (item) CoTaskMemFree(item);
+    CoUninitialize();
+    check(located, "the Windows shell can resolve the validated Unicode path");
     const auto oldSize = GetEnvironmentVariableW(L"SOCIETY_NATIVE_OPEN_TEST_MARKER", nullptr, 0);
     std::wstring previous(oldSize, L'\0');
     if (oldSize) previous.resize(GetEnvironmentVariableW(L"SOCIETY_NATIVE_OPEN_TEST_MARKER", previous.data(), oldSize));
@@ -61,7 +75,7 @@ static void run() {
         ~Restore() { SetEnvironmentVariableW(L"SOCIETY_NATIVE_OPEN_TEST_MARKER", hadValue ? previous.c_str() : nullptr); }
     } restore{previous, oldSize != 0};
     SetEnvironmentVariableW(L"SOCIETY_NATIVE_OPEN_TEST_MARKER", marker.c_str());
-    check(!openNativeFile(utf8(executable.wstring())), "open the isolated executable through Windows Shell");
+    check(!openNativeFile(utf8(generic)), "open the isolated executable through Windows Shell");
     const auto deadline = std::chrono::steady_clock::now() + 10s;
     while (!std::filesystem::exists(marker) && std::chrono::steady_clock::now() < deadline)
         std::this_thread::sleep_for(10ms);

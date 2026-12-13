@@ -1,4 +1,5 @@
 #include "NativeFileOpen.h"
+#include "NativeFileOpenWindows_p.h"
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -10,8 +11,8 @@
 #include <string_view>
 
 namespace society::native {
-namespace {
-std::optional<std::wstring> nativePath(std::string_view path) {
+namespace detail {
+std::optional<std::wstring> windowsShellPath(std::string_view path) {
     if (path.empty() || path.size() > 32767 || path.find('\0') != std::string_view::npos ||
         path.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)())) return {};
     const auto length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path.data(),
@@ -20,10 +21,15 @@ std::optional<std::wstring> nativePath(std::string_view path) {
     std::wstring result(static_cast<std::size_t>(length), L'\0');
     if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path.data(), static_cast<int>(path.size()),
                             result.data(), length) != length) return {};
-    if (!std::filesystem::path(result).is_absolute() || result.starts_with(L"\\\\.\\")) return {};
+    auto native = std::filesystem::path(result);
+    if (!native.is_absolute() || result.starts_with(L"\\\\.\\")) return {};
+    native.make_preferred();
+    result = native.native();
     if (GetFileAttributesW(result.c_str()) == INVALID_FILE_ATTRIBUTES) return {};
     return result;
 }
+}
+namespace {
 struct Apartment final {
     HRESULT status = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     ~Apartment() { if (SUCCEEDED(status)) CoUninitialize(); }
@@ -31,7 +37,7 @@ struct Apartment final {
 }
 
 std::optional<std::string> openNativeFile(const std::string &absolutePath) {
-    const auto path = nativePath(absolutePath);
+    const auto path = detail::windowsShellPath(absolutePath);
     if (!path) return "The file path is invalid or unavailable";
     Apartment apartment;
     if (FAILED(apartment.status)) return "The file must be opened from the application thread";
@@ -47,7 +53,7 @@ std::optional<std::string> openNativeFile(const std::string &absolutePath) {
 }
 
 std::optional<std::string> revealNativeFile(const std::string &absolutePath) {
-    const auto path = nativePath(absolutePath);
+    const auto path = detail::windowsShellPath(absolutePath);
     if (!path) return "The file path is invalid or unavailable";
     Apartment apartment;
     if (FAILED(apartment.status)) return "The file must be revealed from the application thread";

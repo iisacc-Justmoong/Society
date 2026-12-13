@@ -127,6 +127,7 @@ NativeFilesViewModel::NativeFilesViewModel()
     modelRetryAction=[this](const std::string &id){return [this,id]{retryModelJob(id);};};
     ribbonAction=[this](const std::string &id){return [this,id]{invokeRibbon(id);};};
     historyContextAction=[this](const std::string &id){return [this,id]{selectHistoryContext(id);};};
+    fileContextAction=[this](const std::string &id){return [this,id]{selectFileContext(id);};};
     guildAction=[](const std::string &){return []{};};
     organizationAction=[](const std::string &){return []{};};
     rebuildRibbon();
@@ -869,6 +870,16 @@ void NativeFilesViewModel::setHistoryThumbnailSize(double value) {
     if (!std::isfinite(value)) return;
     historyThumbnailSize.set(std::clamp(value,56.0,400.0));
     if (generationOverview.get()) updateStorageLayout();
+}
+void NativeFilesViewModel::selectFileContext(const std::string &key) {
+    if (!gridActive.get() || generationOverview.get() || !filesActive.get() || remoteActive.get() ||
+        !m_directoryReady || m_loadedRevision!=m_directoryRevision) return;
+    const auto &rows=gridRows.get();
+    const auto found=std::find_if(rows.begin(),rows.end(),[&](const auto &row){return row.id==key;});
+    if (found==rows.end() || std::find(m_selectedPaths.begin(),m_selectedPaths.end(),found->path)!=m_selectedPaths.end()) return;
+    const auto selectedPath=found->path;
+    if (onRestoreGridSelection) onRestoreGridSelection({key});
+    setSelection({selectedPath});
 }
 void NativeFilesViewModel::selectHistoryContext(const std::string &key) {
     if (!generationOverview.get()) return;
