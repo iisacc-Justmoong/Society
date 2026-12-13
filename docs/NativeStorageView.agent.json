@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/NativeStorageView.md",
-    "sha256": "b630f14c61e34935e1163d7a8f7e703e08b789eec22ee593fb76df311ff06b1a",
-    "bytes": 48659,
-    "line_count": 325,
+    "sha256": "300c9eb7686e40a2243f24ebaa7ac08b9a41d29c840d255f625a5442e921878c",
+    "bytes": 49555,
+    "line_count": 334,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -1618,6 +1618,78 @@
           "checked": null
         }
       ]
+    },
+    {
+      "id": "b000195",
+      "kind": "blank",
+      "start_line": 326,
+      "end_line": 326,
+      "raw": "\n"
+    },
+    {
+      "id": "b000196",
+      "kind": "paragraph",
+      "start_line": 327,
+      "end_line": 327,
+      "raw": "2026-12-13 Windows 병합 결과는 명시적으로 지정한 기존 SDK 의존성으로 macOS arm64 iiSDKBuilder 전체 앱 트리 빌드를 통과했으며 Society, Daemon, Uninstaller 산출물을 확인했다. 같은 구성의 브로커 프레임, 파일 뷰모델, 격자 메뉴, Qt 로컬 연결, Unix 소켓 CTest 다섯 건과 시험 준비·정리 두 건이 통과했다. Windows 연결·시작·파일 열기 등 관련 소스 다섯 개는 MinGW Windows x64 대상 구문 검사를 통과했다. 실제 Windows 파이프 연결과 Windows 앱 실행, 설치 및 배포는 이 검증에 포함되지 않는다.\n"
+    },
+    {
+      "id": "b000197",
+      "kind": "blank",
+      "start_line": 328,
+      "end_line": 328,
+      "raw": "\n"
+    },
+    {
+      "id": "b000198",
+      "kind": "thematic_break",
+      "start_line": 329,
+      "end_line": 329,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000199",
+      "kind": "paragraph",
+      "start_line": 330,
+      "end_line": 330,
+      "raw": "수정: Codex (GPT-6) · 2026-12-13 23:45 KST · Windows 병합 후 빌드와 자동 시험 결과 기록\n"
+    },
+    {
+      "id": "b000200",
+      "kind": "blank",
+      "start_line": 331,
+      "end_line": 331,
+      "raw": "\n"
+    },
+    {
+      "id": "b000201",
+      "kind": "heading",
+      "start_line": 332,
+      "end_line": 332,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000202",
+      "kind": "blank",
+      "start_line": 333,
+      "end_line": 333,
+      "raw": "\n"
+    },
+    {
+      "id": "b000203",
+      "kind": "list",
+      "start_line": 334,
+      "end_line": 334,
+      "raw": "- 변경: Codex | 2026-12-13T23:45:40+09:00 | 병합본의 macOS 빌드, 관련 회귀 및 Windows 교차 구문 검사 범위 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-13T23:45:40+09:00 | 병합본의 macOS 빌드, 관련 회귀 및 Windows 교차 구문 검사 범위 기록.",
+          "checked": null
+        }
+      ]
     }
   ],
   "outline": [
@@ -1748,6 +1820,14 @@
       "title": "작성·변경 기록",
       "anchor": "작성변경-기록-3",
       "start_line": 321
+    },
+    {
+      "block_id": "b000201",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-4",
+      "start_line": 332
     }
   ],
   "indexes": {
