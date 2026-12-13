@@ -1,5 +1,7 @@
 # Society
 
+The [historical Windows build record](docs/WindowsBuildAndRun.md) describes an older Qt/LVRS source revision. Current update requirements are in the [update policy](docs/UpdatePolicy.md).
+
 The current macOS arm64 release is Society 0.1.5, built with LVUI and iiGUI.
 The shared title bar switches between the Apps catalogue and a Storage file
 view in the same window. Apps presents products detected on this device and
@@ -380,9 +382,12 @@ The application disables Qt QML and GPU pipeline disk caches so framework startu
 
 수정: Codex (OpenAI Codex) · 2026-12-11 12:07 KST · Society 0.1.5 운영 자체 증분과 기존 작업자의 공증 한계를 반영한다.
 
+수정: Codex (GPT-6) · 2026-12-13 22:04 KST · 과거 Windows 빌드 기록과 현재 업데이트 정책의 범위를 구분
+
 ## 작성·변경 기록
 
 - 변경: Codex | 2026-12-09T21:21:00+09:00 | 앱 관리 확정 계약과 현재 구현의 차이 명시
 - 변경: Codex | 2026-12-09T22:09:00+09:00 | 직접 앱 이미지 설치 경로, 배포 선행 조건과 업데이트 적용 한계 반영
 - 변경: Codex | 2026-12-10T07:46:41+09:00 | macOS 직접 업데이트 작업자와 배포 전제 반영
 - 변경: Codex | 2026-12-11T12:07:09+09:00 | Society 0.1.5 운영 자체 증분과 기존 작업자의 공증 한계를 반영한다.
+- 변경: Codex | 2026-12-13T22:04:54+09:00 | 과거 Windows 빌드 기록과 현재 업데이트 정책의 범위를 구분.

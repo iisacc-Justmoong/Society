@@ -18,6 +18,13 @@
       "role": "instructions"
     },
     {
+      "document_id": "urn:iisacc:document:7decbfe4db09afd9ae47a3e6f4c2ac81bd54e33a6efcb2a7a9e6b9d5308bb70b",
+      "source": "AGENTS.md",
+      "agent_json": "docs/Entrypoints/AGENTS.agent.json",
+      "source_sha256": "eb41d317a22f3134f42b0523560086aabb482b45335bc411f2f1aa5bc318ffd5",
+      "role": "instructions"
+    },
+    {
       "document_id": "urn:iisacc:document:6f9d6c6311a30e62a88b1daaaef5b103a11d89b466e222897d9c16a21ead5a68",
       "source": "LICENSING.md",
       "agent_json": "docs/Entrypoints/LICENSING.agent.json",
@@ -28,7 +35,7 @@
       "document_id": "urn:iisacc:document:a8e949809ff94f51752856b9cbb45c547abeab4dc549b1d63d72e710bbc83abe",
       "source": "README.md",
       "agent_json": "docs/Entrypoints/README.agent.json",
-      "source_sha256": "402ab90d9757d7150e6e280f15f52ad8d20db62debf3210a86cfc68a30915d54",
+      "source_sha256": "7c6d60645f1663f3f4f3b2ae46f8b23790c655126fde25b13c9ca76e4cd52fdd",
       "role": "overview"
     },
     {
@@ -455,7 +462,7 @@
       "document_id": "urn:iisacc:document:78dfb266327bfdb243e4d7e4156b75d50d4e5e4a4b11cfb9be3814e144c30fdd",
       "source": "docs/README.md",
       "agent_json": "docs/README.agent.json",
-      "source_sha256": "1c34b7ce23204b3db24702f50128754bbb020748e4036c023f01b86d2c04724b",
+      "source_sha256": "0929436764ef2a7474ab514de49e8da806dafb4b7550776e69ae78d036fad959",
       "role": "overview"
     },
     {
@@ -494,6 +501,13 @@
       "role": "guide"
     },
     {
+      "document_id": "urn:iisacc:document:1acd2c6a6836c5d3b3dc2a751d16695aa1df2d5d982d2716240cdb8d0a6fcc68",
+      "source": "docs/SDK-Requests-Storage-Selection.md",
+      "agent_json": "docs/SDK-Requests-Storage-Selection.agent.json",
+      "source_sha256": "70ddb6a41de672788679dabf699441c5fda7ce0c6f38b5b92778b1d95d2ba38c",
+      "role": "guide"
+    },
+    {
       "document_id": "urn:iisacc:document:b1168850be6e27d75de12a2aab39abebe19cee6ff46929dd65fe759975e8d03d",
       "source": "docs/SelfHosting.md",
       "agent_json": "docs/SelfHosting.agent.json",
@@ -519,6 +533,20 @@
       "source": "docs/SingleAppBuild.md",
       "agent_json": "docs/SingleAppBuild.agent.json",
       "source_sha256": "5e0a98a21c30954d539d393796d937b07fe023088a0ca3d910798ea3fdf70a1e",
+      "role": "guide"
+    },
+    {
+      "document_id": "urn:iisacc:document:621eeec4c9a6a861346b1acc9f30165634a19bb60c6589f94d8712508fef7c87",
+      "source": "docs/Society-1.0-Plan.md",
+      "agent_json": "docs/Society-1.0-Plan.agent.json",
+      "source_sha256": "5c81a7d5516e056a1ac8e8e496d7069de68fb4b871bef6588fa68acbf2fe84f1",
+      "role": "guide"
+    },
+    {
+      "document_id": "urn:iisacc:document:fc8522309ea0efc71de83ac9ca9f27d7d1202cca4ddc14b02472e15eb701ca26",
+      "source": "docs/Society-Windows-Distribution-Licensing.md",
+      "agent_json": "docs/Society-Windows-Distribution-Licensing.agent.json",
+      "source_sha256": "c89a87be3f7afecd17f3485986fa4229336f6ae589acde2909dd4fd0c86c7a57",
       "role": "guide"
     },
     {
@@ -578,10 +606,24 @@
       "role": "guide"
     },
     {
+      "document_id": "urn:iisacc:document:5716d67849f472c9f9b982a7a73b0fee3e2260e269dc9a0f14d190f99c887124",
+      "source": "docs/UpdatePolicy.md",
+      "agent_json": "docs/UpdatePolicy.agent.json",
+      "source_sha256": "6e784c8f55f1d33667ec1fd19d218d7684f17deedc8d90255dc40d20d1a87b38",
+      "role": "instructions"
+    },
+    {
       "document_id": "urn:iisacc:document:be1719ec540cc732541280fe31ea51d41bbfd5ccd0291de11436eeb7e5200f06",
       "source": "docs/VersionTrashReplicaBackup.md",
       "agent_json": "docs/VersionTrashReplicaBackup.agent.json",
       "source_sha256": "ecf405c2c81137af06dcc660dfd03bbaea1f370b237addc9198c276dd4bddeb9",
+      "role": "guide"
+    },
+    {
+      "document_id": "urn:iisacc:document:16e7db4688fd8e8cb58feed8cc2dac033f9d739e1a331b9920cdba3fa771857d",
+      "source": "docs/WindowsBuildAndRun.md",
+      "agent_json": "docs/WindowsBuildAndRun.agent.json",
+      "source_sha256": "a590dd3091553572587bb7d28bb9eaa6a22a2b28e3ad9939ffbbe57e81123933",
       "role": "guide"
     },
     {
@@ -632,41 +674,6 @@
       "agent_json": "docs/Mirrors/Resources/Appicon/README.agent.json",
       "source_sha256": "28bb4396b3cf70d9c5662a22e05420f4317ffb3a409b82e5880f4f11a982a44e",
       "role": "overview"
-    },
-    {
-      "document_id": "urn:iisacc:document:621eeec4c9a6a861346b1acc9f30165634a19bb60c6589f94d8712508fef7c87",
-      "source": "docs/Society-1.0-Plan.md",
-      "agent_json": "docs/Society-1.0-Plan.agent.json",
-      "source_sha256": "5c81a7d5516e056a1ac8e8e496d7069de68fb4b871bef6588fa68acbf2fe84f1",
-      "role": "guide"
-    },
-    {
-      "document_id": "urn:iisacc:document:fc8522309ea0efc71de83ac9ca9f27d7d1202cca4ddc14b02472e15eb701ca26",
-      "source": "docs/Society-Windows-Distribution-Licensing.md",
-      "agent_json": "docs/Society-Windows-Distribution-Licensing.agent.json",
-      "source_sha256": "c89a87be3f7afecd17f3485986fa4229336f6ae589acde2909dd4fd0c86c7a57",
-      "role": "guide"
-    },
-    {
-      "document_id": "urn:iisacc:document:1acd2c6a6836c5d3b3dc2a751d16695aa1df2d5d982d2716240cdb8d0a6fcc68",
-      "source": "docs/SDK-Requests-Storage-Selection.md",
-      "agent_json": "docs/SDK-Requests-Storage-Selection.agent.json",
-      "source_sha256": "70ddb6a41de672788679dabf699441c5fda7ce0c6f38b5b92778b1d95d2ba38c",
-      "role": "guide"
-    },
-    {
-      "document_id": "urn:iisacc:document:7decbfe4db09afd9ae47a3e6f4c2ac81bd54e33a6efcb2a7a9e6b9d5308bb70b",
-      "source": "AGENTS.md",
-      "agent_json": "docs/Entrypoints/AGENTS.agent.json",
-      "source_sha256": "eb41d317a22f3134f42b0523560086aabb482b45335bc411f2f1aa5bc318ffd5",
-      "role": "instructions"
-    },
-    {
-      "document_id": "urn:iisacc:document:5716d67849f472c9f9b982a7a73b0fee3e2260e269dc9a0f14d190f99c887124",
-      "source": "docs/UpdatePolicy.md",
-      "agent_json": "docs/UpdatePolicy.agent.json",
-      "source_sha256": "6e784c8f55f1d33667ec1fd19d218d7684f17deedc8d90255dc40d20d1a87b38",
-      "role": "instructions"
     }
   ],
   "layout": {
