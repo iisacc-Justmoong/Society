@@ -14,7 +14,7 @@ Apple Silicon macOS에서 미설치 Congregation 또는 Dreamscapes의 Install�
 
 시스템 패키지 작업이 성공하고 알려진 번들의 실행 파일이 관찰된 경우에만 설치 성공이다. 설치 판별은 현재 `/Applications`와 사용자의 `Applications`에서 알려진 번들 경로를 관찰하는 범위이다. 임시 패키지는 작업이 종료된 뒤 정리한다. 이미 설치된 앱은 Open을 유지하며 이전 환경 화면의 별도 설치 파일 항목은 기존 브라우저 다운로드 경로를 사용한다. 실행 중 앱의 업데이트·롤백에는 아직 독립 설치 조정자가 없고 이 첫 설치 경로는 이를 대신하지 않는다.
 
-이전 환경 화면의 Windows 경로는 게시된 항목을 Microsoft Store로 여는 방식이다. 현재 Apps 메인 창에는 Windows용 앱 내 설치 제공자가 없고 두 Store 항목도 미게시이다. 다른 플랫폼의 직접 설치 제공자도 연결되지 않았다. 카탈로그 또는 설치기의 이용 가능성은 라이선스 소유를 뜻하지 않는다.
+현재 Apps 메인 창의 Windows Store 경로는 공동 게시 조건을 만족한 제품에 상세 페이지를 열고 Windows의 패키지 관찰로 설치 여부를 확인한다. 두 Store 항목은 현재 미게시이며 Windows에서 Society가 제품 디렉터리를 직접 설치·증분 업데이트하는 제공자는 아직 없다. 자세한 현재 상태는 [Apps 메인 윈도우 계약](AppsMainWindow.md#2026-12-14-windows-store-연결과-직접-관리-경계)을 따른다. 카탈로그 또는 Store 링크는 라이선스 소유를 증명하지 않는다.
 
 `Society.NativeAppsViewModel`, `Society.NativeAppsView`, `Society.NativeAppsSurface`, `Society.InstallRelease`, `Society.InstallArtifact`, `Society.InstallWorkflow`, `Society.InstallPackageIdentity`는 화면 상태와 레이아웃, 기존 셸·공급자 연결, 배포 정보, 저장본 검증, 단계별 실패 차단과 SDK의 공개 패키지 식별자 규칙을 자동 검사한다. `Society.ManagedPackageInstall`, `Society.ManagedPackageScript`, `Society.ManagedPackagePolicy`는 가짜 실행기와 로컬 파일로 앱 관리 설치의 인자·무결성·구성 제한을 검사한다. 2026-12-06의 패키지와 설치 검증 범위는 [Apps 메인 윈도우 계약](AppsMainWindow.md)을 따른다. 새 앱 관리 경로에서 실제 관리자 인증과 설치를 수행한 검증은 아직 없다. 2026-11-29 macOS Apple Silicon에서 iiSDKBuilder 앱 트리 빌드와 관련 회귀 검사 27개가 통과했다. 별도의 전체 테스트 대상 빌드는 기존 `SocietyModelCatalogTests`의 `MergeModelCatalog.cpp`에서 iiSocietyContainer 통합 헤더가 `ModelStore` 선언을 제공하지 않아 중단되었다.
 
@@ -24,3 +24,10 @@ Apple Silicon macOS에서 미설치 Congregation 또는 Dreamscapes의 Install�
 ## 작성·변경 기록
 
 - 변경: Codex | 2026-12-09T21:21:00+09:00 | 이전 설치기 기반 구현을 확정 계약의 완료로 해석하지 않도록 명시
+
+---
+수정: Codex (GPT-6) · 2026-12-14 13:25 KST · 현재 Windows Store 연결과 직접 관리 미완료 상태 정정
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-14T13:25:04+09:00 | 이전 Windows 경로 설명을 현재 메인 창과 분리된 직접 관리 경계에 맞춤.

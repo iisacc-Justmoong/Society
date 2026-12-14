@@ -11,9 +11,11 @@
 namespace society::license {
 
 // Windows pipe allowlist: the single Store package family allowed to connect.
-// The final package family name is not decided yet; keep it a configuration constant.
+// CMake derives the production value from the reviewed Windows Store catalogue.
+// The fallback permits standalone consumers of this Qt-free protocol header;
+// it must remain equal to the Dreamscapes entry in that catalogue.
 #ifndef SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY
-#define SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY "iisacc.Dreamscapes_PENDING"
+#define SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY "iisacc.com.iisaccDreamscapes_y6p2zgw9ndvp8"
 #endif
 inline constexpr const char *WindowsStorePackageFamilyName = SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY;
 

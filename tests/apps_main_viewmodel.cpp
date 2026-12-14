@@ -58,6 +58,27 @@ int main() {
     }
 
     {
+        AppsMainViewModel store;
+        auto storeCatalogue = catalogue;
+        storeCatalogue.products[0].action = "View in Microsoft Store";
+        storeCatalogue.products[0].storeDistribution = true;
+        (void)store.execute(storeCatalogue);
+        check(store.detailStatus.get() == "Available in Microsoft Store" &&
+              store.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::install,
+              "a Store offer explains the external acquisition step");
+        (void)store.execute({.kind = Command::Kind::operation, .text = "Finish in Store", .id = "dreamscapes", .phase = Phase::storeOpened});
+        check(store.detailStatus.get() == "Store opened" &&
+              store.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::refresh,
+              "opening Store never reports the package as installed");
+        storeCatalogue.products[0].installed = true;
+        storeCatalogue.products[0].action = "Open";
+        (void)store.execute(storeCatalogue);
+        check(store.actionText.get() == "Open" && !store.uninstallVisible.get() &&
+              store.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::open,
+              "an observed Store package opens but never enters the macOS removal path");
+    }
+
+    {
         AppsMainViewModel removal;
         (void)removal.execute(catalogue);
         check(!removal.uninstallVisible.get(), "an uninstalled app has no remove action");

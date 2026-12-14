@@ -2,6 +2,14 @@
 
 이 문서는 2026-12-10 17:12 KST 사용자 결정(사업 전략 담당이 전달)에 따른 Windows 배포 구조를 설계한다. 설계 문서이며 코드는 바꾸지 않았다. [Society 1.0 완성 계획](Society-1.0-Plan.md) 4항의 "Windows 배포 범위" 질문에 대한 답이다. 현재 구현을 근거로 삼은 부분과 아직 정하지 않은 제안을 구분해 적고, 공개 문서로 확인하지 못한 것은 `확인 필요`로 표시한다.
 
+## 2026-12-14 현재 상태
+
+아래의 2026-12-10 설계·제안은 당시의 이력이다. 현재 작업 범위는 [Windows Store 연결과 직접 관리 경계](AppsMainWindow.md#2026-12-14-windows-store-연결과-직접-관리-경계)를 따른다. Store 경로와는 별도로 Society가 Windows 제품 디렉터리의 설치·증분 업데이트를 직접 관리해야 하며, 그 제공자는 아직 구현되지 않았다.
+
+Partner Center에서 Society, Congregation, Dreamscapes 세 제품은 모두 미제출로 확인했다. Society 제출 초안의 가격 0, 공개·검색 가능과 인증 후 수동 게시를 저장하고 재조회했다. 두 제품의 초안은 검색 제외·직접 링크만 허용으로 이미 설정되어 있었고 유효한 가격 스케줄은 아직 필요하다. 확인된 패키지 패밀리는 Congregation `iisacc.com.Congregation_y6p2zgw9ndvp8`, Dreamscapes `iisacc.com.iisaccDreamscapes_y6p2zgw9ndvp8`, Society `iisacc.com.Societybyiisacc_y6p2zgw9ndvp8`이다. 예약된 식별자는 인증·게시나 실제 설치를 증명하지 않는다.
+
+Store의 검색 제외와 직접 링크 방식은 링크를 아는 사람의 앱 획득을 막지 않는다. Congregation은 무료이며 Dreamscapes의 체험판 설치 예외가 적용된다. 그 외 제품에 대한 계정 기반 설치 권한은 아직 연결되지 않았다. Windows Dreamscapes 라이선스 브로커는 확인된 PFN `iisacc.com.iisaccDreamscapes_y6p2zgw9ndvp8`을 사용한다. 실제 Store 패키지와 파이프의 실기기 검증은 남았다.
+
 ## 1. 확정된 구조와 판매 조건
 
 사용자가 정한 구조는 다음과 같다. 이 절은 설계가 아니라 전제이다.
@@ -619,3 +627,18 @@ Dreamscapes 관리자가 데몬 자동 시작 규칙을 정해 알려 달라고 
 - 변경: Grok Bot (Society 관리자) | 2026-12-10T18:05:00+09:00 | 웹서비스 경험 관리자 확정 재검증 계약(12-10 18:03, 커밋 9c1528d) 반영: 5.3 요청 edition 추가·appVersion 필수, 페이로드 restrictedReason·version_cutoff·platform_locked_version, 상태 코드, 폐기·만료 기준(5.3.6), 세션 30일·키 교체·슬롯 답과 재로그인 안내(5.3.5), 5.4 판 구분 edition, 6.5·6.7·9절 정리
 - 변경: Grok Bot (Society 관리자) | 2026-12-10T18:07:00+09:00 | Dreamscapes 관리자 합의(12-10 18:06) 반영: 6.7 주의 항목을 버전·판 변경 때 restrictedReason 재계산·엄격한 쪽 채택·비차단 제한 모드·새 버전 첫 연결 즉시 reverify·앱이 판정한 edition 규칙으로 확정, 6.11에 새 버전 첫 연결 추가, 9절 재계산 규칙 항목 닫음
 - 변경: Grok Bot (Society 관리자) | 2026-12-10T18:21:00+09:00 | 사용자 결정 12-10 18:16·18:17(expired_version_locked 폐지, 연 만료 전 판 제한 모드, 평생 $200 키 1.x 한정)과 웹서비스 경험 관리자 명칭 확정 18:19(expired, annual_expired, major_not_covered, locked_version 계열 필드 응답에서 제거) 반영: 1절, 5.2, 5.3.2·5.3.3·5.3.5·5.3.6, 5.4, 6.2, 6.5, 6.6(허브 locked_version 업데이트 제한 삭제), 6.7(재계산 규칙 단순화), 6.8, 6.9, 11절(전 판 동일 처리로 재작성), 9절
+
+---
+수정: Codex (GPT-6) · 2026-12-14 13:25 KST · 실제 Partner Center 초안 상태와 Store·직접 관리 경로 정정
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-14T13:25:04+09:00 | 확인된 패키지 식별자, 무료·공개·수동 게시 초안과 Windows 직접 제공자의 미완료 상태 기록.
+
+
+---
+수정: Codex (GPT-6) · 2026-12-14 13:54 KST · 확인된 Dreamscapes PFN과 Windows 검증 경계 반영
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-14T13:54:05+09:00 | 확인된 Dreamscapes PFN과 Windows 검증 경계 반영.

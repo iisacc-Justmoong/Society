@@ -16,7 +16,7 @@
 
 namespace society::license {
 
-// WindowsStorePackageFamilyName lives in LicenseBrokerProtocol.h (still PENDING).
+// WindowsStorePackageFamilyName lives in LicenseBrokerProtocol.h.
 inline constexpr const char *VerifyPath = "/api/account/license/verify";
 inline constexpr const char *VerifyType = "IISACC-LICENSE-VERIFY";
 

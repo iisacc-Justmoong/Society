@@ -77,7 +77,7 @@
       "document_id": "urn:iisacc:document:9828f1e89315f112f48b64792064bacc2b35e817f2de39a2418bc3edda3376a0",
       "source": "docs/AppsMainWindow.md",
       "agent_json": "docs/AppsMainWindow.agent.json",
-      "source_sha256": "fbe42e28aed777b3ec1977220c19988cb8be18403dd1b45113c6547eee742133",
+      "source_sha256": "8fed7b1b1f450603e0ea5c00ad115a192e4fc66f7265f7f299586c337117410b",
       "role": "guide"
     },
     {
@@ -322,7 +322,7 @@
       "document_id": "urn:iisacc:document:eed96e5f4f1e4f059e3335c3c5d956b1f3c8ebc3885350633576c3a1d163e7d8",
       "source": "docs/NativeApps.md",
       "agent_json": "docs/NativeApps.agent.json",
-      "source_sha256": "bfdcea4e452f72b6ff6e96f24aac119ad6e4dc87378ec126740823d1ec6e8b22",
+      "source_sha256": "8316cf24bfaee33592180d5d50f413a4a9f2902ae55bc6f33d53aa1dffea43df",
       "role": "guide"
     },
     {
@@ -539,14 +539,14 @@
       "document_id": "urn:iisacc:document:621eeec4c9a6a861346b1acc9f30165634a19bb60c6589f94d8712508fef7c87",
       "source": "docs/Society-1.0-Plan.md",
       "agent_json": "docs/Society-1.0-Plan.agent.json",
-      "source_sha256": "5c81a7d5516e056a1ac8e8e496d7069de68fb4b871bef6588fa68acbf2fe84f1",
+      "source_sha256": "f2b1d5538d9654e434144843db089bd09f49b68997819ced043e88fc349e1e73",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:fc8522309ea0efc71de83ac9ca9f27d7d1202cca4ddc14b02472e15eb701ca26",
       "source": "docs/Society-Windows-Distribution-Licensing.md",
       "agent_json": "docs/Society-Windows-Distribution-Licensing.agent.json",
-      "source_sha256": "c89a87be3f7afecd17f3485986fa4229336f6ae589acde2909dd4fd0c86c7a57",
+      "source_sha256": "f6cc4cb69c3dc218e452afd730da56b65af43354e56e616beca240352346c05b",
       "role": "guide"
     },
     {

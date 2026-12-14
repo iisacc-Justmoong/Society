@@ -22,6 +22,9 @@ struct AppsMainProduct final {
     bool chooseReleaseSource = false;
     // Installed products retain Open and expose source selection separately.
     bool canChooseReleaseSource = false;
+    // Store installations are observed and activated by Windows; they are
+    // never targets for Society's direct directory update or removal worker.
+    bool storeDistribution = false;
     friend bool operator==(const AppsMainProduct &, const AppsMainProduct &) = default;
 };
 

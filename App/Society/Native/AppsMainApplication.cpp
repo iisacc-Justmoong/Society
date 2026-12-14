@@ -53,6 +53,7 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDateTime>
+#include <QDesktopServices>
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
@@ -225,6 +226,12 @@ bool openTarget(const QUrl &url) {
         return false;
 #endif
     }
+#if defined(Q_OS_WIN)
+    // iiGUI intentionally limits its general external-URL API to web, mail
+    // and account links. Only the validated Store catalogue can supply this
+    // separate Windows protocol, whose ID is checked before this boundary.
+    if (url.scheme() == QLatin1String("ms-windows-store")) return QDesktopServices::openUrl(url);
+#endif
     return bool(ii::gui::open_external_url(url.toString(QUrl::FullyEncoded).toStdString()));
 }
 
@@ -248,10 +255,10 @@ void observeCatalogue(EnvironmentAppsModel &catalogue, AppsCatalogueInput &input
         }
         const auto release = catalogue.installRelease(id);
         if (!release.isEmpty()) input.minimumVersions.insert(id, release.value("minimumSystemVersion").toString());
-        else if (!row.value("installed").toBool() && row.value("actionEnabled").toBool()) {
-            // The main Apps window only advertises channels it can install
-            // itself; published Store links remain unavailable here until a
-            // native Store installation provider exists.
+        else if (!row.value("installed").toBool() && row.value("actionEnabled").toBool() &&
+                 !row.value("storeInstallAvailable").toBool()) {
+            // Do not advertise an ordinary download as a managed install. A
+            // Store offer is an explicit separate action and needs observation.
             row.insert("actionEnabled", false);
             entry = row;
         }
@@ -1360,14 +1367,21 @@ int runSocietyAppsMain(int argc, char **argv) {
         }
         if (effect.kind == Effect::Kind::open) {
             if (effect.productId == "society") return;
-            const auto path = current.value("path").toString();
-            if (!current.value("installed").toBool() || path.isEmpty() || !openTarget(QUrl::fromLocalFile(path)))
+            if (!current.value("installed").toBool() || !catalogue.open(id))
                 (void)scope->backend_0.execute({.kind = Command::Kind::operation, .text = "The app could not be opened.",
                                                .id = effect.productId, .phase = AppsInstallPhase::openFailed});
             return;
         }
         if (current.value("installed").toBool() ||
             (!current.value("actionEnabled").toBool() && !(effect.productId == "dreamscapes" && input.dreamscapesUsesUserSource))) { publish(); return; }
+        if (current.value("storeInstallAvailable").toBool()) {
+            const bool opened = catalogue.open(id);
+            (void)scope->backend_0.execute({.kind = Command::Kind::operation,
+                .text = opened ? "Finish installing the app in Microsoft Store, then return to Society."
+                               : "Microsoft Store could not be opened.",
+                .id = effect.productId, .phase = opened ? AppsInstallPhase::storeOpened : AppsInstallPhase::failed});
+            return;
+        }
         auto release = catalogue.installRelease(id);
 #if defined(SOCIETY_NATIVE_UPDATES) && defined(Q_OS_MACOS)
         if (effect.productId == "dreamscapes") {

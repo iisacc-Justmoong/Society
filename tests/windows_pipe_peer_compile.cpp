@@ -12,12 +12,12 @@ int main() {
     // An unpackaged test process has no Store identity, so the license allowlist rejects it.
     if (!society::peer::processPackageFamilyName(0).empty()) return 1;
     if (!society::peer::processPackageFamilyName(GetCurrentProcessId()).empty()) return 1;
-    if (society::peer::allowedLicensePeer(nullptr, L"iisacc.Dreamscapes_PENDING")) return 1;
+    if (society::peer::allowedLicensePeer(nullptr, L"iisacc.com.iisaccDreamscapes_y6p2zgw9ndvp8")) return 1;
     // SOC-4 named-pipe broker: per-user name from the token SID; Store allowlist fails closed.
     namespace lb = society::license::broker;
     const auto sid=lb::currentUserSid();
     if (sid.rfind(L"S-1-",0)!=0 || lb::currentUserPipeName()!=lb::windowsPipeName(sid) || lb::currentUserPipeName().empty()) return 5;
-    if (!lb::packageFamilyPending() || lb::allowedPackageFamily()!=L"iisacc.Dreamscapes_PENDING") return 6;
+    if (lb::packageFamilyPending() || lb::allowedPackageFamily()!=L"iisacc.com.iisaccDreamscapes_y6p2zgw9ndvp8") return 6;
     if (lb::licensePeerAllowed(nullptr) || lb::licensePeerAllowed(INVALID_HANDLE_VALUE)) return 7;
     const auto name=std::wstring(L"\\\\.\\pipe\\society-peer-test-")+
         std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64());

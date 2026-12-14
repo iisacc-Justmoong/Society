@@ -484,3 +484,32 @@ macOS arm64에서 Society 전체 빌드, 관련 CTest 12건(준비·정리 포�
 ## 작성·변경 기록
 
 - 변경: Codex | 2026-12-12T15:52:17+09:00 | Society 0.1.10 운영 배포와 Dreamscapes 0.3.3 실제 갱신 결과 기록.
+
+## 2026-12-14 Windows Store 연결과 직접 관리 경계
+
+Windows Apps 창은 앱에 포함된 배포 리소스 `resources/distribution/windows-store.json`의 Store ID와 Partner Center에서 확인한 패키지 패밀리 이름을 사용한다. 카탈로그의 `requiredPublishedProducts`에 지정된 Congregation·Dreamscapes가 모두 `published: true`이기 전에는 어느 제품도 Store 설치 동작을 표시하지 않는다. 운영자가 두 제품의 인증과 게시를 확인하기 전에는 이 값을 바꾸지 않는다. 기본 리소스의 두 값은 모두 `false`이다.
+
+게시 조건을 만족한 항목 중 Congregation의 무료 설치와 Dreamscapes의 앱 내 체험판 설치는 `View in Microsoft Store`를 통해 검증된 제품 ID의 `ms-windows-store://pdp/?productid=` 페이지를 연다. Store 페이지를 연 직후에는 설치 완료로 표시하지 않는다. Society 창이 다시 활성화되거나 사용자가 다시 확인할 때 현재 Windows 사용자의 패키지 패밀리를 조회하고, 실제 설치가 관찰되면 Installed로 바꾼다. 한 패키지 패밀리의 실행 대상이 하나로 식별되는 경우에만 Open을 제공한다. 조회 실패와 실행 대상이 여러 개인 경우에는 설치 또는 실행 동작을 허용하지 않는다. 이미 설치된 패키지는 Store 게시 여부와 무관하게 관찰할 수 있다. 그 외의 계정 권한이 필요한 제품은 설치 권한 계약이 연결될 때까지 Store 설치를 제공하지 않는다.
+
+Store 패키지는 Society의 직접 관리 업데이트·제거 대상으로 취급하지 않는다. [Microsoft의 MSIX 실행 구조](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes)에 따르면 패키지 설치 파일은 운영체제가 읽기 전용으로 보호한다. 별도의 Windows 직접 관리 제공자는 제품 디렉터리 전체의 인증된 이미지와 기준별 증분, 게시자·제품·버전 검증, 모든 실행 구성요소의 잠금·정상 종료, 영속 복구·교체와 검증 후 자동 재실행을 충족해야 한다. iiUpdateManager에는 Windows 제품 이미지 형식의 코드가 추가되었지만 실제 Windows 실행으로 확인하지 않았다. Windows 수명 잠금·교체 작업자와 Society 직접 관리 제공자는 아직 없다. Store판 Society 자체에 불변의 직접 증분 규칙을 어떻게 충족할지도 미해결이다. Store 패키지에 쓰거나 설치기 재실행으로 대체하지 않는다.
+
+2026-12-14 Partner Center에서 Society, Congregation, Dreamscapes가 모두 미제출임을 확인했다. Society 제출 초안은 기준 가격 0, 공개 대상·검색 가능, 인증 후 수동 게시로 저장하고 재조회했다. Congregation과 Dreamscapes 초안은 공개 대상이되 검색에서 제외하고 직접 링크로만 획득하도록 이미 설정되어 있었다. 직접 링크만 허용하는 설정은 링크 소유자의 다운로드를 제한하는 보안 수단이 아니다. 두 제품의 가격 스케줄은 유효한 가격 설정이 필요하다고 표시되었다. 실제 제출·인증·게시와 Windows x64 노트북의 Store 페이지, 패키지 관찰·실행 및 운영 라이선스는 검증하지 않았다. Dreamscapes 로컬 라이선스 브로커의 허용 PFN은 확인된 `iisacc.com.iisaccDreamscapes_y6p2zgw9ndvp8`이며 Store 카탈로그에서 빌드 값으로 도출한다. 실제 Windows 파이프 연결은 검증하지 않았다.
+
+macOS arm64 `build/`의 전체 빌드가 성공했다. Store·Apps·설치·업데이트 회귀는 준비·정리 포함 각각 17건과 11건이 통과했다. Windows Store 네이티브 어댑터 단독 소스는 MinGW x86-64에서 경고를 오류로 취급한 문법 검사와 DLL 컴파일·링크를 통과했으며 실제 Windows 실행이나 전체 Windows 앱 빌드는 하지 않았다.
+
+---
+수정: Codex (GPT-6) · 2026-12-14 13:25 KST · Store 초안, 공동 게시 조건, 관찰 연결과 Windows 직접 관리 미완료 범위 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-14T13:25:04+09:00 | Partner Center 확인 및 초안 설정, Store 관찰 경로, 회귀 결과와 직접 증분 제공자의 남은 조건을 기록.
+
+
+추가 작업에서는 Windows 제품 이미지 코드와 서버의 제품 디렉터리 채널을 준비했으나, 직접 설치·실행 잠금·영속 복구·게시자 검증·자동 재실행의 연결은 미완료이다. 추가 변경 후 Society 전체 빌드는 사용자 요청으로 중단되었고 Windows 전체 빌드와 실행 시험은 하지 않았다.
+
+---
+수정: Codex (GPT-6) · 2026-12-14 13:54 KST · Windows 인계용 PFN과 미완료 제품 이미지 범위 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-14T13:54:05+09:00 | Windows 인계용 PFN과 미완료 제품 이미지 범위 기록.

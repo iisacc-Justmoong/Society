@@ -533,6 +533,18 @@ private slots:
         auto application=input;application.insert("deltaFormat","iiapp1");
         QCOMPARE(request(account.localLicenseBrokerPath(),application).value("result").toObject().value("status").toString(),QString("release_unavailable"));
         QCOMPARE(server.updateRequests.last().value("deltaFormat").toString(),QString("iiapp1"));
+        auto bundle=input;bundle.insert("platformKey","windows-x64");bundle.insert("deltaFormat","iibundle1");
+        QCOMPARE(request(account.localLicenseBrokerPath(),bundle).value("result").toObject().value("status").toString(),QString("release_unavailable"));
+        QCOMPARE(server.updateRequests.last().value("deltaFormat").toString(),QString("iibundle1"));
+        QCOMPARE(server.updateRequests.last().value("releaseChannel").toString(),QString("bundle"));
+        auto mismatch=bundle;mismatch.insert("releaseChannel","package");
+        QCOMPARE(request(account.localLicenseBrokerPath(),mismatch).value("code").toString(),QString("invalid_update_delta"));
+        mismatch=bundle;mismatch.insert("releaseChannel",true);
+        QCOMPARE(request(account.localLicenseBrokerPath(),mismatch).value("code").toString(),QString("invalid_update_delta"));
+        auto check=input;check.insert("action","check");check.remove("deltaFrom");check.remove("deltaFormat");
+        check.insert("releaseChannel","bundle");
+        QCOMPARE(request(account.localLicenseBrokerPath(),check).value("result").toObject().value("status").toString(),QString("release_unavailable"));
+        QCOMPARE(server.updateRequests.last().value("releaseChannel").toString(),QString("bundle"));
         auto invalid=input;invalid.insert("deltaFormat","unknown");
         QCOMPARE(request(account.localLicenseBrokerPath(),invalid).value("code").toString(),QString("invalid_update_delta"));
         invalid=input;invalid.remove("deltaFormat");
@@ -541,7 +553,7 @@ private slots:
         QCOMPARE(request(account.localLicenseBrokerPath(),invalid).value("code").toString(),QString("invalid_update_delta"));
         invalid=input;invalid.insert("action","check");
         QCOMPARE(request(account.localLicenseBrokerPath(),invalid).value("code").toString(),QString("invalid_update_delta"));
-        QCOMPARE(server.updateRequests.size(),2);
+        QCOMPARE(server.updateRequests.size(),4);
     }
     void rejectsSharedDirectory() {
         QTemporaryDir dir(QStringLiteral(SOCIETY_TEST_RESOURCES)+"/shared-broker-XXXXXX");QVERIFY(dir.isValid());

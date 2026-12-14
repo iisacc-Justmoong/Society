@@ -1,14 +1,19 @@
 {
   "schema": 1,
+  "requiredPublishedProducts": ["congregation", "dreamscapes"],
   "products": [
     {
       "id": "dreamscapes",
       "url": "https://apps.microsoft.com/detail/9NXV9RQDVLQ5",
+      "packageFamilyName": "iisacc.com.iisaccDreamscapes_y6p2zgw9ndvp8",
+      "installationAccess": "trial",
       "published": false
     },
     {
       "id": "congregation",
       "url": "https://apps.microsoft.com/detail/9N5QVRW92QQT",
+      "packageFamilyName": "iisacc.com.Congregation_y6p2zgw9ndvp8",
+      "installationAccess": "free",
       "published": false
     }
   ]

@@ -395,11 +395,37 @@ set(society_account_sources App/Society/Account/AccountController.cpp App/Societ
 # SOC-4: license re-verification verifies Ed25519 JWS with OpenSSL (already required by iiAccountManager).
 # Every target that compiles the account sources links OpenSSL::Crypto once all targets exist.
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
-set(SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY "iisacc.Dreamscapes_PENDING" CACHE STRING
-    "Verified Dreamscapes Store package family for the Windows license broker")
-if(NOT SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY MATCHES "^[A-Za-z0-9._-]+$")
-    message(FATAL_ERROR "Dreamscapes Store package family contains invalid characters")
+# The Store catalogue is the reviewed source of the package identity.  A
+# license broker built with a different family would either reject the real
+# client or trust an unintended package, so do not accept an arbitrary override.
+set(_society_store_catalogue "${CMAKE_CURRENT_SOURCE_DIR}/resources/distribution/windows-store.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_society_store_catalogue}")
+file(READ "${_society_store_catalogue}" _society_store_json)
+string(JSON _society_store_count LENGTH "${_society_store_json}" products)
+set(_society_dreamscapes_family "")
+if(_society_store_count GREATER 0)
+    math(EXPR _society_store_last "${_society_store_count} - 1")
+    foreach(_society_store_index RANGE 0 ${_society_store_last})
+        string(JSON _society_store_id GET "${_society_store_json}" products ${_society_store_index} id)
+        if(_society_store_id STREQUAL "dreamscapes")
+            if(NOT _society_dreamscapes_family STREQUAL "")
+                message(FATAL_ERROR "Dreamscapes occurs more than once in the Store catalogue")
+            endif()
+            string(JSON _society_dreamscapes_family GET "${_society_store_json}" products ${_society_store_index} packageFamilyName)
+        endif()
+    endforeach()
 endif()
+if(NOT _society_dreamscapes_family MATCHES "^[A-Za-z0-9.-]+_[a-z0-9]+$")
+    message(FATAL_ERROR "The Store catalogue does not contain a valid Dreamscapes package family")
+endif()
+if(DEFINED SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY AND
+   NOT SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY STREQUAL "iisacc.Dreamscapes_PENDING" AND
+   NOT SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY STREQUAL _society_dreamscapes_family)
+    message(FATAL_ERROR "The cached Dreamscapes package family disagrees with the Store catalogue")
+endif()
+# Migrate the old placeholder in existing build trees as well as fresh builds.
+set(SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY "${_society_dreamscapes_family}" CACHE STRING
+    "Dreamscapes Store package family, derived from the reviewed distribution catalogue" FORCE)
 function(society_link_license_verification)
     get_property(_society_targets DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" PROPERTY BUILDSYSTEM_TARGETS)
     foreach(_society_target IN LISTS _society_targets)
@@ -532,9 +558,14 @@ if(NOT CMAKE_CROSSCOMPILING)
             COMPILE_DEFINITIONS "SOCIETY_MODEL_MERGE_EXECUTABLE=\"${SOCIETY_MODEL_MERGE_EXECUTABLE}\"")
     endif()
 endif()
-set(society_environment_sources App/Society/Environment/EnvironmentAppsModel.cpp App/Society/Environment/EnvironmentAppsModel.h)
+set(society_environment_sources App/Society/Environment/EnvironmentAppsModel.cpp App/Society/Environment/EnvironmentAppsModel.h
+    App/Society/Environment/WindowsStoreProvider.cpp App/Society/Environment/WindowsStoreProvider.h
+    App/Society/Environment/WindowsStoreNative.cpp App/Society/Environment/WindowsStoreNative.h)
 # Distribution data stays in resources/ and is embedded for each consumer.
 function(society_add_distribution_catalogs target)
+    if(WIN32)
+        target_link_libraries(${target} PRIVATE ole32 uuid)
+    endif()
     qt_add_resources(${target} ${target}_DistributionCatalogs PREFIX "/iisacc/distribution"
         BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/distribution"
         FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/distribution/windows-store.json"
@@ -3012,6 +3043,8 @@ cmake_language(DEFER CALL product_single_app Society "bin")
 
 if(WIN32 AND BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     add_executable(SocietyWindowsPipePeerTests tests/windows_pipe_peer_compile.cpp)
+    target_compile_definitions(SocietyWindowsPipePeerTests PRIVATE
+        SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY="${SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY}")
     target_link_libraries(SocietyWindowsPipePeerTests PRIVATE advapi32)
     add_test(NAME Society.WindowsPipePeer COMMAND SocietyWindowsPipePeerTests)
 endif()
@@ -3021,6 +3054,8 @@ endif()
 if(BUILD_TESTING)
     add_executable(SocietyLicenseBrokerProtocolTests tests/license_broker_protocol.cpp)
     target_compile_features(SocietyLicenseBrokerProtocolTests PRIVATE cxx_std_23)
+    target_compile_definitions(SocietyLicenseBrokerProtocolTests PRIVATE
+        SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY="${SOCIETY_DREAMSCAPES_STORE_PACKAGE_FAMILY}")
     add_test(NAME Society.LicenseBrokerProtocol COMMAND SocietyLicenseBrokerProtocolTests)
 endif()
 

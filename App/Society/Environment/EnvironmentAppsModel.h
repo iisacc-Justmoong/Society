@@ -1,7 +1,9 @@
 #pragma once
+#include "WindowsStoreProvider.h"
 #include <QByteArray>
 #include <QHash>
 #include <QObject>
+#include <QSet>
 #include <QUrl>
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
@@ -28,6 +30,13 @@ public:
     EnvironmentAppsModel(const QByteArray &windowsDistribution, const QByteArray &macosDistribution,
                          DistributionPlatform platform, std::function<bool(const QUrl &)> openUrl,
                          std::function<QString(const QString &)> installedAppPath, QObject *parent = nullptr);
+    // The Store ports are injected for current-user package observations and
+    // activation. Their results are snapshots, not install or update grants.
+    EnvironmentAppsModel(const QByteArray &windowsDistribution, const QByteArray &macosDistribution,
+                         DistributionPlatform platform, std::function<bool(const QUrl &)> openUrl,
+                         std::function<QString(const QString &)> installedAppPath,
+                         std::function<WindowsStorePackage(const QString &)> observeStore,
+                         std::function<bool(const QString &)> activateStore, QObject *parent = nullptr);
     // Return the current device's observed catalogue snapshot.
     QVariantList apps() const { return m_apps; }
     // Refresh installation observations and available distribution actions.
@@ -63,9 +72,13 @@ private:
 
     QVariantList m_apps;
     QHash<QString, QUrl> m_storeLinks;
+    QHash<QString, QString> m_storeFamilies;
+    QSet<QString> m_storeInstallAccess;
     QHash<QString, MacOSRelease> m_macosReleases;
     QString m_trustedDeveloperTeam;
     DistributionPlatform m_platform = DistributionPlatform::Other;
     std::function<bool(const QUrl &)> m_openUrl;
     std::function<QString(const QString &)> m_installedAppPath;
+    std::function<WindowsStorePackage(const QString &)> m_observeStore;
+    std::function<bool(const QString &)> m_activateStore;
 };

@@ -55,8 +55,9 @@
 - 범위: Microsoft Store 상세 페이지 연결은 별도 스토어 배포 경로이다. 이 연결이나 스토어의 설치 관찰만으로 Society가 앱 설치·증분 업데이트를 직접 관리하는 [확정 계약](AppsMainWindow.md#society가-직접-관리하는-앱-설치와-업데이트)의 완료를 주장하지 않는다.
 - 앱 내 관리 완료 조건: Windows에도 Society가 설치와 앱 트리 증분 업데이트의 검증·적용·복구를 직접 관리하는 제공자가 필요하다. 스토어 연결 완료와 별도로 구현·검증한다.
 - 관련 파일: `App/Society/Environment/AppInstallController.*`, `App/Society/Native/AppsCatalogueProjection.*`, `App/Society/Native/AppsMainApplication.cpp`, `resources/distribution/windows-store.json`, `tests/tst_environment_distribution.cpp`, `tests/windows_pipe_peer_compile.cpp`.
-- 의존성: `published: true` 전환은 Microsoft Partner Center에서 Congregation·Dreamscapes 제출이 인증·게시된 뒤에만 한다. 현재 이름 예약만 끝난 상태이다. Windows 빌드·실행 검증은 결정 기록부 2026-12-08 10:02 KST 절(사용자 원문 "2. x64이다.")에 따라 사용자의 x64 랩탑에서 하며, MSIX 대상 아키텍처는 x64이다. 같은 절에 따라 Linux 빌드는 사용자가 만들고 있는 VM 앱에 설치한 Debian에서 하고, 패키지 형식 deb는 사용자 확정 전까지 잠정값이다. Windows 배포 범위는 2026-12-10 17:12 KST 사용자 결정으로 확정되었다. Society는 Microsoft Store에 무료·공개로 두고, Congregation·Dreamscapes 등 다른 iisacc 앱은 Store에서 비공개로 둔다. Society 앱 허브의 설치는 비공개 Store 앱의 설치로 이어지고 라이선스 보유를 요구하며, 검증은 Society 데스크톱 앱과 iisacc.com 웹서버의 통신으로 한다. 따라서 1.0의 Windows 범위는 허브의 Store 상세 연결·설치 관찰과 라이선스 판정이며, Society가 Windows 앱 트리를 직접 설치·증분 업데이트하는 제공자는 이 구조에 해당하지 않는다. 라이선스 검증은 Society 데몬이 iisacc.com과 비동기로 하며 앱 실행과 생성 작업은 검증 응답을 기다리지 않는다. 오프라인 유예는 마지막 검증 성공 뒤 7일이고 환불·폐기는 다음 검증 때 반영한다(2026-12-10 17:17~17:19 사용자 결정). Dreamscapes 30일 체험판은 앱 안에서 판정한다. 설계·공개 문서 확인·미확인 항목은 [Windows 배포와 라이선스 검증 설계](Society-Windows-Distribution-Licensing.md)에 있다. `[외부 필요: Store 제출·게시, 사용자 x64 랩탑 검증, 서버 accountAppAccess·Paddle 권한 필드, 첫 제출 대상 설정(공개·검색 제외) 사용자 결정]`
-- 순서: 12-17~12-21.
+- 의존성: `published: true` 전환은 Microsoft Partner Center에서 Congregation·Dreamscapes 제출이 인증·게시된 뒤에만 한다. 2026-12-14 Partner Center 확인 시 세 제품 모두 제출되지 않았다. Windows 빌드·실행 검증은 결정 기록부 2026-12-08 10:02 KST 절(사용자 원문 "2. x64이다.")에 따라 사용자의 x64 랩탑에서 하며, MSIX 대상 아키텍처는 x64이다. 같은 절에 따라 Linux 빌드는 사용자가 만들고 있는 VM 앱에 설치한 Debian에서 하고, 패키지 형식 deb는 사용자 확정 전까지 잠정값이다. Windows 배포 범위는 2026-12-10 17:12 KST 사용자 결정으로 확정되었다. Society는 Microsoft Store에 무료·공개로 두고, Congregation·Dreamscapes 등 다른 iisacc 앱은 Store에서 비공개로 둔다. Society 앱 허브의 설치는 비공개 Store 앱의 설치로 이어지고 라이선스 보유를 요구하며, 검증은 Society 데스크톱 앱과 iisacc.com 웹서버의 통신으로 한다. 2026-12-14 작업 지시에 따라 Store 상세 연결·설치 관찰과 별도로 Society가 Windows 제품 디렉터리의 설치와 증분 업데이트를 직접 관리하는 제공자를 구현해야 한다. Store 패키지와 직접 관리 설치는 서로 다른 배포 경로이다. 라이선스 검증은 Society 데몬이 iisacc.com과 비동기로 하며 앱 실행과 생성 작업은 검증 응답을 기다리지 않는다. 오프라인 유예는 마지막 검증 성공 뒤 7일이고 환불·폐기는 다음 검증 때 반영한다(2026-12-10 17:17~17:19 사용자 결정). Dreamscapes 30일 체험판은 앱 안에서 판정한다. 설계·공개 문서 확인·미확인 항목은 [Windows 배포와 라이선스 검증 설계](Society-Windows-Distribution-Licensing.md)에 있다. `[외부 필요: Store 제출·게시, 사용자 x64 랩탑 검증, 서버 accountAppAccess·Paddle 권한 필드, Windows 직접 관리 제공자]`
+- 순서: 12-14~12-18.
+- 진행(2026-12-14): 실제 Partner Center에서 세 제품의 미제출 상태와 패키지 식별자를 확인했다. Society 제출 초안은 기본 가격 0, 공개·검색 가능, 인증 후 수동 게시로 저장했고 Congregation·Dreamscapes 초안은 검색 제외·직접 링크로 관찰했다. 두 제품이 모두 인증·게시되기 전에는 Society 공개와 앱 허브의 Store 설치 동작을 전환하지 않는다. Apps 창의 Store 링크와 현재 사용자 패키지 관찰은 연결했으나 Windows 실기기 검증과 직접 설치·증분 업데이트 제공자는 미완료이다. 자세한 내용은 [Apps 메인 윈도우 계약](AppsMainWindow.md#2026-12-14-windows-store-연결과-직접-관리-경계)을 따른다.
 
 ## 5. Society 자체 업데이트 앱 트리 설치 작업자
 
@@ -118,3 +119,22 @@
 - 변경: Codex | 2026-12-10T07:46:41+09:00 | 앱 트리 적용·복구 진행과 남은 배포 조건 기록
 - 변경: Grok Bot (Society 관리자) | 2026-12-10T17:19:00+09:00 | 4항 Windows 배포 범위를 사용자 12-10 17:12 결정으로 확정하고 Windows 배포·라이선스 설계 문서 연결
 - 변경: Grok Bot (Society 관리자) | 2026-12-10T17:23:00+09:00 | 4항에 데몬 비동기 검증, 7일 오프라인 유예, 다음 검증 때 폐기, 앱 안 체험판 결정 반영
+
+---
+수정: Codex (GPT-6) · 2026-12-14 13:25 KST · Windows Store 초안과 직접 관리 제공자의 현재 범위 반영
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-14T13:25:04+09:00 | 공동 게시 조건, Store 초안 설정, 앱 허브 연결과 미완료 직접 관리 경로를 기록.
+
+
+## 2026-12-14 Windows 작업 인계
+
+브로커의 Dreamscapes PFN을 실제 Store 값으로 반영하고 Windows 제품 디렉터리 이미지와 서버 채널의 일부를 작성했다. 직접 설치 제공자, 게시자 신뢰, 실행 잠금과 독립 작업자, 복구 및 자동 재실행은 미완료이며 Windows 전체 빌드·시험은 하지 않았다. Congregation과 Dreamscapes가 인증·게시되기 전까지 Store 게시 전환을 하지 않는다.
+
+---
+수정: Codex (GPT-6) · 2026-12-14 13:54 KST · Windows 인계용 진행과 남은 검증 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-14T13:54:05+09:00 | Windows 인계용 진행과 남은 검증 기록.

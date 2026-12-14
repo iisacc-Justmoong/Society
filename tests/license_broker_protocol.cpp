@@ -41,7 +41,7 @@ int main() {
     check(windowsPipeName(L"S-1-5-21-100-200-300-1001") == L"iisacc-society-ipc-v1-S-1-5-21-100-200-300-1001-broker", "pipe name");
     check(windowsPipeName(L"").empty() && windowsPipeName(L"S-1").empty(), "short SID rejected");
     check(windowsPipeName(L"S-1-5\\..\\x").empty() && windowsPipeName(L"X-1-5-21").empty(), "malformed SID rejected");
-    check(std::string(WindowsStorePackageFamilyName) == "iisacc.Dreamscapes_PENDING", "Store family stays PENDING");
+    check(std::string(WindowsStorePackageFamilyName) == "iisacc.com.iisaccDreamscapes_y6p2zgw9ndvp8", "verified Dreamscapes Store family");
     check(widen("abc") == L"abc", "ascii widen");
     if (!failures) std::puts("license broker protocol: ok");
     return failures ? 1 : 0;
