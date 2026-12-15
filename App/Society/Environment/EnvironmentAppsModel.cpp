@@ -37,6 +37,25 @@ QHash<QString, QUrl> storeLinks(const QByteArray &data)
 {
     const auto root = QJsonDocument::fromJson(data).object();
     if (root.value(QStringLiteral("schema")).toInt() != 1 || !root.value(QStringLiteral("products")).isArray()) return {};
+    // The release-controlled gate requires every named product to have one
+    // explicitly published entry. A partial publication cannot enable either
+    // Store route. Package observation remains independent of this gate.
+    const auto required = root.value(QStringLiteral("requiredPublishedProducts"));
+    if (!required.isArray() || required.toArray().isEmpty()) return {};
+    QSet<QString> gate;
+    for (const auto &entry : required.toArray()) {
+        const auto id = entry.toString();
+        if (id.isEmpty() || gate.contains(id)) return {};
+        gate.insert(id);
+        int matches = 0;
+        for (const auto &value : root.value(QStringLiteral("products")).toArray()) {
+            const auto item = value.toObject();
+            if (item.value(QStringLiteral("id")).toString() != id) continue;
+            ++matches;
+            if (!item.value(QStringLiteral("published")).isBool() || !item.value(QStringLiteral("published")).toBool()) return {};
+        }
+        if (matches != 1) return {};
+    }
     const QRegularExpression pathPattern(QStringLiteral("^/detail/[A-Z0-9]{12}$"));
     QHash<QString, QUrl> links;
     for (const auto &value : root.value(QStringLiteral("products")).toArray()) {
@@ -48,9 +67,52 @@ QHash<QString, QUrl> storeLinks(const QByteArray &data)
             || url.host() != QStringLiteral("apps.microsoft.com") || url.port() != -1
             || !url.userInfo().isEmpty() || url.hasQuery() || url.hasFragment()
             || !pathPattern.match(url.path()).hasMatch() || links.contains(id)) continue;
-        links.insert(id, url);
+        // Launch the native Store product details page, using only the Store
+        // ID extracted from the validated, release-controlled HTTPS address.
+        links.insert(id, QUrl(QStringLiteral("ms-windows-store://pdp/?productid=") + url.path().section('/', -1)));
     }
     return links;
+}
+
+// Package identity is independent of publication: a test or earlier package
+// can already be installed even when its Store listing is unavailable.
+QHash<QString, QString> storeFamilies(const QByteArray &data)
+{
+    const auto root = QJsonDocument::fromJson(data).object();
+    if (root.value(QStringLiteral("schema")).toInt() != 1 || !root.value(QStringLiteral("products")).isArray()) return {};
+    const QRegularExpression idPattern(QStringLiteral("^[a-z][a-z0-9-]{0,63}$"));
+    const QRegularExpression familyPattern(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9.-]{2,49}_[a-z0-9]{13}$"));
+    QHash<QString, QString> families;
+    QSet<QString> duplicates;
+    for (const auto &value : root.value(QStringLiteral("products")).toArray()) {
+        const auto item = value.toObject();
+        const auto id = item.value(QStringLiteral("id")).toString();
+        const auto family = item.value(QStringLiteral("packageFamilyName")).toString();
+        if (!idPattern.match(id).hasMatch() || !familyPattern.match(family).hasMatch() || duplicates.contains(id)) continue;
+        if (families.contains(id)) { families.remove(id); duplicates.insert(id); continue; }
+        families.insert(id, family);
+    }
+    return families;
+}
+
+// Only explicit free or trial acquisition is supported before an
+// account-authorized Store acquisition contract exists. Unknown products fail
+// closed; a Store link is not evidence of a license or trial entitlement.
+QSet<QString> storeInstallAccess(const QByteArray &data)
+{
+    const auto root = QJsonDocument::fromJson(data).object();
+    if (root.value(QStringLiteral("schema")).toInt() != 1 || !root.value(QStringLiteral("products")).isArray()) return {};
+    QSet<QString> result, seen, duplicates;
+    for (const auto &value : root.value(QStringLiteral("products")).toArray()) {
+        const auto item = value.toObject();
+        const auto id = item.value(QStringLiteral("id")).toString();
+        if (id.isEmpty() || duplicates.contains(id)) continue;
+        if (seen.contains(id)) { result.remove(id); duplicates.insert(id); continue; }
+        seen.insert(id);
+        const auto access = item.value(QStringLiteral("installationAccess")).toString();
+        if (access == QLatin1String("free") || access == QLatin1String("trial")) result.insert(id);
+    }
+    return result;
 }
 
 // Detect only unambiguous, locally installed products. Generic product names
@@ -165,9 +227,20 @@ EnvironmentAppsModel::EnvironmentAppsModel(const QByteArray &distribution, bool 
 EnvironmentAppsModel::EnvironmentAppsModel(const QByteArray &windowsDistribution, const QByteArray &macosDistribution,
                                            DistributionPlatform platform, std::function<bool(const QUrl &)> openUrl,
                                            std::function<QString(const QString &)> appPath, QObject *parent)
-    : QObject(parent), m_storeLinks(storeLinks(windowsDistribution)), m_macosReleases(macosReleases(macosDistribution)),
+    : EnvironmentAppsModel(windowsDistribution, macosDistribution, platform, std::move(openUrl), std::move(appPath),
+                           observeWindowsStorePackage, activateWindowsStorePackage, parent) {}
+
+EnvironmentAppsModel::EnvironmentAppsModel(const QByteArray &windowsDistribution, const QByteArray &macosDistribution,
+                                           DistributionPlatform platform, std::function<bool(const QUrl &)> openUrl,
+                                           std::function<QString(const QString &)> appPath,
+                                           std::function<WindowsStorePackage(const QString &)> observeStore,
+                                           std::function<bool(const QString &)> activateStore, QObject *parent)
+    : QObject(parent), m_storeLinks(storeLinks(windowsDistribution)), m_storeFamilies(storeFamilies(windowsDistribution)),
+      m_storeInstallAccess(storeInstallAccess(windowsDistribution)),
+      m_macosReleases(macosReleases(macosDistribution)),
       m_trustedDeveloperTeam(QJsonDocument::fromJson(macosDistribution).object().value(QStringLiteral("developerTeam")).toString()),
-      m_platform(platform), m_openUrl(std::move(openUrl)), m_installedAppPath(std::move(appPath))
+      m_platform(platform), m_openUrl(std::move(openUrl)), m_installedAppPath(std::move(appPath)),
+      m_observeStore(std::move(observeStore)), m_activateStore(std::move(activateStore))
 {
     refresh();
 }
@@ -195,13 +268,20 @@ void EnvironmentAppsModel::refresh()
         if (m_platform != DistributionPlatform::WindowsStore && m_installedAppPath
             && (id == QStringLiteral("dreamscapes") || id == QStringLiteral("congregation")))
             path = m_installedAppPath(name);
-        const bool installed = i == 0 || !path.isEmpty();
-        const bool storeAvailable = m_platform == DistributionPlatform::WindowsStore && m_storeLinks.contains(id);
+        const bool windows = m_platform == DistributionPlatform::WindowsStore;
+        const auto family = windows ? m_storeFamilies.value(id) : QString{};
+        const auto observation = !family.isEmpty() && m_observeStore ? m_observeStore(family) : WindowsStorePackage{};
+        const bool storeInstalled = observation.state == WindowsStorePackage::State::installed;
+        const bool installed = i == 0 || !path.isEmpty() || storeInstalled;
+        const bool storeAvailable = windows && m_storeLinks.contains(id) && !family.isEmpty() &&
+            m_storeInstallAccess.contains(id) && observation.state == WindowsStorePackage::State::absent;
+        const bool storeLaunchable = storeInstalled && !observation.applicationId.isEmpty();
         const bool releaseAvailable = m_platform == DistributionPlatform::MacOSArm64 && m_macosReleases.contains(id);
         const auto release = m_macosReleases.value(id);
         const bool downloadAvailable = id != QStringLiteral("dreamscapes") && releaseAvailable && !release.url.isEmpty();
         const bool imageAvailable = releaseAvailable && !release.imageUrl.isEmpty();
-        const auto status = installed ? tr("Installed · This device") : releaseAvailable
+        const auto status = storeInstalled && !storeLaunchable ? tr("Installed · Open unavailable") : installed ? tr("Installed · This device")
+            : windows && !family.isEmpty() && observation.state == WindowsStorePackage::State::unavailable ? tr("Installation status unavailable") : releaseAvailable
             ? tr("Not installed · %1 · macOS %2+").arg(release.version, release.minimumSystemVersion) : tr("Not installed");
         next.append(QVariantMap{{"id", app.id}, {"name", app.name}, {"symbol", app.symbol},
             {"description", app.description}, {"publisher", "iisacc"}, {"palette", int(i % 6)},
@@ -213,9 +293,11 @@ void EnvironmentAppsModel::refresh()
             {"status", status},
             {"license", i == 0 ? tr("Included with your account") : tr("License not verified")},
             {"action", installed ? tr("Open") : imageAvailable ? tr("Install") : downloadAvailable ? tr("Download") : tr("Install")},
-            {"actionEnabled", installed || storeAvailable || imageAvailable || downloadAvailable},
+            {"actionEnabled", (storeInstalled ? storeLaunchable : installed) || storeAvailable || imageAvailable || downloadAvailable},
             // An external installer/store listing is not a managed installation.
-            {"managedInstallAvailable", installed || imageAvailable}});
+            {"managedInstallAvailable", (!storeInstalled && installed) || imageAvailable},
+            {"storeInstalled", storeInstalled},
+            {"storeInstallAvailable", storeAvailable}});
         // Keep the installed application's Open action, while exposing its
         // independently downloadable package as a clearly identified entry.
         if (installed && downloadAvailable) {
@@ -238,12 +320,16 @@ bool EnvironmentAppsModel::open(const QString &id)
         if (app.value("id").toString() != id) continue;
         if (app.value("installed").toBool()) {
             if (id == "society") { emit societyRequested(); return true; }
+            if (app.value("storeInstalled").toBool()) {
+                const auto family = m_storeFamilies.value(id);
+                return app.value("actionEnabled").toBool() && !family.isEmpty() && m_activateStore && m_activateStore(family);
+            }
             return m_openUrl && m_openUrl(QUrl::fromLocalFile(app.value("path").toString()));
         }
         const auto productId = app.value("distributionId", id).toString();
         // Dreamscapes is distributed through a user-selected release folder;
         // the old public package URL must not remain a hidden network fallback.
-        if (productId == QStringLiteral("dreamscapes")) return false;
+        if (productId == QStringLiteral("dreamscapes") && m_platform != DistributionPlatform::WindowsStore) return false;
         // An image-backed product is installed by Society's managed install
         // controller. Opening its optional package URL here would silently
         // turn the product's Install action into an external download.
@@ -251,7 +337,7 @@ bool EnvironmentAppsModel::open(const QString &id)
             !m_macosReleases.value(productId).imageUrl.isEmpty()) return false;
         const auto link = m_platform == DistributionPlatform::WindowsStore ? m_storeLinks.value(productId)
             : m_platform == DistributionPlatform::MacOSArm64 ? m_macosReleases.value(productId).url : QUrl{};
-        return !link.isEmpty() && m_openUrl && m_openUrl(link);
+        return app.value("actionEnabled").toBool() && !link.isEmpty() && m_openUrl && m_openUrl(link);
     }
     return false;
 }

@@ -16,7 +16,7 @@
 
 namespace society::license {
 
-// WindowsStorePackageFamilyName lives in LicenseBrokerProtocol.h (still PENDING).
+// WindowsStorePackageFamilyName lives in LicenseBrokerProtocol.h.
 inline constexpr const char *VerifyPath = "/api/account/license/verify";
 inline constexpr const char *VerifyType = "IISACC-LICENSE-VERIFY";
 
@@ -42,6 +42,9 @@ struct VerifyRequest {
     QString productId, deviceId, deviceType, appId, sessionId, platform, edition, appVersion, nonce, installationId;
     bool accountTrial = false;
     std::optional<TrialEvidence> trialEvidence;
+    // These are the Society account session's device metadata, not the
+    // requesting product's version. The server validates the complete device.
+    QString deviceName, devicePlatform, deviceOsVersion, deviceAppVersion;
     QJsonObject toJson() const;
     QString validationError() const;     // empty when the request satisfies the contract
 };
@@ -110,6 +113,9 @@ using Transport = std::function<void(const QByteArray &body, std::function<void(
 struct VerifierContext {                 // supplied by the account owner at request time
     QString deviceId, deviceType, appId, sessionId, installationId;
     qint64 sessionExpiresAt = 0;         // epoch seconds
+    // Snapshot the same device that authenticated the account; the caller owns
+    // it, and a verification must not invent missing device information.
+    QString deviceName, devicePlatform, deviceOsVersion, deviceAppVersion;
 };
 
 // Per-product scheduler: first check 0-60 s after start, then refreshAfter +-1h

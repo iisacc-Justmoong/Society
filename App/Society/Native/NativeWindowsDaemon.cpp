@@ -2,6 +2,9 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include "Society/Files/BackendServiceExecutable.h"
+#include <QDir>
+#include <QString>
 #include <windows.h>
 #include <array>
 #include <string>
@@ -18,16 +21,20 @@ bool startWindowsBackend(const std::filesystem::path &applicationDirectory) {
     if (environmentSet(L"SOCIETY_DISABLE_BACKEND_AUTOSTART") ||
         environmentSet(L"SOCIETY_SKIP_DAEMON_AUTOSTART") ||
         (environmentSet(L"SOCIETY_TEST_OUTPUT_DIR") && !environmentSet(L"SOCIETY_LOCAL_BROKER_DIR"))) return false;
-    const auto executable = applicationDirectory / L"SocietyDaemon.exe";
-    std::error_code error;
-    if (!executable.is_absolute() || !std::filesystem::is_regular_file(executable, error) || error) return false;
-    const auto path = executable.wstring();
+    // Storage and the general backend client must select the same executable
+    // from a colocated development tree or iiSDKBuilder's split product tree.
+    // The resolver only inspects the supplied path; it does not start a process.
+    const auto selected = society::backend::serviceExecutable(QString::fromStdWString(applicationDirectory.native()), true);
+    if (selected.isEmpty()) return false;
+    const std::filesystem::path executable(QDir::toNativeSeparators(selected).toStdWString());
+    const auto path = executable.native();
+    const auto workingDirectory = executable.parent_path().native();
     auto command = L"\"" + path + L"\" --sync";
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
     if (!CreateProcessW(path.c_str(), command.data(), nullptr, nullptr, FALSE,
-                        CREATE_NO_WINDOW, nullptr, applicationDirectory.c_str(), &startup, &process)) return false;
+                        CREATE_NO_WINDOW, nullptr, workingDirectory.c_str(), &startup, &process)) return false;
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
     return true;

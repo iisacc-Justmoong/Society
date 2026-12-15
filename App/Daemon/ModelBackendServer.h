@@ -33,6 +33,12 @@ public:
                                 int contentPollIntervalMs = 0);
     ~ModelBackendServer() override;
     bool listen(const QString &directory);
+#if defined(Q_OS_UNIX)
+    /// Consume a connected local descriptor only when the OS identifies the
+    /// peer as this process. The normal bounded protocol and client lifetime
+    /// remain identical to an accepted desktop socket.
+    bool adoptInProcessSocket(int descriptor);
+#endif
     void selectContainer(const QString &path);
     void setSystemDriveState(const QJsonObject &state);
     /// The lease-owning runtime supplies snapshots and commands; only verified
@@ -48,6 +54,7 @@ signals:
 private:
     void reconcileContainer();
     void accept();
+    bool acceptClient(QLocalSocket *socket);
     void receive(QLocalSocket *socket, const QJsonObject &request);
     void send(QLocalSocket *socket, const QJsonObject &message);
     void broadcast(const QJsonObject &message);

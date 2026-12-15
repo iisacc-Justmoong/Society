@@ -4,6 +4,7 @@
 #include <QJsonObject>
 #include <QObject>
 #include <QString>
+#include <QTimer>
 #include <functional>
 
 // Adapts the Helper's authenticated drive protocol to RemoteFiles' bounded
@@ -16,9 +17,14 @@ public:
     // Send one request on the caller's authenticated peer transport; an empty
     // identifier means that the transport refused the request.
     using Send = std::function<QString(const QString &, const QJsonObject &)>;
-    explicit RemoteContainerAccess(Send send, QObject *parent = nullptr);
+    // A logical request may contain several pending polls. The default gives
+    // the host's 120-second job and transport round trips a bounded budget;
+    // callers may inject a shorter positive deadline when appropriate. The
+    // adapter owns its timer and never retains the caller's transport object.
+    explicit RemoteContainerAccess(Send send, QObject *parent = nullptr, int requestDeadlineMs = 300000);
     // Accept one list/stat/read request; the returned id is completed later.
-    // The supplied scope and container are checked against the host response.
+    // The host response must match the supplied container and, for file
+    // metadata and reads, the exact requested logical path.
     QString request(const QString &peer, const QJsonObject &fileRequest,
                     const QString &scope, const QString &container);
     // Accept transport replies, retry pending/busy work and discard unrelated ids.
@@ -40,6 +46,8 @@ private:
     void finish(const QString &id, QJsonObject response); // Retire before delivering.
     void retry(const QString &id, bool freshToken); // Preserve or replace its token as required.
     Send send_;
+    int requestDeadlineMs_;
+    QTimer deadline_;
     QHash<QString, Request> requests_;
     QHash<QString, QString> transports_;
     QString listingPath_, listingVersion_;

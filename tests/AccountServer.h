@@ -21,6 +21,9 @@ public:
     int pairingVersion = 2;
     QDateTime pairingIssuedAt;
     bool hang = false;
+    QString relayPath;
+    quint16 relayPort = 0;
+    bool distinctDeviceCookies = false;
     QByteArray avatarData;
     QJsonObject profile;
     std::function<QJsonObject(const QJsonObject&)> cloudFiles;
@@ -60,6 +63,17 @@ public:
                         if (line.toLower().startsWith("content-length:")) length = line.mid(15).trimmed().toInt();
                     if (bytes.size() < offset + 4 + length) return;
                     socket->setProperty("handled", true);
+                    if (relayPort && bytes.startsWith("GET " + relayPath.toUtf8() + " ")) {
+                        // The fixture exposes the relay on the same account
+                        // origin, just as the production reverse proxy does.
+                        auto *upstream = new QTcpSocket(socket);
+                        connect(upstream, &QTcpSocket::connected, upstream, [upstream, bytes] { upstream->write(bytes); });
+                        connect(upstream, &QTcpSocket::readyRead, socket, [upstream, socket] { socket->write(upstream->readAll()); });
+                        connect(socket, &QTcpSocket::readyRead, upstream, [socket, upstream] { upstream->write(socket->readAll()); });
+                        connect(upstream, &QTcpSocket::disconnected, socket, &QTcpSocket::disconnectFromHost);
+                        upstream->connectToHost(QHostAddress::LocalHost, relayPort);
+                        return;
+                    }
                     if (bytes.startsWith("GET /media/avatars/") && !avatarData.isEmpty()) {
                         socket->write("HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nConnection: close\r\nContent-Length: "
                             + QByteArray::number(avatarData.size()) + "\r\n\r\n" + avatarData);
@@ -145,7 +159,8 @@ public:
                         payload.insert("session", QJsonObject{{"id", QString(32, 'a')}, {"client", "app"}, {"current", true},
                             {"device", input.value("device")}, {"createdAt", "2026-09-09T00:00:00Z"},
                             {"lastSeenAt", "2026-09-09T00:00:00Z"}, {"expiresAt", "2100-01-01T00:00:00Z"}});
-                        cookies = "Set-Cookie: iisacc_auth_id=fixture-id; Path=/; HttpOnly\r\n"
+                        const auto identity = distinctDeviceCookies ? "fixture-" + input.value("device").toObject().value("id").toString().toUtf8() : QByteArray("fixture-id");
+                        cookies = "Set-Cookie: iisacc_auth_id=" + identity + "; Path=/; HttpOnly\r\n"
                                   "Set-Cookie: iisacc_auth_refresh=fixture-refresh; Path=/; HttpOnly; Max-Age=3600\r\n"
                                   "Set-Cookie: iisacc_login_session=fixture-session; Path=/; HttpOnly; Max-Age=3600\r\n";
                         if (intent == "container") {
@@ -168,6 +183,7 @@ public:
                                 proof.insert("refreshAt", QDateTime::currentDateTimeUtc().addSecs(200).toString(Qt::ISODate));
                             proof.insert("deviceId", input.value("device").toObject().value("id"));
                             proof.insert("sessionId", QString(32, 'a'));
+                            if (!relayPath.isEmpty()) proof.insert("relayEndpoint", relayPath);
                             payload = {{"pairing", proof}}; cookies.clear();
                         }
                     }

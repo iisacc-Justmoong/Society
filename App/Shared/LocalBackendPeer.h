@@ -22,7 +22,9 @@ inline bool societyBackendSameWindowsUser(QLocalSocket *socket, bool serverSide)
 #endif
 
 #if defined(Q_OS_DARWIN)
+#if defined(Q_OS_MACOS)
 #include <libproc.h>
+#endif
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
@@ -81,7 +83,7 @@ inline bool societyBackendPeerMatchesExecutable(QLocalSocket *socket, const QStr
     const auto pid = societyBackendPeerPid(socket);
     if (pid <= 0) return false;
     QString actual;
-#if defined(Q_OS_DARWIN)
+#if defined(Q_OS_MACOS)
     QByteArray buffer(4096, '\0');
     const int count = ::proc_pidpath(int(pid), buffer.data(), uint32_t(buffer.size()));
     if (count <= 0) return false;

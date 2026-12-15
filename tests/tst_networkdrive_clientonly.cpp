@@ -15,17 +15,94 @@
 #include <QQmlError>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTcpServer>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include <QMetaProperty>
+#include <algorithm>
 #include "backend/runtime/appbootstrap.h"
 
 using namespace iiWebServer;
 class ClientOnlyNetworkTests : public QObject {
     Q_OBJECT
 private slots:
+    // An older valid proof has no managed endpoint. Client-only devices must
+    // discover it after online verification and stop polling while suspended.
+    void managedRelayDiscoveryFollowsClientLifecycle() {
+        const auto previous = qgetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+        qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", "1");
+        const auto restore = qScopeGuard([&] {
+            if (previous.isNull()) qunsetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+            else qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", previous);
+        });
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start({}, true));
+        QVERIFY(!identity.clientAccount->pairingCredentials().contains("relayEndpoint"));
+        const auto pairingCount = [&] {
+            return std::count_if(identity.authority.requests.cbegin(), identity.authority.requests.cend(),
+                [](const auto &request) { return request.value("intent") == "pairing"; });
+        };
+        identity.authority.relayPath = "/Account/SocietyRelay";
+        const auto before = pairingCount();
+        NetworkDriveController client;
+        client.setApplicationState(Qt::ApplicationActive);
+        client.setRuntimeEnabled(false);
+        client.setAccountSession(identity.clientAccount.get());
+        QTest::qWait(100); QCOMPARE(pairingCount(), before);
+        client.setRuntimeEnabled(true);
+        QTRY_COMPARE_WITH_TIMEOUT(identity.clientAccount->pairingCredentials().value("relayEndpoint").toString(),
+                                  QString("/Account/SocietyRelay"), 10000);
+        auto *timer = identity.clientAccount->findChild<QTimer *>(QStringLiteral("AccountSession.managedRelayDiscovery"));
+        QVERIFY(timer); QTRY_COMPARE_WITH_TIMEOUT(timer->interval(), 900000, 10000);
+        auto expected = identity.authority.url(); expected.setScheme("ws"); expected.setPath("/Account/SocietyRelay");
+        QTRY_COMPARE(client.relayUrl(), expected);
+        QCOMPARE(client.mode(), NetworkDriveController::ClientMode); QVERIFY(!client.hosting());
+
+        identity.authority.relayPath = "/Account/ReplacementRelay";
+        timer->start(1);
+        QTRY_COMPARE_WITH_TIMEOUT(identity.clientAccount->pairingCredentials().value("relayEndpoint").toString(),
+                                  QString("/Account/ReplacementRelay"), 10000);
+        expected.setPath("/Account/ReplacementRelay"); QTRY_COMPARE(client.relayUrl(), expected);
+        client.setApplicationState(Qt::ApplicationHidden);
+        QVERIFY(!timer->isActive());
+        const auto suspended = pairingCount();
+        timer->start(1); QTest::qWait(100); QCOMPARE(pairingCount(), suspended);
+        client.setRuntimeEnabled(false);
+        client.setApplicationState(Qt::ApplicationActive);
+        QVERIFY(!timer->isActive());
+        client.setRuntimeEnabled(true);
+        QTRY_VERIFY_WITH_TIMEOUT(timer->isActive(), 10000);
+        QTRY_COMPARE_WITH_TIMEOUT(timer->interval(), 900000, 10000);
+        client.setAccountSession(nullptr);
+        QVERIFY(!timer->isActive());
+    }
+    void managedRelayDiscoveryStartsAfterClientSignIn() {
+        const auto previous = qgetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+        qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", "1");
+        const auto restore = qScopeGuard([&] {
+            if (previous.isNull()) qunsetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+            else qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", previous);
+        });
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start());
+        identity.authority.relayPath = "/Account/SocietyRelay";
+        MemorySessionStore store;
+        AccountController account(identity.authority.url(), &store, nullptr);
+        auto device = account.manager()->deviceInfo(); device["id"] = QString(64, 'c');
+        QVERIFY(account.manager()->setDeviceInfo(device)); account.setAutomaticPairingEnabled(false);
+        NetworkDriveController client;
+        client.setApplicationState(Qt::ApplicationActive); client.setAccountSession(&account);
+        auto *timer = account.findChild<QTimer *>(QStringLiteral("AccountSession.managedRelayDiscovery"));
+        QVERIFY(timer); QVERIFY(!timer->isActive());
+        QVERIFY(account.login("builder@example.com", "FixtureOnly1!"));
+        QTRY_COMPARE_WITH_TIMEOUT(account.pairingCredentials().value("relayEndpoint").toString(),
+                                  QString("/Account/SocietyRelay"), 10000);
+        QTRY_COMPARE_WITH_TIMEOUT(timer->interval(), 900000, 10000);
+        auto expected = identity.authority.url(); expected.setScheme("ws"); expected.setPath("/Account/SocietyRelay");
+        QTRY_COMPARE(client.relayUrl(), expected);
+        client.setAccountSession(nullptr); QVERIFY(!timer->isActive());
+    }
     void legacyHostPreferenceCannotPromoteMobileAfterSessionRestore() {
         AccountServer authority; QVERIFY(authority.server.listen(QHostAddress::LocalHost));
         MemorySessionStore store;

@@ -66,6 +66,9 @@ public:
     bool hosting() const { return m_mode == HostMode && m_storage.has_value() && (m_local.hosting() || m_peer.isReady()); }
     QString containerPath() const { return m_container; }
     void setContainerPath(const QString &path);
+    // The owning desktop service opts its local package into account replica
+    // synchronization. Browsing-only integrations retain their existing policy.
+    void setDesktopAccountReplicaEnabled(bool enabled);
     // Desktop GUI and background service must acquire one process lease first.
     void setRuntimeEnabled(bool enabled);
     // Final process exit only; normal ownership handoff must still drain.
@@ -85,12 +88,15 @@ public:
     bool joinLocalHost(const QString &qr, bool automatic = false);
     QVariantList pairingQueue() const { return m_automatic.queue(); }
     QString automaticPairingStatus() const;
-    bool automaticPairingEnabled() const { return m_relayUrl.isEmpty() ? m_automatic.enabled() : m_serverEnabled; }
+    bool automaticPairingEnabled() const { return m_relayUrl.isEmpty() || m_managedRelay ? m_automatic.enabled() : m_serverEnabled; }
     bool automaticPairingActive() const { return m_automatic.active(); }
     Q_INVOKABLE void pauseAutomaticPairing(bool remember = true);
     Q_INVOKABLE void resumeAutomaticPairing();
     void setRelayUrl(const QUrl &url);
     static bool validServerUrl(const QUrl &url);
+    // Resolve only an authority-advertised path or an HTTPS-controlled account
+    // subdomain. Reject credentials, ambiguous paths and unrelated domains.
+    static QUrl managedRelayUrl(const QUrl &accountOrigin, const QString &endpoint);
     Q_INVOKABLE bool configureServer(const QUrl &url);
     AccountController *accountSession() const { return m_account; }
     void setAccountSession(AccountController *account);
@@ -99,18 +105,18 @@ public:
     bool authBusy() const { return m_account && m_account->busy(); }
     bool codeRequired() const { return m_account && m_account->codeRequired(); }
     QString authError() const { return m_account ? m_account->errorString() : QString(); }
-    bool connected() const { return m_localActive ? m_local.hosting() || m_local.connected() : m_peer.isReady(); }
+    bool connected() const { return (m_localActive && (m_local.hosting() || m_local.connected())) || m_peer.isReady(); }
     bool busy() const { return m_remote.busy(); }
     QString status() const { return m_status; }
-    QVariantList hosts() const { return (m_localActive ? m_local.peers() : m_peer.peers()).toVariantList(); }
+    QVariantList hosts() const;
     QVariantList entries() const { return m_remote.entries(); }
     QString currentHost() const { return m_remote.host(); }
     QString currentPath() const { return m_remote.path(); }
     QString nextCursor() const { return m_remote.nextCursor(); }
     QString transport() const { return m_remote.transport(); }
     bool synchronizationAvailable() const {
-        return m_sync.available() && connected() && (m_localActive
-            ? m_nearby.authenticated() && !m_local.pairedDeviceIds().isEmpty() : !m_peer.peers().isEmpty());
+        return m_sync.available() && connected() && ((m_localActive
+            && m_nearby.authenticated() && !m_local.pairedDeviceIds().isEmpty()) || (m_peer.isReady() && !m_peer.peers().isEmpty()));
     }
     QVariantMap namespaceState() const { return m_namespace.toVariantMap(); }
     bool synchronizing() const { return m_sync.busy(); }
@@ -164,6 +170,7 @@ private:
     bool startSessionImpl(iiWebServer::PeerOptions options, bool accountSession);
     void restartSession();
     void stopTransport();
+    void stopAutomaticLocalTransport();
     void disconnectSessionImpl(bool remember);
     void response(const QString &id, const QJsonObject &result, const QString &transport);
     void startNextUpload();
@@ -177,16 +184,21 @@ private:
     // Compare the selected desktop package with the signed-in account's drive.
     // A mismatch denies synchronization authority without denying local access.
     bool localAccountDriveMismatch() const;
+    bool desktopAccountReplica() const;
     QString m_registeredHost, m_registeredContainer, m_registeredScope;
     QString accountHost() const;
     QString accountContainer() const;
     bool pairingAuthenticated() const;
     void restoreServerConfiguration();
+    void reconcileManagedRelay();
     void updateServerSession();
     void refreshContainerState();
     void updateBackgroundActivity();
     void finishBackgroundActivityIfIdle();
     void suspendForBackground();
+    // The account-owned discovery timer follows the active network owner's
+    // lifecycle. Client-only devices do not need desktop replication enabled.
+    void updateManagedRelayDiscovery();
     QString request(const QString &host, const QJsonObject &payload);
     QPointer<AccountController> m_account;
     iiWebServer::Peer m_peer;
@@ -205,6 +217,10 @@ private:
     MobileSyncActivity m_background;
     QHostAddress m_localBindAddress;
     QTimer m_discoveryTimer;
+    // Owned by this runtime; the delay gives an authenticated LAN host a short
+    // connection opportunity before starting account relay discovery.
+    QTimer m_relayDiscoveryDelay;
+    bool m_relayDiscoveryStarted = false, m_relayWaitingForLan = false;
     bool m_localActive = false;
     bool m_containerBrowsing = false;
     std::optional<iiSocietyContainer::SharedStorage> m_storage;
@@ -214,6 +230,8 @@ private:
     const Mode m_mode;
     bool m_accountSession = false;
     bool m_serverEnabled = false;
+    bool m_managedRelay = false;
+    bool m_desktopAccountReplicaEnabled = false;
     bool m_suspended = false, m_runtimeEnabled = true;
     bool m_exitShutdown = false;
     bool m_backgroundExpired = false;

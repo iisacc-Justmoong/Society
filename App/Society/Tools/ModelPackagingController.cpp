@@ -137,6 +137,14 @@ bool ModelPackagingController::scanSelection(const QString &modelsDirectory, con
 bool ModelPackagingController::chooseModels(const QString &modelsDirectory, const QVariantList &catalog,
                                              const QStringList &selected)
 {
+#if !QT_CONFIG(process)
+    // The desktop chooser is a separate executable. Report its absence on
+    // processless platforms instead of claiming that a selection was made.
+    Q_UNUSED(modelsDirectory);
+    Q_UNUSED(catalog);
+    Q_UNUSED(selected);
+    return fail(tr("The model chooser is unavailable on this device."));
+#else
     if (m_busy || m_chooser) return false;
     const auto storage = iiSocietyContainer::SharedStorage::open();
     const auto root = QDir::cleanPath(modelsDirectory);
@@ -229,12 +237,15 @@ bool ModelPackagingController::chooseModels(const QString &modelsDirectory, cons
     process->start(executable);
     emit changed();
     return true;
+#endif
 }
 
 void ModelPackagingController::clearInput()
 {
+#if QT_CONFIG(process)
     ++m_chooserRevision;
     if (m_chooser) { m_chooser->kill(); m_chooser.clear(); }
+#endif
     if (m_busy) { m_clearPending = true; cancel(); return; }
     m_input.clear(); m_selected.clear(); m_scanned.clear(); m_report.clear(); m_excluded.clear();
     m_assignments.clear(); m_appliedAssignments.clear();

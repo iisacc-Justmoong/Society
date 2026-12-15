@@ -35,7 +35,13 @@ bool BackendFrames::feed(std::string_view bytes, std::vector<ii::core::Value> &m
         if (m_pending.size() != m_expected) continue;
         ii::json::Limits limits; limits.input_bytes = maximum_body;
         auto object = ii::json::parse(m_pending, limits);
-        if (!object || object->kind() != decltype(object->kind())::object) {
+        if (!object) {
+            // The parser reports a bounded structural reason, never the input
+            // payload. Keeping it identifies ABI or framing failures without
+            // exposing account data carried by the surrounding message.
+            m_error = "Invalid backend JSON object: " + object.error().message; return false;
+        }
+        if (object->kind() != decltype(object->kind())::object) {
             m_error = "Invalid backend JSON object."; return false;
         }
         messages.push_back(detail::protocolValue<ii::core::Value>(*object)); m_pending.clear(); m_expected = 0;

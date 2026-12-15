@@ -42,6 +42,10 @@
 #include <filesystem>
 #include <future>
 #include <atomic>
+#if defined(Q_OS_UNIX)
+#include <sys/socket.h>
+#include <unistd.h>
+#endif
 
 // A cancellable stand-in pauses only document embeddings so the foreground
 // search can prove the scheduler yielded without running a real model.
@@ -146,6 +150,40 @@ private slots:
         QVERIFY2(run(app,"allowed"),"The packaged Society UI was rejected by the daemon.");
         QVERIFY2(run(other,"denied"),"A neighboring unrelated executable was accepted as the Society UI.");
     }
+#if defined(Q_OS_UNIX)
+    // A mobile UI must use the same bounded backend protocol without starting
+    // a daemon or publishing an address that another process can connect to.
+    void inProcessSocketUsesTheSelectedStorageBackend()
+    {
+        QTemporaryDir fixture(QDir::cleanPath(QStringLiteral(SOCIETY_TEST_DIRECTORY)+"/../../.embedded-ipc-XXXXXX"));
+        QVERIFY(fixture.isValid());
+        const auto root=fixture.filePath("drive.societycontainer");
+        QVERIFY(QDir().mkdir(root)); QVERIFY(iiSocietyContainer::SocietyDrive::create(root));
+        QFile file(QDir(root).filePath("Files/example.txt"));
+        QVERIFY(file.open(QIODevice::WriteOnly)); QCOMPARE(file.write("fixture"), qint64(7)); file.close();
+        int commands=0;
+        ModelBackendServer server(nullptr,[](QLocalSocket *socket) {
+            return societyBackendPeerPid(socket)==QCoreApplication::applicationPid();
+        });
+        server.selectContainer(root);
+        server.setStorageNetwork([&] { return QJsonObject{{"container",root},{"devices",QJsonArray{}}}; },
+            [&](const QJsonObject &value) { ++commands; return QJsonObject{{"accepted",value.value("peer")=="known"}}; });
+        QVERIFY(!server.adoptInProcessSocket(-1));
+        int sockets[2]{-1,-1}; QVERIFY(::socketpair(AF_UNIX,SOCK_STREAM,0,sockets)==0);
+        QLocalSocket client;
+        QVERIFY(client.setSocketDescriptor(sockets[1],QLocalSocket::ConnectedState,QIODevice::ReadWrite));
+        QVERIFY(server.adoptInProcessSocket(sockets[0]));
+        QVERIFY(request(client,{{"id","subscribe"},{"op","storageNetworkSubscribe"},{"container",root}}).value("accepted").toBool());
+        const QJsonObject browse{{"id","browse"},{"op","storageNetworkBrowse"},{"container",root},{"peer","known"}};
+        QVERIFY(request(client,browse).value("accepted").toBool());
+        QVERIFY(request(client,browse).value("accepted").toBool()); QCOMPARE(commands,1);
+        QVERIFY(!request(client,{{"id","foreign"},{"op","storageNetworkBrowse"},{"container",fixture.path()},{"peer","known"}}).value("accepted").toBool());
+        QCOMPARE(commands,1);
+        const auto opened=request(client,{{"id","open"},{"op","directoryOpen"},{"container",root},{"path","Files"}});
+        QVERIFY2(opened.value("accepted").toBool(),qPrintable(opened.value("error").toString()));
+        QCOMPARE(opened.value("directory").toObject().value("path").toString(),QStringLiteral("Files"));
+    }
+#endif
     /// Device commands remain bound to the selected drive and request ID. The
     /// provider is injected so this test never starts a real network session.
     void storageNetworkUsesSelectedDriveAndDeduplicatesCommands()

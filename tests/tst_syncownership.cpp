@@ -1,4 +1,5 @@
 #include "Society/Services/SyncOwnership.h"
+#include "Society/Services/ContainerRuntimePath.h"
 #include <QFile>
 #include <QDir>
 #include <iiSocietyContainer>
@@ -16,6 +17,31 @@
 class SyncOwnershipTests : public QObject {
     Q_OBJECT
 private slots:
+    void runtimeBoundaryRejectsRedirectsAndDamagedPackages() {
+        QTemporaryDir parent(SOCIETY_TEST_DIRECTORY "/sync-path-boundary-XXXXXX");
+        QVERIFY(parent.isValid());
+        const auto package = parent.filePath("selected.societycontainer");
+        const auto outside = parent.filePath("outside");
+        QVERIFY(QDir().mkdir(package)); QVERIFY(QDir().mkdir(outside));
+        QVERIFY(iiSocietyContainer::SocietyDrive::create(package));
+        const auto previous = qgetenv("SOCIETY_CONTAINER_PATH");
+        const auto restore = qScopeGuard([&] { previous.isNull() ? qunsetenv("SOCIETY_CONTAINER_PATH") : qputenv("SOCIETY_CONTAINER_PATH", previous); });
+        qputenv("SOCIETY_CONTAINER_PATH", package.toUtf8());
+        const auto runtime = package + "/.society-runtime";
+        QVERIFY(societyContainerRuntimePath(runtime + "/sync/uncreated"));
+        QVERIFY(!societyContainerRuntimePath(runtime + "/../Files/public"));
+        QVERIFY(!societyContainerRuntimePath(runtime + "-other/private"));
+        QVERIFY(!societyContainerRuntimePath("relative/path"));
+#if defined(Q_OS_UNIX)
+        QVERIFY(QDir().mkpath(runtime));
+        QVERIFY(QFile::link(outside, runtime + "/redirect"));
+        QVERIFY(!societyContainerRuntimePath(runtime + "/redirect/item"));
+#endif
+        QFile manifest(package + "/.society-drive.json");
+        QVERIFY(manifest.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        QCOMPARE(manifest.write("invalid"), qint64(7)); manifest.close();
+        QVERIFY(!societyContainerRuntimePath(runtime + "/sync/uncreated"));
+    }
     void repeatedValidationReusesItsWorkerThread() {
         QTemporaryDir root(SOCIETY_TEST_DIRECTORY "/sync-validation-worker-XXXXXX.societycontainer");
         QVERIFY(iiSocietyContainer::SocietyDrive::create(root.path()));

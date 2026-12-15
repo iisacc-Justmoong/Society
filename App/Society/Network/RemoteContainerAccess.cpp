@@ -9,13 +9,25 @@ QJsonObject failure(const QString &error) { return {{"ok", false}, {"error", err
 QString token() { return QUuid::createUuid().toString(QUuid::WithoutBraces); }
 }
 
-RemoteContainerAccess::RemoteContainerAccess(Send send, QObject *parent)
-    : QObject(parent), send_(std::move(send)) {}
+RemoteContainerAccess::RemoteContainerAccess(Send send, QObject *parent, int requestDeadlineMs)
+    : QObject(parent), send_(std::move(send)), requestDeadlineMs_(requestDeadlineMs) {
+    // At most one logical request is active. Reusing its owned timer prevents
+    // completed chunk requests from accumulating deferred callbacks while a
+    // larger download is in progress, and follows this object's thread.
+    deadline_.setParent(this);
+    deadline_.setSingleShot(true);
+    deadline_.setTimerType(Qt::PreciseTimer);
+    connect(&deadline_, &QTimer::timeout, this, [this] {
+        if (requests_.isEmpty()) return;
+        const auto id = requests_.cbegin().key();
+        finish(id, failure("host_request_timeout"));
+    });
+}
 
 QString RemoteContainerAccess::request(const QString &peer, const QJsonObject &fileRequest,
                                        const QString &scope, const QString &container) {
     const auto operation = fileRequest.value("op").toString();
-    if (!send_ || !requests_.isEmpty() || peer.isEmpty() || scope.isEmpty() || QUuid(container).isNull()
+    if (!send_ || requestDeadlineMs_ <= 0 || !requests_.isEmpty() || peer.isEmpty() || scope.isEmpty() || QUuid(container).isNull()
         || (operation != "list" && operation != "stat" && operation != "read")) return {};
     QJsonObject message = fileRequest;
     message.remove("op"); message.insert("action", "drive." + operation); message.insert("container", container);
@@ -34,7 +46,7 @@ QString RemoteContainerAccess::request(const QString &peer, const QJsonObject &f
     requests_.insert(id, std::move(request));
     // RemoteFiles stores the returned id before a completion is delivered.
     QTimer::singleShot(0, this, [this, id] { transmit(id); });
-    QTimer::singleShot(30000, this, [this, id] { finish(id, failure("host_request_timeout")); });
+    deadline_.start(requestDeadlineMs_);
     return id;
 }
 
@@ -88,8 +100,16 @@ void RemoteContainerAccess::receive(const QString &transportId, const QJsonObjec
             entries.append(QJsonObject{{"name", name}, {"directory", kind == "directory"}, {"size", row.value("size")}});
         }
         result.insert("entries", entries);
-    } else if (result.value("kind") != "file") {
-        finish(id, failure("not_file")); return;
+    } else {
+        // The host must identify the exact logical file requested for both
+        // metadata and every data chunk. A response for another path must not
+        // be handed to RemoteFiles as if it belonged to the selected file.
+        if (!result.value("path").isString() || result.value("path").toString() != it->path) {
+            finish(id, failure("invalid_host_path")); return;
+        }
+        if (result.value("kind") != "file") {
+            finish(id, failure("not_file")); return;
+        }
     }
     finish(id, result);
 }
@@ -97,10 +117,12 @@ void RemoteContainerAccess::receive(const QString &transportId, const QJsonObjec
 void RemoteContainerAccess::finish(const QString &id, QJsonObject response) {
     const auto it = requests_.find(id); if (it == requests_.end()) return;
     const auto transport = it->transport;
+    deadline_.stop();
     transports_.remove(it->transportId); requests_.erase(it);
     emit completed(id, std::move(response), transport);
 }
 
 void RemoteContainerAccess::reset() {
+    deadline_.stop();
     requests_.clear(); transports_.clear(); listingPath_.clear(); listingVersion_.clear();
 }

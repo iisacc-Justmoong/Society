@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/WindowsValidation.md",
-    "sha256": "bd5e59d9831c4b047881df750d1f1a2de40f92ba0b308ced87ced671e3cb0181",
-    "bytes": 13122,
-    "line_count": 92,
+    "sha256": "0d37a4b6334d66317c05f7014eb40af7025bf7a044fcddfde6b50e70678b3168",
+    "bytes": 48613,
+    "line_count": 532,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -202,7 +202,7 @@
       "kind": "paragraph",
       "start_line": 28,
       "end_line": 28,
-      "raw": "같은 계정의 LAN 기기 탐색에는 `DNSServiceGetAddrInfo`를 제공하는 Bonjour SDK와 런타임 서비스가 필요하다. 현재 변경의 Windows Qt 링크, 실제 명명된 파이프, DNS-SD, 호스트 수신과 두 기기 전송은 아직 검증하지 않았다. 사용자가 보고한 로그인 후 종료의 원인도 확인되지 않았다.\n"
+      "raw": "Bonjour를 이용한 LAN 기기 탐색에는 `DNSServiceGetAddrInfo`를 제공하는 Bonjour SDK와 런타임 서비스가 필요하다. 현재 Helper 소스에는 [별도 LAN 멀티캐스트 발견 경로](../../../SDK/iiSocietyHelper/docs/Sync/NearbySync.md)도 있으나 기존 Windows 배포본에 자동 반영되지는 않는다. 현재 변경의 Windows Qt 링크, 실제 명명된 파이프, DNS-SD, 호스트 수신과 두 기기 전송은 아직 검증하지 않았다. 사용자가 보고한 로그인 후 종료의 원인도 확인되지 않았다.\n"
     },
     {
       "id": "b000026",
@@ -564,6 +564,1775 @@
           "checked": null
         }
       ]
+    },
+    {
+      "id": "b000071",
+      "kind": "blank",
+      "start_line": 93,
+      "end_line": 93,
+      "raw": "\n"
+    },
+    {
+      "id": "b000072",
+      "kind": "heading",
+      "start_line": 94,
+      "end_line": 94,
+      "raw": "## 2026-12-14 분리 배포의 UI 인증\n",
+      "level": 2,
+      "title": "2026-12-14 분리 배포의 UI 인증"
+    },
+    {
+      "id": "b000073",
+      "kind": "blank",
+      "start_line": 95,
+      "end_line": 95,
+      "raw": "\n"
+    },
+    {
+      "id": "b000074",
+      "kind": "paragraph",
+      "start_line": 96,
+      "end_line": 96,
+      "raw": "로컬 데몬은 같은 디렉터리의 Society 실행 파일을 허용한다. iiSDKBuilder의 정확한 제품 배치인 Windows `Daemon.exe/bin/Daemon.exe`와 `Society.exe/bin/Society.exe`, Linux `Daemon/bin/Daemon`과 `Society/bin/Society`에서는 형제 제품의 Society 실행 파일도 후보로 인정한다. 운영체제가 알려주는 연결 상대의 프로세스 ID와 실행 파일, 동일 사용자 확인은 그대로 필요하다. 임의의 다른 제품 디렉터리는 형제 Society로 인정하지 않는다.\n"
+    },
+    {
+      "id": "b000075",
+      "kind": "blank",
+      "start_line": 97,
+      "end_line": 97,
+      "raw": "\n"
+    },
+    {
+      "id": "b000076",
+      "kind": "paragraph",
+      "start_line": 98,
+      "end_line": 98,
+      "raw": "`Society.BackendServiceExecutable`은 macOS의 임시 경로에서 Windows·Linux 배치와 거부 경로를 검사한다. `Society.PackagedUiPeerIdentity`는 Unix에 등록된 별도 프로세스·로컬 소켓 시험으로 올바른 앱과 무관한 앱의 요청을 구별하고, 두 프로세스가 같은 요청 ID를 사용해도 응답을 공유하지 않는지 확인한다. 병합본의 macOS 전체 빌드와 이 시험들을 포함한 관련 회귀 15건 및 준비·정리 2건이 통과했다. Windows 파이프를 통한 이 인증 시험은 실행하지 않았다.\n"
+    },
+    {
+      "id": "b000077",
+      "kind": "blank",
+      "start_line": 99,
+      "end_line": 99,
+      "raw": "\n"
+    },
+    {
+      "id": "b000078",
+      "kind": "paragraph",
+      "start_line": 100,
+      "end_line": 100,
+      "raw": "위의 기존 Windows 0.1.8 실행 기록은 해당 당시 빌드에 대한 것이다. 이번 병합본의 Windows 로그인 종료는 재현·원인 확인·수정을 검증하지 않았으며 실제 Windows 호스트의 수신과 두 기기 전송도 미검증이다.\n"
+    },
+    {
+      "id": "b000079",
+      "kind": "blank",
+      "start_line": 101,
+      "end_line": 101,
+      "raw": "\n"
+    },
+    {
+      "id": "b000080",
+      "kind": "thematic_break",
+      "start_line": 102,
+      "end_line": 102,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000081",
+      "kind": "paragraph",
+      "start_line": 103,
+      "end_line": 103,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 09:17 KST · 분리 배포의 UI 인증과 Windows 검증 범위 기록\n"
+    },
+    {
+      "id": "b000082",
+      "kind": "blank",
+      "start_line": 104,
+      "end_line": 104,
+      "raw": "\n"
+    },
+    {
+      "id": "b000083",
+      "kind": "heading",
+      "start_line": 105,
+      "end_line": 105,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000084",
+      "kind": "blank",
+      "start_line": 106,
+      "end_line": 106,
+      "raw": "\n"
+    },
+    {
+      "id": "b000085",
+      "kind": "list",
+      "start_line": 107,
+      "end_line": 107,
+      "raw": "- 변경: Codex | 2026-12-14T09:17:32+09:00 | 제품 배치별 로컬 UI 인증과 macOS 회귀, 미확인 Windows 충돌 및 수신 범위 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T09:17:32+09:00 | 제품 배치별 로컬 UI 인증과 macOS 회귀, 미확인 Windows 충돌 및 수신 범위 기록.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000086",
+      "kind": "blank",
+      "start_line": 108,
+      "end_line": 108,
+      "raw": "\n"
+    },
+    {
+      "id": "b000087",
+      "kind": "heading",
+      "start_line": 109,
+      "end_line": 109,
+      "raw": "## 2026-12-14 계정 전환 후 사용권 확인\n",
+      "level": 2,
+      "title": "2026-12-14 계정 전환 후 사용권 확인"
+    },
+    {
+      "id": "b000088",
+      "kind": "blank",
+      "start_line": 110,
+      "end_line": 110,
+      "raw": "\n"
+    },
+    {
+      "id": "b000089",
+      "kind": "paragraph",
+      "start_line": 111,
+      "end_line": 111,
+      "raw": "네이티브 앱의 로그인 전환에서 즉시 시작한 사용권 확인이 세션 변경 신호로 취소되는 결함을 격리된 macOS 계정 시험으로 재현했다. 신호 처리가 끝난 뒤 확인하도록 수정했으며 로그인 전·후 관찰자 연결, 이미 확보한 토큰의 재사용과 중복 서버 요청 억제를 확인했다. 수정한 계정 어댑터는 Windows 대상 컴파일러와 macOS Qt 헤더를 조합한 문법 검사를 통과했다. 이는 Windows 빌드나 실행이 아니며 사용자가 보고한 로그인 종료의 원인 또는 해결을 입증하지 않는다.\n"
+    },
+    {
+      "id": "b000090",
+      "kind": "blank",
+      "start_line": 112,
+      "end_line": 112,
+      "raw": "\n"
+    },
+    {
+      "id": "b000091",
+      "kind": "thematic_break",
+      "start_line": 113,
+      "end_line": 113,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000092",
+      "kind": "paragraph",
+      "start_line": 114,
+      "end_line": 114,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 09:53 KST · 로그인 전환의 사용권 확인 누락과 Windows 검증 한계 기록\n"
+    },
+    {
+      "id": "b000093",
+      "kind": "blank",
+      "start_line": 115,
+      "end_line": 115,
+      "raw": "\n"
+    },
+    {
+      "id": "b000094",
+      "kind": "heading",
+      "start_line": 116,
+      "end_line": 116,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000095",
+      "kind": "blank",
+      "start_line": 117,
+      "end_line": 117,
+      "raw": "\n"
+    },
+    {
+      "id": "b000096",
+      "kind": "list",
+      "start_line": 118,
+      "end_line": 118,
+      "raw": "- 변경: Codex | 2026-12-14T09:52:58+09:00 | 계정 전환 직후 확인 누락의 격리 재현과 Windows 미검증 범위 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T09:52:58+09:00 | 계정 전환 직후 확인 누락의 격리 재현과 Windows 미검증 범위 기록.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000097",
+      "kind": "blank",
+      "start_line": 119,
+      "end_line": 119,
+      "raw": "\n"
+    },
+    {
+      "id": "b000098",
+      "kind": "heading",
+      "start_line": 120,
+      "end_line": 120,
+      "raw": "## 2026-12-14 공개 미리보기의 소스 범위\n",
+      "level": 2,
+      "title": "2026-12-14 공개 미리보기의 소스 범위"
+    },
+    {
+      "id": "b000099",
+      "kind": "blank",
+      "start_line": 121,
+      "end_line": 121,
+      "raw": "\n"
+    },
+    {
+      "id": "b000100",
+      "kind": "paragraph",
+      "start_line": 122,
+      "end_line": 122,
+      "raw": "[공개 Windows 0.1.8 기술 미리보기](https://github.com/iisacc-Justmoong/Society/releases/tag/windows-v0.1.8-preview-20261213)는 `hotfix11`을 권장하며 데몬 변경의 소스로 `5f75914`를 명시한다. 이 커밋에는 계정 컨테이너 등록을 담당하는 `App/Daemon/AccountDriveRegistration.cpp`와 등록된 컨테이너의 원격 조회를 담당하는 `App/Society/Network/RemoteContainerAccess.cpp`가 없다. 두 파일은 후속 `7b15cad`에 있으며 현재 작업 트리에는 추가 미커밋 변경도 있다.\n"
+    },
+    {
+      "id": "b000101",
+      "kind": "blank",
+      "start_line": 123,
+      "end_line": 123,
+      "raw": "\n"
+    },
+    {
+      "id": "b000102",
+      "kind": "paragraph",
+      "start_line": 124,
+      "end_line": 124,
+      "raw": "이는 릴리스가 밝힌 소스와 현재 저장소를 비교한 결과이다. 사용자의 노트북에 설치된 버전을 확인한 결과가 아니며 로그인 충돌의 원인도 입증하지 않는다. 아래 MSI 정적 검사와 구별한다. 현재 소스의 Windows 빌드·배포와 두 실제 기기 검증은 별도로 필요하다. 현재 Helper 소스의 [LAN 멀티캐스트 발견 경로](../../../SDK/iiSocietyHelper/docs/Sync/NearbySync.md)는 Bonjour와 별도로 동작한다. Windows 자체의 [DNS-SD 탐색 API](https://learn.microsoft.com/en-us/windows/win32/api/windns/nf-windns-dnsservicebrowse)를 이용한 대체 구현이나 실제 기기 호환성은 확인하지 않았다.\n"
+    },
+    {
+      "id": "b000103",
+      "kind": "blank",
+      "start_line": 125,
+      "end_line": 125,
+      "raw": "\n"
+    },
+    {
+      "id": "b000104",
+      "kind": "thematic_break",
+      "start_line": 126,
+      "end_line": 126,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000105",
+      "kind": "paragraph",
+      "start_line": 127,
+      "end_line": 127,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 10:31 KST · 공개 미리보기와 현재 컨테이너 네트워크 소스의 범위 비교\n"
+    },
+    {
+      "id": "b000106",
+      "kind": "blank",
+      "start_line": 128,
+      "end_line": 128,
+      "raw": "\n"
+    },
+    {
+      "id": "b000107",
+      "kind": "heading",
+      "start_line": 129,
+      "end_line": 129,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000108",
+      "kind": "blank",
+      "start_line": 130,
+      "end_line": 130,
+      "raw": "\n"
+    },
+    {
+      "id": "b000109",
+      "kind": "list",
+      "start_line": 131,
+      "end_line": 131,
+      "raw": "- 변경: Codex | 2026-12-14T10:31:20+09:00 | 공개 Windows 미리보기의 소스 기준과 현재 구현, 미확인 설치본을 구분.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T10:31:20+09:00 | 공개 Windows 미리보기의 소스 기준과 현재 구현, 미확인 설치본을 구분.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000110",
+      "kind": "blank",
+      "start_line": 132,
+      "end_line": 132,
+      "raw": "\n"
+    },
+    {
+      "id": "b000111",
+      "kind": "heading",
+      "start_line": 133,
+      "end_line": 133,
+      "raw": "## 2026-12-14 공개 MSI의 정적 의존성\n",
+      "level": 2,
+      "title": "2026-12-14 공개 MSI의 정적 의존성"
+    },
+    {
+      "id": "b000112",
+      "kind": "blank",
+      "start_line": 134,
+      "end_line": 134,
+      "raw": "\n"
+    },
+    {
+      "id": "b000113",
+      "kind": "paragraph",
+      "start_line": 135,
+      "end_line": 136,
+      "raw": "공개 `Society-0.1.8-windows-x64-hotfix11.msi`의 SHA-256이 릴리스의\n`74e23cdc822a4cab5ac594f7729dd6c4dbdfaaa23ec55357047cfebef7635c67`과 일치함을 확인하고 실행 없이 파일 409개를 추출했다. 앱과 데몬의 각 `bin`에 같은 `dnssd.dll`이 있으며 이 DLL은 `DNSServiceGetAddrInfo`를 내보낸다. 두 디렉터리의 기존 `iiSocietyHelper.dll`은 이 함수를 가져오지 않는다. 추출 파일에는 `mDNSResponder.exe`가 없고 MSI의 `ServiceInstall`·`ServiceControl` 테이블도 없다. 다른 소프트웨어가 이미 설치한 서비스의 존재는 이 검사로 알 수 없다.\n"
+    },
+    {
+      "id": "b000114",
+      "kind": "blank",
+      "start_line": 137,
+      "end_line": 137,
+      "raw": "\n"
+    },
+    {
+      "id": "b000115",
+      "kind": "paragraph",
+      "start_line": 138,
+      "end_line": 138,
+      "raw": "데몬은 `iiLocalLLM.dll`을 통해 [Microsoft OpenMP 재배포 DLL](https://learn.microsoft.com/en-us/cpp/parallel/openmp/reference/openmp-library-reference?view=msvc-170)인 `VCOMP140.DLL`을 일반 가져오기로 필요로 하지만 이 MSI에는 해당 DLL이 없다. 개발 기기의 Windows 시스템 경로에는 파일이 있어도 다른 기기에 없을 수 있다. iiSDKBuilder는 시스템 경로에서 해석된 이 런타임을 실제로 링크한 패키지에 포함하도록 수정했으며, 격리된 PE 패키징 시험과 기존 빌더 패키징 회귀가 macOS에서 통과했다. 이 수정은 빌더의 패키징을 사용하는 새 빌드에 적용된다. 현재 Society의 `resources/iiSDKBuilder/windows-x64.json`은 `IISDKBUILDER_PACKAGE=OFF`이며 이 MSI도 별도로 조립되었으므로, 해당 빌드 설정이나 기존 MSI에 이 수정이 자동 반영되지는 않는다. 기존 MSI는 변경하거나 배포하지 않았다.\n"
+    },
+    {
+      "id": "b000116",
+      "kind": "blank",
+      "start_line": 139,
+      "end_line": 139,
+      "raw": "\n"
+    },
+    {
+      "id": "b000117",
+      "kind": "paragraph",
+      "start_line": 140,
+      "end_line": 140,
+      "raw": "정적 검사에서 Society 실행 파일에서 도달하는 번들 PE 72개와 번들 내부 DLL 연결 389개에 대해 가져온 심벌의 존재를 확인했다. 운영체제 제공 DLL과 실행 중 동적으로 선택되는 구성 요소는 이 결과에 포함되지 않는다. 이 검사는 MSI를 실행하거나 노트북의 설치 상태를 확인한 것이 아니므로 로그인 충돌의 원인을 입증하지 않는다. 실제 Windows 데몬 시작, 두 기기 전송과 Windows 호스트 수신은 미검증이다.\n"
+    },
+    {
+      "id": "b000118",
+      "kind": "blank",
+      "start_line": 141,
+      "end_line": 141,
+      "raw": "\n"
+    },
+    {
+      "id": "b000119",
+      "kind": "thematic_break",
+      "start_line": 142,
+      "end_line": 142,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000120",
+      "kind": "paragraph",
+      "start_line": 143,
+      "end_line": 143,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 10:48 KST · 공개 MSI의 DNS-SD와 OpenMP 의존성 및 빌더 수정 범위 기록\n"
+    },
+    {
+      "id": "b000121",
+      "kind": "blank",
+      "start_line": 144,
+      "end_line": 144,
+      "raw": "\n"
+    },
+    {
+      "id": "b000122",
+      "kind": "heading",
+      "start_line": 145,
+      "end_line": 145,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000123",
+      "kind": "blank",
+      "start_line": 146,
+      "end_line": 146,
+      "raw": "\n"
+    },
+    {
+      "id": "b000124",
+      "kind": "list",
+      "start_line": 147,
+      "end_line": 148,
+      "raw": "- 변경: Codex | 2026-12-14T10:48:00+09:00 | 공개 MSI 정적 검사와 Windows OpenMP 런타임 패키징 검증을 기록.\n- 변경: Codex | 2026-12-14T10:54:00+09:00 | Society의 현재 Windows 빌드 구성에서는 빌더 패키징이 꺼져 있음을 명시.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T10:48:00+09:00 | 공개 MSI 정적 검사와 Windows OpenMP 런타임 패키징 검증을 기록.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T10:54:00+09:00 | Society의 현재 Windows 빌드 구성에서는 빌더 패키징이 꺼져 있음을 명시.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000125",
+      "kind": "blank",
+      "start_line": 149,
+      "end_line": 149,
+      "raw": "\n"
+    },
+    {
+      "id": "b000126",
+      "kind": "heading",
+      "start_line": 150,
+      "end_line": 150,
+      "raw": "## 2026-12-14 Storage 네이티브 데몬 시작 경로\n",
+      "level": 2,
+      "title": "2026-12-14 Storage 네이티브 데몬 시작 경로"
+    },
+    {
+      "id": "b000127",
+      "kind": "blank",
+      "start_line": 151,
+      "end_line": 151,
+      "raw": "\n"
+    },
+    {
+      "id": "b000128",
+      "kind": "paragraph",
+      "start_line": 152,
+      "end_line": 156,
+      "raw": "Windows Storage의 네이티브 연결은 일반 `ModelBackendClient`와 별도로 데몬\n시작을 요청할 수 있다. 기존 네이티브 시작기는 앱과 같은 디렉터리의\n`SocietyDaemon.exe`만 찾아, 일반 시작기가 인식하던 iiSDKBuilder의 분리된\n제품 배치를 그 경로에서는 찾지 못했다. 이미 다른 시작기가 데몬을 실행한\n경우와 달리, 네이티브 경로에만 시작을 의존하면 서비스가 없을 수 있다.\n"
+    },
+    {
+      "id": "b000129",
+      "kind": "blank",
+      "start_line": 157,
+      "end_line": 157,
+      "raw": "\n"
+    },
+    {
+      "id": "b000130",
+      "kind": "paragraph",
+      "start_line": 158,
+      "end_line": 163,
+      "raw": "네이티브 시작기도 기존 공통 실행 파일 선택기를 사용한다. 같은 디렉터리의\n`SocietyDaemon.exe`, `Daemon.exe` 순서와 정확한 `Society.exe/bin`에 대한\n형제 `Daemon.exe/bin/Daemon.exe` 선택, 다른 제품 경로 거부를 공유한다.\n선택한 데몬의 디렉터리에서 `--sync`로 시작하고 로컬 연결의 재시도·상대\n사용자 검증은 기존 연결기가 계속 담당한다. 데몬 시작 요청의 성공은 서비스\n준비나 사용자 계정 인증을 보장하지 않는다.\n"
+    },
+    {
+      "id": "b000131",
+      "kind": "blank",
+      "start_line": 164,
+      "end_line": 164,
+      "raw": "\n"
+    },
+    {
+      "id": "b000132",
+      "kind": "paragraph",
+      "start_line": 165,
+      "end_line": 171,
+      "raw": "Windows 네이티브 파이프 시험에는 분리 배치의 실제 시험 프로세스 시작과\n무관한 제품 경로 거부를 추가했다. 이 시험의 임시 파일은 `resources/.state`\n아래의 개별 디렉터리에 두고 정리한다. `Society.BackendServiceExecutable`은\nmacOS에서 분리 배치와 한글 경로를 포함해 통과했다. 수정된 Windows 시작기,\n공통 선택기, Windows 테스트 소스는 MinGW Windows x86-64 컴파일러와 macOS\nQt 헤더로 COFF 객체를 생성했다. macOS 전체 빌드, iiSDKBuilder 앱 빌드와\n관련 CTest 8건은 통과했다. 이 중 두 건은 시험 환경 준비·정리이다.\n"
+    },
+    {
+      "id": "b000133",
+      "kind": "blank",
+      "start_line": 172,
+      "end_line": 172,
+      "raw": "\n"
+    },
+    {
+      "id": "b000134",
+      "kind": "paragraph",
+      "start_line": 173,
+      "end_line": 176,
+      "raw": "Windows용 Qt·MSVC 링크 및 Windows에서의 `Society.WindowsNativeBackendPipe`\n실행은 수행하지 않았다. 노트북의 로그인 종료가 이 경로 때문에 발생했는지도\n확인하지 않았다. 기존 Windows 설치본과 공개 MSI는 변경하지 않았으며 두 실제\n기기의 전송과 Windows 호스트 수신은 여전히 미검증이다.\n"
+    },
+    {
+      "id": "b000135",
+      "kind": "blank",
+      "start_line": 177,
+      "end_line": 177,
+      "raw": "\n"
+    },
+    {
+      "id": "b000136",
+      "kind": "thematic_break",
+      "start_line": 178,
+      "end_line": 178,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000137",
+      "kind": "paragraph",
+      "start_line": 179,
+      "end_line": 179,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 13:02 KST · Storage 네이티브 시작기의 분리 배포 경로와 검증 범위 기록\n"
+    },
+    {
+      "id": "b000138",
+      "kind": "blank",
+      "start_line": 180,
+      "end_line": 180,
+      "raw": "\n"
+    },
+    {
+      "id": "b000139",
+      "kind": "heading",
+      "start_line": 181,
+      "end_line": 181,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000140",
+      "kind": "blank",
+      "start_line": 182,
+      "end_line": 182,
+      "raw": "\n"
+    },
+    {
+      "id": "b000141",
+      "kind": "list",
+      "start_line": 183,
+      "end_line": 183,
+      "raw": "- 변경: Codex | 2026-12-14T13:02:15+09:00 | Windows Storage 시작 경로를 공통 선택기와 맞추고 실기기 미검증 범위를 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T13:02:15+09:00 | Windows Storage 시작 경로를 공통 선택기와 맞추고 실기기 미검증 범위를 기록.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000142",
+      "kind": "blank",
+      "start_line": 184,
+      "end_line": 184,
+      "raw": "\n"
+    },
+    {
+      "id": "b000143",
+      "kind": "heading",
+      "start_line": 185,
+      "end_line": 185,
+      "raw": "## 2026-12-14 Windows 대상 교차 빌드와 파이프 수명\n",
+      "level": 2,
+      "title": "2026-12-14 Windows 대상 교차 빌드와 파이프 수명"
+    },
+    {
+      "id": "b000144",
+      "kind": "blank",
+      "start_line": 186,
+      "end_line": 186,
+      "raw": "\n"
+    },
+    {
+      "id": "b000145",
+      "kind": "paragraph",
+      "start_line": 187,
+      "end_line": 194,
+      "raw": "이전 Windows 준비 과정에서 보존된 Qt 6.8.3 Windows x64 대상 아카이브의\nSHA-256은 `c26bf42dbc7264279e8cd02aae6da2119e21647dc5d25fdbf18436b87889a060`이고\n보존된 LLVM-MinGW 17 대상 런타임 아카이브는\n`7a344dafa6942de2c1f4643b3eb5c5ce5317fbab671a887e4d39f326b331798f`이다.\n기존 검증 기록과 해시를 대조했다. 실제 Windows Qt 헤더와 이 런타임 헤더,\nmacOS에서 생성된 다른 SDK 헤더를 조합해 발견·파일 수신 관련 소스 5개의\nWindows x64 COFF 객체를 만들었다. 이 구성은 Windows 10 API 매크로와\n실험적 `stop_token` 매크로를 필요로 했으며 완전한 Windows 제품 빌드가 아니다.\n"
+    },
+    {
+      "id": "b000146",
+      "kind": "blank",
+      "start_line": 195,
+      "end_line": 195,
+      "raw": "\n"
+    },
+    {
+      "id": "b000147",
+      "kind": "paragraph",
+      "start_line": 196,
+      "end_line": 202,
+      "raw": "보존된 런타임에는 컨테이너가 사용하는 `std::jthread`가 없어 별도의\n[LLVM-MinGW 20261117 배포본](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261117)을\n릴리스 SHA-256 `98d340bbb8d46b09ad6886ffba88bd9d5415e131c316de48e6bd7647377446aa`와\n대조했다. 이 LLVM 23 도구체인으로 Windows Qt Core·Network와 `std::jthread`를\n함께 사용하는 시험 PE 파일을 컴파일·링크했다. 기존 Windows Qt Core·Network·\nGui·Sql이 새 `libc++` 및 `libunwind`에서 가져오는 133개 심벌은 정적으로\n모두 확인되었다. 심벌 존재는 ABI나 실행 호환성을 보장하지 않는다.\n"
+    },
+    {
+      "id": "b000148",
+      "kind": "blank",
+      "start_line": 203,
+      "end_line": 203,
+      "raw": "\n"
+    },
+    {
+      "id": "b000149",
+      "kind": "paragraph",
+      "start_line": 204,
+      "end_line": 211,
+      "raw": "동일 도구체인과 Windows 대상 의존성만 사용하여 iiSDKCore, iiJson, iiFileProvider의\nQt 없는 네이티브 구성, Core I/O, iiSocietyContainer의 네이티브 파일 트리·관리\n구성과 iiSocietyHelper의 네이티브 감시·로컬 클라이언트를 빌드했다. Core I/O는\n빌더의 애플리케이션 모드로 라이브러리 대상을 빌드한 뒤 `build/` 아래에 별도로\n스테이징했다. [Helper Windows 빌드 보고서](../../../SDK/iiSocietyHelper/build/iiSDKBuilder/windows-native-llvm23-v2-20261214/report.json)와\n[네이티브 DLL 가져오기 검사](../../../SDK/iiSocietyHelper/build/windows-llvm-23-20261214/native-import-audit.json)를\n남겼다. 후자는 15개 PE의 내부 DLL 연결 46개와 가져온 심벌 1,318개를 검사했으며\n누락은 없었다. Windows 운영체제 DLL, 동적 로딩과 실제 실행은 검사하지 않았다.\n"
+    },
+    {
+      "id": "b000150",
+      "kind": "blank",
+      "start_line": 212,
+      "end_line": 212,
+      "raw": "\n"
+    },
+    {
+      "id": "b000151",
+      "kind": "paragraph",
+      "start_line": 213,
+      "end_line": 217,
+      "raw": "Windows 로컬 파이프는 `atomic<shared_ptr>`을 제공하지 않는 표준 라이브러리에서\n빌드가 실패했다. C++23 원자적 공유 포인터 연산으로 연결의 수명 계약을 유지하도록\n수정했고, macOS 전체 빌드와 새 수명 회귀 및 기존 로컬 클라이언트 회귀가 통과했다.\nWindows 대상 테스트 실행 파일도 만들었지만 실행하지 않았다. 자세한 계약은\n[Helper 클라이언트 문서](../../../SDK/iiSocietyHelper/docs/Client.md)를 따른다.\n"
+    },
+    {
+      "id": "b000152",
+      "kind": "blank",
+      "start_line": 218,
+      "end_line": 218,
+      "raw": "\n"
+    },
+    {
+      "id": "b000153",
+      "kind": "paragraph",
+      "start_line": 219,
+      "end_line": 224,
+      "raw": "별도로 Qt를 포함한 iiFileProvider Windows 교차 빌드는 MinGW에 없는 WRL 구현\n헤더에서 실패했다. Microsoft Windows SDK의 WRL을 시험용으로 제공해도 해당\nMinGW 환경의 Windows API 선언·컴파일러와 맞지 않았다. 이 시험에서 Qt 어댑터,\nHelper 전체 코어와 Windows Society 제품은 완성되지 않았고 새 설치본을 만들거나\n배포하지 않았다. 노트북의 로그인 종료 원인·해결, 두 실제 기기 전송과 Windows\n호스트 수신은 여전히 확인되지 않았다.\n"
+    },
+    {
+      "id": "b000154",
+      "kind": "blank",
+      "start_line": 225,
+      "end_line": 225,
+      "raw": "\n"
+    },
+    {
+      "id": "b000155",
+      "kind": "thematic_break",
+      "start_line": 226,
+      "end_line": 226,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000156",
+      "kind": "paragraph",
+      "start_line": 227,
+      "end_line": 227,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 14:23 KST · Windows 대상 교차 빌드와 파이프 수명 검증 기록\n"
+    },
+    {
+      "id": "b000157",
+      "kind": "blank",
+      "start_line": 228,
+      "end_line": 228,
+      "raw": "\n"
+    },
+    {
+      "id": "b000158",
+      "kind": "heading",
+      "start_line": 229,
+      "end_line": 229,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000159",
+      "kind": "blank",
+      "start_line": 230,
+      "end_line": 230,
+      "raw": "\n"
+    },
+    {
+      "id": "b000160",
+      "kind": "list",
+      "start_line": 231,
+      "end_line": 231,
+      "raw": "- 변경: Codex | 2026-12-14T14:23:43+09:00 | Windows Qt·LLVM 도구체인, 네이티브 빌드와 가져오기 검사의 범위 및 미해결 실행 검증을 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T14:23:43+09:00 | Windows Qt·LLVM 도구체인, 네이티브 빌드와 가져오기 검사의 범위 및 미해결 실행 검증을 기록.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000161",
+      "kind": "blank",
+      "start_line": 232,
+      "end_line": 232,
+      "raw": "\n"
+    },
+    {
+      "id": "b000162",
+      "kind": "heading",
+      "start_line": 233,
+      "end_line": 233,
+      "raw": "## 2026-12-14 MinGW Qt 의존성 재검증\n",
+      "level": 2,
+      "title": "2026-12-14 MinGW Qt 의존성 재검증"
+    },
+    {
+      "id": "b000163",
+      "kind": "blank",
+      "start_line": 234,
+      "end_line": 234,
+      "raw": "\n"
+    },
+    {
+      "id": "b000164",
+      "kind": "paragraph",
+      "start_line": 235,
+      "end_line": 242,
+      "raw": "위에서 WRL 헤더 누락으로 실패한 Windows Qt 파일 제공 모듈은 MinGW 전용\nCOM 관찰자를 추가한 뒤 LLVM-MinGW 23과 실제 Windows Qt 6.8.3으로 전체\n라이브러리 빌드·스테이징이 통과했다. 기존 MSVC의 WRL 구현은 유지한다.\nCOM 인터페이스·참조 수명·항목별 결과를 검사하는 Windows 시험 실행 파일도\n생성했지만 실행하지 않았다. 테스트와 Mac 회귀의 범위는\n[파일 입출력 기록](../../../SDK/iiFileProvider/docs/OWNED_FILE_IO.md)을 따른다.\nWindows 산출물 6개의 내부 DLL 연결 18개와 가져온 심벌 843개를 정적으로\n검사해 누락이 없었다. 운영체제 DLL, 동적 로딩과 실행은 포함하지 않는다.\n"
+    },
+    {
+      "id": "b000165",
+      "kind": "blank",
+      "start_line": 243,
+      "end_line": 243,
+      "raw": "\n"
+    },
+    {
+      "id": "b000166",
+      "kind": "paragraph",
+      "start_line": 244,
+      "end_line": 249,
+      "raw": "별도로 Qt의 Windows x64 LLVM-MinGW용 Connectivity 6.8.3 아카이브를 공식\n게시 SHA-256 `f419e1cf817177a0467bb44194f41635b1ee4efac7ecdaa732b2b9b68a52b99f`와\n대조하고 격리된 대상 Qt에 추가했다. Qt Bluetooth 객체를 사용하는 Windows PE\n시험 프로그램은 컴파일·링크되었다. Qt Bluetooth와 시험 프로그램이 해당 Qt 및\nC++ 런타임 DLL에서 가져오는 심벌은 정적으로 확인했지만 Windows에서 실행하거나\nBluetooth 발견·페어링을 수행하지 않았다.\n"
+    },
+    {
+      "id": "b000167",
+      "kind": "blank",
+      "start_line": 250,
+      "end_line": 250,
+      "raw": "\n"
+    },
+    {
+      "id": "b000168",
+      "kind": "paragraph",
+      "start_line": 251,
+      "end_line": 253,
+      "raw": "이는 전체 Society Windows 제품의 빌드나 기존 설치본 교체가 아니다. 사용자가\n보고한 Windows 로그인 종료의 원인과 해결, 두 물리 기기 사이의 전송 및 Windows\n호스트 수신은 확인되지 않았다.\n"
+    },
+    {
+      "id": "b000169",
+      "kind": "blank",
+      "start_line": 254,
+      "end_line": 254,
+      "raw": "\n"
+    },
+    {
+      "id": "b000170",
+      "kind": "thematic_break",
+      "start_line": 255,
+      "end_line": 255,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000171",
+      "kind": "paragraph",
+      "start_line": 256,
+      "end_line": 256,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 14:41 KST · MinGW Qt 파일 제공 빌드와 Bluetooth 대상 라이브러리 기록\n"
+    },
+    {
+      "id": "b000172",
+      "kind": "blank",
+      "start_line": 257,
+      "end_line": 257,
+      "raw": "\n"
+    },
+    {
+      "id": "b000173",
+      "kind": "heading",
+      "start_line": 258,
+      "end_line": 258,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000174",
+      "kind": "blank",
+      "start_line": 259,
+      "end_line": 259,
+      "raw": "\n"
+    },
+    {
+      "id": "b000175",
+      "kind": "list",
+      "start_line": 260,
+      "end_line": 260,
+      "raw": "- 변경: Codex | 2026-12-14T14:41:05+09:00 | Qt 파일 제공 모듈의 Windows 교차 빌드와 Bluetooth 링크, 미실행 범위를 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T14:41:05+09:00 | Qt 파일 제공 모듈의 Windows 교차 빌드와 Bluetooth 링크, 미실행 범위를 기록.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000176",
+      "kind": "blank",
+      "start_line": 261,
+      "end_line": 261,
+      "raw": "\n"
+    },
+    {
+      "id": "b000177",
+      "kind": "heading",
+      "start_line": 262,
+      "end_line": 262,
+      "raw": "## 2026-12-14 웹서버·컨테이너·계정 의존성 교차 빌드\n",
+      "level": 2,
+      "title": "2026-12-14 웹서버·컨테이너·계정 의존성 교차 빌드"
+    },
+    {
+      "id": "b000178",
+      "kind": "blank",
+      "start_line": 263,
+      "end_line": 263,
+      "raw": "\n"
+    },
+    {
+      "id": "b000179",
+      "kind": "paragraph",
+      "start_line": 264,
+      "end_line": 268,
+      "raw": "같은 LLVM-MinGW 23 도구체인에서 iiNetwork와 iiWebServer를 빌드·스테이징했다.\n웹서버는 전송과 저장 프로세스 기능을 켠 구성이다. [웹서버 빌드 보고서](../../../SDK/iiWebServer/build/iiSDKBuilder/windows-web-llvm23-20261214/report.json)와\n[정적 DLL 가져오기 검사](../../../SDK/iiWebServer/build/iiSDKBuilder/windows-web-llvm23-20261214/import-audit.json)를\n남겼다. 후자는 도달 가능한 DLL 14개 사이의 연결 37개와 이름 있는 가져오기\n심벌 2,179개를 확인했고 누락은 없었다. 운영체제 DLL과 동적 로딩은 검사하지 않았다.\n"
+    },
+    {
+      "id": "b000180",
+      "kind": "blank",
+      "start_line": 269,
+      "end_line": 269,
+      "raw": "\n"
+    },
+    {
+      "id": "b000181",
+      "kind": "paragraph",
+      "start_line": 270,
+      "end_line": 273,
+      "raw": "이 빌드는 공식 Windows curl 배포본과 기존 검증 자료에서 추출한 OpenSSL 4.1.1을\n사용하는 실험 구성이다. curl 자체에 정적으로 포함된 LibreSSL과 OpenSSL은 각각의\n라이브러리 경계에서 사용한다. Windows에서 TLS 동작, 인증서 검증, 패키징과\n런타임 호환성은 아직 확인하지 않았으며 배포 구성을 결정한 것이 아니다.\n"
+    },
+    {
+      "id": "b000182",
+      "kind": "blank",
+      "start_line": 274,
+      "end_line": 274,
+      "raw": "\n"
+    },
+    {
+      "id": "b000183",
+      "kind": "paragraph",
+      "start_line": 275,
+      "end_line": 277,
+      "raw": "iiJob과 iiSocietyContainer의 Qt·공유·파일 트리·GUI 구성도 Windows 대상으로\n빌드·스테이징했다. Dokan SDK 입력을 링크했지만 Windows 드라이버를 설치하거나\n실제 드라이브를 마운트하지 않았다. [컨테이너 빌드 보고서](../../../SDK/iiSocietyContainer/build/iiSDKBuilder/windows-qt-llvm23-20261214/report.json)를 따른다.\n"
+    },
+    {
+      "id": "b000184",
+      "kind": "blank",
+      "start_line": 278,
+      "end_line": 278,
+      "raw": "\n"
+    },
+    {
+      "id": "b000185",
+      "kind": "paragraph",
+      "start_line": 279,
+      "end_line": 284,
+      "raw": "iiAccountManager의 Qt 구성도 Windows 대상으로 빌드했다. 네이티브 구성의 첫\n컴파일에서는 Windows 헤더의 `boolean` 타입과 wire 해독 함수가 충돌했다. 함수를\n명시적으로 지정한 뒤 [Windows 네이티브 빌드](../../../SDK/iiAccountManager/build/iiSDKBuilder/windows-native-llvm23-v3-20261214/report.json)와\n호스트 측 구성·내보내기 검사 5개, macOS 네이티브 자동 시험 23개가 통과했다.\nWindows 파이프 시험 실행 파일은 생성했으나 실행하지 않았다. 이 소스 빌드 오류와\n사용자가 보고한 설치 앱의 로그인 종료 사이의 인과관계는 확인되지 않았다.\n"
+    },
+    {
+      "id": "b000186",
+      "kind": "blank",
+      "start_line": 285,
+      "end_line": 285,
+      "raw": "\n"
+    },
+    {
+      "id": "b000187",
+      "kind": "paragraph",
+      "start_line": 286,
+      "end_line": 290,
+      "raw": "Helper 전체 코어의 선행 모듈을 준비하는 과정에서 iiPaintEngine Windows 대상\n컴파일은 통과했으나, 해당 저장소의 설치 규칙이 요구하는 `AGENT.md`가 없어\n스테이징은 실패했다. 이 단계는 아직 완료되지 않은 여러 선행 작업 중 하나이다.\nWindows Society 제품 전체의 빌드·설치·실제 실행과, 두 물리 기기 전송 및 Windows\n호스트 수신은 여전히 검증하지 않았다.\n"
+    },
+    {
+      "id": "b000188",
+      "kind": "blank",
+      "start_line": 291,
+      "end_line": 291,
+      "raw": "\n"
+    },
+    {
+      "id": "b000189",
+      "kind": "thematic_break",
+      "start_line": 292,
+      "end_line": 292,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000190",
+      "kind": "paragraph",
+      "start_line": 293,
+      "end_line": 293,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 15:03 KST · 웹서버와 컨테이너 및 계정 교차 빌드 범위 기록\n"
+    },
+    {
+      "id": "b000191",
+      "kind": "blank",
+      "start_line": 294,
+      "end_line": 294,
+      "raw": "\n"
+    },
+    {
+      "id": "b000192",
+      "kind": "heading",
+      "start_line": 295,
+      "end_line": 295,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000193",
+      "kind": "blank",
+      "start_line": 296,
+      "end_line": 296,
+      "raw": "\n"
+    },
+    {
+      "id": "b000194",
+      "kind": "list",
+      "start_line": 297,
+      "end_line": 297,
+      "raw": "- 변경: Codex | 2026-12-14T15:03:02+09:00 | Windows 선행 모듈 교차 빌드, 정적 검사, 계정 상태 해독과 미검증 범위 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T15:03:02+09:00 | Windows 선행 모듈 교차 빌드, 정적 검사, 계정 상태 해독과 미검증 범위 기록.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000195",
+      "kind": "blank",
+      "start_line": 298,
+      "end_line": 298,
+      "raw": "\n"
+    },
+    {
+      "id": "b000196",
+      "kind": "heading",
+      "start_line": 299,
+      "end_line": 299,
+      "raw": "## 2026-12-14 Windows Helper 네트워크 코어 교차 빌드\n",
+      "level": 2,
+      "title": "2026-12-14 Windows Helper 네트워크 코어 교차 빌드"
+    },
+    {
+      "id": "b000197",
+      "kind": "blank",
+      "start_line": 300,
+      "end_line": 300,
+      "raw": "\n"
+    },
+    {
+      "id": "b000198",
+      "kind": "paragraph",
+      "start_line": 301,
+      "end_line": 305,
+      "raw": "위에서 실패했던 iiPaintEngine의 필수 `AGENT.md`를 기존 `AGENTS.md`와 색인의\n동일한 계약을 바탕으로 복원했다. 이후 [Windows 대상 빌드와 스테이징](../../../SDK/iiPaintEngine/build/iiSDKBuilder/windows-paint-llvm23-v2-20261214/report.json)이\n통과했다. 현재 iiSharedCanvas 0.54.0도 Qt 및 Quick을 켜서 [Windows 대상으로\n빌드·스테이징](../../../SDK/iiSharedCanvas/build/iiSDKBuilder/windows-canvas-qt-llvm23-v2-20261214/report.json)했다.\n이 두 결과는 Windows에서 실행하지 않은 교차 빌드이다.\n"
+    },
+    {
+      "id": "b000199",
+      "kind": "blank",
+      "start_line": 306,
+      "end_line": 306,
+      "raw": "\n"
+    },
+    {
+      "id": "b000200",
+      "kind": "paragraph",
+      "start_line": 307,
+      "end_line": 309,
+      "raw": "SharedCanvas의 ZIP 입력에는 공식 [MSYS2 UCRT libzip](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-libzip)과\n관련 압축 라이브러리의 게시 SHA-256을 대조한 격리 사본을 사용했다. 실험 입력의\n경로·해시는 별도 manifest에 기록했고 SDK 스테이징의 공개 리소스에는 넣지 않았다.\n"
+    },
+    {
+      "id": "b000201",
+      "kind": "blank",
+      "start_line": 310,
+      "end_line": 310,
+      "raw": "\n"
+    },
+    {
+      "id": "b000202",
+      "kind": "paragraph",
+      "start_line": 311,
+      "end_line": 316,
+      "raw": "iiSocietyHelper는 Bluetooth와 DNS-SD를 켜고, 현재 Canvas 0.54.0을 명시한\n네트워크 코어 구성으로 [Windows 빌드·스테이징](../../../SDK/iiSocietyHelper/build/iiSDKBuilder/windows-helper-core-llvm23-v2-20261214/report.json)했다.\nDNS-SD 헤더는 Apple의 고정된 공개 소스와 Git blob 해시를 대조했고, 연결용 DLL과\nMicrosoft C 런타임은 위에서 해시를 검증한 공개 Society 미리보기에서 실행 없이\n추출해 사용했다. 이 구성은 생성 호스트를 제외한 실험이며 Windows의 Bonjour 서비스\n존재나 LAN 발견을 확인한 것이 아니다.\n"
+    },
+    {
+      "id": "b000203",
+      "kind": "blank",
+      "start_line": 317,
+      "end_line": 317,
+      "raw": "\n"
+    },
+    {
+      "id": "b000204",
+      "kind": "paragraph",
+      "start_line": 318,
+      "end_line": 322,
+      "raw": "[PE 정적 의존성 검사](../../../SDK/iiSocietyHelper/build/iiSDKBuilder/windows-helper-core-llvm23-v2-20261214/static-dependency-audit-v3.json)는\n선택한 실행 파일과 도달 가능한 DLL 42개의 내부 연결 144개 및 이름 있는 가져오기\n심벌 8,229개를 검사하여 누락을 발견하지 않았다. Windows 시스템 DLL, Winsock의\n순번 가져오기 17개, 동적 플러그인, C++ ABI와 실제 프로세스 로딩·통신은 검사하지\n않았다. 검사용 DLL 조합은 배포본이 아니다.\n"
+    },
+    {
+      "id": "b000205",
+      "kind": "blank",
+      "start_line": 323,
+      "end_line": 323,
+      "raw": "\n"
+    },
+    {
+      "id": "b000206",
+      "kind": "paragraph",
+      "start_line": 324,
+      "end_line": 329,
+      "raw": "현재 Society의 CMake는 Canvas 0.35.39 계열을 요구한다. 새 Canvas 패키지의 실제\n버전 판정에서 0.35.39는 호환되지 않고 0.54.0은 호환되었다. Helper의 실험 빌드는\n이 버전을 명시하여 통과했지만 Society 전체 제품과의 소스·ABI 호환성을 증명하지\n않는다. 생성 호스트를 포함한 전체 Windows Society 빌드·설치와 실제 로그인,\n두 물리 기기 전송 및 Windows 호스트 수신은 미검증이다. 모델을 로드하거나 추론하지\n않았다.\n"
+    },
+    {
+      "id": "b000207",
+      "kind": "blank",
+      "start_line": 330,
+      "end_line": 330,
+      "raw": "\n"
+    },
+    {
+      "id": "b000208",
+      "kind": "thematic_break",
+      "start_line": 331,
+      "end_line": 331,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000209",
+      "kind": "paragraph",
+      "start_line": 332,
+      "end_line": 332,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 15:31 KST · Windows Helper 네트워크 코어와 Canvas 버전 경계 기록\n"
+    },
+    {
+      "id": "b000210",
+      "kind": "blank",
+      "start_line": 333,
+      "end_line": 333,
+      "raw": "\n"
+    },
+    {
+      "id": "b000211",
+      "kind": "heading",
+      "start_line": 334,
+      "end_line": 334,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000212",
+      "kind": "blank",
+      "start_line": 335,
+      "end_line": 335,
+      "raw": "\n"
+    },
+    {
+      "id": "b000213",
+      "kind": "list",
+      "start_line": 336,
+      "end_line": 336,
+      "raw": "- 변경: Codex | 2026-12-14T15:31:00+09:00 | 선행 모듈 복원, Helper 교차 빌드와 PE 정적 검사 및 실제 기기 검증 한계를 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T15:31:00+09:00 | 선행 모듈 복원, Helper 교차 빌드와 PE 정적 검사 및 실제 기기 검증 한계를 기록.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000214",
+      "kind": "blank",
+      "start_line": 337,
+      "end_line": 337,
+      "raw": "\n"
+    },
+    {
+      "id": "b000215",
+      "kind": "heading",
+      "start_line": 338,
+      "end_line": 338,
+      "raw": "## 2026-12-14 Windows 선행 모듈 추가 검증과 사진 DLL 수정\n",
+      "level": 2,
+      "title": "2026-12-14 Windows 선행 모듈 추가 검증과 사진 DLL 수정"
+    },
+    {
+      "id": "b000216",
+      "kind": "blank",
+      "start_line": 339,
+      "end_line": 339,
+      "raw": "\n"
+    },
+    {
+      "id": "b000217",
+      "kind": "paragraph",
+      "start_line": 340,
+      "end_line": 344,
+      "raw": "[생성 모듈의 Windows 교차 빌드](../../../SDK/iiLocalDiffusion/build/iiSDKBuilder/windows-generation-llvm23-v2-20261214/report.json)와\n[생성 호스트를 포함한 Helper 빌드](../../../SDK/iiSocietyHelper/build/iiSDKBuilder/windows-helper-core-llvm23-v3-20261214/report.json)가\n통과했다. Helper는 Bluetooth와 DNS-SD를 켰고 Canvas 0.54.0을 실험적으로 명시했다.\n생성 모듈은 MLX를 켰지만 Windows 기본 설정인 네이티브 확산 추론은 꺼져 있고\nGPU 백엔드도 없다. 모델 로드와 추론은 수행하지 않았다.\n"
+    },
+    {
+      "id": "b000218",
+      "kind": "blank",
+      "start_line": 345,
+      "end_line": 345,
+      "raw": "\n"
+    },
+    {
+      "id": "b000219",
+      "kind": "paragraph",
+      "start_line": 346,
+      "end_line": 351,
+      "raw": "교차 컴파일러가 거부한 MLX 타입 특수화 순서는 원본 저장소가 아닌 이 작업의\n격리된 외부 소스 입력에서만 조정했다. 원본과 수정본은 macOS의 합성 타입 변환\n시험을 각각 통과했고, Windows 시험 파일은 14개 변환 심벌에 링크되었으나 실행하지\n않았다. 입력의 해시와 수정 내역은 격리 리소스 manifest에 기록했다.\n[타입 검증 결과](../../../SDK/iiLocalDiffusion/build/iiSDKBuilder/windows-generation-llvm23-v2-20261214/dtype-verification/result.json)는\n생성 기능의 실행이나 정확도 검증을 의미하지 않는다.\n"
+    },
+    {
+      "id": "b000220",
+      "kind": "blank",
+      "start_line": 352,
+      "end_line": 352,
+      "raw": "\n"
+    },
+    {
+      "id": "b000221",
+      "kind": "paragraph",
+      "start_line": 353,
+      "end_line": 357,
+      "raw": "[Helper PE 정적 검사](../../../SDK/iiSocietyHelper/build/iiSDKBuilder/windows-helper-core-llvm23-v3-20261214/static-dependency-audit-v5.json)는\n도달한 이미지 48개, 내부 연결 165개, 이름 있는 가져오기 9,051개와 내부 순번\n가져오기 24개에서 누락을 발견하지 않았다. Windows Winsock의 외부 순번 가져오기\n17개와 시스템 DLL, 동적 플러그인, ABI, Bonjour 서비스, TLS 및 실제 통신은\n검증하지 않았다.\n"
+    },
+    {
+      "id": "b000222",
+      "kind": "blank",
+      "start_line": 358,
+      "end_line": 358,
+      "raw": "\n"
+    },
+    {
+      "id": "b000223",
+      "kind": "paragraph",
+      "start_line": 359,
+      "end_line": 367,
+      "raw": "사진 DLL에서 서비스 브리지와 외부 소비자가 호출하는 공개 함수 다섯 개를 Windows\n공유 라이브러리에서 내보내도록 수정했다. 프레젠테이션만 독립 설치할 때 모듈\n진입 헤더가 빠지던 문제도 보완했다. [Windows 사진 모듈 빌드](../../../SDK/iiPhotoLibrary/build/iiSDKBuilder/windows-photo-llvm23-v3-20261214/report.json)와\n[독립 소비 프로그램 링크](../../../SDK/iiPhotoLibrary/build/iiSDKBuilder/windows-photo-consumer-llvm23-20261214/report.json)가\n통과했으며, 소비 프로그램은 Windows에서 실행하지 않았다. macOS 전체 회귀 시험\n31개는 일치하는 웹서버·네트워크와 파일 제공 라이브러리를 지정한 뒤 통과했다.\n초기 시험은 오래된 웹서버와 다른 세대의 네트워크 라이브러리가 섞여 로컬 TLS\n교환 도중 종료되었으며, 이 Mac 시험의 원인을 사용자가 보고한 Windows 로그인 종료의\n원인으로 판단하지 않는다.\n"
+    },
+    {
+      "id": "b000224",
+      "kind": "blank",
+      "start_line": 368,
+      "end_line": 368,
+      "raw": "\n"
+    },
+    {
+      "id": "b000225",
+      "kind": "paragraph",
+      "start_line": 369,
+      "end_line": 372,
+      "raw": "추가로 iiProjectManager, 파일 제공 연결부, iiGUI 및 LVUI의 Windows 대상\n컴파일·링크를 마쳤다. 이는 개별 모듈 결과이며 앱 설치나 실행이 아니다. 현재\nSociety가 요구하는 Canvas 0.35 계열과 이번 Canvas 0.54 산출물의 버전 불일치,\n그 밖의 선행 패키지가 남아 전체 Society Windows 제품은 빌드하지 못했다.\n"
+    },
+    {
+      "id": "b000226",
+      "kind": "blank",
+      "start_line": 373,
+      "end_line": 373,
+      "raw": "\n"
+    },
+    {
+      "id": "b000227",
+      "kind": "paragraph",
+      "start_line": 374,
+      "end_line": 377,
+      "raw": "Mac의 기존 호스트는 이 작업 시점에 로그인·컨테이너 준비 상태로 유지되고\nDNS-SD 발견 항목을 공개했다. 상대 기기는 발견되지 않아 TLS 파일 서버는 대기\n상태였고 Bluetooth 권한 플러그인 경고가 있었다. 실제 두 기기 간 전송, Windows\n호스트 수신, 사용자가 보고한 Windows 로그인 종료의 원인과 수정은 검증하지 못했다.\n"
+    },
+    {
+      "id": "b000228",
+      "kind": "blank",
+      "start_line": 378,
+      "end_line": 378,
+      "raw": "\n"
+    },
+    {
+      "id": "b000229",
+      "kind": "thematic_break",
+      "start_line": 379,
+      "end_line": 379,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000230",
+      "kind": "paragraph",
+      "start_line": 380,
+      "end_line": 380,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 16:03 KST · 생성 호스트와 추가 모듈 교차 빌드 및 사진 DLL 회귀 검증 기록\n"
+    },
+    {
+      "id": "b000231",
+      "kind": "blank",
+      "start_line": 381,
+      "end_line": 381,
+      "raw": "\n"
+    },
+    {
+      "id": "b000232",
+      "kind": "heading",
+      "start_line": 382,
+      "end_line": 382,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000233",
+      "kind": "blank",
+      "start_line": 383,
+      "end_line": 383,
+      "raw": "\n"
+    },
+    {
+      "id": "b000234",
+      "kind": "list",
+      "start_line": 384,
+      "end_line": 384,
+      "raw": "- 변경: Codex | 2026-12-14T16:03:39+09:00 | Windows 선행 모듈과 정적 연결 검사, 사진 DLL 수정 및 물리 기기 미검증 상태 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T16:03:39+09:00 | Windows 선행 모듈과 정적 연결 검사, 사진 DLL 수정 및 물리 기기 미검증 상태 기록.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000235",
+      "kind": "blank",
+      "start_line": 385,
+      "end_line": 386,
+      "raw": "\n\n"
+    },
+    {
+      "id": "b000236",
+      "kind": "heading",
+      "start_line": 387,
+      "end_line": 387,
+      "raw": "## 2026-12-14 Windows Society 전체 교차 빌드\n",
+      "level": 2,
+      "title": "2026-12-14 Windows Society 전체 교차 빌드"
+    },
+    {
+      "id": "b000237",
+      "kind": "blank",
+      "start_line": 388,
+      "end_line": 388,
+      "raw": "\n"
+    },
+    {
+      "id": "b000238",
+      "kind": "paragraph",
+      "start_line": 389,
+      "end_line": 394,
+      "raw": "Windows 대상 `SocietyContainerDaemon.exe`가 있어도 macOS의 `find_program`이\n확장자 없는 이름만 찾던 문제를 수정했다. 제품의 달력 코드는 SQLite C API를 직접\n사용하므로 앱 대상에 `SQLite3::SQLite3` 의존성도 명시했다. iiLocalLLM의 평면\n`Rpc.h`가 Windows 시스템 `rpc.h`를 가리던 문제는 이름 공간 헤더와 독립 소비자\n시험으로 수정했다. 기존 비 Windows 경로는 유지하고 기존 Windows 설치 prefix의\n오래된 파일은 자동 삭제하지 않는다.\n"
+    },
+    {
+      "id": "b000239",
+      "kind": "blank",
+      "start_line": 395,
+      "end_line": 395,
+      "raw": "\n"
+    },
+    {
+      "id": "b000240",
+      "kind": "paragraph",
+      "start_line": 396,
+      "end_line": 403,
+      "raw": "Society와 Helper가 같은 Canvas 패키지를 고르도록 Git 커밋\n`965ccc327c36425656e68187f1df6827cc30dd25`의 0.35.43 소스를 격리해 빌드했다.\n이 사본은 현재 작업 중인 Canvas 0.54 소스가 아니며 실행 리소스도 비어 있다.\nWindows 대상 Calendar, Resource, Decision, AudioGen, VoiceOver, LocalLLM,\nMultimodalAgent 및 계정·사진 Qt 프레젠테이션 브리지를 별도로 빌드했다.\n실험 구성의 Decision MLX/OpenCL과 모델 GPU 백엔드는 꺼져 있다. LocalLLM의 llama\n지원은 켰으며 고정 소스의 표준 헤더와 수학 상수 선언 순서는 격리 사본에서만\n보완했다. 모델 파일을 로드하거나 추론하지 않았다.\n"
+    },
+    {
+      "id": "b000241",
+      "kind": "blank",
+      "start_line": 404,
+      "end_line": 404,
+      "raw": "\n"
+    },
+    {
+      "id": "b000242",
+      "kind": "paragraph",
+      "start_line": 405,
+      "end_line": 409,
+      "raw": "GNU 링커는 앱의 일부 미해결 심벌을 진단하는 데 장시간 걸려 그 시험을 중단했다.\n같은 대상에 LLVM 링커를 지정한 [iiSDKBuilder 보고서](../build/iiSDKBuilder/windows-society-llvm23-20261214/report.json)는\nSociety, Daemon, Uninstaller 세 PE 실행 파일의 컴파일과 링크 성공을 기록한다.\n`SOCIETY_COMPILE_ONLY=ON`과 패키징 비활성 설정이며 Windows 실행·설치·배포는\n수행하지 않았다. 이 결과는 GNU 링커나 다른 Windows 도구체인의 성공을 뜻하지 않는다.\n"
+    },
+    {
+      "id": "b000243",
+      "kind": "blank",
+      "start_line": 410,
+      "end_line": 410,
+      "raw": "\n"
+    },
+    {
+      "id": "b000244",
+      "kind": "paragraph",
+      "start_line": 411,
+      "end_line": 415,
+      "raw": "[정적 가져오기 검사](../build/iiSDKBuilder/windows-society-llvm23-20261214/static-product-msys.json)는\n선택한 76개 이미지의 내부 연결 340개, 이름 심벌 21,499개와 내부 순번 24개에서\n누락을 찾지 못했다. Windows 시스템 순번 17개, 동적 플러그인, Vulkan 로더,\n실제 로딩·TLS·C++ ABI는 검증하지 않았다. 동일 이름의 Core 및 Observation DLL은\n서로 다른 두 후보가 존재하므로 선택 결과만으로 ABI 일치를 판단할 수 없다.\n"
+    },
+    {
+      "id": "b000245",
+      "kind": "blank",
+      "start_line": 416,
+      "end_line": 416,
+      "raw": "\n"
+    },
+    {
+      "id": "b000246",
+      "kind": "paragraph",
+      "start_line": 417,
+      "end_line": 422,
+      "raw": "실험의 ICU 78.3은 [MSYS2 패키지](https://packages.msys2.org/packages/mingw-w64-clang-x86_64-icu)와\n해시를 대조했으나 알려진 [CVE-2026-137326](https://nvd.nist.gov/vuln/detail/CVE-2026-137326)의\n영향 범위에 있어 배포 입력으로 사용하지 않는다. [상류 수정 제안](https://github.com/unicode-org/icu/pull/4297)의\n통합 여부와 안전한 교체본은 별도 확인이 필요하다. 초기 LLVM-MinGW C++ 런타임은 ICU가\n요구하는 `_Unwind_Resume`을 내보내지 않았다. MSYS2 런타임을 고른 정적 조합에서는\n이 이름의 누락이 없어졌지만 실제 ABI 호환성은 증명되지 않았다.\n"
+    },
+    {
+      "id": "b000247",
+      "kind": "blank",
+      "start_line": 423,
+      "end_line": 423,
+      "raw": "\n"
+    },
+    {
+      "id": "b000248",
+      "kind": "paragraph",
+      "start_line": 424,
+      "end_line": 430,
+      "raw": "[SQLite 심벌 검사](../build/iiSDKBuilder/windows-society-llvm23-20261214/sqlite-duplication-audit.json)에서는\n파일 제공 Native DLL과 달력 DLL 각각에 SQLite 코드가 들어 있었다. 앱과 달력은\n파일 제공자가 연 SQLite 연결 포인터를 사용하므로 서로 다른 정적 SQLite 복사본\n사이의 안전성도 해결·검증해야 한다. 이 사실과 ICU 문제를 사용자가 보고한 설치\n앱의 로그인 종료 원인으로 단정하지 않는다. 사용자는 현재 Windows 오류 기록을\n확인할 수 없다고 알려 주었다. Windows 앱 로그인·실행, 두 물리 기기의 전송과\nWindows 호스트 수신은 아직 미검증이다.\n"
+    },
+    {
+      "id": "b000249",
+      "kind": "blank",
+      "start_line": 431,
+      "end_line": 431,
+      "raw": "\n"
+    },
+    {
+      "id": "b000250",
+      "kind": "thematic_break",
+      "start_line": 432,
+      "end_line": 432,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000251",
+      "kind": "paragraph",
+      "start_line": 433,
+      "end_line": 433,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 17:30 KST · Windows 전체 교차 빌드와 실제 실행의 검증 경계 기록\n"
+    },
+    {
+      "id": "b000252",
+      "kind": "blank",
+      "start_line": 434,
+      "end_line": 434,
+      "raw": "\n"
+    },
+    {
+      "id": "b000253",
+      "kind": "heading",
+      "start_line": 435,
+      "end_line": 435,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000254",
+      "kind": "blank",
+      "start_line": 436,
+      "end_line": 436,
+      "raw": "\n"
+    },
+    {
+      "id": "b000255",
+      "kind": "list",
+      "start_line": 437,
+      "end_line": 437,
+      "raw": "- 변경: Codex | 2026-12-14T17:30:00+09:00 | Windows 전체 교차 빌드와 실제 실행의 검증 경계 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T17:30:00+09:00 | Windows 전체 교차 빌드와 실제 실행의 검증 경계 기록.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000256",
+      "kind": "blank",
+      "start_line": 438,
+      "end_line": 438,
+      "raw": "\n"
+    },
+    {
+      "id": "b000257",
+      "kind": "heading",
+      "start_line": 439,
+      "end_line": 439,
+      "raw": "## 2026-12-14 공유 SQLite를 이용한 Windows 격리 빌드\n",
+      "level": 2,
+      "title": "2026-12-14 공유 SQLite를 이용한 Windows 격리 빌드"
+    },
+    {
+      "id": "b000258",
+      "kind": "blank",
+      "start_line": 440,
+      "end_line": 440,
+      "raw": "\n"
+    },
+    {
+      "id": "b000259",
+      "kind": "paragraph",
+      "start_line": 441,
+      "end_line": 445,
+      "raw": "기존 시험 그래프 76개 PE 이미지의 세 SQLite 진입점과 가져오기 표를 함께\n검사했다. 10개 이미지에서 같은 이름의 DLL 가져오기 없이 SQLite 진입점이\n정의되어 있었다. Windows 가져오기 라이브러리의 호출용 진입점도 정의된\n심벌로 나타날 수 있으므로 심벌 이름만으로 독립 구현을 세지 않고 가져오기\n정보와 대조했다.\n"
+    },
+    {
+      "id": "b000260",
+      "kind": "blank",
+      "start_line": 446,
+      "end_line": 446,
+      "raw": "\n"
+    },
+    {
+      "id": "b000261",
+      "kind": "paragraph",
+      "start_line": 447,
+      "end_line": 454,
+      "raw": "파일 제공 모듈에 고정된 SQLite 3.49.1 소스와 기존 기능 매크로를 사용하여\n격리된 `sqlite3.dll`을 빌드했다. 이 DLL을 참조하는 실행 파일과 별도 모듈의\n시험용 소비자, 파일 제공·작업·프로젝트·달력·컨테이너 모듈, Society 및\n데몬을 iiSDKBuilder로 Windows 대상 교차 컴파일·링크했다. 입력과 결과는 각\n프로젝트의 `resources/t/windows-shared-sqlite-20261214/` 및 `build/` 아래에\n있으며 기존 설치 prefix는 바꾸지 않았다. [Society 빌드 보고서](../build/iiSDKBuilder/windows-society-shared-sqlite-20261214/report.json)는\nSociety, Daemon, Uninstaller가 생성되었고 실행과 패키징은 요청되지 않았음을\n기록한다.\n"
+    },
+    {
+      "id": "b000262",
+      "kind": "blank",
+      "start_line": 455,
+      "end_line": 455,
+      "raw": "\n"
+    },
+    {
+      "id": "b000263",
+      "kind": "paragraph",
+      "start_line": 456,
+      "end_line": 462,
+      "raw": "[SQLite 정적 검사](../build/iiSDKBuilder/windows-society-shared-sqlite-20261214/sqlite-static-check.json)에서\n시험용 실행 파일과 모듈은 연결을 서로 넘기는 데 필요한 함수를 같은 DLL에서\n가져온다. 새 시험 그래프의 77개 이미지 가운데 이전 10개 이미지 모두 같은\n`sqlite3.dll`을 직접 가져오며, 그 DLL 외의 이미지에서 가져오지 않은 세 검사\n진입점은 발견되지 않았다. 새로 빌드한 SDK DLL 8개는 이전 공개 심벌 이름을\n모두 유지했다. 이는 선택한 정적 그래프와 심벌 이름에 대한 결과이며 실제\n연결 전달, 메모리 수명 또는 ABI 호환성의 실행 검증은 아니다.\n"
+    },
+    {
+      "id": "b000264",
+      "kind": "blank",
+      "start_line": 463,
+      "end_line": 463,
+      "raw": "\n"
+    },
+    {
+      "id": "b000265",
+      "kind": "paragraph",
+      "start_line": 464,
+      "end_line": 472,
+      "raw": "[전체 PE 가져오기 검사](../build/iiSDKBuilder/windows-society-shared-sqlite-20261214/static-product-msys.json)는\n선택한 내부 연결 350개와 이름 심벌 21,682개 및 내부 순번 24개에서 누락을\n찾지 못했다. 서로 내용이 다른 같은 이름의 Core, Core Observation, 파일 제공\nNative DLL 후보가 있으며 이 검사는 선택 순서만 적용한다. Windows 시스템 순번\n17개, 동적 플러그인, 실제 DLL 검색 순서 및 런타임 ABI는 검사하지 않았다.\n달력 시험 의존성에는 위에서 기록한 ICU 취약 버전이 여전히 포함된다. 이\n구성은 배포용이 아니며 사용자가 보고한 Windows 로그인 종료의 원인이나 수정\n여부를 입증하지 않는다. 실제 Windows 실행과 두 물리 기기 전송 및 Windows\n호스트 수신은 계속 미검증이다.\n"
+    },
+    {
+      "id": "b000266",
+      "kind": "blank",
+      "start_line": 473,
+      "end_line": 473,
+      "raw": "\n"
+    },
+    {
+      "id": "b000267",
+      "kind": "thematic_break",
+      "start_line": 474,
+      "end_line": 474,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000268",
+      "kind": "paragraph",
+      "start_line": 475,
+      "end_line": 475,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 17:49 KST · 공유 SQLite Windows 격리 빌드와 정적 검사 범위 기록\n"
+    },
+    {
+      "id": "b000269",
+      "kind": "blank",
+      "start_line": 476,
+      "end_line": 476,
+      "raw": "\n"
+    },
+    {
+      "id": "b000270",
+      "kind": "heading",
+      "start_line": 477,
+      "end_line": 477,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000271",
+      "kind": "blank",
+      "start_line": 478,
+      "end_line": 478,
+      "raw": "\n"
+    },
+    {
+      "id": "b000272",
+      "kind": "list",
+      "start_line": 479,
+      "end_line": 479,
+      "raw": "- 변경: Codex | 2026-12-14T17:49:02+09:00 | 공유 SQLite 실험과 Windows 실행·배포 미검증 범위 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T17:49:02+09:00 | 공유 SQLite 실험과 Windows 실행·배포 미검증 범위 기록.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000273",
+      "kind": "blank",
+      "start_line": 480,
+      "end_line": 480,
+      "raw": "\n"
+    },
+    {
+      "id": "b000274",
+      "kind": "heading",
+      "start_line": 481,
+      "end_line": 481,
+      "raw": "## 2026-12-14 Windows Bonjour 선택 의존성\n",
+      "level": 2,
+      "title": "2026-12-14 Windows Bonjour 선택 의존성"
+    },
+    {
+      "id": "b000275",
+      "kind": "blank",
+      "start_line": 482,
+      "end_line": 482,
+      "raw": "\n"
+    },
+    {
+      "id": "b000276",
+      "kind": "paragraph",
+      "start_line": 483,
+      "end_line": 488,
+      "raw": "기존 Windows Helper는 `dnssd.dll`을 일반 가져오기로 요구했다. 따라서 해당\nDLL을 프로세스가 불러오지 못하면 Helper 내부의 별도 LAN 멀티캐스트 발견까지\n도달할 수 없었다. iiSocietyHelper는 Windows에서 Bonjour DLL과 필요한 함수를\n선택적으로 불러오도록 변경했다. DLL 또는 함수가 없을 때는 기존 인증된\n멀티캐스트 경로를 계속 사용할 수 있으며, 계정 증명이나 TLS 검사는 생략하지\n않는다. DLL 검색 범위, 수명과 재시도는 [Helper 문서](../../../SDK/iiSocietyHelper/docs/Sync/NearbySync.md)를 따른다.\n"
+    },
+    {
+      "id": "b000277",
+      "kind": "blank",
+      "start_line": 489,
+      "end_line": 489,
+      "raw": "\n"
+    },
+    {
+      "id": "b000278",
+      "kind": "paragraph",
+      "start_line": 490,
+      "end_line": 494,
+      "raw": "기존 Helper의 PE 가져오기 검사는 실패했고, 변경 후 Helper 및 Windows 대상\n시험 실행 파일의 빌드와 Helper의 같은 PE 검사는 통과했다. 이 Helper와 앞의\n공유 SQLite 실험을 사용한 [Society Windows 교차 빌드](../build/iiSDKBuilder/windows-optional-dnssd-20261214/report.json)는\nSociety, Daemon, Uninstaller의 x64 컴파일과 링크를 완료했다. 실행과 패키징은\n요청하지 않았다.\n"
+    },
+    {
+      "id": "b000279",
+      "kind": "blank",
+      "start_line": 495,
+      "end_line": 495,
+      "raw": "\n"
+    },
+    {
+      "id": "b000280",
+      "kind": "paragraph",
+      "start_line": 496,
+      "end_line": 502,
+      "raw": "[제품 PE 정적 검사](../build/iiSDKBuilder/windows-optional-dnssd-20261214/static-product-msys.json)는\n선택한 75개 이미지, 내부 연결 348개와 이름 심벌 21,666개, 내부 순번 24개에서\n누락을 찾지 못했고 Bonjour DLL의 일반 가져오기도 발견하지 못했다. 동일 이름의\n서로 다른 Core, Core Observation, 파일 제공 Native DLL 후보는 계속 존재한다.\n운영체제 DLL, 동적으로 로딩되는 라이브러리와 실제 ABI는 이 검사 범위 밖이다.\n이 시험 구성은 앞에서 기록한 ICU 취약 버전과 다른 시험 의존성 문제도 그대로\n가지므로 배포하지 않았다.\n"
+    },
+    {
+      "id": "b000281",
+      "kind": "blank",
+      "start_line": 503,
+      "end_line": 503,
+      "raw": "\n"
+    },
+    {
+      "id": "b000282",
+      "kind": "paragraph",
+      "start_line": 504,
+      "end_line": 508,
+      "raw": "macOS의 합성 발견 시험 8건과 계정 세션·원격 업로드·소켓 전송은 통과했다.\n동기화 컨트롤러의 외부 파일 이력 사례 한 건은 변경 전후 Helper에서 모두 시간\n초과되었고 미해결로 남았다. 이 변경과 사용자가 보고한 로그인 종료의 인과관계는\n알 수 없다. 실제 Windows 실행, 두 물리 기기의 전송과 Windows 호스트 수신은\n계속 미검증이다.\n"
+    },
+    {
+      "id": "b000283",
+      "kind": "blank",
+      "start_line": 509,
+      "end_line": 509,
+      "raw": "\n"
+    },
+    {
+      "id": "b000284",
+      "kind": "thematic_break",
+      "start_line": 510,
+      "end_line": 510,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000285",
+      "kind": "paragraph",
+      "start_line": 511,
+      "end_line": 511,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 18:20 KST · 선택적 Bonjour 의존성을 포함한 Windows 교차 빌드와 회귀 결과 기록\n"
+    },
+    {
+      "id": "b000286",
+      "kind": "blank",
+      "start_line": 512,
+      "end_line": 512,
+      "raw": "\n"
+    },
+    {
+      "id": "b000287",
+      "kind": "heading",
+      "start_line": 513,
+      "end_line": 513,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000288",
+      "kind": "blank",
+      "start_line": 514,
+      "end_line": 514,
+      "raw": "\n"
+    },
+    {
+      "id": "b000289",
+      "kind": "list",
+      "start_line": 515,
+      "end_line": 515,
+      "raw": "- 변경: Codex | 2026-12-14T18:20:40+09:00 | Windows 선택적 Bonjour 로딩과 전체 제품의 정적 검사 및 미해결 회귀를 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T18:20:40+09:00 | Windows 선택적 Bonjour 로딩과 전체 제품의 정적 검사 및 미해결 회귀를 기록.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000290",
+      "kind": "blank",
+      "start_line": 516,
+      "end_line": 516,
+      "raw": "\n"
+    },
+    {
+      "id": "b000291",
+      "kind": "heading",
+      "start_line": 517,
+      "end_line": 517,
+      "raw": "## 2026-12-14 ICU 시험 의존성의 상류 상태 확인\n",
+      "level": 2,
+      "title": "2026-12-14 ICU 시험 의존성의 상류 상태 확인"
+    },
+    {
+      "id": "b000292",
+      "kind": "blank",
+      "start_line": 518,
+      "end_line": 518,
+      "raw": "\n"
+    },
+    {
+      "id": "b000293",
+      "kind": "paragraph",
+      "start_line": 519,
+      "end_line": 525,
+      "raw": "18:54 KST에 [MSYS2의 clang64 ICU 패키지](https://packages.msys2.org/packages/mingw-w64-clang-x86_64-icu)를\n다시 확인했다. 패키지 페이지는 78.3-4에 CVE-2026-137326을 표시하며, Git에\n표시된 79.1-1도 [취약점 기록](https://www.vulncheck.com/advisories/icu4c-through-79.1-use-after-free-and-double-free-via-ucnv-safeclone)에 제시된 영향 범위 안에 있다. ICU의\n[수정 제안 4297](https://github.com/unicode-org/icu/pull/4297)은 확인 시점에\n열려 있어 통합된 수정으로 취급할 수 없다. 버전 번호만 바꾸거나 검토 중인\n패치를 검증 없이 배포 입력에 적용하지 않았다. 안전한 Windows 교체본과\n실제 런타임 검증은 계속 필요하다.\n"
+    },
+    {
+      "id": "b000294",
+      "kind": "blank",
+      "start_line": 526,
+      "end_line": 526,
+      "raw": "\n"
+    },
+    {
+      "id": "b000295",
+      "kind": "thematic_break",
+      "start_line": 527,
+      "end_line": 527,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000296",
+      "kind": "paragraph",
+      "start_line": 528,
+      "end_line": 528,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 18:54 KST · Windows ICU 시험 의존성의 상류 상태 확인\n"
+    },
+    {
+      "id": "b000297",
+      "kind": "blank",
+      "start_line": 529,
+      "end_line": 529,
+      "raw": "\n"
+    },
+    {
+      "id": "b000298",
+      "kind": "heading",
+      "start_line": 530,
+      "end_line": 530,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000299",
+      "kind": "blank",
+      "start_line": 531,
+      "end_line": 531,
+      "raw": "\n"
+    },
+    {
+      "id": "b000300",
+      "kind": "list",
+      "start_line": 532,
+      "end_line": 532,
+      "raw": "- 변경: Codex | 2026-12-14T18:54:44+09:00 | ICU 취약 버전과 검토 중인 상류 수정의 확인 시점을 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T18:54:44+09:00 | ICU 취약 버전과 검토 중인 상류 수정의 확인 시점을 기록.",
+          "checked": null
+        }
+      ]
     }
   ],
   "outline": [
@@ -590,6 +2359,230 @@
       "title": "작성·변경 기록",
       "anchor": "작성변경-기록",
       "start_line": 87
+    },
+    {
+      "block_id": "b000072",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 분리 배포의 UI 인증",
+      "anchor": "2026-12-14-분리-배포의-ui-인증",
+      "start_line": 94
+    },
+    {
+      "block_id": "b000083",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-1",
+      "start_line": 105
+    },
+    {
+      "block_id": "b000087",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 계정 전환 후 사용권 확인",
+      "anchor": "2026-12-14-계정-전환-후-사용권-확인",
+      "start_line": 109
+    },
+    {
+      "block_id": "b000094",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-2",
+      "start_line": 116
+    },
+    {
+      "block_id": "b000098",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 공개 미리보기의 소스 범위",
+      "anchor": "2026-12-14-공개-미리보기의-소스-범위",
+      "start_line": 120
+    },
+    {
+      "block_id": "b000107",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-3",
+      "start_line": 129
+    },
+    {
+      "block_id": "b000111",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 공개 MSI의 정적 의존성",
+      "anchor": "2026-12-14-공개-msi의-정적-의존성",
+      "start_line": 133
+    },
+    {
+      "block_id": "b000122",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-4",
+      "start_line": 145
+    },
+    {
+      "block_id": "b000126",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 Storage 네이티브 데몬 시작 경로",
+      "anchor": "2026-12-14-storage-네이티브-데몬-시작-경로",
+      "start_line": 150
+    },
+    {
+      "block_id": "b000139",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-5",
+      "start_line": 181
+    },
+    {
+      "block_id": "b000143",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 Windows 대상 교차 빌드와 파이프 수명",
+      "anchor": "2026-12-14-windows-대상-교차-빌드와-파이프-수명",
+      "start_line": 185
+    },
+    {
+      "block_id": "b000158",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-6",
+      "start_line": 229
+    },
+    {
+      "block_id": "b000162",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 MinGW Qt 의존성 재검증",
+      "anchor": "2026-12-14-mingw-qt-의존성-재검증",
+      "start_line": 233
+    },
+    {
+      "block_id": "b000173",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-7",
+      "start_line": 258
+    },
+    {
+      "block_id": "b000177",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 웹서버·컨테이너·계정 의존성 교차 빌드",
+      "anchor": "2026-12-14-웹서버컨테이너계정-의존성-교차-빌드",
+      "start_line": 262
+    },
+    {
+      "block_id": "b000192",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-8",
+      "start_line": 295
+    },
+    {
+      "block_id": "b000196",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 Windows Helper 네트워크 코어 교차 빌드",
+      "anchor": "2026-12-14-windows-helper-네트워크-코어-교차-빌드",
+      "start_line": 299
+    },
+    {
+      "block_id": "b000211",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-9",
+      "start_line": 334
+    },
+    {
+      "block_id": "b000215",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 Windows 선행 모듈 추가 검증과 사진 DLL 수정",
+      "anchor": "2026-12-14-windows-선행-모듈-추가-검증과-사진-dll-수정",
+      "start_line": 338
+    },
+    {
+      "block_id": "b000232",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-10",
+      "start_line": 382
+    },
+    {
+      "block_id": "b000236",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 Windows Society 전체 교차 빌드",
+      "anchor": "2026-12-14-windows-society-전체-교차-빌드",
+      "start_line": 387
+    },
+    {
+      "block_id": "b000253",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-11",
+      "start_line": 435
+    },
+    {
+      "block_id": "b000257",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 공유 SQLite를 이용한 Windows 격리 빌드",
+      "anchor": "2026-12-14-공유-sqlite를-이용한-windows-격리-빌드",
+      "start_line": 439
+    },
+    {
+      "block_id": "b000270",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-12",
+      "start_line": 477
+    },
+    {
+      "block_id": "b000274",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 Windows Bonjour 선택 의존성",
+      "anchor": "2026-12-14-windows-bonjour-선택-의존성",
+      "start_line": 481
+    },
+    {
+      "block_id": "b000287",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-13",
+      "start_line": 513
+    },
+    {
+      "block_id": "b000291",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 ICU 시험 의존성의 상류 상태 확인",
+      "anchor": "2026-12-14-icu-시험-의존성의-상류-상태-확인",
+      "start_line": 517
+    },
+    {
+      "block_id": "b000298",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-14",
+      "start_line": 530
     }
   ],
   "indexes": {
@@ -628,6 +2621,118 @@
         "text": "- Dokan 커널 드라이버 설치와 실제 드라이브 마운트, Windows Storage 명명된 파이프 연결, 제품 자동 업데이트, 모델 추론 및 GPU 백엔드는 이 검증 범위에 포함되지 않았다. 배포 시 외부 구성요소의 라이선스와 코드 서명 상태를 별도로 확인해야 한다.",
         "basis": "lexical_match",
         "context": "list"
+      },
+      {
+        "block_id": "b000074",
+        "line": 96,
+        "text": "로컬 데몬은 같은 디렉터리의 Society 실행 파일을 허용한다. iiSDKBuilder의 정확한 제품 배치인 Windows `Daemon.exe/bin/Daemon.exe`와 `Society.exe/bin/Society.exe`, Linux `Daemon/bin/Daemon`과 `Society/bin/Society`에서는 형제 제품의 Society 실행 파일도 후보로 인정한다. 운영체제가 알려주는 연결 상대의 프로세스 ID와 실행 파일, 동일 사용자 확인은 그대로 필요하다. 임의의 다른 제품 디렉터리는 형제 Society로 인정하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000089",
+        "line": 111,
+        "text": "네이티브 앱의 로그인 전환에서 즉시 시작한 사용권 확인이 세션 변경 신호로 취소되는 결함을 격리된 macOS 계정 시험으로 재현했다. 신호 처리가 끝난 뒤 확인하도록 수정했으며 로그인 전·후 관찰자 연결, 이미 확보한 토큰의 재사용과 중복 서버 요청 억제를 확인했다. 수정한 계정 어댑터는 Windows 대상 컴파일러와 macOS Qt 헤더를 조합한 문법 검사를 통과했다. 이는 Windows 빌드나 실행이 아니며 사용자가 보고한 로그인 종료의 원인 또는 해결을 입증하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000102",
+        "line": 124,
+        "text": "이는 릴리스가 밝힌 소스와 현재 저장소를 비교한 결과이다. 사용자의 노트북에 설치된 버전을 확인한 결과가 아니며 로그인 충돌의 원인도 입증하지 않는다. 아래 MSI 정적 검사와 구별한다. 현재 소스의 Windows 빌드·배포와 두 실제 기기 검증은 별도로 필요하다. 현재 Helper 소스의 [LAN 멀티캐스트 발견 경로](../../../SDK/iiSocietyHelper/docs/Sync/NearbySync.md)는 Bonjour와 별도로 동작한다. Windows 자체의 [DNS-SD 탐색 API](https://learn.microsoft.com/en-us/windows/win32/api/windns/nf-windns-dnsservicebrowse)를 이용한 대체 구현이나 실제 기기 호환성은 확인하지 않았다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000117",
+        "line": 140,
+        "text": "정적 검사에서 Society 실행 파일에서 도달하는 번들 PE 72개와 번들 내부 DLL 연결 389개에 대해 가져온 심벌의 존재를 확인했다. 운영체제 제공 DLL과 실행 중 동적으로 선택되는 구성 요소는 이 결과에 포함되지 않는다. 이 검사는 MSI를 실행하거나 노트북의 설치 상태를 확인한 것이 아니므로 로그인 충돌의 원인을 입증하지 않는다. 실제 Windows 데몬 시작, 두 기기 전송과 Windows 호스트 수신은 미검증이다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000130",
+        "line": 163,
+        "text": "준비나 사용자 계정 인증을 보장하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000147",
+        "line": 202,
+        "text": "모두 확인되었다. 심벌 존재는 ABI나 실행 호환성을 보장하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000164",
+        "line": 242,
+        "text": "검사해 누락이 없었다. 운영체제 DLL, 동적 로딩과 실행은 포함하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000198",
+        "line": 301,
+        "text": "위에서 실패했던 iiPaintEngine의 필수 `AGENT.md`를 기존 `AGENTS.md`와 색인의",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000219",
+        "line": 351,
+        "text": "생성 기능의 실행이나 정확도 검증을 의미하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000223",
+        "line": 367,
+        "text": "원인으로 판단하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000238",
+        "line": 394,
+        "text": "오래된 파일은 자동 삭제하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000242",
+        "line": 409,
+        "text": "수행하지 않았다. 이 결과는 GNU 링커나 다른 Windows 도구체인의 성공을 뜻하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000246",
+        "line": 419,
+        "text": "영향 범위에 있어 배포 입력으로 사용하지 않는다. [상류 수정 제안](https://github.com/unicode-org/icu/pull/4297)의",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000248",
+        "line": 427,
+        "text": "사이의 안전성도 해결·검증해야 한다. 이 사실과 ICU 문제를 사용자가 보고한 설치",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000248",
+        "line": 428,
+        "text": "앱의 로그인 종료 원인으로 단정하지 않는다. 사용자는 현재 Windows 오류 기록을",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000265",
+        "line": 471,
+        "text": "여부를 입증하지 않는다. 실제 Windows 실행과 두 물리 기기 전송 및 Windows",
+        "basis": "lexical_match",
+        "context": "paragraph"
       }
     ],
     "commands": [
@@ -637,7 +2742,281 @@
         "code": ". ./SDK/Windows/Enter-DevEnvironment.ps1\npython ./SDK/Windows/BuildApplication.py ./Product/Society/resources/iiSDKBuilder/windows-x64.json\n"
       }
     ],
-    "links": [],
+    "links": [
+      {
+        "block_id": "b000025",
+        "label": "별도 LAN 멀티캐스트 발견 경로",
+        "target": "../../../SDK/iiSocietyHelper/docs/Sync/NearbySync.md",
+        "kind": "relative",
+        "line": 28
+      },
+      {
+        "block_id": "b000100",
+        "label": "공개 Windows 0.1.8 기술 미리보기",
+        "target": "https://github.com/iisacc-Justmoong/Society/releases/tag/windows-v0.1.8-preview-20261213",
+        "kind": "external",
+        "line": 122
+      },
+      {
+        "block_id": "b000102",
+        "label": "LAN 멀티캐스트 발견 경로",
+        "target": "../../../SDK/iiSocietyHelper/docs/Sync/NearbySync.md",
+        "kind": "relative",
+        "line": 124
+      },
+      {
+        "block_id": "b000102",
+        "label": "DNS-SD 탐색 API",
+        "target": "https://learn.microsoft.com/en-us/windows/win32/api/windns/nf-windns-dnsservicebrowse",
+        "kind": "external",
+        "line": 124
+      },
+      {
+        "block_id": "b000115",
+        "label": "Microsoft OpenMP 재배포 DLL",
+        "target": "https://learn.microsoft.com/en-us/cpp/parallel/openmp/reference/openmp-library-reference?view=msvc-170",
+        "kind": "external",
+        "line": 138
+      },
+      {
+        "block_id": "b000147",
+        "label": "LLVM-MinGW 20261117 배포본",
+        "target": "https://github.com/mstorsjo/llvm-mingw/releases/tag/20261117",
+        "kind": "external",
+        "line": 197
+      },
+      {
+        "block_id": "b000149",
+        "label": "Helper Windows 빌드 보고서",
+        "target": "../../../SDK/iiSocietyHelper/build/iiSDKBuilder/windows-native-llvm23-v2-20261214/report.json",
+        "kind": "relative",
+        "line": 208
+      },
+      {
+        "block_id": "b000149",
+        "label": "네이티브 DLL 가져오기 검사",
+        "target": "../../../SDK/iiSocietyHelper/build/windows-llvm-23-20261214/native-import-audit.json",
+        "kind": "relative",
+        "line": 209
+      },
+      {
+        "block_id": "b000151",
+        "label": "Helper 클라이언트 문서",
+        "target": "../../../SDK/iiSocietyHelper/docs/Client.md",
+        "kind": "relative",
+        "line": 217
+      },
+      {
+        "block_id": "b000164",
+        "label": "파일 입출력 기록",
+        "target": "../../../SDK/iiFileProvider/docs/OWNED_FILE_IO.md",
+        "kind": "relative",
+        "line": 240
+      },
+      {
+        "block_id": "b000179",
+        "label": "웹서버 빌드 보고서",
+        "target": "../../../SDK/iiWebServer/build/iiSDKBuilder/windows-web-llvm23-20261214/report.json",
+        "kind": "relative",
+        "line": 265
+      },
+      {
+        "block_id": "b000179",
+        "label": "정적 DLL 가져오기 검사",
+        "target": "../../../SDK/iiWebServer/build/iiSDKBuilder/windows-web-llvm23-20261214/import-audit.json",
+        "kind": "relative",
+        "line": 266
+      },
+      {
+        "block_id": "b000183",
+        "label": "컨테이너 빌드 보고서",
+        "target": "../../../SDK/iiSocietyContainer/build/iiSDKBuilder/windows-qt-llvm23-20261214/report.json",
+        "kind": "relative",
+        "line": 277
+      },
+      {
+        "block_id": "b000185",
+        "label": "Windows 네이티브 빌드",
+        "target": "../../../SDK/iiAccountManager/build/iiSDKBuilder/windows-native-llvm23-v3-20261214/report.json",
+        "kind": "relative",
+        "line": 281
+      },
+      {
+        "block_id": "b000198",
+        "label": "Windows 대상 빌드와 스테이징",
+        "target": "../../../SDK/iiPaintEngine/build/iiSDKBuilder/windows-paint-llvm23-v2-20261214/report.json",
+        "kind": "relative",
+        "line": 302
+      },
+      {
+        "block_id": "b000200",
+        "label": "MSYS2 UCRT libzip",
+        "target": "https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-libzip",
+        "kind": "external",
+        "line": 307
+      },
+      {
+        "block_id": "b000202",
+        "label": "Windows 빌드·스테이징",
+        "target": "../../../SDK/iiSocietyHelper/build/iiSDKBuilder/windows-helper-core-llvm23-v2-20261214/report.json",
+        "kind": "relative",
+        "line": 312
+      },
+      {
+        "block_id": "b000204",
+        "label": "PE 정적 의존성 검사",
+        "target": "../../../SDK/iiSocietyHelper/build/iiSDKBuilder/windows-helper-core-llvm23-v2-20261214/static-dependency-audit-v3.json",
+        "kind": "relative",
+        "line": 318
+      },
+      {
+        "block_id": "b000217",
+        "label": "생성 모듈의 Windows 교차 빌드",
+        "target": "../../../SDK/iiLocalDiffusion/build/iiSDKBuilder/windows-generation-llvm23-v2-20261214/report.json",
+        "kind": "relative",
+        "line": 340
+      },
+      {
+        "block_id": "b000217",
+        "label": "생성 호스트를 포함한 Helper 빌드",
+        "target": "../../../SDK/iiSocietyHelper/build/iiSDKBuilder/windows-helper-core-llvm23-v3-20261214/report.json",
+        "kind": "relative",
+        "line": 341
+      },
+      {
+        "block_id": "b000219",
+        "label": "타입 검증 결과",
+        "target": "../../../SDK/iiLocalDiffusion/build/iiSDKBuilder/windows-generation-llvm23-v2-20261214/dtype-verification/result.json",
+        "kind": "relative",
+        "line": 350
+      },
+      {
+        "block_id": "b000221",
+        "label": "Helper PE 정적 검사",
+        "target": "../../../SDK/iiSocietyHelper/build/iiSDKBuilder/windows-helper-core-llvm23-v3-20261214/static-dependency-audit-v5.json",
+        "kind": "relative",
+        "line": 353
+      },
+      {
+        "block_id": "b000223",
+        "label": "Windows 사진 모듈 빌드",
+        "target": "../../../SDK/iiPhotoLibrary/build/iiSDKBuilder/windows-photo-llvm23-v3-20261214/report.json",
+        "kind": "relative",
+        "line": 361
+      },
+      {
+        "block_id": "b000223",
+        "label": "독립 소비 프로그램 링크",
+        "target": "../../../SDK/iiPhotoLibrary/build/iiSDKBuilder/windows-photo-consumer-llvm23-20261214/report.json",
+        "kind": "relative",
+        "line": 362
+      },
+      {
+        "block_id": "b000242",
+        "label": "iiSDKBuilder 보고서",
+        "target": "../build/iiSDKBuilder/windows-society-llvm23-20261214/report.json",
+        "kind": "relative",
+        "line": 406
+      },
+      {
+        "block_id": "b000244",
+        "label": "정적 가져오기 검사",
+        "target": "../build/iiSDKBuilder/windows-society-llvm23-20261214/static-product-msys.json",
+        "kind": "relative",
+        "line": 411
+      },
+      {
+        "block_id": "b000246",
+        "label": "MSYS2 패키지",
+        "target": "https://packages.msys2.org/packages/mingw-w64-clang-x86_64-icu",
+        "kind": "external",
+        "line": 417
+      },
+      {
+        "block_id": "b000246",
+        "label": "CVE-2026-137326",
+        "target": "https://nvd.nist.gov/vuln/detail/CVE-2026-137326",
+        "kind": "external",
+        "line": 418
+      },
+      {
+        "block_id": "b000246",
+        "label": "상류 수정 제안",
+        "target": "https://github.com/unicode-org/icu/pull/4297",
+        "kind": "external",
+        "line": 419
+      },
+      {
+        "block_id": "b000248",
+        "label": "SQLite 심벌 검사",
+        "target": "../build/iiSDKBuilder/windows-society-llvm23-20261214/sqlite-duplication-audit.json",
+        "kind": "relative",
+        "line": 424
+      },
+      {
+        "block_id": "b000261",
+        "label": "Society 빌드 보고서",
+        "target": "../build/iiSDKBuilder/windows-society-shared-sqlite-20261214/report.json",
+        "kind": "relative",
+        "line": 452
+      },
+      {
+        "block_id": "b000263",
+        "label": "SQLite 정적 검사",
+        "target": "../build/iiSDKBuilder/windows-society-shared-sqlite-20261214/sqlite-static-check.json",
+        "kind": "relative",
+        "line": 456
+      },
+      {
+        "block_id": "b000265",
+        "label": "전체 PE 가져오기 검사",
+        "target": "../build/iiSDKBuilder/windows-society-shared-sqlite-20261214/static-product-msys.json",
+        "kind": "relative",
+        "line": 464
+      },
+      {
+        "block_id": "b000276",
+        "label": "Helper 문서",
+        "target": "../../../SDK/iiSocietyHelper/docs/Sync/NearbySync.md",
+        "kind": "relative",
+        "line": 488
+      },
+      {
+        "block_id": "b000278",
+        "label": "Society Windows 교차 빌드",
+        "target": "../build/iiSDKBuilder/windows-optional-dnssd-20261214/report.json",
+        "kind": "relative",
+        "line": 492
+      },
+      {
+        "block_id": "b000280",
+        "label": "제품 PE 정적 검사",
+        "target": "../build/iiSDKBuilder/windows-optional-dnssd-20261214/static-product-msys.json",
+        "kind": "relative",
+        "line": 496
+      },
+      {
+        "block_id": "b000293",
+        "label": "MSYS2의 clang64 ICU 패키지",
+        "target": "https://packages.msys2.org/packages/mingw-w64-clang-x86_64-icu",
+        "kind": "external",
+        "line": 519
+      },
+      {
+        "block_id": "b000293",
+        "label": "취약점 기록",
+        "target": "https://www.vulncheck.com/advisories/icu4c-through-79.1-use-after-free-and-double-free-via-ucnv-safeclone",
+        "kind": "external",
+        "line": 521
+      },
+      {
+        "block_id": "b000293",
+        "label": "수정 제안 4297",
+        "target": "https://github.com/unicode-org/icu/pull/4297",
+        "kind": "external",
+        "line": 522
+      }
+    ],
     "tables": []
   },
   "provenance": {

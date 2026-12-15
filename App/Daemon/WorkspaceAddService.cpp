@@ -2,7 +2,13 @@
 #include "Society/Dashboard/ProjectRepository.h"
 #include "Society/Semantics/SemanticRepository.h"
 #include <iiSocietyContainer>
+#if __has_include(<iiSharedCanvas>)
 #include <iiSharedCanvas>
+#else
+// The currently installed iOS SDK predates its module-import umbrella but
+// exports the same public document and file interfaces under this path.
+#include <iiSharedCanvas/File/DocumentFile.h>
+#endif
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFileInfo>

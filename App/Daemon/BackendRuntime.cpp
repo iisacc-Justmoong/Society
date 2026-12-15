@@ -8,6 +8,7 @@
 #include "Society/Network/DevicePairing.h"
 #include "Society/Drive/StorageNavigation.h"
 #include "Society/Services/SyncOwnership.h"
+#include "Shared/LocalBackendPeer.h"
 #include <iiFileProvider>
 #include <iiSocietyContainer>
 #include <iiSocietyHelper/GroupSessionStore.h>
@@ -17,8 +18,13 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QDir>
+#include <QPointer>
 #include <QTimer>
+#include <QThread>
 #include <utility>
+#if defined(Q_OS_UNIX)
+#include <unistd.h>
+#endif
 
 BackendRuntime::BackendRuntime(BackendOptions options) : m_options(std::move(options)) {}
 BackendRuntime::~BackendRuntime()
@@ -28,13 +34,46 @@ BackendRuntime::~BackendRuntime()
     m_network.reset();
     m_accountRecord.reset();
     m_accountDrive.reset();
-    m_account.reset();
+    m_account.clear();
+    m_ownedAccount.reset();
 }
+
+bool BackendRuntime::useClientAccount(AccountController *account)
+{
+    if (m_started || !m_options.clientOnly || !account || account->thread()!=thread()
+        || thread()!=QThread::currentThread()) return false;
+    m_externalAccountRequested=true;
+    m_externalAccount=account;
+    return true;
+}
+
+void BackendRuntime::setApplicationState(Qt::ApplicationState state)
+{
+    if (!m_options.clientOnly || thread()!=QThread::currentThread()) return;
+    m_clientApplicationState=state;
+    if (m_network) m_network->setApplicationState(state);
+}
+
+#if defined(Q_OS_UNIX)
+bool BackendRuntime::adoptInProcessSocket(int descriptor)
+{
+    if (m_options.inProcessApi && m_models && thread()==QThread::currentThread())
+        return m_models->adoptInProcessSocket(descriptor);
+    if (descriptor>=0) ::close(descriptor);
+    return false;
+}
+#endif
 
 void BackendRuntime::start()
 {
-    if (m_options.localApi) {
-        m_models = new ModelBackendServer(this);
+    if (m_started) return;
+    m_started=true;
+    if (m_options.localApi || m_options.inProcessApi) {
+        ModelBackendServer::UiPeerVerifier verifier;
+        if (m_options.inProcessApi) verifier=[](QLocalSocket *socket) {
+            return societyBackendPeerPid(socket)==QCoreApplication::applicationPid();
+        };
+        m_models = new ModelBackendServer(this,std::move(verifier));
     }
 #if defined(Q_OS_MACOS) || defined(Q_OS_WIN) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
     if (m_options.sync && qEnvironmentVariableIntValue("SOCIETY_DISABLE_NATIVE_DRIVE") != 1) {
@@ -77,7 +116,7 @@ void BackendRuntime::start()
     connect(selection, &QTimer::timeout, this, &BackendRuntime::selectRuntime);
     selection->start(1000);
     selectRuntime();
-    if (m_models) {
+    if (m_models && m_options.localApi) {
         const auto listen = [this] {
             if (m_models->listen(m_options.brokerDirectory))
                 emit localApiAvailable(m_options.brokerDirectory);
@@ -100,9 +139,11 @@ void BackendRuntime::selectRuntime()
 {
     const auto selected = iiSocietyContainer::SharedStorage::open(m_options.container, nullptr, true);
     if (m_models) m_models->selectContainer(selected ? selected->drive().rootPath() : QString());
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
     if (m_systemDrive) m_systemDrive->setSelection(selected ? selected->drive().rootPath() : QString(),
                                                    selected ? selected->drive().identifier() : QString(),
                                                    selected && selected->drive().isReady());
+#endif
     if (!m_options.directory.isEmpty()) return;
     const auto helper = selected ? selected->runtimePath(QStringLiteral("helpers/v1")) : QString();
     emit deliveryDirectorySelected(helper);
@@ -112,47 +153,73 @@ void BackendRuntime::selectRuntime()
 void BackendRuntime::updateNetwork(bool owned)
 {
     if (m_models) m_models->setStorageNetwork({},{});
+    // An injected account can survive multiple ownership changes. Disconnect
+    // the old projection before attaching the replacement network controller.
+    if (m_models && m_account) disconnect(m_account.data(),nullptr,m_models,nullptr);
     m_networkPageOffset=0;
     m_pairing.reset();
+    // A replacement owner may start as soon as this callback returns. Drain
+    // the old replica and its lease before SyncOwnership releases its lock.
+    if (m_network) m_network->setRuntimeEnabled(false);
     m_network.reset();
     m_accountRecord.reset();
     m_accountDrive.reset();
-    m_account.reset();
+    m_account.clear();
+    m_ownedAccount.reset();
     if (!owned) return;
     const auto selected = iiSocietyContainer::SharedStorage::open(m_options.container, nullptr, true);
     const auto path = selected ? selected->drive().rootPath() : m_ownership->storedContainer();
     if (path.isEmpty() || !iiSocietyContainer::SharedStorage::open(path, nullptr, true)) return;
-    if (!m_options.loginFile.isEmpty()) {
-        m_account = std::make_unique<AccountController>(m_options.accountUrl);
+    if (m_externalAccountRequested) {
+        if (!m_externalAccount) return;
+        m_account=m_externalAccount;
+    } else if (!m_options.loginFile.isEmpty()) {
+        m_ownedAccount = std::make_unique<AccountController>(m_options.accountUrl);
+        m_account=m_ownedAccount.get();
     } else if (qEnvironmentVariableIntValue("SOCIETY_DISABLE_SESSION_RESTORE") == 1) {
-        m_account = std::make_unique<AccountController>();
+        m_ownedAccount = std::make_unique<AccountController>();
+        m_account=m_ownedAccount.get();
     } else {
         // The window and daemon use independent account objects but the same
         // encrypted record. Retire the transport whenever that record changes
         // so a later login, account switch or logout reaches the daemon too.
         auto *store = GroupSessionStore::create();
         const QUrl origin(qEnvironmentVariable("SOCIETY_ACCOUNT_URL", "https://iisacc.com"));
-        m_account = std::make_unique<AccountController>(origin, store, nullptr);
-        store->setParent(m_account.get());
+        m_ownedAccount = std::make_unique<AccountController>(origin, store, nullptr);
+        m_account=m_ownedAccount.get();
+        store->setParent(m_account.data());
         const auto key = m_account->manager()->sessionStorageKey();
         m_accountRecord = std::make_unique<AccountRecordWatcher>(store->directory(),
-            [store, key] { return store->recordRevision(key); });
-        auto *record = m_accountRecord.get();
-        connect(record, &AccountRecordWatcher::revisionChanged, this, [this, record] {
+            [store, key] { return store->recordRevision(key); }, nullptr,
+            [store, key](const QByteArray &revision) { return store->ownsRecordRevision(key, revision); });
+        const QPointer<AccountRecordWatcher> record = m_accountRecord.get();
+        connect(record.data(), &AccountRecordWatcher::revisionChanged, this, [this, record] {
+            if (!record) return;
             if (m_network) m_network->setRuntimeEnabled(false);
             // Do not destroy the watcher from inside its own directory event.
-            QTimer::singleShot(0, this, [this, record] {
-                if (m_accountRecord.get() == record && m_ownership && m_ownership->owned()) updateNetwork(true);
-            });
+            if (record) (void)scheduleAccountRecordReload(this, record.data(),
+                [this] { return m_accountRecord.get(); },
+                [this] { if (m_ownership && m_ownership->owned()) updateNetwork(true); });
         });
     }
-    m_accountDrive = std::make_unique<AccountDriveRegistration>(m_account->manager(), [this] {
-        const auto current = iiSocietyContainer::SharedStorage::open(m_options.container, nullptr, true);
-        return current ? current->drive().rootPath() : QString();
-    });
     m_network = std::make_unique<NetworkDriveController>();
+    if (m_options.clientOnly && m_network->hostModeAvailable()) {
+        m_network.reset();
+        return;
+    }
+    if (!m_options.clientOnly) m_accountDrive = std::make_unique<AccountDriveRegistration>(m_account->manager(), [this, path] {
+        if (!m_ownership || !m_ownership->owned()) return QString{};
+        const auto current = iiSocietyContainer::SharedStorage::open(m_options.container, nullptr, true);
+        const auto selectedPath = current ? current->drive().rootPath() : QString{};
+        const auto rememberedPath = current ? QString{} : m_ownership->storedContainer();
+        // The account may only publish the same container as this network
+        // owner, including the already-validated remembered-path fallback.
+        return accountHostRegistrationPath(path, selectedPath, rememberedPath);
+    });
+    if (!m_options.clientOnly) m_network->setDesktopAccountReplicaEnabled(true);
     m_network->setContainerPath(path);
-    m_network->setAccountSession(m_account.get());
+    m_network->setAccountSession(m_account.data());
+    if (m_options.clientOnly) m_network->setApplicationState(m_clientApplicationState);
     m_pairing=std::make_unique<DevicePairing>();
     m_pairing->setNetwork(m_network.get());
     if (m_models) {
@@ -161,8 +228,8 @@ void BackendRuntime::updateNetwork(bool owned)
         connect(m_network.get(),&NetworkDriveController::discoveryChanged,m_models,publish);
         connect(m_network.get(),&NetworkDriveController::entriesChanged,m_models,publish);
         connect(m_network.get(),&NetworkDriveController::stateChanged,m_models,publish);
-        connect(m_account.get(),&AccountController::changed,m_models,publish);
-        connect(m_account.get(),&AccountController::rememberedDevicesChanged,m_models,publish);
+        connect(m_account.data(),&AccountController::changed,m_models,publish);
+        connect(m_account.data(),&AccountController::rememberedDevicesChanged,m_models,publish);
         connect(m_pairing.get(),&DevicePairing::changed,m_models,publish);
         connect(m_network.get(),&NetworkDriveController::configurationChanged,m_models,publish);
         m_models->setStorageNetwork([this]{return storageNetworkSnapshot();},
@@ -175,8 +242,8 @@ void BackendRuntime::updateNetwork(bool owned)
             if (!*configured && m_account && m_network && m_account->signedIn() && !m_account->busy())
                 *configured = m_network->configureServer(m_options.server);
         };
-        connect(m_account.get(), &AccountController::changed, m_network.get(), configure, Qt::QueuedConnection);
-        connect(m_account.get(), &AccountController::pairingStateRestored, m_network.get(), configure, Qt::QueuedConnection);
+        connect(m_account.data(), &AccountController::changed, m_network.get(), configure, Qt::QueuedConnection);
+        connect(m_account.data(), &AccountController::pairingStateRestored, m_network.get(), configure, Qt::QueuedConnection);
     }
     if (!m_options.loginFile.isEmpty()) {
         iiFileProvider::FileDevice file(m_options.loginFile);
@@ -339,7 +406,11 @@ void BackendRuntime::publishStatus()
         {"codeRequired", m_account && m_account->codeRequired()},
         {"phase", m_network ? m_network->localPeer()->phase() : QString()},
         {"status", m_network ? m_network->synchronizationStatus() : QString()},
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
         {"systemDrive", m_systemDrive ? m_systemDrive->state() : QJsonObject{}}};
+#else
+        {"systemDrive", QJsonObject{}}};
+#endif
     iiFileProvider::SaveFile file(m_options.statusFile);
     if (file.open(QIODevice::WriteOnly) && file.setPermissions(iiFileProvider::FileDevice::ReadOwner | iiFileProvider::FileDevice::WriteOwner)) {
         file.write(QJsonDocument(state).toJson(QJsonDocument::Compact));

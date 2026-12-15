@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/NativeStorageView.md",
-    "sha256": "300c9eb7686e40a2243f24ebaa7ac08b9a41d29c840d255f625a5442e921878c",
-    "bytes": 49555,
-    "line_count": 334,
+    "sha256": "e116d3e5cad13dabe01f4b9b458e41dbb7eb47055354d49ca055fa310641351b",
+    "bytes": 55984,
+    "line_count": 425,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -1690,6 +1690,414 @@
           "checked": null
         }
       ]
+    },
+    {
+      "id": "b000204",
+      "kind": "blank",
+      "start_line": 335,
+      "end_line": 335,
+      "raw": "\n"
+    },
+    {
+      "id": "b000205",
+      "kind": "heading",
+      "start_line": 336,
+      "end_line": 336,
+      "raw": "## 2026-12-14 병합본의 실제 키 입력\n",
+      "level": 2,
+      "title": "2026-12-14 병합본의 실제 키 입력"
+    },
+    {
+      "id": "b000206",
+      "kind": "blank",
+      "start_line": 337,
+      "end_line": 337,
+      "raw": "\n"
+    },
+    {
+      "id": "b000207",
+      "kind": "paragraph",
+      "start_line": 338,
+      "end_line": 338,
+      "raw": "macOS arm64에서 병합본의 전체 빌드 후 실제 Society 창으로 파일 15개가 표시된 폴더를 열었다. 목록과 격자에서 각각 `Command+A`를 입력했을 때 15개가 선택되었고, 목록에서 한 행을 선택한 다음 `Shift+아래 방향키`를 입력했을 때 두 항목이 선택되었다. 선택 외의 파일 작업은 실행하지 않았으며 검증용 앱을 종료한 뒤 기존 임시 Mac 호스트는 계속 실행 중이다. 관련 Storage 뷰모델·격자·썸네일·연결 자동 회귀와 시험 환경 준비·정리를 포함해 17건이 통과했다.\n"
+    },
+    {
+      "id": "b000208",
+      "kind": "blank",
+      "start_line": 339,
+      "end_line": 339,
+      "raw": "\n"
+    },
+    {
+      "id": "b000209",
+      "kind": "thematic_break",
+      "start_line": 340,
+      "end_line": 340,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000210",
+      "kind": "paragraph",
+      "start_line": 341,
+      "end_line": 341,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 09:17 KST · 병합본 실제 창의 목록·격자 키 입력 재검증\n"
+    },
+    {
+      "id": "b000211",
+      "kind": "blank",
+      "start_line": 342,
+      "end_line": 342,
+      "raw": "\n"
+    },
+    {
+      "id": "b000212",
+      "kind": "heading",
+      "start_line": 343,
+      "end_line": 343,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000213",
+      "kind": "blank",
+      "start_line": 344,
+      "end_line": 344,
+      "raw": "\n"
+    },
+    {
+      "id": "b000214",
+      "kind": "list",
+      "start_line": 345,
+      "end_line": 345,
+      "raw": "- 변경: Codex | 2026-12-14T09:17:32+09:00 | 최신 Mac 앱의 전체 선택과 범위 선택을 실제 창에서 재검증한 결과 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T09:17:32+09:00 | 최신 Mac 앱의 전체 선택과 범위 선택을 실제 창에서 재검증한 결과 기록.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000215",
+      "kind": "blank",
+      "start_line": 346,
+      "end_line": 346,
+      "raw": "\n"
+    },
+    {
+      "id": "b000216",
+      "kind": "heading",
+      "start_line": 347,
+      "end_line": 347,
+      "raw": "## 2026-12-14 썸네일 뷰 소유권과 실제 화면 취소\n",
+      "level": 2,
+      "title": "2026-12-14 썸네일 뷰 소유권과 실제 화면 취소"
+    },
+    {
+      "id": "b000217",
+      "kind": "blank",
+      "start_line": 348,
+      "end_line": 348,
+      "raw": "\n"
+    },
+    {
+      "id": "b000218",
+      "kind": "paragraph",
+      "start_line": 349,
+      "end_line": 355,
+      "raw": "LVUI의 Storage 뷰 생성은 구성 콜백이 끝난 뒤 `scope_owner`를 게시한다. 이전\n앱 연결은 구성 콜백 안에서 아직 비어 있는 소유자를 약한 참조로 복사해,\n데몬의 유효한 경로 응답을 받아도 썸네일 워커를 시작하지 못했다. 뷰 생성에\n성공하고 소유자가 게시된 뒤 해당 뷰의 약한 참조로 썸네일 서비스를 연결한다.\n데스크톱의 표시 범위 판별과 워커 소유는 `NativeThumbnailBinding`이 뷰모델에\n연결한다. 모바일의 협력적 취소도 동일하게 소유자 게시 후 연결하며, 이미\n진행 중인 모바일 이미지 플러그인의 해독을 강제 종료하지는 않는다.\n"
+    },
+    {
+      "id": "b000219",
+      "kind": "blank",
+      "start_line": 356,
+      "end_line": 356,
+      "raw": "\n"
+    },
+    {
+      "id": "b000220",
+      "kind": "paragraph",
+      "start_line": 357,
+      "end_line": 364,
+      "raw": "`Society.NativeThumbnailBinding`은 실제 LVUI Storage 위젯 트리에서 격자 전환과\n경로 응답이 PNG 해독을 시작하는지, 목록 전환이 진행 중인 해독을 취소하는지,\n다음 격자 요청이 결과를 표시할 수 있는지 검사한다. PNG 입력의 지연과 로컬\n백엔드 응답은 시험용이며 화면 없는 자동 시험이다. 최초 실행에서는 시험용\n페인트 장치에 필수 기능 선언이 없어 실패했고, 장치의 기능 선언을 바로잡은 뒤\n전체 빌드와 관련 CTest 8건 및 준비·정리 2건이 통과했다. 명시한 기존 SDK를\n사용한 macOS arm64 iiSDKBuilder 앱 트리 빌드도 통과했으며, 패키지 생성이나\n설치를 수행하지 않았다.\n"
+    },
+    {
+      "id": "b000221",
+      "kind": "blank",
+      "start_line": 365,
+      "end_line": 365,
+      "raw": "\n"
+    },
+    {
+      "id": "b000222",
+      "kind": "paragraph",
+      "start_line": 366,
+      "end_line": 375,
+      "raw": "격리한 로컬 백엔드와 생성 PNG를 사용한 실제 macOS Society 창에서 수정 전에는\n경로 응답 이후 워커가 시작되지 않았고, 수정 후에는 이미지 썸네일이 표시되었다.\n별도 표본 시험에서 일시 정지한 워커의 `QImageReader::read`와 PNG 픽셀 해독을\n관찰한 뒤 목록 전환으로 종료했다. 또 다른 시험에서는 워커를 일시 정지하지\n않고 입력 파일을 연 시각과 목록 전환·프로세스 회수 시각을 비교했다. 목록\n전환 직후 워커가 회수되었고 같은 창의 다음 작은 이미지 썸네일이 표시되었으며\n입력 PNG 해시는 변경되지 않았다. 표본 채취용으로 강제 정지한 워커는 종료 후\n앱 종료까지 좀비 상태로 남아 종료가 지연된 사례가 있었고, 이 원인은 확인하지\n못했다. 강제 정지하지 않은 전환에서는 재현되지 않았다. 실제 Windows 실행과\n두 물리 기기의 전송은 이 시험 범위에 포함되지 않는다.\n"
+    },
+    {
+      "id": "b000223",
+      "kind": "blank",
+      "start_line": 376,
+      "end_line": 376,
+      "raw": "\n"
+    },
+    {
+      "id": "b000224",
+      "kind": "thematic_break",
+      "start_line": 377,
+      "end_line": 377,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000225",
+      "kind": "paragraph",
+      "start_line": 378,
+      "end_line": 378,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 11:35 KST · Storage 썸네일 소유권 연결과 실제 화면 취소 검증 기록\n"
+    },
+    {
+      "id": "b000226",
+      "kind": "blank",
+      "start_line": 379,
+      "end_line": 379,
+      "raw": "\n"
+    },
+    {
+      "id": "b000227",
+      "kind": "heading",
+      "start_line": 380,
+      "end_line": 380,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000228",
+      "kind": "blank",
+      "start_line": 381,
+      "end_line": 381,
+      "raw": "\n"
+    },
+    {
+      "id": "b000229",
+      "kind": "list",
+      "start_line": 382,
+      "end_line": 382,
+      "raw": "- 변경: Codex | 2026-12-14T11:35:16+09:00 | 썸네일 소유자 게시 순서 수정, 연결 회귀와 실제 Mac 창 검증을 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T11:35:16+09:00 | 썸네일 소유자 게시 순서 수정, 연결 회귀와 실제 Mac 창 검증을 기록.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000230",
+      "kind": "blank",
+      "start_line": 383,
+      "end_line": 383,
+      "raw": "\n"
+    },
+    {
+      "id": "b000231",
+      "kind": "heading",
+      "start_line": 384,
+      "end_line": 384,
+      "raw": "## 2026-12-14 Windows Storage의 분리 데몬 시작\n",
+      "level": 2,
+      "title": "2026-12-14 Windows Storage의 분리 데몬 시작"
+    },
+    {
+      "id": "b000232",
+      "kind": "blank",
+      "start_line": 385,
+      "end_line": 385,
+      "raw": "\n"
+    },
+    {
+      "id": "b000233",
+      "kind": "paragraph",
+      "start_line": 386,
+      "end_line": 390,
+      "raw": "Storage의 네이티브 연결이 데몬 시작을 요청할 때 일반 백엔드 연결과 같은\n실행 파일 선택기를 사용한다. iiSDKBuilder의 `Society.exe/bin`에서 형제\n`Daemon.exe/bin/Daemon.exe`를 선택할 수 있으며, 같은 디렉터리의 기존\n데몬을 우선하고 무관한 제품의 인접 데몬은 선택하지 않는다. 선택한 데몬의\n디렉터리에서 시작하며 연결 성공 전까지 서비스가 준비됐다고 표시하지 않는다.\n"
+    },
+    {
+      "id": "b000234",
+      "kind": "blank",
+      "start_line": 391,
+      "end_line": 391,
+      "raw": "\n"
+    },
+    {
+      "id": "b000235",
+      "kind": "paragraph",
+      "start_line": 392,
+      "end_line": 396,
+      "raw": "macOS의 전체 빌드와 iiSDKBuilder 앱 빌드, 경로 선택·로컬 연결·격리된\n네트워크 관련 CTest 8건이 통과했다. Windows 시작기와 해당 시험 소스의\nWindows 대상 교차 컴파일도 확인했다. 실제 Windows 데몬 실행, 로그인 종료의\n원인, 두 기기 전송과 Windows 호스트 수신은 확인하지 않았다. 상세 범위는\n[Windows 검증 문서](WindowsValidation.md)를 따른다.\n"
+    },
+    {
+      "id": "b000236",
+      "kind": "blank",
+      "start_line": 397,
+      "end_line": 397,
+      "raw": "\n"
+    },
+    {
+      "id": "b000237",
+      "kind": "thematic_break",
+      "start_line": 398,
+      "end_line": 398,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000238",
+      "kind": "paragraph",
+      "start_line": 399,
+      "end_line": 399,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 13:02 KST · Windows Storage의 분리 데몬 시작과 검증 한계 기록\n"
+    },
+    {
+      "id": "b000239",
+      "kind": "blank",
+      "start_line": 400,
+      "end_line": 400,
+      "raw": "\n"
+    },
+    {
+      "id": "b000240",
+      "kind": "heading",
+      "start_line": 401,
+      "end_line": 401,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000241",
+      "kind": "blank",
+      "start_line": 402,
+      "end_line": 402,
+      "raw": "\n"
+    },
+    {
+      "id": "b000242",
+      "kind": "list",
+      "start_line": 403,
+      "end_line": 403,
+      "raw": "- 변경: Codex | 2026-12-14T13:02:15+09:00 | 네이티브 Storage와 공통 데몬 선택 경로를 연결한 결과 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T13:02:15+09:00 | 네이티브 Storage와 공통 데몬 선택 경로를 연결한 결과 기록.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000243",
+      "kind": "blank",
+      "start_line": 404,
+      "end_line": 404,
+      "raw": "\n"
+    },
+    {
+      "id": "b000244",
+      "kind": "heading",
+      "start_line": 405,
+      "end_line": 405,
+      "raw": "## 2026-12-14 중지된 썸네일 자식 회수 시험\n",
+      "level": 2,
+      "title": "2026-12-14 중지된 썸네일 자식 회수 시험"
+    },
+    {
+      "id": "b000245",
+      "kind": "blank",
+      "start_line": 406,
+      "end_line": 406,
+      "raw": "\n"
+    },
+    {
+      "id": "b000246",
+      "kind": "paragraph",
+      "start_line": 407,
+      "end_line": 412,
+      "raw": "앞서 실제 창에서 표본 채취 중 관찰된 자식 회수 지연을 살피기 위해, 기존\n`ThumbnailWorker` 구현을 연결한 별도 macOS 자동 시험을 구성했다. 시험은\n자신이 시작한 느린 자식의 PID와 부모를 확인하고 `SIGSTOP` 상태를 운영체제에\n조회한 뒤 워커의 `cancel()`을 호출한다. 이후 다음 썸네일 요청이 완료되고\n이전 자식이 부모에게 남아 있지 않은지 확인한다. 이 시험의 자식은 해독 중인\n제품 워커를 모사한 대기 프로세스이며 표본 수집기와 실제 창은 사용하지 않는다.\n"
+    },
+    {
+      "id": "b000247",
+      "kind": "blank",
+      "start_line": 413,
+      "end_line": 413,
+      "raw": "\n"
+    },
+    {
+      "id": "b000248",
+      "kind": "paragraph",
+      "start_line": 414,
+      "end_line": 418,
+      "raw": "[iiSDKBuilder 시험 빌드](../build/iiSDKBuilder/macos-stopped-thumbnail-20261214/report.json)가\n완료된 뒤 초기 시험과 다섯 번의 연속 시험이 통과했다. 시험용 임시 입력과\n표식은 종료 시 정리되었다. 이 결과는 일시 정지 자체만으로는 해당 지연이\n재현되지 않았다는 뜻이며, 기존 실제 창의 표본 수집 중 좀비 사례의 원인을\n해명하거나 다시 발생하지 않는다고 보증하지 않는다.\n"
+    },
+    {
+      "id": "b000249",
+      "kind": "blank",
+      "start_line": 419,
+      "end_line": 419,
+      "raw": "\n"
+    },
+    {
+      "id": "b000250",
+      "kind": "thematic_break",
+      "start_line": 420,
+      "end_line": 420,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000251",
+      "kind": "paragraph",
+      "start_line": 421,
+      "end_line": 421,
+      "raw": "수정: Codex (GPT-6) · 2026-12-14 17:53 KST · 중지된 시험 자식의 취소와 회수 범위 기록\n"
+    },
+    {
+      "id": "b000252",
+      "kind": "blank",
+      "start_line": 422,
+      "end_line": 422,
+      "raw": "\n"
+    },
+    {
+      "id": "b000253",
+      "kind": "heading",
+      "start_line": 423,
+      "end_line": 423,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000254",
+      "kind": "blank",
+      "start_line": 424,
+      "end_line": 424,
+      "raw": "\n"
+    },
+    {
+      "id": "b000255",
+      "kind": "list",
+      "start_line": 425,
+      "end_line": 425,
+      "raw": "- 변경: Codex | 2026-12-14T17:53:32+09:00 | SIGSTOP 시험과 실제 화면 표본 사례의 검증 차이 기록.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-14T17:53:32+09:00 | SIGSTOP 시험과 실제 화면 표본 사례의 검증 차이 기록.",
+          "checked": null
+        }
+      ]
     }
   ],
   "outline": [
@@ -1828,6 +2236,70 @@
       "title": "작성·변경 기록",
       "anchor": "작성변경-기록-4",
       "start_line": 332
+    },
+    {
+      "block_id": "b000205",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 병합본의 실제 키 입력",
+      "anchor": "2026-12-14-병합본의-실제-키-입력",
+      "start_line": 336
+    },
+    {
+      "block_id": "b000212",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-5",
+      "start_line": 343
+    },
+    {
+      "block_id": "b000216",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 썸네일 뷰 소유권과 실제 화면 취소",
+      "anchor": "2026-12-14-썸네일-뷰-소유권과-실제-화면-취소",
+      "start_line": 347
+    },
+    {
+      "block_id": "b000227",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-6",
+      "start_line": 380
+    },
+    {
+      "block_id": "b000231",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 Windows Storage의 분리 데몬 시작",
+      "anchor": "2026-12-14-windows-storage의-분리-데몬-시작",
+      "start_line": 384
+    },
+    {
+      "block_id": "b000240",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-7",
+      "start_line": 401
+    },
+    {
+      "block_id": "b000244",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-14 중지된 썸네일 자식 회수 시험",
+      "anchor": "2026-12-14-중지된-썸네일-자식-회수-시험",
+      "start_line": 405
+    },
+    {
+      "block_id": "b000253",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-8",
+      "start_line": 423
     }
   ],
   "indexes": {
@@ -2020,6 +2492,41 @@
         "text": "데몬이 계정 또는 네트워크 제공자를 재구성할 때 선택된 기기의 이전 경로, 페이지 정보와 탐색·내려받기 응답은 현재 화면에서 폐기한다. 같은 기기가 다시 연결되더라도 이전 Files 목록을 컨테이너 루트로 표시하지 않고, 루트 재조회 이후의 새 목록을 기다린다. 같은 로컬 채널에서 새 루트 요청의 확인 응답보다 앞서 도착하는 이전 스냅샷은 연속해서 들어와도 표시하지 않는다. `Society.NativeFilesViewModel`은 제공자 중단, 늦게 도착한 이전 응답과 연속 스냅샷, 같은 기기의 복귀와 루트 재조회를 검사한다. 최종 macOS arm64 iiSDKBuilder 빌드와 관련 CTest 7건, 시험 환경 준비·정리가 통과했다.",
         "basis": "lexical_match",
         "context": "paragraph"
+      },
+      {
+        "block_id": "b000220",
+        "line": 361,
+        "text": "페인트 장치에 필수 기능 선언이 없어 실패했고, 장치의 기능 선언을 바로잡은 뒤",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000233",
+        "line": 389,
+        "text": "데몬을 우선하고 무관한 제품의 인접 데몬은 선택하지 않는다. 선택한 데몬의",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000233",
+        "line": 390,
+        "text": "디렉터리에서 시작하며 연결 성공 전까지 서비스가 준비됐다고 표시하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000246",
+        "line": 412,
+        "text": "제품 워커를 모사한 대기 프로세스이며 표본 수집기와 실제 창은 사용하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000248",
+        "line": 418,
+        "text": "해명하거나 다시 발생하지 않는다고 보증하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
       }
     ],
     "commands": [
@@ -2113,6 +2620,20 @@
         "target": "https://www.figma.com/design/vzGhdYpJ2GeyNfwXADJeAu/Society?node-id=1408-8126",
         "kind": "external",
         "line": 205
+      },
+      {
+        "block_id": "b000235",
+        "label": "Windows 검증 문서",
+        "target": "WindowsValidation.md",
+        "kind": "relative",
+        "line": 396
+      },
+      {
+        "block_id": "b000248",
+        "label": "iiSDKBuilder 시험 빌드",
+        "target": "../build/iiSDKBuilder/macos-stopped-thumbnail-20261214/report.json",
+        "kind": "relative",
+        "line": 414
       }
     ],
     "tables": []

@@ -48,6 +48,35 @@ QJsonObject brokerRequest(const QString &path, const QJsonObject &input) {
 class AppsAccountTests final : public QObject {
     Q_OBJECT
 private slots:
+    void licenseRefreshWaitsForLoginAndHandlesLateObservation_data() {
+        QTest::addColumn<bool>("observeBeforeLogin");
+        QTest::newRow("before-login") << true;
+        QTest::newRow("after-login") << false;
+    }
+    // A login publishes authentication and session changes together. The
+    // native observer must survive both and support an already restored session.
+    void licenseRefreshWaitsForLoginAndHandlesLateObservation() {
+        QFETCH(bool, observeBeforeLogin);
+        AccountServer server;
+        QVERIFY(server.server.listen(QHostAddress::LocalHost));
+        MemorySessionStore tokens;
+        AccountController account(server.url());
+        auto *licenses = account.manager()->licenseManager();
+        licenses->setTrustedKeys({{"fixture-owned-license", QByteArray::fromStdString(license_fixture::public_key())}});
+        QVERIFY(licenses->setTokenStore(&tokens));
+        if (observeBeforeLogin) QVERIFY(observeAppsAccountLicenses(account.manager(), &account));
+        QVERIFY(account.login("builder@example.com", "FixtureOnly1!"));
+        QTRY_VERIFY_WITH_TIMEOUT(account.signedIn(), 10000);
+        if (!observeBeforeLogin) QVERIFY(observeAppsAccountLicenses(account.manager(), &account));
+        QTRY_COMPARE_WITH_TIMEOUT(server.licenseRequests, 1, 4000);
+        QTRY_COMPARE_WITH_TIMEOUT(licenses->code(), QStringLiteral("verified"), 4000);
+        auto device = account.manager()->deviceInfo();
+        device.insert("name", QStringLiteral("Account fixture device"));
+        QVERIFY(account.manager()->setDeviceInfo(device));
+        QTRY_COMPARE_WITH_TIMEOUT(licenses->code(), QStringLiteral("local_token"), 4000);
+        QCOMPARE(server.licenseRequests, 1);
+    }
+
     void sdkCooldownUsesTheSelectedCoreAndCanCancel() {
         ii::runtime::EventLoop loop;
         auto schedule = coreCooldownScheduler(loop.sender());

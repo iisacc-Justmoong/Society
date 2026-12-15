@@ -39,7 +39,7 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
         const auto id = pendingUninstallId_;
         const bool allowed = uninstallConfirmOpen.get() && !busyNow() && !id.empty() && id == selectedId.get() &&
             std::any_of(visibleProducts.get().begin(), visibleProducts.get().end(), [&](const auto &product) {
-                return product.id == id && product.installed && (id == "congregation" || id == "dreamscapes");
+                return product.id == id && product.installed && !product.storeDistribution && (id == "congregation" || id == "dreamscapes");
             });
         pendingUninstallId_.clear(); uninstallConfirmOpen.set(false);
         return allowed ? AppsMainEffect{Effect::uninstall, id} : AppsMainEffect{};
@@ -206,6 +206,13 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
     std::string footnote = hasItem && found->installed ? "Only apps detected on this device are shown here."
         : hasItem && found->available ? "After verification, follow any system authorization prompts."
         : "Availability depends on the published release and platform.";
+    if (hasItem && found->storeDistribution && !found->installed) {
+        status = "Available in Microsoft Store";
+        explanation = "Open the Store page to install this app.";
+        footnote = "Society confirms installation when Windows detects the package.";
+    } else if (hasItem && found->storeDistribution && !found->available) {
+        explanation = "Windows detected this package, but Society could not identify an app to open.";
+    }
     std::string action = hasItem ? found->action : "";
     if (hasItem && found->chooseReleaseSource) {
         explanation = "Choose your own folder containing the signed Dreamscapes release.";
@@ -219,7 +226,7 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
     bool showAction = hasItem && found->available && !found->action.empty();
     const bool busy = phase_ == AppsInstallPhase::checkingUpdate || phase_ == AppsInstallPhase::downloading || phase_ == AppsInstallPhase::verifying ||
         phase_ == AppsInstallPhase::installing || phase_ == AppsInstallPhase::removing || phase_ == AppsInstallPhase::handingOff;
-    uninstallVisible.set(hasItem && found->installed && !busy &&
+    uninstallVisible.set(hasItem && found->installed && !found->storeDistribution && !busy &&
                          (found->id == "congregation" || found->id == "dreamscapes"));
     chooseReleaseSourceVisible.set(hasItem && found->canChooseReleaseSource && !busy);
     if (hasItem && found->id == operationId_) {

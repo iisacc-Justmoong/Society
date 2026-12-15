@@ -1,5 +1,6 @@
 # Workspace-wide contract: one application bundle per product, all helpers/tests
 # are ordinary executables. Platform/configuration builds share this output slot.
+option(SOCIETY_IOS_STORE_ARCHIVE "Permit the iOS application to be installed into an Xcode archive" OFF)
 function(product_plain_executables directory application)
     # Dynamic macOS QML deployment scans only the authored QML directory in the
     # deployer; Qt's default scan of the repository also crawls historical builds.
@@ -60,11 +61,20 @@ function(product_single_app application output)
         set_property(TARGET "${application}" PROPERTY RUNTIME_OUTPUT_DIRECTORY_${upper}
             "${CMAKE_SOURCE_DIR}/build/${output}")
     endforeach()
-    # Do not let Xcode add configuration/platform directories or archive copies.
+    # Ordinary builds keep a single app output. The iOS store archive is the
+    # explicit exception: Xcode must install the main app into its archive,
+    # while the embedded extensions keep their own skip-install settings.
     set_target_properties("${application}" PROPERTIES
-        XCODE_ATTRIBUTE_CONFIGURATION_BUILD_DIR "${CMAKE_SOURCE_DIR}/build/${output}"
-        XCODE_ATTRIBUTE_DEPLOYMENT_LOCATION NO
-        XCODE_ATTRIBUTE_SKIP_INSTALL YES)
+        XCODE_ATTRIBUTE_CONFIGURATION_BUILD_DIR "${CMAKE_SOURCE_DIR}/build/${output}")
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND SOCIETY_IOS_STORE_ARCHIVE)
+        set_target_properties("${application}" PROPERTIES
+            XCODE_ATTRIBUTE_INSTALL_PATH "$(LOCAL_APPS_DIR)"
+            XCODE_ATTRIBUTE_SKIP_INSTALL NO)
+    else()
+        set_target_properties("${application}" PROPERTIES
+            XCODE_ATTRIBUTE_DEPLOYMENT_LOCATION NO
+            XCODE_ATTRIBUTE_SKIP_INSTALL YES)
+    endif()
 endfunction()
 
 function(product_deploy_app application qml)

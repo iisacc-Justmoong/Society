@@ -6,7 +6,9 @@
 #include <QFileInfo>
 #include <QImageReader>
 #include <QPointer>
+#if QT_CONFIG(process)
 #include <QProcess>
+#endif
 #include <algorithm>
 #include <filesystem>
 
@@ -53,6 +55,7 @@ QByteArray decodeThumbnailPng(const QString &path) {
     return encoded;
 }
 
+#if QT_CONFIG(process)
 ThumbnailWorker::ThumbnailWorker(QString executable, Completion completion, QObject *parent)
     : QObject(parent), m_executable(std::move(executable)), m_completion(std::move(completion)) {}
 ThumbnailWorker::~ThumbnailWorker() { cancel(); }
@@ -107,4 +110,5 @@ void ThumbnailWorker::finish(QProcess *process, bool successful) {
     }
     startNext();
 }
+#endif
 }

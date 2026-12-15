@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QRegularExpression>
 #include <QSysInfo>
 #include <QUuid>
 #include <utility>
@@ -18,6 +19,8 @@ constexpr NetworkDriveController::Mode nativeDeviceMode() {
     return NetworkDriveController::HostMode;
 #endif
 }
+constexpr int RelayFallbackDelayMs = 1000;
+constexpr int LanConnectionGraceMs = 10000;
 }
 
 NetworkDriveController::NetworkDriveController(QObject *parent)
@@ -33,7 +36,7 @@ NetworkDriveController::NetworkDriveController(Mode deviceMode, DiscoveryService
       m_upload([this](const auto &peer, const auto &payload) { return request(peer, payload); }),
       m_photos(new iiPhotoLibrary::PhotoController([this](const auto &peer, const auto &payload) { return request(peer, payload); }, this)), m_nearby(service, bindAddress),
       m_automatic(&m_nearby, &m_local, [this] { return startLocalHost(true); },
-          [this](const QString &link) { return joinLocalHost(link, true); }, [this] { stopTransport(); }),
+          [this](const QString &link) { return joinLocalHost(link, true); }, [this] { stopAutomaticLocalTransport(); }),
       m_localBindAddress(bindAddress), m_mode(deviceMode) {
     connect(this, &NetworkDriveController::stateChanged, this, &NetworkDriveController::connectionChanged);
     connect(this, &NetworkDriveController::discoveryChanged, this, &NetworkDriveController::connectionChanged);
@@ -142,6 +145,7 @@ NetworkDriveController::NetworkDriveController(Mode deviceMode, DiscoveryService
     connect(&m_automatic, &AutomaticPairing::changed, this, &NetworkDriveController::discoveryChanged);
     connect(&m_automatic, &AutomaticPairing::changed, this, &NetworkDriveController::updateDiscovery, Qt::QueuedConnection);
     connect(&m_nearby, &NearbyDevices::changed, this, &NetworkDriveController::discoveryChanged);
+    connect(&m_nearby, &NearbyDevices::changed, this, &NetworkDriveController::updateManagedRelayDiscovery);
     connect(&m_nearby, &NearbyDevices::identityEnding, &m_local, &iiWebServer::LanPeer::stop);
     connect(&m_nearby, &NearbyDevices::authenticationEnding, &m_local, &iiWebServer::LanPeer::stop);
     connect(&m_local, &iiWebServer::LanPeer::paired, &m_nearby, &NearbyDevices::complete);
@@ -162,6 +166,15 @@ NetworkDriveController::NetworkDriveController(Mode deviceMode, DiscoveryService
         updateDiscovery();
     });
     m_discoveryTimer.setInterval(5000);
+    m_relayDiscoveryDelay.setSingleShot(true);
+    connect(&m_relayDiscoveryDelay, &QTimer::timeout, this, [this] {
+        if (!m_account || !signedIn() || !m_runtimeEnabled || m_suspended || m_exitShutdown
+            || !(m_desktopAccountReplicaEnabled || !hostModeAvailable())) return;
+        const auto host = accountHost();
+        if (!host.isEmpty() && m_local.connected() && m_local.pairedDeviceIds().contains(host)) return;
+        m_relayDiscoveryStarted = true;
+        m_account->setManagedRelayDiscoveryEnabled(true);
+    });
     connect(&m_discoveryTimer, &QTimer::timeout, this, [this] {
         if (!hostModeAvailable()) refreshContainerState();
         updateDiscovery();
@@ -181,6 +194,7 @@ NetworkDriveController::NetworkDriveController(Mode deviceMode, DiscoveryService
             emit stateChanged(); emit hostsChanged();
         }
         updateSynchronization();
+        updateManagedRelayDiscovery();
     });
     connect(&m_local, &iiWebServer::LanPeer::completed, this, &NetworkDriveController::response);
     connect(&m_peer, &iiWebServer::Peer::stateChanged, this, [this] {
@@ -188,7 +202,11 @@ NetworkDriveController::NetworkDriveController(Mode deviceMode, DiscoveryService
             m_peer.stop(); fail(tr("The server verified a different account. Check its account authority."));
             emit discoveryChanged(); return;
         }
-        if (!m_peer.isReady()) m_verifiedSyncPeers.clear();
+        if (!m_peer.isReady()) {
+            m_verifiedSyncPeers.clear();
+            if (m_localActive && m_nearby.authenticated())
+                for (const auto &id : m_local.pairedDeviceIds()) m_verifiedSyncPeers.insert(id);
+        }
         if (m_peer.isReady()) m_status = hosting() ? tr("Hosting Files for your account.") : tr("Connected to your devices.");
         else if (!m_peer.errorString().isEmpty()) m_status = m_peer.errorString();
         updateSynchronization();
@@ -214,6 +232,8 @@ NetworkDriveController::NetworkDriveController(Mode deviceMode, DiscoveryService
     }
 }
 NetworkDriveController::~NetworkDriveController() {
+    m_relayDiscoveryDelay.stop();
+    if (m_account && (m_desktopAccountReplicaEnabled || !hostModeAvailable())) m_account->setManagedRelayDiscoveryEnabled(false);
     m_background.release();
     m_discoveryTimer.stop();
     if (!m_exitShutdown) { m_nearby.clear(); disconnectSessionImpl(false); }
@@ -227,6 +247,8 @@ void NetworkDriveController::shutdownForProcessExit() {
     if (m_exitShutdown) return;
     m_exitShutdown = true;
     m_runtimeEnabled = false;
+    m_relayDiscoveryDelay.stop(); m_relayDiscoveryStarted = false;
+    if (m_account && (m_desktopAccountReplicaEnabled || !hostModeAvailable())) m_account->setManagedRelayDiscoveryEnabled(false);
 #if !defined(Q_OS_IOS) && !defined(Q_OS_ANDROID) && !defined(Q_OS_WASM) && !defined(SOCIETY_CLIENT_ONLY)
     m_generationHost.shutdownAsync();
 #endif
@@ -250,7 +272,7 @@ void NetworkDriveController::setApplicationState(Qt::ApplicationState state) {
         m_backgroundExpired = false;
         m_continuedSyncRequested = true;
         if (m_suspended) {
-            m_suspended = false; updateDiscovery(); requestAccountPairingCredentials(); restartSession();
+            m_suspended = false; updateManagedRelayDiscovery(); updateDiscovery(); requestAccountPairingCredentials(); restartSession();
         }
         updateBackgroundActivity(); m_sync.synchronizeNow(); m_photos->refresh();
     }
@@ -285,14 +307,14 @@ void NetworkDriveController::synchronizeNow() {
 #endif
     if (!hostModeAvailable() && m_applicationState == Qt::ApplicationActive && m_runtimeEnabled && signedIn()) {
         m_continuedSyncRequested = true; m_backgroundExpired = false;
-        if (m_suspended) { m_suspended = false; updateDiscovery(); restartSession(); }
+        if (m_suspended) { m_suspended = false; updateManagedRelayDiscovery(); updateDiscovery(); restartSession(); }
         updateBackgroundActivity();
     }
     m_sync.synchronizeNow(); m_photos->refresh();
 }
 void NetworkDriveController::suspendForBackground() {
     if (m_suspended) { m_background.release(); return; }
-    m_suspended = true; m_nearby.clear(); stopTransport();
+    m_suspended = true; updateManagedRelayDiscovery(); m_nearby.clear(); stopTransport();
     // stopTransport cancels both workers. Drain before iOS can suspend us with
     // PhotoStore's operation.lock (or a replica lock) still held.
     m_photos->waitForDone(); m_sync.closeAndWait();
@@ -303,36 +325,43 @@ void NetworkDriveController::suspendForBackground() {
 void NetworkDriveController::setAccountSession(AccountController *account) {
     if (account == m_account || (account && account->thread() != thread())) return;
     disconnectSessionImpl(false);
+    m_relayDiscoveryDelay.stop(); m_relayDiscoveryStarted = false;
     if (m_account) {
+        if (m_desktopAccountReplicaEnabled || !hostModeAvailable()) m_account->setManagedRelayDiscoveryEnabled(false);
         disconnect(m_account, nullptr, this, nullptr);
         disconnect(m_account->manager(), nullptr, this, nullptr);
         disconnect(m_account->manager()->account(), nullptr, this, nullptr);
     }
     m_account = account;
+    updateManagedRelayDiscovery();
     if (m_applicationState == Qt::ApplicationActive) m_continuedSyncRequested = true;
-    m_relayUrl = QUrl(); m_serverEnabled = false; emit configurationChanged();
+    m_relayUrl = QUrl(); m_serverEnabled = false; m_managedRelay = false; emit configurationChanged();
     m_discoverySession.clear(); m_automatic.setEnabled(true);
     m_nearby.clear(); m_discoveryTimer.stop();
     if (account) {
         connect(account->manager()->account(), &iisacc::accounts::Account::changed, this, &NetworkDriveController::updateDiscovery);
         connect(account, &AccountController::changed, this, [this] {
             if (!signedIn()) {
-                disconnectSessionImpl(false); m_relayUrl = QUrl(); emit configurationChanged();
+                disconnectSessionImpl(false); m_relayUrl = QUrl(); m_managedRelay = false; emit configurationChanged();
             }
+            updateManagedRelayDiscovery();
             updateDiscovery();
             emit authChanged();
         });
         connect(account, &AccountController::sessionEnding, this, [this] { m_nearby.clear(); disconnectSessionImpl(false); });
         connect(account, &AccountController::pairingStateRestored, this, [this] {
             restoreServerConfiguration();
-            m_automatic.setEnabled(m_relayUrl.isEmpty() && m_account->automaticPairingEnabled()); updateDiscovery();
+            m_automatic.setEnabled((m_relayUrl.isEmpty() || m_managedRelay) && m_account->automaticPairingEnabled()); updateDiscovery();
             requestAccountPairingCredentials();
         });
         connect(account, &AccountController::pairingCredentialsRequired, this, &NetworkDriveController::requestAccountPairingCredentials);
-        connect(account, &AccountController::pairingCredentialsChanged, this, &NetworkDriveController::updateDiscovery);
+        connect(account, &AccountController::pairingCredentialsChanged, this, [this] {
+            updateManagedRelayDiscovery(); updateDiscovery();
+        });
         connect(account, &QObject::destroyed, this, [this] {
-            m_account = nullptr; m_nearby.clear(); m_discoveryTimer.stop(); disconnectSessionImpl(false);
-            m_relayUrl = QUrl(); emit configurationChanged(); emit authChanged();
+            m_account = nullptr; m_relayDiscoveryDelay.stop(); m_relayDiscoveryStarted = false;
+            m_nearby.clear(); m_discoveryTimer.stop(); disconnectSessionImpl(false);
+            m_relayUrl = QUrl(); m_managedRelay = false; emit configurationChanged(); emit authChanged();
         });
         m_discoveryTimer.start();
     }
@@ -356,6 +385,14 @@ QVariantList NetworkDriveController::nearbyDevices() const {
         for (const auto &entry : m_automatic.queue()) if (entry.toMap().value("id") == row.value("id")) row.insert("pairingState", entry.toMap().value("state"));
         value = row;
     }
+    return result;
+}
+QVariantList NetworkDriveController::hosts() const {
+    QVariantList result = m_localActive ? m_local.peers().toVariantList() : QVariantList{};
+    QSet<QString> seen;
+    for (const auto &entry : std::as_const(result)) seen.insert(entry.toMap().value("peerId").toString());
+    for (const auto &entry : m_peer.peers().toVariantList())
+        if (!seen.contains(entry.toMap().value("peerId").toString())) result.append(entry);
     return result;
 }
 void NetworkDriveController::updateDiscovery() {
@@ -382,11 +419,13 @@ void NetworkDriveController::updateDiscovery() {
             }
         }
     }
-    if (!m_relayUrl.isEmpty()) {
+    reconcileManagedRelay();
+    if (!m_relayUrl.isEmpty() && !m_managedRelay) {
         m_automatic.setEnabled(false);
         if (m_nearby.active()) m_nearby.clear();
         updateServerSession(); updateSynchronization(); return;
     }
+    if (m_managedRelay) updateServerSession();
 #ifdef SOCIETY_DISABLE_SESSION_RESTORE
     if (qEnvironmentVariableIntValue("SOCIETY_TEST_ACCOUNT_DISCOVERY") != 1) return;
 #else
@@ -414,7 +453,10 @@ void NetworkDriveController::updateDiscovery() {
         && accountContainer() == ([this] { const auto drive = iiSocietyContainer::SocietyDrive::open(m_container); return drive ? drive->identifier() : QString(); })()
         && m_mirror.isEmpty() && !m_container.isEmpty() && m_automatic.enabled(), primary);
     const auto saved = m_account->savedHostConnection();
-    if (!hostModeAvailable() && m_automatic.enabled() && !connected())
+    // Platform capability does not decide the current account role: another
+    // desktop can follow the registered host while retaining its own package.
+    if (primary != device.value("id").toString() && m_automatic.enabled()
+        && !(m_localActive && m_local.connected()))
         m_nearby.resumeHost(primary, saved.value("routes").toArray());
     else m_nearby.resumeHost({}, {});
     updateSynchronization();
@@ -424,8 +466,9 @@ void NetworkDriveController::updateSynchronization() {
         && (!pairingAuthenticated() || accountHost().isEmpty()
             || (m_local.hosting() ? accountHost() != m_account->manager()->deviceInfo().value("id").toString()
                                  : !m_local.pairedDeviceIds().contains(accountHost())))) { m_local.stop(); }
-    if (!m_runtimeEnabled || m_suspended || !signedIn() || !connected()
-        || (m_localActive && !m_nearby.authenticated())) {
+    const bool lanReady = m_localActive && m_nearby.authenticated() && (m_local.connected() || m_local.hosting());
+    const bool relayReady = m_peer.isReady() && signedIn() && m_peer.accountId() == m_account->manager()->account()->sub();
+    if (!m_runtimeEnabled || m_suspended || !signedIn() || (!lanReady && !relayReady)) {
         m_syncHosts.clear(); invalidateHostConnection();
     }
     const bool photosActive = m_runtimeEnabled && !m_suspended && signedIn() && containerReady()
@@ -446,9 +489,11 @@ void NetworkDriveController::updateSynchronization() {
         if (!m_namespace.isEmpty()) { m_namespace = {}; emit synchronizationChanged(); }
         m_photos->configure(m_container, photosActive); m_sync.close(); return;
     }
-    if (!connected() || (m_localActive && !m_nearby.authenticated())) {
+    if (!lanReady && !relayReady) {
         m_photos->configure(m_container, photosActive);
-        if (m_mirror.isEmpty() && (!hostModeAvailable() || (!m_relayUrl.isEmpty() && m_mode == ClientMode))) {
+        const bool awaitingRegisteredHost = m_desktopAccountReplicaEnabled && hostModeAvailable()
+            && (accountHost().isEmpty() || desktopAccountReplica());
+        if (m_mirror.isEmpty() && (!hostModeAvailable() || awaitingRegisteredHost || (!m_relayUrl.isEmpty() && m_mode == ClientMode))) {
             m_sync.close(); return;
         }
         // Network availability affects replication, never the host's authority.
@@ -458,18 +503,19 @@ void NetworkDriveController::updateSynchronization() {
         if (scope.isEmpty()) { m_sync.close(); return; }
         m_sync.open(m_container, scope); m_sync.setPeers({}, {}); return;
     }
-    const auto scope = m_localActive ? m_account->pairingCredentials().value("scope").toString() : accountSyncScope();
+    const auto scope = lanReady ? m_account->pairingCredentials().value("scope").toString() : accountSyncScope();
     QStringList authorized, hosts;
-    if (m_localActive) {
+    if (lanReady) {
         for (const auto &id : m_local.pairedDeviceIds()) {
             if (!m_verifiedSyncPeers.contains(id)) continue;
             authorized.append(id); if (!m_local.hosting()) hosts.append(id);
         }
-    } else if (m_peer.accountId() == m_account->manager()->account()->sub()) {
-        authorized = m_verifiedSyncPeers.values();
+    }
+    if (relayReady) {
+        authorized.append(m_verifiedSyncPeers.values());
         for (const auto &value : m_peer.peers()) {
             const auto id = value.toObject().value("peerId").toString(); authorized.append(id);
-            if (m_mode == ClientMode || !m_mirror.isEmpty()) hosts.append(id);
+            if (m_mode == ClientMode || desktopAccountReplica() || !m_mirror.isEmpty()) hosts.append(id);
         }
     }
     if (!hosting()) {
@@ -481,8 +527,8 @@ void NetworkDriveController::updateSynchronization() {
     if (!hosts.contains(m_validatedHost)) invalidateHostConnection();
     m_photos->configure(m_container, photosActive, authorized, hosts);
     m_sync.open(m_container, scope);
-    if (hosting() && (m_localActive ? !authorized.isEmpty() : m_accountSession))
-        m_sync.claimPrimaryHost(m_localActive ? m_nearby.deviceId() : m_session.peerId);
+    if (hosting() && (!authorized.isEmpty() || (relayReady && m_accountSession)))
+        m_sync.claimPrimaryHost(m_account->manager()->deviceInfo().value("id").toString());
     m_sync.setPeers(authorized, hosts, hosting() ? QString() : accountHost(), hosting() ? QString() : accountContainer());
 }
 void NetworkDriveController::refreshContainerState() {
@@ -548,9 +594,23 @@ QString NetworkDriveController::accountContainer() const {
     return signedIn() ? m_account->manager()->account()->societyContainerDrive().value("containerId").toString() : QString();
 }
 bool NetworkDriveController::localAccountDriveMismatch() const {
-    if (!hostModeAvailable() || !signedIn() || m_container.isEmpty() || accountContainer().isEmpty()) return false;
+    if (!hostModeAvailable() || desktopAccountReplica() || !signedIn() || m_container.isEmpty() || accountContainer().isEmpty()) return false;
     const auto drive = iiSocietyContainer::SocietyDrive::open(m_container);
     return drive && drive->identifier() != accountContainer();
+}
+bool NetworkDriveController::desktopAccountReplica() const {
+    return m_desktopAccountReplicaEnabled && hostModeAvailable() && signedIn() && !accountHost().isEmpty()
+        && accountHost() != m_account->manager()->deviceInfo().value("id").toString();
+}
+void NetworkDriveController::setDesktopAccountReplicaEnabled(bool enabled) {
+    if (m_desktopAccountReplicaEnabled == enabled) return;
+    m_desktopAccountReplicaEnabled = enabled;
+    updateManagedRelayDiscovery();
+    m_sync.setMergeInitialLocalFiles(enabled);
+    if (hostModeAvailable())
+        m_sync.setContentPolicy(enabled ? iiSocietyHelper::Sync::Synchronizer::ContentPolicy::FullReplica
+                                        : iiSocietyHelper::Sync::Synchronizer::ContentPolicy::MetadataFirst);
+    updateSynchronization();
 }
 bool NetworkDriveController::pairingAuthenticated() const {
     return signedIn() && m_account->pairingCredentials().value("scope").toString() == accountSyncScope()
@@ -570,10 +630,50 @@ QString NetworkDriveController::automaticPairingStatus() const {
 bool NetworkDriveController::hostModeAvailable() const {
     return m_mode == HostMode;
 }
+void NetworkDriveController::updateManagedRelayDiscovery() {
+    if (!m_account) { m_relayDiscoveryDelay.stop(); m_relayDiscoveryStarted = false; return; }
+    const bool eligible = (m_desktopAccountReplicaEnabled || !hostModeAvailable())
+        && m_runtimeEnabled && !m_suspended && !m_exitShutdown && signedIn();
+    if (!eligible) {
+        m_relayDiscoveryDelay.stop();
+        if (m_relayDiscoveryStarted) m_account->setManagedRelayDiscoveryEnabled(false);
+        m_relayDiscoveryStarted = false;
+        return;
+    }
+    const bool hasRelay = !m_account->pairingCredentials().value("relayEndpoint").toString().trimmed().isEmpty();
+    if (hasRelay) {
+        m_relayDiscoveryDelay.stop();
+        if (!m_relayDiscoveryStarted) {
+            m_relayDiscoveryStarted = true;
+            m_account->setManagedRelayDiscoveryEnabled(true);
+        }
+        return;
+    }
+    const auto host = accountHost();
+    if (!host.isEmpty() && m_local.connected() && m_local.pairedDeviceIds().contains(host)) {
+        m_relayDiscoveryDelay.stop();
+        if (m_relayDiscoveryStarted) m_account->setManagedRelayDiscoveryEnabled(false);
+        m_relayDiscoveryStarted = false;
+        return;
+    }
+    if (m_relayDiscoveryStarted) return;
+    bool primarySeen = false;
+    for (const auto &value : m_nearby.devices()) {
+        const auto device = value.toMap();
+        if (!host.isEmpty() && device.value("id").toString() == host && device.value("verified").toBool()) {
+            primarySeen = true; break;
+        }
+    }
+    if (!m_relayDiscoveryDelay.isActive() || m_relayWaitingForLan != primarySeen) {
+        m_relayWaitingForLan = primarySeen;
+        m_relayDiscoveryDelay.start(primarySeen ? LanConnectionGraceMs : RelayFallbackDelayMs);
+    }
+}
 void NetworkDriveController::setRuntimeEnabled(bool enabled) {
     if (m_exitShutdown) return;
     if (m_runtimeEnabled == enabled) return;
     m_runtimeEnabled = enabled;
+    updateManagedRelayDiscovery();
     if (!enabled) {
         m_photos->configure(m_container, false);
         m_continuedSyncRequested = false; m_background.release(false);
@@ -582,7 +682,7 @@ void NetworkDriveController::setRuntimeEnabled(bool enabled) {
         else { m_sync.closeAndWait(); m_clientLease.reset(); }
     } else {
         if (m_applicationState == Qt::ApplicationActive) m_continuedSyncRequested = true;
-        m_automatic.setEnabled(m_relayUrl.isEmpty() && (m_account ? m_account->automaticPairingEnabled() : true));
+        m_automatic.setEnabled((m_relayUrl.isEmpty() || m_managedRelay) && (m_account ? m_account->automaticPairingEnabled() : true));
         updateDiscovery(); requestAccountPairingCredentials(); restartSession();
     }
 }
@@ -614,12 +714,31 @@ void NetworkDriveController::setRelayUrl(const QUrl &url) {
     if (url == m_relayUrl) return;
     if (!url.isEmpty() && !validServerUrl(url)) { fail(tr("Use a secure wss:// Society server address.")); return; }
     // A changed destination must not receive the previous session implicitly.
-    disconnectSession(); m_relayUrl = url; emit configurationChanged();
+    disconnectSession(); m_relayUrl = url; m_managedRelay = false; emit configurationChanged();
 }
 bool NetworkDriveController::validServerUrl(const QUrl &url) {
     return url.isValid() && !url.host().isEmpty() && url.port() != 0 && url.toEncoded().size() <= 2048
         && url.userInfo().isEmpty() && !url.hasQuery() && !url.hasFragment()
         && (url.scheme() == "wss" || (url.scheme() == "ws" && QHostAddress(url.host()).isLoopback()));
+}
+QUrl NetworkDriveController::managedRelayUrl(const QUrl &accountOrigin, const QString &endpoint) {
+    static const QRegularExpression pathPattern(QStringLiteral("\\A/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\z"));
+    static const QRegularExpression dnsPattern(QStringLiteral("\\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+\\z"));
+    if (endpoint.toUtf8().size() > 2048 || !accountOrigin.isValid() || accountOrigin.host().isEmpty() || !accountOrigin.userInfo().isEmpty()
+        || (accountOrigin.scheme() != "https" && !(accountOrigin.scheme() == "http" && QHostAddress(accountOrigin.host()).isLoopback()))) return {};
+    QUrl relay;
+    if (endpoint.startsWith('/')) {
+        if (endpoint.toUtf8().size() > 256 || !pathPattern.match(endpoint).hasMatch()) return {};
+        relay = accountOrigin.adjusted(QUrl::RemovePath | QUrl::RemoveQuery | QUrl::RemoveFragment | QUrl::RemoveUserInfo);
+        relay.setScheme(accountOrigin.scheme() == "https" ? "wss" : "ws"); relay.setPath(endpoint);
+    } else {
+        relay = QUrl(endpoint, QUrl::StrictMode);
+        const auto authority = accountOrigin.host().toLower(), target = relay.host().toLower();
+        if (accountOrigin.scheme() != "https" || relay.scheme() != "wss" || !dnsPattern.match(authority).hasMatch()
+            || !dnsPattern.match(target).hasMatch() || (target != authority && !target.endsWith(QStringLiteral(".") + authority))
+            || relay.path().toUtf8().size() > 256 || !pathPattern.match(relay.path()).hasMatch()) return {};
+    }
+    return validServerUrl(relay) ? relay : QUrl{};
 }
 bool NetworkDriveController::configureServer(const QUrl &url) {
     if (!url.isEmpty() && !validServerUrl(url)) { fail(tr("Use a secure wss:// Society server address without credentials or a query.")); return false; }
@@ -628,7 +747,7 @@ bool NetworkDriveController::configureServer(const QUrl &url) {
     if (!m_account->setServerConfiguration(configuration)) { fail(tr("Account settings are still loading. Try again shortly.")); return false; }
     m_automatic.setEnabled(false); m_nearby.clear();
     m_session = {}; m_accountSession = false; stopTransport();
-    m_relayUrl = url; m_serverEnabled = !url.isEmpty();
+    m_relayUrl = url; m_serverEnabled = !url.isEmpty(); m_managedRelay = false;
     m_account->setAutomaticPairingEnabled(true);
     m_automatic.setEnabled(url.isEmpty());
     emit configurationChanged(); emit discoveryChanged();
@@ -637,9 +756,10 @@ bool NetworkDriveController::configureServer(const QUrl &url) {
 void NetworkDriveController::restoreServerConfiguration() {
     if (!signedIn()) return;
     const auto configuration = m_account->serverConfiguration();
+    if (configuration.isEmpty()) { reconcileManagedRelay(); return; }
     const QUrl url(configuration.value("url").toString());
     if (!configuration.isEmpty() && !validServerUrl(url)) { fail(tr("The saved Society server address is invalid.")); return; }
-    m_relayUrl = url;
+    m_relayUrl = url; m_managedRelay = false;
     m_serverEnabled = !url.isEmpty() && m_account->automaticPairingEnabled();
     if (!url.isEmpty()) {
         // Older versions persisted a role choice. Keep the address and remove
@@ -652,9 +772,25 @@ void NetworkDriveController::restoreServerConfiguration() {
     }
     emit configurationChanged(); emit discoveryChanged();
 }
+void NetworkDriveController::reconcileManagedRelay() {
+    if (!signedIn() || !m_account->serverConfiguration().isEmpty()) return;
+    // Only a valid account-issued pairing record can nominate a path, and
+    // managedRelayUrl resolves it against the already authenticated origin.
+    const auto proof = m_account->pairingCredentials();
+    const auto url = pairingAuthenticated() ? managedRelayUrl(m_account->manager()->serviceUrl(), proof.value("relayEndpoint").toString()) : QUrl{};
+    if (!m_managedRelay && (!m_relayUrl.isEmpty() || url.isEmpty())) return;
+    if (m_managedRelay && url == m_relayUrl) {
+        m_serverEnabled = m_account->automaticPairingEnabled(); return;
+    }
+    m_managedRelay = !url.isEmpty(); m_relayUrl = url;
+    m_serverEnabled = m_managedRelay && m_account->automaticPairingEnabled();
+    m_accountSession = false; m_session = {};
+    m_peer.stop();
+    emit configurationChanged(); emit discoveryChanged();
+}
 void NetworkDriveController::updateServerSession() {
     if (!m_serverEnabled || !m_runtimeEnabled || m_suspended || !signedIn() || m_account->busy() || !validServerUrl(m_relayUrl)) return;
-    const auto credential = m_account->relayCredential();
+    const auto credential = m_managedRelay ? m_account->managedRelayCredential(m_relayUrl) : m_account->relayCredential();
     if (credential.isEmpty()) { fail(tr("Refresh your account session to connect to your Society server.")); return; }
     const auto device = m_account->manager()->deviceInfo();
     const auto id = device.value("id").toString();
@@ -679,7 +815,8 @@ bool NetworkDriveController::startLocalHost(bool automatic) {
     if (!hostModeAvailable()) { fail(tr("Only desktop Society can host Files.")); return false; }
     if (!m_mirror.isEmpty()) { fail(tr("This device mirrors its primary Society host.")); return false; }
     if (m_local.hosting()) return true;
-    if (automatic) { m_session = {}; m_accountSession = false; stopTransport(); }
+    if (automatic && m_managedRelay) stopAutomaticLocalTransport();
+    else if (automatic) { m_session = {}; m_accountSession = false; stopTransport(); }
     else disconnectSessionImpl(false);
     QString error; m_storage = iiSocietyContainer::SharedStorage::open(m_container, &error);
     if (!m_storage) { fail(error.isEmpty() ? tr("Open a Society container before pairing.") : error); return false; }
@@ -706,7 +843,8 @@ bool NetworkDriveController::joinLocalHost(const QString &qr, bool automatic) {
         stopTransport(); fail(tr("This QR code is not the host registered to your signed-in account.")); return false;
     }
     if (!m_runtimeEnabled || m_suspended) return false;
-    if (automatic) { m_session = {}; m_accountSession = false; stopTransport(); }
+    if (automatic && m_managedRelay) stopAutomaticLocalTransport();
+    else if (automatic) { m_session = {}; m_accountSession = false; stopTransport(); }
     else disconnectSessionImpl(false);
     // Joining a primary host changes the transport, never the device role.
     m_localActive = true;
@@ -717,7 +855,9 @@ bool NetworkDriveController::startSession(iiWebServer::PeerOptions options) {
     return startSessionImpl(std::move(options), false);
 }
 bool NetworkDriveController::startSessionImpl(iiWebServer::PeerOptions options, bool accountSession) {
-    stopTransport();
+    const bool managed = accountSession && m_managedRelay;
+    if (managed) m_peer.stop(); else stopTransport();
+    if (!m_peer.requireDeviceBinding(managed)) { fail(tr("The account connection is still active.")); return false; }
     if (!signedIn() || accountHost().isEmpty() || accountContainer().isEmpty()) { fail(tr("Register a Society host drive with your account before connecting.")); return false; }
     // Retain transport settings for reconnects. The fixed platform role
     // overrides caller-supplied hosting flags.
@@ -778,10 +918,17 @@ bool NetworkDriveController::startSessionImpl(iiWebServer::PeerOptions options, 
 void NetworkDriveController::restartSession() {
     if (m_accountSession) {
         if (!signedIn() || m_session.credential.isEmpty()) return;
-        auto options = m_session; options.credential = m_account->relayCredential();
+        auto options = m_session; options.credential = m_managedRelay ? m_account->managedRelayCredential(m_relayUrl) : m_account->relayCredential();
         if (!options.credential.isEmpty()) startSessionImpl(options, true);
     } else if (!m_session.credential.isEmpty()) startSessionImpl(m_session, false);
     else updateServerSession();
+}
+void NetworkDriveController::stopAutomaticLocalTransport() {
+    if (!m_managedRelay) { stopTransport(); return; }
+    // LAN discovery can come and go independently of the account relay. Cancel
+    // outstanding replication requests, then let the remaining route retry.
+    m_sync.close(); m_localActive = false; m_local.stop(); updateSynchronization();
+    emit stateChanged(); emit hostsChanged();
 }
 void NetworkDriveController::stopTransport() {
     m_syncHosts.clear(); invalidateHostConnection();
@@ -797,9 +944,9 @@ void NetworkDriveController::stopTransport() {
 }
 QJsonObject NetworkDriveController::handleGeneration(const QString &peer, const QJsonObject &request) {
 #if !defined(Q_OS_IOS) && !defined(Q_OS_ANDROID) && !defined(Q_OS_WASM) && !defined(SOCIETY_CLIENT_ONLY)
-    const bool authorized = signedIn() && (m_localActive
-        ? m_nearby.authenticated() && m_local.pairedDeviceIds().contains(peer) && m_verifiedSyncPeers.contains(peer)
-        : m_peer.isReady() && m_peer.accountId() == m_account->manager()->account()->sub());
+    const bool authorized = signedIn() && ((m_localActive && m_nearby.authenticated()
+        && m_local.pairedDeviceIds().contains(peer) && m_verifiedSyncPeers.contains(peer))
+        || (m_peer.isReady() && m_peer.accountId() == m_account->manager()->account()->sub()));
     if (!authorized || !hosting() || !m_runtimeEnabled || m_suspended || !m_mirror.isEmpty())
         return {{"ok", false}, {"error", "generation_host_not_authorized"}};
     if (!m_generationHost.open(m_container)) return {{"ok", false}, {"error", "generation_container_unavailable"}};
@@ -816,7 +963,7 @@ void NetworkDriveController::pauseAutomaticPairing(bool remember) {
 }
 void NetworkDriveController::resumeAutomaticPairing() {
     m_serverEnabled = !m_relayUrl.isEmpty();
-    m_automatic.setEnabled(m_relayUrl.isEmpty());
+    m_automatic.setEnabled(m_relayUrl.isEmpty() || m_managedRelay);
     if (m_account && signedIn()) m_account->setAutomaticPairingEnabled(true);
     updateDiscovery();
     if (!m_relayUrl.isEmpty() && !connected()) restartSession();
@@ -845,11 +992,13 @@ void NetworkDriveController::refresh() {
         }
         emit hostsChanged();
     }
-    else m_peer.refreshPeers();
+    if (m_peer.isReady()) m_peer.refreshPeers();
 }
 QString NetworkDriveController::request(const QString &host, const QJsonObject &payload) {
-    if (!signedIn() || (!hosting() && host != accountHost()) || (m_localActive && !pairingAuthenticated())) return {};
-    return m_localActive ? m_local.request(host, payload) : m_peer.request(host, payload);
+    if (!signedIn() || (!hosting() && host != accountHost())) return {};
+    if (m_localActive && m_local.connected() && m_local.pairedDeviceIds().contains(host) && pairingAuthenticated())
+        return m_local.request(host, payload);
+    return m_peer.isReady() ? m_peer.request(host, payload) : QString{};
 }
 void NetworkDriveController::browse(const QString &host, const QString &path, const QString &cursor) {
     if (m_remote.busy()) return;

@@ -303,10 +303,13 @@ static void launchBundledFixture() {
     const auto length = GetModuleFileNameW(nullptr, module.data(), static_cast<DWORD>(module.size()));
     check(length && length < module.size(), "locate test executable");
     const auto self = std::filesystem::canonical(std::filesystem::path(std::wstring(module.data(), length)));
-    const auto parent = self.parent_path();
+    const std::filesystem::path resourceRoot(SOCIETY_NATIVE_LAUNCH_RESOURCES);
+    check(resourceRoot.is_absolute(), "launch fixture resource root must be absolute");
+    std::filesystem::create_directories(resourceRoot);
+    const auto parent = std::filesystem::canonical(resourceRoot);
     const auto fixture = parent / (L"native-launch-test-한글 " + std::to_wstring(GetCurrentProcessId()));
     check(std::filesystem::create_directory(fixture), "create isolated launch fixture");
-    check(std::filesystem::canonical(fixture).parent_path() == parent, "launch fixture stays inside build directory");
+    check(std::filesystem::canonical(fixture).parent_path() == parent, "launch fixture stays inside resources");
     struct Cleanup final {
         std::filesystem::path path, parent;
         ~Cleanup() {
@@ -337,6 +340,25 @@ static void launchBundledFixture() {
     while (!std::filesystem::exists(marker) && std::chrono::steady_clock::now() < deadline)
         std::this_thread::sleep_for(10ms);
     check(std::filesystem::is_regular_file(marker), "daemon fixture must receive the sync argument");
+
+    // The native Storage connection can start independently of the general
+    // Qt client, so exercise the actual split product layout through this
+    // launcher rather than only testing the shared path resolver.
+    const auto appDirectory = fixture / L"Society.exe" / L"bin";
+    const auto daemonDirectory = fixture / L"Daemon.exe" / L"bin";
+    std::filesystem::create_directories(appDirectory);
+    std::filesystem::create_directories(daemonDirectory);
+    std::filesystem::copy_file(self, daemonDirectory / L"Daemon.exe");
+    const auto siblingMarker = fixture / L"sibling-started.txt";
+    SetEnvironmentVariableW(L"SOCIETY_NATIVE_LAUNCH_TEST_MARKER", siblingMarker.c_str());
+    const auto unrelated = fixture / L"Other.exe" / L"bin";
+    std::filesystem::create_directories(unrelated);
+    check(!society::native::startWindowsBackend(unrelated), "unrelated product must not launch the sibling daemon");
+    check(society::native::startWindowsBackend(appDirectory), "launch the separately packaged daemon fixture");
+    const auto siblingDeadline = std::chrono::steady_clock::now() + 5s;
+    while (!std::filesystem::exists(siblingMarker) && std::chrono::steady_clock::now() < siblingDeadline)
+        std::this_thread::sleep_for(10ms);
+    check(std::filesystem::is_regular_file(siblingMarker), "sibling daemon must receive the sync argument");
 }
 
 int main(int argc, char **argv) {

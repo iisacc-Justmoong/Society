@@ -123,6 +123,15 @@ endif()
             bundles = (self.builds / "build/iiSDKBuilderApps").glob("*.app")
             self.assertEqual({p.stem for p in bundles}, REQUIRED)
 
+    def test_ios_tree_contains_only_the_application(self):
+        """iOS must not build the desktop daemon or its uninstaller as apps."""
+        result = self.configure("-DIOS=ON")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        exclusions = (self.builds / "build/exclusions.txt").read_text().split(";")
+        self.assertTrue({"Daemon", "Uninstaller"}.issubset(exclusions))
+        manifest = (self.builds / "build/iisdkbuilder-app-tree.txt").read_text()
+        self.assertEqual({line.split("\t")[0] for line in manifest.splitlines()}, {"Society"})
+
     def test_missing_or_excluded_required_app_fails(self):
         """Reject a distribution that would silently omit a required direct entry."""
         (self.product / "App/Uninstaller/main.cpp").unlink()

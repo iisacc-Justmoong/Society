@@ -7,7 +7,9 @@
 #include <QUrl>
 #include <QVariantMap>
 #include <QPointer>
+#if QT_CONFIG(process)
 #include <QProcess>
+#endif
 #include <QtQml/qqmlregistration.h>
 #include <memory>
 #include <stop_token>
@@ -42,7 +44,13 @@ public:
     ~ModelPackagingController() override;
     bool supported() const;
     bool busy() const { return m_busy; }
-    bool choosing() const { return !m_chooser.isNull(); }
+    bool choosing() const {
+#if QT_CONFIG(process)
+        return !m_chooser.isNull();
+#else
+        return false;
+#endif
+    }
     bool packaging() const { return m_packaging; }
     bool cancelling() const { return m_stop && m_stop->stop_requested(); }
     QString inputDirectory() const { return m_input; }
@@ -99,6 +107,8 @@ private:
     double m_progress = 0;
     int m_seconds = 0;
     quint64 m_revision = 0;
+#if QT_CONFIG(process)
     QPointer<QProcess> m_chooser;
     quint64 m_chooserRevision = 0;
+#endif
 };

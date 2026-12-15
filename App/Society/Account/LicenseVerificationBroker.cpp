@@ -76,8 +76,12 @@ LicenseVerifier *AccountController::licenseVerifier(const QString &product) {
         const auto binding = account->manager()->sessionBinding();
         VerifierContext c;
         c.deviceId = device.value("id").toString();
-        c.deviceType = device.value("type").toString().isEmpty() ? QStringLiteral("desktop") : device.value("type").toString();
+        c.deviceType = device.value("type").toString();
         c.appId = device.value("appId").toString().isEmpty() ? QStringLiteral("com.iisacc.society") : device.value("appId").toString();
+        c.deviceName = device.value("name").toString();
+        c.devicePlatform = device.value("platform").toString();
+        c.deviceOsVersion = device.value("osVersion").toString();
+        c.deviceAppVersion = device.value("appVersion").toString();
         c.sessionId = binding.value("sessionId").toString();
         const auto expires = QDateTime::fromString(account->manager()->loginSession().value("expiresAt").toString(), Qt::ISODate);
         c.sessionExpiresAt = expires.isValid() ? expires.toSecsSinceEpoch() : 0;

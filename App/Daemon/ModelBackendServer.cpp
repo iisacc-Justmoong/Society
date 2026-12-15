@@ -10,6 +10,9 @@
 #include "Shared/LocalBackendPeer.h"
 #include "Shared/CleanupAction.h"
 #include "Shared/AutoreleasePool.h"
+#if defined(Q_OS_UNIX)
+#include "Shared/ConnectedLocalSocket.h"
+#endif
 #ifdef SOCIETY_AGENT_BACKEND
 #include "WorkspaceAgentBackend.h"
 #include "SuggestedBackend.h"
@@ -332,8 +335,26 @@ void ModelBackendServer::publishStorageNetwork() {
 
 void ModelBackendServer::accept()
 {
-    while (auto *socket = m_server.nextPendingConnection()) {
-        if (m_clients.size() >= 16 || !sameUser(socket)) { socket->abort(); socket->deleteLater(); continue; }
+    while (auto *socket = m_server.nextPendingConnection()) (void)acceptClient(socket);
+}
+
+#if defined(Q_OS_UNIX)
+bool ModelBackendServer::adoptInProcessSocket(int descriptor)
+{
+    auto socket=society::local::adoptConnectedSocket(descriptor);
+    if (!socket) return false;
+    if (societyBackendPeerPid(socket.get())!=QCoreApplication::applicationPid()) return false;
+    socket->setParent(this);
+    return acceptClient(socket.release());
+}
+#endif
+
+bool ModelBackendServer::acceptClient(QLocalSocket *socket)
+{
+        if (!socket || m_clients.size() >= 16 || !sameUser(socket)) {
+            if (socket) { socket->abort(); socket->deleteLater(); }
+            return false;
+        }
         m_clients.insert(socket);
         auto *directory = new NativeDirectorySession(socket);
         connect(directory, &NativeDirectorySession::changed, socket, [this, socket](const QJsonObject &state) {
@@ -395,7 +416,7 @@ void ModelBackendServer::accept()
             else if (!deadline->isActive()) deadline->start();
         });
         send(socket, {{"type", "state"}, {"state", state()}});
-    }
+        return true;
 }
 
 void ModelBackendServer::receive(QLocalSocket *socket, const QJsonObject &request)

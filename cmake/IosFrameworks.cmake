@@ -1,0 +1,66 @@
+# Collect the selected SDK frameworks from the current project's imported
+# targets. Xcode copies them into the application; system frameworks stay in
+# the OS. A duplicate bundle name from different SDK roots is ambiguous and
+# must be resolved by the caller rather than silently overwriting a binary.
+function(society_collect_ios_frameworks output)
+    get_property(imported DIRECTORY "${CMAKE_SOURCE_DIR}" PROPERTY IMPORTED_TARGETS)
+    set(frameworks)
+    set(names)
+    string(TOUPPER "${CMAKE_BUILD_TYPE}" configuration)
+    foreach(target IN LISTS imported)
+        get_target_property(type "${target}" TYPE)
+        if(NOT type STREQUAL "SHARED_LIBRARY")
+            continue()
+        endif()
+        set(location)
+        foreach(property IN ITEMS "IMPORTED_LOCATION_${configuration}" IMPORTED_LOCATION_RELEASE
+                                  IMPORTED_LOCATION_NOCONFIG IMPORTED_LOCATION)
+            get_target_property(candidate "${target}" "${property}")
+            if(candidate AND NOT candidate MATCHES "-NOTFOUND$")
+                set(location "${candidate}")
+                break()
+            endif()
+        endforeach()
+        if(NOT location MATCHES "^(.+\\.framework)(/.*)?$")
+            continue()
+        endif()
+        set(framework "${CMAKE_MATCH_1}")
+        # Apple platform frameworks are supplied by the device, not the app.
+        if(framework MATCHES "/System/Library/Frameworks/")
+            continue()
+        endif()
+        if(NOT IS_DIRECTORY "${framework}")
+            message(FATAL_ERROR "Selected iOS framework is missing: ${framework}")
+        endif()
+        file(REAL_PATH "${framework}" framework)
+        get_filename_component(name "${framework}" NAME)
+        list(FIND names "${name}" index)
+        if(index GREATER_EQUAL 0)
+            list(GET frameworks ${index} previous)
+            if(NOT previous STREQUAL framework)
+                message(FATAL_ERROR "Ambiguous iOS framework ${name}: ${previous} and ${framework}")
+            endif()
+        else()
+            list(APPEND names "${name}")
+            list(APPEND frameworks "${framework}")
+        endif()
+    endforeach()
+    set(${output} "${frameworks}" PARENT_SCOPE)
+endfunction()
+
+# The app and its extensions share the app's Frameworks directory. Xcode must
+# copy and sign each selected framework before it signs the enclosing bundle.
+function(society_embed_ios_frameworks application)
+    if(NOT IOS OR NOT TARGET "${application}")
+        return()
+    endif()
+    society_collect_ios_frameworks(frameworks)
+    if(frameworks AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
+        message(FATAL_ERROR "Embedding iOS SDK frameworks requires the Xcode generator")
+    endif()
+    set_property(TARGET "${application}" APPEND PROPERTY BUILD_RPATH "@executable_path/Frameworks")
+    set_target_properties("${application}" PROPERTIES
+        XCODE_EMBED_FRAMEWORKS "${frameworks}"
+        XCODE_EMBED_FRAMEWORKS_CODE_SIGN_ON_COPY YES
+        XCODE_EMBED_FRAMEWORKS_REMOVE_HEADERS_ON_COPY YES)
+endfunction()

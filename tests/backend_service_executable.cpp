@@ -53,6 +53,12 @@ int main(int argc, char **argv) {
     if (!check(windowsCandidates.size() == 2 && windowsCandidates.contains(QDir(windowsApp).filePath("Society.exe")),
                "A packaged Windows daemon must recognize its sibling Society executable.")) return 1;
 
+    const auto unicodeApp = fixture.filePath(QString::fromUtf8("windows-한글 경로/Society.exe/bin"));
+    const auto unicodeDaemon = fixture.filePath(QString::fromUtf8("windows-한글 경로/Daemon.exe/bin/Daemon.exe"));
+    if (!QDir().mkpath(unicodeApp) || !executable(unicodeDaemon)
+        || !check(serviceExecutable(unicodeApp, true) == unicodeDaemon,
+                  "A split Windows product in a Unicode path must select its daemon.")) return 1;
+
     const auto linuxApp = fixture.filePath("linux/Society/bin");
     const auto linuxDaemon = fixture.filePath("linux/Daemon/bin/Daemon");
     if (!QDir().mkpath(linuxApp) || !executable(linuxDaemon)

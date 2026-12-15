@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/NetworkDrive.md",
-    "sha256": "6a110433c3600dd61e0b934db5591618c3264c2ece0ec64322bc7d1e983f7dda",
-    "bytes": 7006,
-    "line_count": 42,
+    "sha256": "9919e13f5fb5f65da6c0b35eb99e09b656d492b3d0aee53a1caf7c6ac7bca694",
+    "bytes": 7970,
+    "line_count": 53,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -43,7 +43,7 @@
       "kind": "paragraph",
       "start_line": 3,
       "end_line": 3,
-      "raw": "Society의 동기화 범위는 로컬 네트워크를 포함하는 기기 간 서버 호스팅이다. [같은 계정의 자동 LAN 페어링](AutomaticPairing.md)과 [NAS·자체 호스트 웹서버 연결](SelfHosting.md)을 제공한다. 두 경로에서 iiSocietyHelper Sync가 동일한 [8개 영역의 양방향 동기화](Synchronization.md)를 실행한다. 계정은 호스트 발견과 접근 격리의 식별자이며, 실제 권한은 검증된 계정 세션에서 얻는다.\n"
+      "raw": "Society의 동기화 범위는 로컬 네트워크를 포함하는 기기 간 서버 호스팅이다. [같은 계정의 자동 LAN 페어링](AutomaticPairing.md)과 [NAS·자체 호스트 웹서버 연결](SelfHosting.md)을 제공한다. 두 경로에서 iiSocietyHelper Sync가 동일한 [9개 영역의 양방향 동기화](Synchronization.md)를 실행한다. 계정은 호스트 발견과 접근 격리의 식별자이며, 실제 권한은 검증된 계정 세션에서 얻는다.\n"
     },
     {
       "id": "b000004",
@@ -57,7 +57,7 @@
       "kind": "paragraph",
       "start_line": 5,
       "end_line": 5,
-      "raw": "Devices의 **Your Society server**에 자체 서버 주소를 입력한다. **Connect to server**를 선택하면 데스크톱은 호스트, 모바일은 클라이언트로 연결한다. 서버 설정은 로그인 세션에 바인딩된 암호화 저장소에 보존하며, 같은 세션을 복원한 앱과 데몬이 자동 재접속한다. 서버 연결은 Bonjour/NSD 탐색 및 LAN 증명 발급 없이 동작한다. 호스트가 등록한 로컬 TLS 경로가 있으면 먼저 시도하고, 접근할 수 없으면 WebSocket 중계 경로를 사용한다.\n"
+      "raw": "같은 iisacc 계정으로 로그인한 데스크톱은 계정에 등록된 주 호스트를 자동으로 찾는다. 계정 서비스가 관리형 중계를 안내하는 환경에서는 서버 주소나 초대 코드를 입력하지 않는다. LAN 직접 연결과 중계 연결을 병행하고 직접 연결을 우선한다. 주 호스트가 기존 컨테이너의 권한을 갖고 다른 데스크톱의 로컬 파일은 최초 동기화에 병합된다. 기존의 명시적 자체 서버 설정은 호환 경로로 남는다.\n"
     },
     {
       "id": "b000006",
@@ -85,7 +85,7 @@
       "kind": "paragraph",
       "start_line": 9,
       "end_line": 9,
-      "raw": "데스크톱은 Host, iOS/Android는 Client로 고정되며 Preferences에 역할 선택이 없다. `mode`는 읽기 전용 상수이고 `hosting`은 실제 연결과 파일 핸들러 상태이다. Devices의 서버 연결은 주소만 받으며 과거 서버 설정의 `host` 값은 복원 시 제거한다. 기기 역할은 기본 호스트 선출과 구분되므로 기존 미러는 원래 기본 호스트를 계속 따른다. 컨테이너 변경·연결 해제 시 이전 전송을 정리하며 다운로드 목적지의 기존 내용을 보존한다.\n"
+      "raw": "데스크톱은 호스트 기능을 제공하지만 실제 주 호스트는 계정 등록으로 결정되고, 다른 데스크톱과 iOS/Android는 클라이언트로 참여한다. Preferences에 역할 선택이 없다. `mode`는 읽기 전용 상수이고 `hosting`은 실제 연결과 파일 핸들러 상태이다. Devices의 서버 연결은 주소만 받으며 과거 서버 설정의 `host` 값은 복원 시 제거한다. 기기 역할은 기본 호스트 선출과 구분되므로 기존 미러는 원래 기본 호스트를 계속 따른다. 컨테이너 변경·연결 해제 시 이전 전송을 정리하며 다운로드 목적지의 기존 내용을 보존한다.\n"
     },
     {
       "id": "b000010",
@@ -274,6 +274,94 @@
       "start_line": 39,
       "end_line": 42,
       "raw": "모바일 연결 단절·동기화 오류·계정 또는 컨테이너 교체 시 검증 결과를 폐기한다.\n`Main.qml`은 이 결과에 따라 LVRS 온보딩의 로그인·주변 호스트·서버 설정 인터페이스를 제공한다.\n재연결 후 실제 동기화가 완료되면 기본 화면으로 돌아간다. 기존 파일과 미전송 변경은 유지한다.\n상세 UI 및 파일 다이얼로그 검사는 [Onboarding.md](Onboarding.md)에 있다.\n"
+    },
+    {
+      "id": "b000036",
+      "kind": "blank",
+      "start_line": 43,
+      "end_line": 43,
+      "raw": "\n"
+    },
+    {
+      "id": "b000037",
+      "kind": "heading",
+      "start_line": 44,
+      "end_line": 44,
+      "raw": "## 계정 중계와 동기화 범위\n",
+      "level": 2,
+      "title": "계정 중계와 동기화 범위"
+    },
+    {
+      "id": "b000038",
+      "kind": "blank",
+      "start_line": 45,
+      "end_line": 45,
+      "raw": "\n"
+    },
+    {
+      "id": "b000039",
+      "kind": "paragraph",
+      "start_line": 46,
+      "end_line": 46,
+      "raw": "계정 서비스가 안내한 HTTPS 계정 도메인 또는 그 하위 도메인의 `wss://` 주소만 관리형 중계로 사용한다. 관리형 연결은 계정 세션에 등록된 기기 ID까지 검증하며 다른 계정이나 호스트 ID 위장을 거부한다. 계정의 기존 기기 등록 한도를 따른다. 중계 서버는 전송 내용을 볼 수 있고 종단 간 암호화를 제공하지 않는다. 현재 소스의 자동 연결은 운영자가 중계와 계정 서비스 설정을 배치한 환경에서만 인터넷에 사용할 수 있다.\n"
+    },
+    {
+      "id": "b000040",
+      "kind": "blank",
+      "start_line": 47,
+      "end_line": 47,
+      "raw": "\n"
+    },
+    {
+      "id": "b000041",
+      "kind": "thematic_break",
+      "start_line": 48,
+      "end_line": 48,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000042",
+      "kind": "paragraph",
+      "start_line": 49,
+      "end_line": 49,
+      "raw": "수정: Codex (GPT-6) · 2026-12-15 01:37 KST · 계정 자동 발견과 기기 인증 중계의 연결 범위를 반영\n"
+    },
+    {
+      "id": "b000043",
+      "kind": "blank",
+      "start_line": 50,
+      "end_line": 50,
+      "raw": "\n"
+    },
+    {
+      "id": "b000044",
+      "kind": "heading",
+      "start_line": 51,
+      "end_line": 51,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000045",
+      "kind": "blank",
+      "start_line": 52,
+      "end_line": 52,
+      "raw": "\n"
+    },
+    {
+      "id": "b000046",
+      "kind": "list",
+      "start_line": 53,
+      "end_line": 53,
+      "raw": "- 변경: Codex | 2026-12-15T01:37:37+09:00 | 계정 자동 발견과 기기 인증 중계의 연결 범위를 반영.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-15T01:37:37+09:00 | 계정 자동 발견과 기기 인증 중계의 연결 범위를 반영.",
+          "checked": null
+        }
+      ]
     }
   ],
   "outline": [
@@ -308,10 +396,33 @@
       "title": "실행과 재연결 시 진입 조건",
       "anchor": "실행과-재연결-시-진입-조건",
       "start_line": 32
+    },
+    {
+      "block_id": "b000037",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "계정 중계와 동기화 범위",
+      "anchor": "계정-중계와-동기화-범위",
+      "start_line": 44
+    },
+    {
+      "block_id": "b000044",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 51
     }
   ],
   "indexes": {
     "directive_candidates": [
+      {
+        "block_id": "b000005",
+        "line": 5,
+        "text": "같은 iisacc 계정으로 로그인한 데스크톱은 계정에 등록된 주 호스트를 자동으로 찾는다. 계정 서비스가 관리형 중계를 안내하는 환경에서는 서버 주소나 초대 코드를 입력하지 않는다. LAN 직접 연결과 중계 연결을 병행하고 직접 연결을 우선한다. 주 호스트가 기존 컨테이너의 권한을 갖고 다른 데스크톱의 로컬 파일은 최초 동기화에 병합된다. 기존의 명시적 자체 서버 설정은 호환 경로로 남는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
       {
         "block_id": "b000007",
         "line": 7,
@@ -353,6 +464,13 @@
         "text": "데스크톱은 로컬 드라이브 검증을 사용하므로 네트워크 연결을 진입 조건으로 요구하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
+      },
+      {
+        "block_id": "b000039",
+        "line": 46,
+        "text": "계정 서비스가 안내한 HTTPS 계정 도메인 또는 그 하위 도메인의 `wss://` 주소만 관리형 중계로 사용한다. 관리형 연결은 계정 세션에 등록된 기기 ID까지 검증하며 다른 계정이나 호스트 ID 위장을 거부한다. 계정의 기존 기기 등록 한도를 따른다. 중계 서버는 전송 내용을 볼 수 있고 종단 간 암호화를 제공하지 않는다. 현재 소스의 자동 연결은 운영자가 중계와 계정 서비스 설정을 배치한 환경에서만 인터넷에 사용할 수 있다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
       }
     ],
     "commands": [],
@@ -373,7 +491,7 @@
       },
       {
         "block_id": "b000003",
-        "label": "8개 영역의 양방향 동기화",
+        "label": "9개 영역의 양방향 동기화",
         "target": "Synchronization.md",
         "kind": "relative",
         "line": 3

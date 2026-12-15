@@ -155,7 +155,9 @@ QString randomNonce() {
 
 QJsonObject VerifyRequest::toJson() const {
     QJsonObject o{{"productId", productId},
-                  {"device", QJsonObject{{"id", deviceId}, {"type", deviceType}, {"appId", appId}}},
+                  {"device", QJsonObject{{"id", deviceId}, {"type", deviceType}, {"name", deviceName},
+                                         {"platform", devicePlatform}, {"osVersion", deviceOsVersion},
+                                         {"appId", appId}, {"appVersion", deviceAppVersion}}},
                   {"sessionId", sessionId}, {"platform", platform}, {"edition", edition},
                   {"appVersion", appVersion}, {"nonce", nonce}};
     if (!installationId.isEmpty()) o.insert("installationId", installationId);
@@ -168,8 +170,14 @@ QJsonObject VerifyRequest::toJson() const {
 }
 QString VerifyRequest::validationError() const {
     static const QRegularExpression nonceRe("\\A[A-Za-z0-9_-]{16,128}\\z");
+    static const QRegularExpression deviceIdRe("\\A[a-f0-9]{64}\\z");
     if (productId.isEmpty() || deviceId.isEmpty() || deviceType.isEmpty() || appId.isEmpty() || sessionId.isEmpty())
         return "missing_identity";
+    if (!deviceIdRe.match(deviceId).hasMatch() ||
+        (deviceType != "pc" && deviceType != "tablet" && deviceType != "phone") ||
+        deviceName.trimmed().isEmpty() || devicePlatform.trimmed().isEmpty() ||
+        deviceOsVersion.trimmed().isEmpty() || deviceAppVersion.trimmed().isEmpty())
+        return "invalid_device";
     if (platform != "macos" && platform != "windows" && platform != "linux") return "invalid_platform";
     if (edition != "store" && edition != "direct") return "invalid_edition";
     if (edition == "store" && platform != "windows") return "store_requires_windows";
@@ -438,6 +446,8 @@ void LicenseVerifier::run() {
     VerifyRequest request{productId_, context->deviceId, context->deviceType, context->appId, context->sessionId,
                           currentPlatform(), edition_, appVersion_, randomNonce(), context->installationId};
     request.accountTrial=accountTrial_;request.trialEvidence=trialEvidence_;
+    request.deviceName=context->deviceName;request.devicePlatform=context->devicePlatform;
+    request.deviceOsVersion=context->deviceOsVersion;request.deviceAppVersion=context->deviceAppVersion;
     if (const auto problem = request.validationError(); !problem.isEmpty()) {
         qCWarning(lcLicenseVerify) << "license verify request rejected locally" << productId_ << problem;
         lastFailure_ = "client"; retryAtMs_ = 0; emitIfChanged(); return;

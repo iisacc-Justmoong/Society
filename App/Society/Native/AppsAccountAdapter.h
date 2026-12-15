@@ -25,6 +25,12 @@ struct AppsAccountCommand final {
 [[nodiscard]] iisacc::accounts::presentation::AccountActions appsAccountActions(
     std::function<bool(AppsAccountCommand)> dispatch);
 
+/// Observe an account on its owning thread for the native app's license
+/// inventory. Checks run after account transitions settle and also cover a
+/// previously restored session. The supplied lifetime owns the connections;
+/// the manager is borrowed and may be destroyed before that lifetime ends.
+[[nodiscard]] bool observeAppsAccountLicenses(iisacc::accounts::AccountManager *manager, QObject *lifetime);
+
 /// Adapts the existing account manager on its owning Qt thread. The manager is
 /// borrowed and must outlive this adapter. Snapshots contain presentation data,
 /// never passwords, cookies, session tokens or license proofs. The caller owns

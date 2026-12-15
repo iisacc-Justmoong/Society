@@ -6,6 +6,12 @@
 
 namespace iisacc::accounts { class AccountManager; }
 
+// Select only the container already bound to this network owner. A current
+// selection takes precedence; the remembered path is a fallback when that
+// selection is unavailable. Inputs are borrowed values and no I/O occurs.
+// The caller must supply a snapshot taken while it still owns the network.
+QString accountHostRegistrationPath(const QString &hosted, const QString &selected, const QString &remembered);
+
 // Registers only a verified, currently selected desktop container after the
 // account service has confirmed that no host exists. The service's revision
 // precondition arbitrates simultaneous first registrations on two machines.

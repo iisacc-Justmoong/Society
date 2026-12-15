@@ -1,4 +1,8 @@
+#include <QtGlobal>
 #include "Society/Native/NativeFilesClient.h"
+#if defined(Q_OS_UNIX)
+#include "Society/Native/NativeEmbeddedFilesSession.h"
+#endif
 #include "Daemon/ModelBackendServer.h"
 #include "Shared/LocalBackendAddress.h"
 #include "Shared/LocalBackendPeer.h"
@@ -7,6 +11,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QtEndian>
 #ifdef Q_OS_WIN
 #include "Society/Files/DirectoryLocation.h"
 #include <QBuffer>
@@ -119,6 +125,27 @@ void run() {
 #endif
     if (server) { server->selectContainer(root); check(server->listen(broker),"listen"); }
     ii::runtime::EventLoop loop;
+#if defined(Q_OS_UNIX)
+    {
+        // Verify the desktop server's initial Qt-generated state is valid for
+        // the same bounded decoder used by both native transports.
+        QLocalSocket probe;
+        probe.connectToServer(societyBackendAddress(broker));
+        QByteArray bytes;
+        until(loop,[&] {
+            bytes+=probe.readAll();
+            return bytes.size()>=4 && bytes.size()>=qsizetype(qFromBigEndian<quint32>(bytes.constData())+4);
+        },"receive desktop backend state");
+        society::native::BackendFrames frames;
+        std::vector<ii::core::Value> values;
+        if (!frames.feed(std::string_view(bytes.constData(),std::size_t(bytes.size())),values)) {
+            std::cerr<<"state parser: "<<frames.error()<<" fixture="<<bytes.mid(4).constData()<<'\n';
+            throw std::runtime_error("decode desktop backend state");
+        }
+        check(!values.empty(),"decode desktop backend state");
+        probe.abort();
+    }
+#endif
 #ifdef Q_OS_WIN
     society::native::NativeBackendConnection connection(loop,[&](const auto &peer) {
         return !externalDaemon || (peer && peer->process==static_cast<std::uint64_t>(daemon.processId()));
@@ -151,7 +178,14 @@ void run() {
         return snapshot && std::any_of((*snapshot)->rows.begin(),(*snapshot)->rows.end(),
             [&](const auto &row) { return row.key==key; });
     };
-    until(loop,[&]{return hasRow("Files/Inner.societycontainer") && hasRow("Files/original.txt");},"list folder and file");
+    try { until(loop,[&]{return hasRow("Files/Inner.societycontainer") && hasRow("Files/original.txt");},"list folder and file"); }
+    catch (...) {
+        std::cerr<<"connection="<<connection.connected()<<" status="<<model.status.get()
+                 <<" container="<<model.activeContainer.get()<<" path="<<model.path.get()<<'\n';
+        if (const auto snapshot=model.source->snapshot())
+            for (const auto &row:(*snapshot)->rows) std::cerr<<"row="<<row.key<<'\n';
+        throw;
+    }
     model.selected(lvui::TableSelection{{"Files/Inner.societycontainer","name"},{"Files/Inner.societycontainer","name"}});
     model.activateTableRow("Files/Inner.societycontainer");
     until(loop,[&]{return model.path.get()=="Files/Inner.societycontainer" && hasRow("Files/Inner.societycontainer/inside.txt");},
@@ -195,6 +229,35 @@ void run() {
         catch (...) { std::cerr<<"activity: "<<model.activity.get()<<'\n'; throw; }
     }
     check(QFileInfo::exists(root+"/Files/renamed.txt"),"deleting the copy preserves the original");
+#endif
+#if defined(Q_OS_UNIX)
+    // The mobile view uses the same real backend over an unnamed in-process
+    // stream. Verify the view model, selected drive, network subscription and
+    // reconnect together without opening a public local-server address.
+    ModelBackendServer embeddedServer(nullptr,[](QLocalSocket *socket) {
+        return societyBackendPeerPid(socket)==QCoreApplication::applicationPid();
+    });
+    embeddedServer.selectContainer(root);
+    int networkSnapshots=0;
+    embeddedServer.setStorageNetwork([&] {
+        ++networkSnapshots;
+        return QJsonObject{{"container",root},{"devices",QJsonArray{}}};
+    },[](const QJsonObject &) { return QJsonObject{{"accepted",true}}; });
+    NativeFilesViewModel embeddedModel;
+    embeddedModel.networkEnabled=true;
+    auto embeddedSession=std::make_shared<society::native::NativeEmbeddedFilesSession>(embeddedModel,
+        [&](int descriptor) { return embeddedServer.adoptInProcessSocket(descriptor); },10);
+    embeddedModel.retainServices(embeddedSession);
+    const auto embeddedHasFile=[&] {
+        const auto snapshot=embeddedModel.source->snapshot();
+        return snapshot && std::any_of((*snapshot)->rows.begin(),(*snapshot)->rows.end(),
+            [](const auto &row) { return row.key=="Files/original.txt"; });
+    };
+    connectNativeEmbeddedFilesSession(*embeddedSession);
+    until(loop,[&]{return embeddedHasFile() && networkSnapshots>0;},"open embedded selected drive and subscribe to its network");
+    const int beforeReconnect=networkSnapshots;
+    embeddedSession->socket->abort();
+    until(loop,[&]{return embeddedHasFile() && networkSnapshots>beforeReconnect;},"reconnect embedded storage and network");
 #endif
     connection.close(); qunsetenv("SOCIETY_JOB_STATE_ROOT");
 }

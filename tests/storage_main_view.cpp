@@ -1,16 +1,26 @@
 #include "StorageMain.generated.h"
+#include "Society/Native/NativeBackendWire.h"
 #include <iiGUI>
 #include <iiGUI/CompiledViewSource.h>
 #include <iiJson>
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <source_location>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
 void check(bool condition, const char *message) { if (!condition) throw std::runtime_error(message); }
+// Fixture input follows the same explicit JSON-to-protocol boundary as the
+// real backend. A malformed fixture remains a failed test, not an empty value.
+std::optional<ii::core::Value> fixtureValue(std::string_view input) {
+    const auto value = ii::json::parse(input);
+    if (!value) return std::nullopt;
+    return society::native::detail::protocolValue<ii::core::Value>(*value);
+}
 template<class T> T take(ii::core::Result<T> result, const std::source_location where=std::source_location::current()) {
     if (!result) {
         if (result.error().cause) std::rethrow_exception(result.error().cause);
@@ -68,7 +78,7 @@ int main() {
             vm.storageSectionAction=[&vm](const std::string &id) { return [&vm,id] { vm.activateStorageSection(id); }; };
             vm.onRequest=[&](ii::core::Value request) { sent.push_back(std::move(request)); return true; };
             vm.resizeStorage(1100,664);
-            const auto state=ii::json::parse(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})");
+            const auto state=fixtureValue(R"({"type":"state","state":{"selectedContainer":"/fixture/Society"}})");
             check(bool(state), "fixture state must parse"); vm.receive(*state);
         }, &scope);
     });
@@ -83,12 +93,12 @@ int main() {
     check(embedded.has_value(), "the Storage source must mount in an iiGUI NativeView");
     // Exercise a populated LVUI table so its filename cell composes the icon.
     const auto requestId=sent.back().find("id")->get().get<std::string>()->get();
-    auto directory=ii::json::parse(R"({"path":"Files","generation":"g","revision":"r","status":"ready","count":1})");
+    auto directory=fixtureValue(R"({"path":"Files","generation":"g","revision":"r","status":"ready","count":1})");
     check(bool(directory),"directory fixture must parse");
     scope->backend_0.receive(ii::core::Value(ii::core::Value::Object{{"type",ii::core::Value("result")},
         {"id",ii::core::Value(requestId)},{"accepted",ii::core::Value(true)},{"directory",*directory}}));
     const auto pageId=sent.back().find("id")->get().get<std::string>()->get();
-    auto rows=ii::json::parse(R"([{"name":"image.png","path":"Files/image.png","directory":false,"size":"1024","resident":true}])");
+    auto rows=fixtureValue(R"([{"name":"image.png","path":"Files/image.png","directory":false,"size":"1024","resident":true}])");
     check(bool(rows),"entry fixture must parse");
     scope->backend_0.receive(ii::core::Value(ii::core::Value::Object{{"type",ii::core::Value("result")},
         {"id",ii::core::Value(pageId)},{"accepted",ii::core::Value(true)},{"generation",ii::core::Value("g")},
@@ -189,7 +199,7 @@ int main() {
     good(take(embedded->content_item("storage-grid-mode")).activate());
     files.sortDate();
     const auto sortedOpen=sent.back().find("id")->get().get<std::string>()->get();
-    const auto sortedDirectory=ii::json::parse(R"({"path":"Files","generation":"g2","revision":"r2","status":"ready","count":1})");
+    const auto sortedDirectory=fixtureValue(R"({"path":"Files","generation":"g2","revision":"r2","status":"ready","count":1})");
     check(bool(sortedDirectory),"sorted directory fixture must parse");
     files.receive(ii::core::Value(ii::core::Value::Object{{"type",ii::core::Value("result")},{"id",ii::core::Value(sortedOpen)},
         {"accepted",ii::core::Value(true)},{"directory",*sortedDirectory}}));
@@ -202,7 +212,7 @@ int main() {
     good(take(embedded->content_item("storage-list-mode")).activate());
     files.sortName();
     const auto listOpen=sent.back().find("id")->get().get<std::string>()->get();
-    const auto listDirectory=ii::json::parse(R"({"path":"Files","generation":"g3","revision":"r3","status":"ready","count":1})");
+    const auto listDirectory=fixtureValue(R"({"path":"Files","generation":"g3","revision":"r3","status":"ready","count":1})");
     check(bool(listDirectory),"sorted table fixture must parse");
     files.receive(ii::core::Value(ii::core::Value::Object{{"type",ii::core::Value("result")},{"id",ii::core::Value(listOpen)},
         {"accepted",ii::core::Value(true)},{"directory",*listDirectory}}));
@@ -229,7 +239,7 @@ int main() {
     check(sent.back().find("sort")->get().get<std::string>()->get()=="size",
           "the Sort menu forwards the selected field to the existing directory service");
     const auto largeOpen=sent.back().find("id")->get().get<std::string>()->get();
-    const auto largeDirectory=ii::json::parse(R"({"path":"Files","generation":"large","revision":"large-r","status":"ready","count":130})");
+    const auto largeDirectory=fixtureValue(R"({"path":"Files","generation":"large","revision":"large-r","status":"ready","count":130})");
     check(bool(largeDirectory),"large directory fixture must parse");
     files.receive(ii::core::Value(ii::core::Value::Object{{"type",ii::core::Value("result")},{"id",ii::core::Value(largeOpen)},
         {"accepted",ii::core::Value(true)},{"directory",*largeDirectory}}));
@@ -305,12 +315,12 @@ int main() {
     good(embedded->set_options({.source=source, .width=1100, .height=664}));
     good(take(sections.keyed_content_item("history", "storage-section")).activate());
     const auto historyOpen=sent.back().find("id")->get().get<std::string>()->get();
-    const auto historyDirectory=ii::json::parse(R"({"path":"Generation History","generation":"history","revision":"history-r","status":"ready","count":2})");
+    const auto historyDirectory=fixtureValue(R"({"path":"Generation History","generation":"history","revision":"history-r","status":"ready","count":2})");
     check(bool(historyDirectory),"history directory fixture must parse");
     files.receive(ii::core::Value(ii::core::Value::Object{{"type",ii::core::Value("result")},{"id",ii::core::Value(historyOpen)},
         {"accepted",ii::core::Value(true)},{"directory",*historyDirectory}}));
     const auto historyPage=sent.back().find("id")->get().get<std::string>()->get();
-    const auto historyRows=ii::json::parse(R"([{"name":"first.png","path":"Generation History/first.png","directory":false,"suffix":"png","resident":true},
+    const auto historyRows=fixtureValue(R"([{"name":"first.png","path":"Generation History/first.png","directory":false,"suffix":"png","resident":true},
                                                 {"name":"second.png","path":"Generation History/second.png","directory":false,"suffix":"png","resident":true}])");
     check(bool(historyRows),"history entries fixture must parse");
     files.receive(ii::core::Value(ii::core::Value::Object{{"type",ii::core::Value("result")},{"id",ii::core::Value(historyPage)},

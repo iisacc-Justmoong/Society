@@ -49,6 +49,28 @@ presentation::AccountActions appsAccountActions(std::function<bool(AppsAccountCo
     return actions;
 }
 
+bool observeAppsAccountLicenses(Manager *manager, QObject *lifetime) {
+    if (!manager || !lifetime || manager->thread() != QThread::currentThread()
+        || lifetime->thread() != QThread::currentThread()) return false;
+    const QPointer<Manager> account(manager);
+    // AccountManager can emit authentication, session and device changes in
+    // one transition. LicenseManager invalidates on each signal, so perform
+    // the check only after the transition has finished. Its busy guard joins
+    // duplicate queued checks without starting duplicate network requests.
+    const auto ensure = [account] {
+        if (account && account->isAuthenticated()) (void)account->licenseManager()->ensure();
+    };
+    const auto auth = QObject::connect(manager, &Manager::authenticatedChanged, lifetime, ensure, Qt::QueuedConnection);
+    const auto session = QObject::connect(manager, &Manager::loginSessionChanged, lifetime, ensure, Qt::QueuedConnection);
+    const auto device = QObject::connect(manager, &Manager::deviceInfoChanged, lifetime, ensure, Qt::QueuedConnection);
+    if (!auth || !session || !device
+        || (manager->isAuthenticated() && !QMetaObject::invokeMethod(lifetime, ensure, Qt::QueuedConnection))) {
+        QObject::disconnect(auth); QObject::disconnect(session); QObject::disconnect(device);
+        return false;
+    }
+    return true;
+}
+
 AppsAccountAdapter::AppsAccountAdapter(Manager *manager, Publish publish, OpenExternal openExternal, QObject *parent)
     : QObject(parent), manager_(manager), publish_(std::move(publish)), openExternal_(std::move(openExternal)) {
     if (!manager || manager->thread() != QThread::currentThread() || thread() != QThread::currentThread() || !publish_)

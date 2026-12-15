@@ -85,6 +85,27 @@ int main() {
     const auto installerOnly = AppsCatalogueProjection{}.execute(input);
     check(!installerOnly[0].available && installerOnly[0].status == "Not available",
           "an external installer does not enable managed install or claim a system incompatibility");
+    input.entries[1] = QVariantMap{{"id", "dreamscapes"}, {"name", "Dreamscapes"},
+        {"installed", false}, {"actionEnabled", true}, {"managedInstallAvailable", false}, {"storeInstallAvailable", true}};
+    auto store = AppsCatalogueProjection{}.execute(input);
+    check(store[0].available && store[0].storeDistribution && store[0].action == "View in Microsoft Store",
+          "a Store offer is distinct from Society's managed install");
+    input.entries[1] = QVariantMap{{"id", "dreamscapes"}, {"name", "Dreamscapes"},
+        {"installed", true}, {"actionEnabled", true}, {"managedInstallAvailable", false}, {"storeInstalled", true}};
+    input.updateVersions.insert(QStringLiteral("dreamscapes"), QStringLiteral("9.0.0"));
+    store = AppsCatalogueProjection{}.execute(input);
+    check(store[0].installed && store[0].storeDistribution && store[0].action == "Open" && !store[0].updateAvailable,
+          "a Store package cannot become a Society directory update target");
+    check(AppsMainAgentCatalog{}.execute(store)[0].toObject().value("storeDistribution").toBool(),
+          "the agent catalogue exposes the Store distribution channel");
+    input.entries[1] = QVariantMap{{"id", "dreamscapes"}, {"name", "Dreamscapes"},
+        {"installed", true}, {"actionEnabled", false}, {"managedInstallAvailable", false}, {"storeInstalled", true}};
+    store = AppsCatalogueProjection{}.execute(input);
+    check(store[0].installed && !store[0].available && store[0].action.empty(),
+          "an installed package with ambiguous activation is not treated as absent or openable");
+    input.updateVersions.clear();
+    input.entries[1] = QVariantMap{{"id", "dreamscapes"}, {"name", "Dreamscapes"},
+        {"installed", false}, {"actionEnabled", true}, {"managedInstallAvailable", false}};
     input.dreamscapesUsesUserSource = true;
     auto userSource = AppsCatalogueProjection{}.execute(input);
     check(userSource[0].chooseReleaseSource && userSource[0].action == "Choose release folder" && userSource[0].available,

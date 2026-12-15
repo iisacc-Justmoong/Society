@@ -7,8 +7,14 @@
 #include "AppsMain.generated.h"
 #include "StorageMain.generated.h"
 #include "NativeFilesSession.h"
+#if defined(Q_OS_IOS)
+#include "NativeEmbeddedFilesSession.h"
+#include "Daemon/BackendRuntime.h"
+#include <unistd.h>
+#endif
 #include "NativeFileOpen.h"
 #include "ThumbnailWorker.h"
+#include "NativeThumbnailBinding.h"
 #if defined(_WIN32)
 #include "NativeWindowsDaemon.h"
 #endif
@@ -20,6 +26,10 @@
 #include "Society/Files/DirectoryLocation.h"
 #include "Society/Files/ModelBackendClient.h"
 #include "Society/Network/PairingQr.h"
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+#include "Society/Network/ClientReplication.h"
+#include "Society/Network/NetworkDriveController.h"
+#endif
 #include "Shared/LocalBackendAddress.h"
 #include "Society/Account/AccountController.h"
 #include "Society/Environment/AppInstallController.h"
@@ -53,6 +63,7 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDateTime>
+#include <QDesktopServices>
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
@@ -82,6 +93,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <utility>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -121,6 +133,47 @@
 static void initializeAppsResources() { Q_INIT_RESOURCE(NativeAppsAssets); Q_INIT_RESOURCE(WorkspaceIcons); }
 
 namespace {
+
+// Opt-in diagnostics report only initialization stages, never account data.
+void traceAccountStartup(const char *stage) {
+    if (!qEnvironmentVariableIsSet("SOCIETY_STARTUP_TRACE")) return;
+    std::fputs(stage, stderr);
+    std::fputc('\n', stderr);
+    std::fflush(stderr);
+}
+// Diagnostics intentionally match fixed SDK errors and never emit paths,
+// account details, OS-localized descriptions, or other arbitrary data.
+void traceAccountStorageFailure(const QString &error) {
+    const std::pair<const char *, const char *> categories[] = {
+        {"Configure SocietyAppGroup and the matching App Group entitlement.", "group_config"},
+        {"This app needs the Society App Group entitlement.", "group_entitlement"},
+        {"The shared application container is unavailable or redirected.", "group_unavailable"},
+        {"The iisacc shared storage root must be an absolute canonical directory.", "root_invalid"},
+        {"The shared storage parent is unavailable.", "root_parent"},
+        {"The shared storage root or parent is redirected or is not a directory.", "root_redirected"},
+        {"The iisacc shared storage directory could not be prepared safely.", "root_prepare"},
+        {"The shared application group must be an existing canonical directory.", "group_invalid"},
+        {"Application-owned storage must stay inside the entitled shared App Group.", "group_boundary"},
+        {"The shared storage ownership lock is unavailable.", "lock_unavailable"},
+        {"Another application is preparing shared storage.", "lock_busy"},
+        {"Invalid shared storage path.", "path_invalid"},
+        {"The shared storage directory could not be created.", "path_create"},
+        {"The shared storage path is redirected or has conflicting contents.", "path_conflict"},
+        {"The shared storage registration could not be committed.", "registration_commit"},
+        {"The shared storage registration is unreadable.", "registration_unreadable"},
+        {"The shared storage registration is invalid or unsupported.", "registration_invalid"},
+        {"The registered shared disk identity or owner changed.", "registration_identity"},
+        {"No shared Society storage has been prepared.", "not_prepared"},
+        {"Use a valid application identifier.", "application_invalid"}
+    };
+    if (!qEnvironmentVariableIsSet("SOCIETY_STARTUP_TRACE")) return;
+    for (const auto &[message, category] : categories) if (error == QLatin1String(message)) {
+        std::fprintf(stderr, "society.account.storage.failure.%s\n", category);
+        std::fflush(stderr);
+        return;
+    }
+    traceAccountStartup("society.account.storage.failure.other");
+}
 using View = lvui_generated::AppsMain;
 using StorageView = lvui_generated::StorageMain;
 using Command = AppsMainCommand;
@@ -225,6 +278,12 @@ bool openTarget(const QUrl &url) {
         return false;
 #endif
     }
+#if defined(Q_OS_WIN)
+    // iiGUI intentionally limits its general external-URL API to web, mail
+    // and account links. Only the validated Store catalogue can supply this
+    // separate Windows protocol, whose ID is checked before this boundary.
+    if (url.scheme() == QLatin1String("ms-windows-store")) return QDesktopServices::openUrl(url);
+#endif
     return bool(ii::gui::open_external_url(url.toString(QUrl::FullyEncoded).toStdString()));
 }
 
@@ -248,10 +307,10 @@ void observeCatalogue(EnvironmentAppsModel &catalogue, AppsCatalogueInput &input
         }
         const auto release = catalogue.installRelease(id);
         if (!release.isEmpty()) input.minimumVersions.insert(id, release.value("minimumSystemVersion").toString());
-        else if (!row.value("installed").toBool() && row.value("actionEnabled").toBool()) {
-            // The main Apps window only advertises channels it can install
-            // itself; published Store links remain unavailable here until a
-            // native Store installation provider exists.
+        else if (!row.value("installed").toBool() && row.value("actionEnabled").toBool() &&
+                 !row.value("storeInstallAvailable").toBool()) {
+            // Do not advertise an ordinary download as a managed install. A
+            // Store offer is an explicit separate action and needs observation.
             row.insert("actionEnabled", false);
             entry = row;
         }
@@ -356,6 +415,12 @@ struct InstallerThreadState final {
 /// account controller are children of that thread's worker object.
 struct AccountThreadState final {
     AppsAccountAdapter *adapter = nullptr;
+#if defined(Q_OS_IOS)
+    // Used only on the account worker thread; the worker owns the runtime.
+    QPointer<BackendRuntime> embeddedBackend;
+#elif defined(Q_OS_ANDROID)
+    QPointer<NetworkDriveController> clientNetwork;
+#endif
 #ifdef SOCIETY_NATIVE_UPDATES
     // One controller per selected update target, keyed by catalogue id.
     std::unordered_map<std::string, ProductUpdateController *> updates;
@@ -369,6 +434,17 @@ struct AccountThreadState final {
     NativeStorageServices *storage = nullptr;
 #endif
 };
+
+#if defined(Q_OS_IOS)
+/// Keeps a queued socket endpoint alive until the account thread adopts it.
+/// A rejected or cancelled queued invocation closes the endpoint exactly once.
+struct PendingEmbeddedDescriptor final {
+    explicit PendingEmbeddedDescriptor(int descriptor) : value(descriptor) {}
+    ~PendingEmbeddedDescriptor() { if (value>=0) ::close(value); }
+    int release() { return std::exchange(value,-1); }
+    int value=-1;
+};
+#endif
 
 #ifdef SOCIETY_UNINSTALL_INVENTORY
 /// Preserve the existing uninstaller's ownership and shared-drive protection
@@ -741,6 +817,9 @@ int runSocietyAppsMain(int argc, char **argv) {
     QThread accountThread;
     QObject *accountWorker = nullptr;
     auto account = std::make_shared<AccountThreadState>();
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+    auto mobileForeground = std::make_shared<std::atomic_bool>(true);
+#endif
 #ifdef SOCIETY_NATIVE_UPDATES
     // The selected path names storage controlled by the user. Only the signed
     // descriptor in that folder, never the path itself, authorizes a release.
@@ -1360,14 +1439,21 @@ int runSocietyAppsMain(int argc, char **argv) {
         }
         if (effect.kind == Effect::Kind::open) {
             if (effect.productId == "society") return;
-            const auto path = current.value("path").toString();
-            if (!current.value("installed").toBool() || path.isEmpty() || !openTarget(QUrl::fromLocalFile(path)))
+            if (!current.value("installed").toBool() || !catalogue.open(id))
                 (void)scope->backend_0.execute({.kind = Command::Kind::operation, .text = "The app could not be opened.",
                                                .id = effect.productId, .phase = AppsInstallPhase::openFailed});
             return;
         }
         if (current.value("installed").toBool() ||
             (!current.value("actionEnabled").toBool() && !(effect.productId == "dreamscapes" && input.dreamscapesUsesUserSource))) { publish(); return; }
+        if (current.value("storeInstallAvailable").toBool()) {
+            const bool opened = catalogue.open(id);
+            (void)scope->backend_0.execute({.kind = Command::Kind::operation,
+                .text = opened ? "Finish installing the app in Microsoft Store, then return to Society."
+                               : "Microsoft Store could not be opened.",
+                .id = effect.productId, .phase = opened ? AppsInstallPhase::storeOpened : AppsInstallPhase::failed});
+            return;
+        }
         auto release = catalogue.installRelease(id);
 #if defined(SOCIETY_NATIVE_UPDATES) && defined(Q_OS_MACOS)
         if (effect.productId == "dreamscapes") {
@@ -1397,6 +1483,24 @@ int runSocietyAppsMain(int argc, char **argv) {
     };
 
     (void)host.set_application_activity_handler([&](bool active) { if (active) refresh(); });
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+    // iiGUI owns the native application lifecycle; this app uses a
+    // QCoreApplication and therefore receives no QGuiApplication signal.
+    // Queue the state to the network owner instead of accessing it from UI.
+    (void)host.set_application_foreground_handler([&, mobileForeground](bool foreground) {
+        mobileForeground->store(foreground);
+        const auto state=foreground ? Qt::ApplicationActive : Qt::ApplicationSuspended;
+        societyRuntime.setApplicationState(state);
+        if (!accountWorker || !accountThread.isRunning()) return;
+        (void)QMetaObject::invokeMethod(accountWorker,[account,state] {
+#if defined(Q_OS_IOS)
+            if (account->embeddedBackend) account->embeddedBackend->setApplicationState(state);
+#else
+            if (account->clientNetwork) account->clientNetwork->setApplicationState(state);
+#endif
+        },Qt::QueuedConnection);
+    });
+#endif
     const auto result = host.run({
         .opened = [&] {
             auto view = host.mount_widgets([&](ii::gui::WidgetBuilder &builder) -> ii::core::Result<void> {
@@ -1454,8 +1558,8 @@ int runSocietyAppsMain(int argc, char **argv) {
                 };
                 photoView->model->setActions(std::move(photoActions));
 #endif
-                auto storageSource = ii::gui::compiled_view_source([&](ii::gui::WidgetBuilder &widgets) {
-                    return StorageView::build(widgets, {}, [&](StorageView::Scope &value) {
+                auto storageSource = ii::gui::compiled_view_source([&](ii::gui::WidgetBuilder &widgets) -> ii::core::Result<void> {
+                    auto built = StorageView::build(widgets, {}, [&](StorageView::Scope &value) {
                         auto &model = value.backend_0;
                         model.formatFileDate = [](const std::string &value) {
                             const auto date=QDateTime::fromString(QString::fromStdString(value),Qt::ISODateWithMs);
@@ -1557,46 +1661,6 @@ int runSocietyAppsMain(int argc, char **argv) {
                             if (!result) return result.error().message;
                             return {};
                         };
-                        const std::weak_ptr<StorageView::Scope> thumbnailScope = storageScope;
-#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
-                        // Mobile platforms cannot launch this executable as a
-                        // child. Keep their previous cooperative cancellation:
-                        // a plugin already decoding may finish on its thread.
-                        auto thumbnailEpoch = std::make_shared<std::atomic_uint64_t>(0);
-                        model.onThumbnails = [ui, thumbnailScope, thumbnailEpoch](auto items) {
-                            const auto current = thumbnailScope.lock(); if (!current) return;
-                            std::erase_if(items, [&](const auto &item) { return !current->backend_0.thumbnailVisible(item.first); });
-                            const auto generation = thumbnailEpoch->load();
-                            QThreadPool::globalInstance()->start([ui, thumbnailScope, thumbnailEpoch, generation, items = std::move(items)] {
-                                for (const auto &[id, path] : items) {
-                                    if (thumbnailScope.expired() || thumbnailEpoch->load() != generation) return;
-                                    const auto png = society::native::decodeThumbnailPng(QString::fromStdString(path));
-                                    auto image = QImage::fromData(png, "PNG").convertToFormat(QImage::Format_RGBA8888);
-                                    auto raster = rasterFromImage(image);
-                                    if (!raster || thumbnailEpoch->load() != generation) continue;
-                                    (void)ui.post([thumbnailScope, thumbnailEpoch, generation, id, raster = std::move(raster)] {
-                                        if (thumbnailEpoch->load() == generation)
-                                            if (const auto live = thumbnailScope.lock()) live->backend_0.setGridThumbnail(id, raster);
-                                    });
-                                }
-                            });
-                        };
-                        model.onCancelThumbnails = [thumbnailEpoch] { ++*thumbnailEpoch; };
-#else
-                        // A read-only child allows desktop viewport changes to
-                        // stop the active image plugin as well as its queue.
-                        auto thumbnailWorker = std::make_shared<society::native::ThumbnailWorker>(
-                            QCoreApplication::applicationFilePath(), [thumbnailScope](const std::string &id, const QImage &image) {
-                                if (const auto live = thumbnailScope.lock())
-                                    live->backend_0.setGridThumbnail(id, rasterFromImage(image.convertToFormat(QImage::Format_RGBA8888)));
-                            });
-                        model.onThumbnails = [thumbnailWorker, thumbnailScope](auto items) {
-                            const auto current = thumbnailScope.lock(); if (!current) return;
-                            std::erase_if(items, [&](const auto &item) { return !current->backend_0.thumbnailVisible(item.first); });
-                            thumbnailWorker->enqueue(std::move(items));
-                        };
-                        model.onCancelThumbnails = [thumbnailWorker] { thumbnailWorker->cancel(); };
-#endif
                         // Reuse the former Files metadata reader only after the
                         // daemon validates the selected local path. A token
                         // prevents a late inspection from changing a new selection.
@@ -1654,6 +1718,22 @@ int runSocietyAppsMain(int argc, char **argv) {
                             });
                             if (!started) storageScope->backend_0.modelChooserFailed(started.error().message);
                         };
+#if defined(Q_OS_IOS)
+                        auto session = std::make_shared<society::native::NativeEmbeddedFilesSession>(model,
+                            [&, account](int descriptor) {
+                                auto owned=std::make_shared<PendingEmbeddedDescriptor>(descriptor);
+                                if (!accountWorker || !accountThread.isRunning()) return false;
+                                return QMetaObject::invokeMethod(accountWorker,[account,owned] {
+                                    const int current=owned->release();
+                                    if (account->embeddedBackend) (void)account->embeddedBackend->adoptInProcessSocket(current);
+                                    else if (current>=0) ::close(current);
+                                },Qt::QueuedConnection);
+                            });
+                        model.retainServices(session);
+                        const std::weak_ptr<society::native::NativeEmbeddedFilesSession> weak = session;
+                        model.onReconnect = [weak] { if (const auto session = weak.lock()) connectNativeEmbeddedFilesSession(*session); };
+                        if (storageRequested) model.onReconnect();
+#else
                         auto childLoop = widgets.event_loop();
                         if (!childLoop) { model.backendError("The Storage event loop is unavailable"); return; }
                         auto session = std::make_shared<society::native::NativeFilesSession>(
@@ -1665,7 +1745,54 @@ int runSocietyAppsMain(int argc, char **argv) {
                         const std::weak_ptr<society::native::NativeFilesSession> weak = session;
                         model.onReconnect = [weak] { if (const auto session = weak.lock()) connectNativeFilesSession(*session); };
                         if (storageRequested) model.onReconnect();
+#endif
                     }, &storageScope);
+                    if (!built) return built;
+                    if (!storageScope) return ii::core::fail(ii::core::ErrorCode::closed, "The Storage view scope is unavailable");
+                    // LVUI publishes scope_owner only after configure returns.
+                    // Capture the completed scope weakly so work belongs to
+                    // this particular view and cannot keep it alive.
+                    const std::weak_ptr<StorageView::Scope> thumbnailScope = storageScope;
+                    auto &model = storageScope->backend_0;
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+                    // Mobile platforms cannot launch this executable as a
+                    // child. Keep their previous cooperative cancellation:
+                    // a plugin already decoding may finish on its thread.
+                    auto thumbnailEpoch = std::make_shared<std::atomic_uint64_t>(0);
+                    model.onThumbnails = [ui, thumbnailScope, thumbnailEpoch](auto items) {
+                        const auto current = thumbnailScope.lock(); if (!current) return;
+                        std::erase_if(items, [&](const auto &item) { return !current->backend_0.thumbnailVisible(item.first); });
+                        const auto generation = thumbnailEpoch->load();
+                        QThreadPool::globalInstance()->start([ui, thumbnailScope, thumbnailEpoch, generation, items = std::move(items)] {
+                            for (const auto &[id, path] : items) {
+                                if (thumbnailScope.expired() || thumbnailEpoch->load() != generation) return;
+                                const auto png = society::native::decodeThumbnailPng(QString::fromStdString(path));
+                                auto image = QImage::fromData(png, "PNG").convertToFormat(QImage::Format_RGBA8888);
+                                auto raster = rasterFromImage(image);
+                                if (!raster || thumbnailEpoch->load() != generation) continue;
+                                (void)ui.post([thumbnailScope, thumbnailEpoch, generation, id, raster = std::move(raster)] {
+                                    if (thumbnailEpoch->load() == generation)
+                                        if (const auto live = thumbnailScope.lock()) live->backend_0.setGridThumbnail(id, raster);
+                                });
+                            }
+                        });
+                    };
+                    model.onCancelThumbnails = [thumbnailEpoch] { ++*thumbnailEpoch; };
+#else
+                    // A read-only child allows desktop viewport changes to
+                    // stop the active image plugin as well as its queue.
+                    auto thumbnailWorker = std::make_shared<society::native::ThumbnailWorker>(
+                        QCoreApplication::applicationFilePath(), [thumbnailScope](const std::string &id, const QImage &image) {
+                            if (const auto live = thumbnailScope.lock())
+                                live->backend_0.setGridThumbnail(id, rasterFromImage(image.convertToFormat(QImage::Format_RGBA8888)));
+                        });
+                    if (!society::native::bindDesktopThumbnails(model, std::move(thumbnailWorker),
+                        [thumbnailScope](const std::string &id) {
+                            const auto current = thumbnailScope.lock();
+                            return current && current->backend_0.thumbnailVisible(id);
+                        })) return ii::core::fail(ii::core::ErrorCode::closed, "The Storage thumbnail service is unavailable");
+#endif
+                    return built;
                 });
                 auto apps = View::build_window_content(builder, *root, [&](View::Scope &value) {
                 auto &vm = value.backend_0;
@@ -1828,6 +1955,9 @@ int runSocietyAppsMain(int argc, char **argv) {
             const std::weak_ptr<iiPhotoLibrary::presentation::PhotoViewModel> photos=photoView->model;
 #endif
             QObject::connect(&accountThread, &QThread::started, accountWorker, [accountWorker, account, accountView, accountPresentation, accountStrings, ui
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+                ,mobileForeground
+#endif
 #ifdef SOCIETY_NATIVE_UPDATES
                 ,updateTargets,initialUpdateVersions,&updateOffers,&preparedUpdate,&productUpdateInFlight,&dreamscapesUpdateInFlight,&publish,&handoffUpdate
 #endif
@@ -1835,15 +1965,64 @@ int runSocietyAppsMain(int argc, char **argv) {
                 ,storagePresentation,photos
 #endif
             ] {
+                const char *stage = "society.account.worker.entered";
+                traceAccountStartup(stage);
                 try {
                     // The default controller uses the same encrypted group
                     // session store and device identity as SocietyDaemon. On a
                     // fresh installation the SDK creates its default logical
                     // store; an existing or invalid selection is never replaced.
                     QString storageError;
-                    (void)iiSocietyContainer::ApplicationStorage::openForApplication(
+                    stage = "society.account.storage.opening";
+                    traceAccountStartup(stage);
+                    const auto selectedStorage = iiSocietyContainer::ApplicationStorage::openForApplication(
                         QStringLiteral("com.iisacc.society"), &storageError);
+                    stage = selectedStorage ? "society.account.storage.ready" : "society.account.storage.unavailable";
+                    traceAccountStartup(stage);
+                    if (!selectedStorage) traceAccountStorageFailure(storageError);
+#if defined(Q_OS_IOS)
+                    // Construct the runtime first so the worker destroys it
+                    // before the externally owned account. Both stay on this
+                    // thread, and no second account session is created.
+                    if (selectedStorage) {
+                        BackendOptions options;
+                        options.container=selectedStorage->drive().rootPath();
+                        options.sync=true; options.inProcessApi=true; options.clientOnly=true;
+                        account->embeddedBackend=new BackendRuntime(std::move(options));
+                        account->embeddedBackend->setParent(accountWorker);
+                    }
+#endif
+                    stage = "society.account.controller.creating";
+                    traceAccountStartup(stage);
                     auto *controller = new AccountController(accountWorker);
+                    stage = "society.account.controller.ready";
+                    traceAccountStartup(stage);
+#if defined(Q_OS_IOS)
+                    if (account->embeddedBackend) {
+                        if (account->embeddedBackend->useClientAccount(controller)) {
+                            account->embeddedBackend->setApplicationState(mobileForeground->load()
+                                ? Qt::ApplicationActive : Qt::ApplicationSuspended);
+                            account->embeddedBackend->start();
+                        }
+                        else { delete account->embeddedBackend.data(); account->embeddedBackend.clear(); }
+                    }
+#elif defined(Q_OS_ANDROID)
+                    // Mobile has no separate daemon. The account worker owns
+                    // the client controller and passes only its selected
+                    // package; account discovery supplies the relay and host.
+                    if (selectedStorage) {
+                        auto *network = new NetworkDriveController(accountWorker);
+                        if (!bindClientReplication(*network, *controller, selectedStorage->drive().rootPath()))
+                            delete network;
+                        else {
+                            account->clientNetwork=network;
+                            network->setApplicationState(mobileForeground->load()
+                                ? Qt::ApplicationActive : Qt::ApplicationSuspended);
+                        }
+                    }
+#else
+                    Q_UNUSED(selectedStorage);
+#endif
                     // A settled, signed-in license decision becomes a local
                     // notification. Tokens never leave this worker thread.
                     QObject::connect(controller->manager()->licenseManager(), &iisacc::accounts::LicenseManager::changed,
@@ -1864,8 +2043,7 @@ int runSocietyAppsMain(int argc, char **argv) {
                         });
                     // Verified local tokens are used first; the service is asked
                     // only when no valid token exists for this account and device.
-                    QObject::connect(controller->manager(), &iisacc::accounts::AccountManager::authenticatedChanged, accountWorker,
-                        [controller] { if (controller->manager()->isAuthenticated()) (void)controller->manager()->licenseManager()->ensure(); });
+                    (void)observeAppsAccountLicenses(controller->manager(), accountWorker);
 #ifdef SOCIETY_NATIVE_UPDATES
                     // Reconcile value snapshots on the account thread. A
                     // removed, replaced or upgraded app retires its old feed;
@@ -2001,12 +2179,15 @@ int runSocietyAppsMain(int argc, char **argv) {
                         });
                     },[ui](std::function<void()> task) { return bool(ui.post(std::move(task))); },accountWorker);
 #endif
+                    stage = "society.account.adapter.creating";
+                    traceAccountStartup(stage);
                     account->adapter = new AppsAccountAdapter(controller->manager(),
                         [accountView, accountPresentation, accountStrings, ui
 #ifdef SOCIETY_NATIVE_UPDATES
                          ,account,controller,&updateOffers,&preparedUpdate,&productUpdateInFlight,&dreamscapesUpdateInFlight,&publish
 #endif
                         ](AppsAccountAdapter::Snapshot snapshot) {
+                            traceAccountStartup("society.account.snapshot.published");
 #ifdef SOCIETY_NATIVE_UPDATES
                             account->updateAuthenticated = snapshot.authenticated;
                             if (snapshot.authenticated && !account->updates.empty() && !account->updateChecked &&
@@ -2031,6 +2212,7 @@ int runSocietyAppsMain(int argc, char **argv) {
                             }
 #endif
                             (void)ui.post([accountView, accountPresentation, accountStrings, snapshot = std::move(snapshot)] {
+                                traceAccountStartup("society.account.snapshot.delivered");
                                 if (auto model = accountPresentation.lock()) (void)model->update.send(snapshot);
                                 if (auto view = accountView.lock())
                                     (void)view->backend_0.execute({.kind = Command::Kind::accountState,
@@ -2040,7 +2222,10 @@ int runSocietyAppsMain(int argc, char **argv) {
                         }, [ui](std::string address) {
                             (void)ui.post([address = std::move(address)] { (void)ii::gui::open_external_url(address); });
                         }, accountWorker);
+                    traceAccountStartup("society.account.adapter.ready");
                 } catch (...) {
+                    traceAccountStartup("society.account.worker.failed");
+                    traceAccountStartup(stage);
                     (void)ui.post([accountView] {
                         if (auto view = accountView.lock())
                             (void)view->backend_0.execute({.kind = Command::Kind::accountState});

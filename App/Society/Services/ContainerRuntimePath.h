@@ -8,7 +8,9 @@ inline bool societyContainerRuntimePath(const QString &path)
 {
     const auto storage = iiSocietyContainer::SharedStorage::open({}, nullptr, true);
     if (!storage || path.isEmpty() || !QDir::isAbsolutePath(path)) return false;
-    const auto root = storage->runtimePath();
+    // Opening validated the package root; the final runtimePath call checks
+    // its identity and the entire requested path again without an extra scan.
+    const auto root = QDir(storage->drive().rootPath()).filePath(".society-runtime");
     if (root.isEmpty()) return false;
     const auto relative = QDir(root).relativeFilePath(QDir::cleanPath(path));
     return storage->runtimePath(relative == "." ? QString() : relative) == QDir::cleanPath(path);

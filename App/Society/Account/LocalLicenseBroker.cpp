@@ -297,13 +297,26 @@ bool AccountController::startLocalLicenseBroker(const QString &directory, bool s
                             if(!ok||number>2147483647ULL)validBase=false;
                         }
                         const auto format=input.value("deltaFormat").toString();
-                        if(hasDelta && (action!="grant" || !validBase || (format!="iiudlt1" && format!="iiapp1"))) {
+                        const auto channel=input.value("releaseChannel").toString();
+                        const bool explicitChannel=input.contains("releaseChannel");
+                        const bool validChannel=!explicitChannel || channel=="package" || channel=="application" || channel=="bundle";
+                        const bool channelMatches=!hasDelta || !explicitChannel ||
+                            (channel=="package" && format=="iiudlt1") ||
+                            (channel=="application" && format=="iiapp1") ||
+                            (channel=="bundle" && format=="iibundle1");
+                        if(!validChannel || !channelMatches ||
+                           (hasDelta && (action!="grant" || !validBase ||
+                            (format!="iiudlt1" && format!="iiapp1" && format!="iibundle1")))) {
                             respond(socket,{{"code","invalid_update_delta"},{"requestId",requestId}});return;
                         }
                         QJsonObject request{{"productId",product},{"deviceId",input.value("deviceId")},
                             {"platformKey",input.value("platformKey")},{"action",action},{"requestId",requestId},
                             {"currentVersion",input.value("currentVersion")},{"version",input.value("version")}};
                         if(hasDelta) {request.insert("deltaFrom",base);request.insert("deltaFormat",format);}
+                        // A complete product-directory delta is a distinct
+                        // server channel; it must never select an MSI release.
+                        if(explicitChannel) request.insert("releaseChannel",channel);
+                        else if(format=="iibundle1") request.insert("releaseChannel","bundle");
                         const auto body=QJsonDocument(QJsonObject{{"query","mutation AccountUpdates($input: JSON!) { accountUpdates(input: $input) }"},
                             {"variables",QJsonObject{{"input",request}}}}).toJson(QJsonDocument::Compact);
                         auto* reply=manager->postAuthenticated(manager->serviceUrl().resolved(QUrl("/Account/GraphQL")),body);

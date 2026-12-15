@@ -79,7 +79,8 @@ struct FakeServer {
     }
 };
 std::optional<VerifierContext> context() {
-    return VerifierContext{QString(64, 'a'), "desktop", "com.iisacc.society", "session-1", {}, 0};
+    return VerifierContext{QString(64, 'a'), "pc", "com.iisacc.society", "session-1", {}, 0,
+                           "Test device", "osx", "27.2", "0.1.10"};
 }
 }
 
@@ -106,11 +107,29 @@ class LicenseVerificationTests : public QObject {
         QCOMPARE(server.requests.size(), 1);
         const auto r = server.requests.first();
         QCOMPARE(r["productId"].toString(), QString("dreamscapes"));
-        QCOMPARE(r["device"].toObject()["appId"].toString(), QString("com.iisacc.society"));
+        const auto device = r["device"].toObject();
+        QCOMPARE(device["id"].toString(), QString(64, 'a'));
+        QCOMPARE(device["type"].toString(), QString("pc"));
+        QCOMPARE(device["name"].toString(), QString("Test device"));
+        QCOMPARE(device["platform"].toString(), QString("osx"));
+        QCOMPARE(device["osVersion"].toString(), QString("27.2"));
+        QCOMPARE(device["appId"].toString(), QString("com.iisacc.society"));
+        QCOMPARE(device["appVersion"].toString(), QString("0.1.10"));
         QCOMPARE(r["platform"].toString(), currentPlatform());
         QVERIFY(r["nonce"].toString().size() >= 16);
         QCOMPARE(v->status().state, QString("verified"));
         QCOMPARE(v->localToken().split('.').size(), 3);   // raw server JWS, relayed unchanged
+    }
+    void incompleteDeviceDoesNotReachServer() {
+        auto incomplete = *context();
+        incomplete.deviceName.clear();
+        LicenseVerifier v("dreamscapes", dir.filePath("incomplete.json"), server.transport(),
+                          [incomplete] { return std::optional<VerifierContext>(incomplete); },
+                          testKeys(), &clock);
+        v.setInitialDelayRangeMs(0);
+        startAndVerify(v);
+        QCOMPARE(v.status().lastFailure, QString("client"));
+        QVERIFY(server.requests.isEmpty());
     }
     void signedNonOwnerWithNullLicenseIsAccepted() {
         VerifyRequest request{"dreamscapes", QString(64,'a'), "desktop", "com.iisacc.society", "session-1",

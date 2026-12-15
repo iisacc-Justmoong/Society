@@ -3,18 +3,53 @@ import contextlib
 import importlib.util
 import io
 import json
+import plistlib
 from pathlib import Path
 import resource_workspace
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 SOURCE = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('society_ios_build', SOURCE / 'tools/build_ios.py')
 build_ios = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build_ios)
+runtime_spec = importlib.util.spec_from_file_location('society_ios_qt_runtime', SOURCE / 'tests/verify_ios_single_qt_runtime.py')
+ios_qt_runtime = importlib.util.module_from_spec(runtime_spec)
+runtime_spec.loader.exec_module(ios_qt_runtime)
+sqlite_spec = importlib.util.spec_from_file_location('society_ios_sqlite_runtime', SOURCE / 'tests/verify_ios_single_sqlite_runtime.py')
+ios_sqlite_runtime = importlib.util.module_from_spec(sqlite_spec)
+sqlite_spec.loader.exec_module(ios_sqlite_runtime)
 
 
 class IosBuildTest(unittest.TestCase):
+    def test_sqlite_runtime_check_rejects_multiple_allocator_cores(self):
+        with resource_workspace.temporary(SOURCE, 'ios-sqlite-runtime-test-') as temporary:
+            bundle = Path(temporary) / 'Fixture.app'
+            resource_workspace.provider.mkdir(bundle, parents=True)
+            resource_workspace.provider.write_bytes(bundle / 'Info.plist', plistlib.dumps({'CFBundleExecutable': 'Fixture'}))
+            resource_workspace.provider.write_bytes(bundle / 'Fixture', b'fixture')
+            allocator = '0000000000001000 (__TEXT,__text) non-external _sqlite3Malloc\n'
+            with patch.object(ios_sqlite_runtime.subprocess, 'run', return_value=SimpleNamespace(stdout=allocator)):
+                ios_sqlite_runtime.verify(bundle)
+            with patch.object(ios_sqlite_runtime.subprocess, 'run', return_value=SimpleNamespace(stdout=allocator * 2)):
+                with self.assertRaisesRegex(ValueError, '2 SQLite cores'):
+                    ios_sqlite_runtime.verify(bundle)
+
+    def test_framework_qt_runtime_check_rejects_private_core_copy(self):
+        with resource_workspace.temporary(SOURCE, 'ios-qt-runtime-test-') as temporary:
+            bundle = Path(temporary) / 'Fixture.app'
+            framework = bundle / 'Frameworks' / 'Adapter.framework'
+            resource_workspace.provider.mkdir(framework, parents=True)
+            resource_workspace.provider.write_bytes(framework / 'Adapter', b'fixture')
+            defined = '0000000000001000 (__TEXT,__text) non-external __ZN7QThread13currentThreadEv\n'
+            undefined = '                 (undefined) external __ZN7QThread13currentThreadEv\n'
+            with patch.object(ios_qt_runtime.subprocess, 'run', return_value=SimpleNamespace(stdout=defined)):
+                with self.assertRaisesRegex(ValueError, 'Adapter.framework'):
+                    ios_qt_runtime.verify(bundle)
+            with patch.object(ios_qt_runtime.subprocess, 'run', return_value=SimpleNamespace(stdout=undefined)):
+                ios_qt_runtime.verify(bundle)
+
     def test_container_is_installed_before_helper_configures(self):
         for mode in ('ios-device', 'ios-simulator'):
             plan = build_ios.commands(mode, Path('/Volumes/Storage/Qt/6.8.3'), '', 'Debug')

@@ -6,7 +6,9 @@
 #include <QDateTime>
 #include <QDir>
 #include <QJsonDocument>
+#if QT_CONFIG(process)
 #include <QProcess>
+#endif
 #include <QUuid>
 #include <QtEndian>
 #include <utility>
@@ -22,7 +24,10 @@ bool driveBound(const QString &operation) {
 ModelBackendClient::ModelBackendClient(QObject *parent, int requestTimeoutMs, std::function<void()> startService)
     : QObject(parent), m_requestTimeoutMs(qMax(1, requestTimeoutMs)), m_startService(std::move(startService))
 {
+    // Platforms without process creation cannot start the desktop daemon;
+    // leave the default launcher inert while preserving injected launchers.
     if (!m_startService) m_startService = [] {
+#if QT_CONFIG(process)
 #ifdef Q_OS_WIN
         const auto executable = society::backend::serviceExecutable(QCoreApplication::applicationDirPath(), true);
         const QStringList arguments{"--sync"};
@@ -31,6 +36,7 @@ ModelBackendClient::ModelBackendClient(QObject *parent, int requestTimeoutMs, st
         const QStringList arguments{"--license-broker"};
 #endif
         if (!executable.isEmpty()) QProcess::startDetached(executable, arguments);
+#endif
     };
     m_retry.setInterval(1000);
     connect(&m_retry, &QTimer::timeout, this, &ModelBackendClient::connectIfNeeded);

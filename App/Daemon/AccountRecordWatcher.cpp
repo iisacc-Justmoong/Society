@@ -1,10 +1,13 @@
 #include "AccountRecordWatcher.h"
 #include <QDir>
 #include <QFileInfo>
+#include <QPointer>
+#include <QTimer>
 #include <utility>
 
-AccountRecordWatcher::AccountRecordWatcher(QString directory, Revision revision, QObject *parent)
-    : QObject(parent), directory_(QDir::cleanPath(std::move(directory))), revision_(std::move(revision)) {
+AccountRecordWatcher::AccountRecordWatcher(QString directory, Revision revision, QObject *parent, OwnRevision ownRevision)
+    : QObject(parent), directory_(QDir::cleanPath(std::move(directory))), revision_(std::move(revision)),
+      ownRevision_(std::move(ownRevision)) {
     current_ = revision_ ? revision_() : QByteArray{};
     connect(&watcher_, &QFileSystemWatcher::directoryChanged, this, [this] { reconcile(); });
     reconcile();
@@ -32,5 +35,19 @@ void AccountRecordWatcher::reconcile() {
     const auto next = revision_ ? revision_() : QByteArray{};
     if (next == current_) return;
     current_ = next;
+    // A write by this account object is already reflected in memory. Do not
+    // rebuild it; any different external revision or revocation still reloads.
+    if (ownRevision_ && ownRevision_(next)) return;
     emit revisionChanged();
+}
+
+bool scheduleAccountRecordReload(QObject *context, AccountRecordWatcher *watcher,
+                                 std::function<AccountRecordWatcher *()> current,
+                                 std::function<void()> reload) {
+    if (!context || !watcher || !current || !reload) return false;
+    const QPointer<AccountRecordWatcher> origin(watcher);
+    QTimer::singleShot(0, context, [origin, current = std::move(current), reload = std::move(reload)] {
+        if (origin && current() == origin.data()) reload();
+    });
+    return true;
 }

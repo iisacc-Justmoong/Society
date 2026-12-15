@@ -6,7 +6,14 @@ function(society_configure_app_distribution)
         return()
     endif()
 
-    set(required_apps Society Daemon Uninstaller)
+    # iOS owns process lifecycle and app removal; the desktop daemon and
+    # uninstaller are neither usable nor independently distributed there.
+    # Keep the complete three-entry product contract on desktop platforms.
+    if(IOS)
+        set(required_apps Society)
+    else()
+        set(required_apps Society Daemon Uninstaller)
+    endif()
     set(excluded_apps ${IISDKBUILDER_APP_TREE_EXCLUDE})
     foreach(name IN LISTS required_apps)
         set(directory "${CMAKE_SOURCE_DIR}/App/${name}")
