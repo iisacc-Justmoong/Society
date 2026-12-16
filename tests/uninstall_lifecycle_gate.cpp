@@ -1,4 +1,5 @@
 #include "Shared/UninstallLifecycleGate.h"
+#include "Shared/UninstallInventory.h"
 
 #include <chrono>
 #include <filesystem>
@@ -24,6 +25,9 @@ int main() {
         const auto root = fs::path(SOCIETY_TEST_DIRECTORY) /
             ("uninstall-gate-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         fs::create_directories(root);
+        // The gate directory must go through the same protected preparation as
+        // the product, so inherited ACEs (Windows capability SID) are replaced.
+        check(PrivateDirectory{}.execute(root).ok, "Could not prepare the private lifecycle gate directory");
         const auto lock = root / "lifecycle.lock";
         {
             auto first = LifecycleGate(lock).execute(GateMode::Shared);

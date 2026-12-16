@@ -2,6 +2,7 @@
 #include "NetworkDriveController.h"
 #include "Society/Account/AccountController.h"
 #include <QDir>
+#include <QPointer>
 #include <QThread>
 
 bool bindClientReplication(NetworkDriveController &network, AccountController &account,
@@ -12,7 +13,11 @@ bool bindClientReplication(NetworkDriveController &network, AccountController &a
     if (network.hostModeAvailable() || container.isEmpty() || !QDir::isAbsolutePath(container)
         || network.thread() != account.thread() || network.thread() != QThread::currentThread())
         return false;
-    network.setContainerPath(container);
-    network.setAccountSession(&account);
-    return true;
+    const QString selected = container;
+    const QPointer<NetworkDriveController> alive(&network);
+    const QPointer<AccountController> requested(&account);
+    network.setContainerPath(selected);
+    if (!alive || !requested || alive->containerPath() != selected) return false;
+    alive->setAccountSession(requested.data());
+    return alive && requested && alive->containerPath() == selected && alive->accountSession() == requested.data();
 }

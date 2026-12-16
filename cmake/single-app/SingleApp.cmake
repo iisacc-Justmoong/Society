@@ -1,5 +1,6 @@
 # Workspace-wide contract: one application bundle per product, all helpers/tests
-# are ordinary executables. Platform/configuration builds share this output slot.
+# are ordinary executables. Ordinary builds share an output slot; iiSDKBuilder
+# gives each isolated build tree its own application output and platform marker.
 option(SOCIETY_IOS_STORE_ARCHIVE "Permit the iOS application to be installed into an Xcode archive" OFF)
 function(product_plain_executables directory application)
     # Dynamic macOS QML deployment scans only the authored QML directory in the
@@ -35,16 +36,35 @@ function(product_single_app application output)
     if(NOT APPLE OR NOT TARGET "${application}")
         return()
     endif()
-    set(marker "${CMAKE_SOURCE_DIR}/build/.single-app-platform")
+    if(IISDKBUILDER_APP_TREE_ENTRYPOINTS_ONLY)
+        # Builder redirects the app into this binary tree. A shared source-tree
+        # marker would let another isolated kit invalidate or delete its output.
+        set(marker "${CMAKE_BINARY_DIR}/.iisdkbuilder-app-platform")
+    else()
+        set(marker "${CMAKE_SOURCE_DIR}/build/.single-app-platform")
+    endif()
     set(platform "${CMAKE_SYSTEM_NAME}|${CMAKE_OSX_SYSROOT}|${CMAKE_OSX_ARCHITECTURES}")
+    if(IS_SYMLINK "${marker}")
+        message(FATAL_ERROR "The Apple platform marker must not be a symbolic link.")
+    endif()
+    if(IISDKBUILDER_APP_TREE_ENTRYPOINTS_ONLY AND NOT EXISTS "${marker}")
+        get_target_property(name "${application}" OUTPUT_NAME)
+        if(NOT name)
+            set(name "${application}")
+        endif()
+        set(existing_bundle "${CMAKE_BINARY_DIR}/iiSDKBuilderApps/${name}.app")
+        if(EXISTS "${existing_bundle}" OR IS_SYMLINK "${existing_bundle}")
+            # A tree produced before isolated markers has no trustworthy
+            # per-tree platform identity. Do not adopt or remove its bundle.
+            message(FATAL_ERROR "Existing Builder bundle has no isolated platform marker; use a new build tree and preserve the bundle.")
+        endif()
+    endif()
     if(EXISTS "${marker}")
         file(READ "${marker}" previous)
         if(NOT previous STREQUAL platform)
-            get_target_property(name "${application}" OUTPUT_NAME)
-            if(NOT name)
-                set(name "${application}")
-            endif()
-            file(REMOVE_RECURSE "${CMAKE_SOURCE_DIR}/build/${output}/${name}.app")
+            # The output may be in use or contain prior build evidence. Never
+            # delete it when a different platform attempts to reuse this slot.
+            message(FATAL_ERROR "Another Apple platform owns this output; use a separate build tree and preserve the existing bundle.")
         endif()
     endif()
     file(WRITE "${marker}" "${platform}")

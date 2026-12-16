@@ -24,7 +24,8 @@ public:
     explicit RemoteContainerAccess(Send send, QObject *parent = nullptr, int requestDeadlineMs = 300000);
     // Accept one list/stat/read request; the returned id is completed later.
     // The host response must match the supplied container and, for file
-    // metadata and reads, the exact requested logical path.
+    // metadata and reads, the exact requested logical path. A continuation
+    // must use the previous page's cursor and its peer, scope and container.
     QString request(const QString &peer, const QJsonObject &fileRequest,
                     const QString &scope, const QString &container);
     // Accept transport replies, retry pending/busy work and discard unrelated ids.
@@ -50,5 +51,7 @@ private:
     QTimer deadline_;
     QHash<QString, Request> requests_;
     QHash<QString, QString> transports_;
-    QString listingPath_, listingVersion_;
+    // This state belongs to one completed listing, not to the transport or
+    // account globally. Failed pages leave the last accepted cursor intact.
+    QString listingPeer_, listingScope_, listingContainer_, listingPath_, listingVersion_, listingCursor_;
 };

@@ -216,6 +216,48 @@ bool isPrivateOwnedHandle(void *handle) {
     return privateAccess;
 }
 
+// %LOCALAPPDATA% on Windows commonly carries an inherited capability SID
+// (S-1-15-3-*) with full control. Such an ACE makes isPrivateOwnedHandle reject
+// a directory the user owns. Replace the directory's DACL with a protected one
+// that grants full control only to the current user, SYSTEM and Administrators,
+// and lets children (the gate lock, private files) inherit the same privacy.
+// The caller has already verified that the directory is not redirected and is
+// owned by the current user.
+bool protectPrivateDirectory(const fs::path &path) {
+    auto directory = openObject(path, WRITE_DAC | READ_CONTROL | FILE_READ_ATTRIBUTES);
+    BY_HANDLE_FILE_INFORMATION info{};
+    if (!directory || !::GetFileInformationByHandle(directory.get(), &info) ||
+        (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) ||
+        !(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || !ownedByCaller(directory.get())) return false;
+    HANDLE token = nullptr;
+    if (!::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token)) return false;
+    DWORD size = 0;
+    ::GetTokenInformation(token, TokenUser, nullptr, 0, &size);
+    std::vector<unsigned char> userBytes(size);
+    const bool haveUser = size && ::GetTokenInformation(token, TokenUser, userBytes.data(), size, &size);
+    ::CloseHandle(token);
+    unsigned char systemBuffer[SECURITY_MAX_SID_SIZE]{}, adminBuffer[SECURITY_MAX_SID_SIZE]{};
+    DWORD systemSize = sizeof(systemBuffer), adminSize = sizeof(adminBuffer);
+    if (!haveUser || !::CreateWellKnownSid(WinLocalSystemSid, nullptr, systemBuffer, &systemSize) ||
+        !::CreateWellKnownSid(WinBuiltinAdministratorsSid, nullptr, adminBuffer, &adminSize)) return false;
+    PSID sids[3] = {reinterpret_cast<TOKEN_USER *>(userBytes.data())->User.Sid, systemBuffer, adminBuffer};
+    EXPLICIT_ACCESSW entries[3]{};
+    for (int index = 0; index < 3; ++index) {
+        entries[index].grfAccessPermissions = FILE_ALL_ACCESS;
+        entries[index].grfAccessMode = SET_ACCESS;
+        entries[index].grfInheritance = SUB_CONTAINERS_AND_OBJECTS_INHERIT;
+        entries[index].Trustee.TrusteeForm = TRUSTEE_IS_SID;
+        entries[index].Trustee.TrusteeType = TRUSTEE_IS_UNKNOWN;
+        entries[index].Trustee.ptstrName = static_cast<LPWSTR>(sids[index]);
+    }
+    PACL acl = nullptr;
+    if (::SetEntriesInAclW(3, entries, nullptr, &acl) != ERROR_SUCCESS) return false;
+    const DWORD status = ::SetSecurityInfo(directory.get(), SE_FILE_OBJECT,
+        DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION, nullptr, nullptr, acl, nullptr);
+    ::LocalFree(acl);
+    return status == ERROR_SUCCESS;
+}
+
 DirectoryResult prepareDirectory(const fs::path &path) {
     DirectoryResult result;
     if (!path.is_absolute() || path == path.root_path() || path.lexically_normal() != path) {
@@ -235,7 +277,23 @@ DirectoryResult prepareDirectory(const fs::path &path) {
             opened = openObject(current, FILE_READ_ATTRIBUTES | READ_CONTROL);
         }
         BY_HANDLE_FILE_INFORMATION info{};
-        if (!opened || !infoFor(opened.get(), info, true, current == path)) {
+        if (opened && current == path) {
+            // The final directory must be a real directory owned by this user.
+            // Inherited ACEs from a parent such as %LOCALAPPDATA% (capability
+            // SIDs) are removed by giving it an explicit protected DACL, so the
+            // directory and later children stay private to this user.
+            if (!infoFor(opened.get(), info, true, false) || !ownedByCaller(opened.get())) {
+                result.error = "The private directory is unavailable, redirected, or not owned by this user."; return result;
+            }
+            opened = Handle();
+            if (!protectPrivateDirectory(current)) {
+                result.error = "The private directory is unavailable, redirected, or not owned by this user."; return result;
+            }
+            opened = openObject(current, FILE_READ_ATTRIBUTES | READ_CONTROL);
+            if (!opened || !infoFor(opened.get(), info, true, true)) {
+                result.error = "The private directory is unavailable, redirected, or not owned by this user."; return result;
+            }
+        } else if (!opened || !infoFor(opened.get(), info, true, false)) {
             result.error = "The private directory is unavailable, redirected, or not owned by this user."; return result;
         }
         parents.push_back(std::move(opened));

@@ -197,8 +197,8 @@ foreach(society_sdk IN LISTS society_sdk_packages)
                 "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Compatibility/iiWebServer")
         endif()
     elseif(society_sdk STREQUAL "iiSocietyHelper")
-        # Exclusive remote-file publication was added in Helper 0.12.1.
-        find_package(iiSocietyHelper 0.12.1 CONFIG REQUIRED HINTS
+        # Account discovery's reentrant lifecycle requires the 0.13 ABI.
+        find_package(iiSocietyHelper 0.13.0 CONFIG REQUIRED HINTS
             "${CMAKE_CURRENT_SOURCE_DIR}/resources/dependencies/iiSocietyHelper"
             "$ENV{HOME}/.local/SDK/iiSocietyHelper")
         if(NOT iiSharedCanvas_CONFIG STREQUAL society_canvas_config)
@@ -407,7 +407,7 @@ if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
 endif()
 
 if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
-    find_package(iiSocietyHelper 0.11.0 CONFIG REQUIRED COMPONENTS GenerationHost)
+    find_package(iiSocietyHelper 0.13.0 CONFIG REQUIRED COMPONENTS GenerationHost)
 endif()
 add_library(SocietyGroupState INTERFACE)
 target_include_directories(SocietyGroupState INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/App")
@@ -1067,6 +1067,8 @@ if(APPLE AND NOT IOS)
         CACHE PATH "iiGUI 0.5 package used to build the native model chooser")
     include(cmake/NativeIiGui.cmake)
     society_native_iigui_cache_args(society_native_iigui_args "${SOCIETY_NATIVE_IIGUI_PREFIX}")
+    include(cmake/NativeApplePlatform.cmake)
+    society_native_apple_platform_cache_args(society_native_apple_platform_args)
     set(SOCIETY_NATIVE_VULKAN_PREFIX "$ENV{HOME}/.local/SDK/Vulkan"
         CACHE PATH "Vulkan SDK used by the native model chooser")
     set(society_native_chooser_binary "${CMAKE_CURRENT_BINARY_DIR}/native-model-chooser/SocietyModelChooser")
@@ -1077,7 +1079,9 @@ if(APPLE AND NOT IOS)
     ExternalProject_Add(SocietyNativeFilesBuild
         SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Native"
         BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/native-files-app"
+        LIST_SEPARATOR "${SOCIETY_NATIVE_APPLE_LIST_SEPARATOR}"
         CMAKE_ARGS "-DCMAKE_BUILD_TYPE=Release" "-DBUILD_TESTING=OFF"
+            ${society_native_apple_platform_args}
             "-DLVUI_DIR=${SOCIETY_NATIVE_LVUI_DIR}"
             ${society_native_iigui_args}
             "-DiiSDKCore_DIR=${iiSDKCore_DIR}"
@@ -1093,7 +1097,9 @@ if(APPLE AND NOT IOS)
     ExternalProject_Add(SocietyNativeModelChooserBuild
         SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Tools/NativeModelChooser"
         BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/native-model-chooser"
+        LIST_SEPARATOR "${SOCIETY_NATIVE_APPLE_LIST_SEPARATOR}"
         CMAKE_ARGS "-DCMAKE_BUILD_TYPE=Release"
+            ${society_native_apple_platform_args}
             "-DLVUI_DIR=${SOCIETY_NATIVE_LVUI_DIR}"
             ${society_native_iigui_args}
             "-DiiSDKCore_DIR=${iiSDKCore_DIR}"
@@ -1107,7 +1113,9 @@ if(APPLE AND NOT IOS)
     ExternalProject_Add(SocietyNativeModelCalibratorBuild
         SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/App/Society/Tools/NativeModelCalibrator"
         BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/native-model-calibrator"
+        LIST_SEPARATOR "${SOCIETY_NATIVE_APPLE_LIST_SEPARATOR}"
         CMAKE_ARGS "-DCMAKE_BUILD_TYPE=Release"
+            ${society_native_apple_platform_args}
             "-DLVUI_DIR=${SOCIETY_NATIVE_LVUI_DIR}"
             ${society_native_iigui_args}
             "-DiiSDKCore_DIR=${iiSDKCore_DIR}"
@@ -1118,6 +1126,7 @@ if(APPLE AND NOT IOS)
         BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target SocietyModelCalibrator --config Release
         BUILD_ALWAYS TRUE INSTALL_COMMAND "" BUILD_BYPRODUCTS "${society_native_calibrator_binary}")
     unset(society_native_iigui_args)
+    unset(society_native_apple_platform_args)
     add_dependencies(Society SocietyNativeModelCalibratorBuild)
     set_property(TARGET Society APPEND PROPERTY LINK_DEPENDS "${society_native_calibrator_binary}")
     target_sources(Society PRIVATE App/Daemon/platform/macos/ServiceRegistration.mm
@@ -1408,7 +1417,9 @@ if(APPLE AND NOT IOS)
             COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_macos_runtime.py"
                 "$<TARGET_BUNDLE_DIR:Society>" ${society_lazy_runtime_arguments})
     endif()
-    set(society_deployment_log "${CMAKE_CURRENT_SOURCE_DIR}/resources/.state/macos-runtime-deployment-$<CONFIG>.json")
+    # Each build owns its temporary reports. A shared source-tree path could
+    # overwrite another build's report before the post-build cleanup runs.
+    set(society_deployment_log "${CMAKE_CURRENT_BINARY_DIR}/macos-runtime-deployment-$<CONFIG>.json")
     if(NOT SOCIETY_COMPILE_ONLY)
         set(society_main_runtime_arguments ${society_runtime_arguments})
         if(IISDKBUILDER_APP_TREE_ENTRYPOINTS_ONLY AND TARGET SocietyDaemon)
@@ -1416,7 +1427,7 @@ if(APPLE AND NOT IOS)
             # Give it the same selected SDK inputs as Society before signing;
             # the existing embedded daemon remains available to launchd.
             set(society_daemon_deployment_log
-                "${CMAKE_CURRENT_SOURCE_DIR}/resources/.state/macos-daemon-runtime-deployment-$<CONFIG>.json")
+                "${CMAKE_CURRENT_BINARY_DIR}/macos-daemon-runtime-deployment-$<CONFIG>.json")
             set(society_daemon_network_check)
             if(society_network_verify_arguments)
                 list(APPEND society_daemon_network_check
@@ -1429,7 +1440,6 @@ if(APPLE AND NOT IOS)
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_macos_sdk_identity.py"
                 "${CMAKE_CURRENT_BINARY_DIR}/Society-Mac.entitlements")
             add_custom_command(TARGET SocietyDaemon POST_BUILD
-                COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_SOURCE_DIR}/resources/.state"
                 COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/deploy_macos_runtime.py"
                     --app "$<TARGET_BUNDLE_DIR:SocietyDaemon>" --macdeployqt "${society_macdeployqt}"
                     --identity "${SOCIETY_MAC_SIGN_IDENTITY}"
@@ -1446,7 +1456,6 @@ if(APPLE AND NOT IOS)
                 "$<TARGET_BUNDLE_DIR:SocietyDaemon>/Contents/Frameworks")
         endif()
         add_custom_command(TARGET Society POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_SOURCE_DIR}/resources/.state"
             COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/deploy_macos_runtime.py"
                 --app "$<TARGET_BUNDLE_DIR:Society>" --macdeployqt "${society_macdeployqt}"
                 --qml-dir "${CMAKE_CURRENT_SOURCE_DIR}/App/Society"
@@ -1590,6 +1599,12 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     add_test(NAME Society.NativeIiGuiPrefix COMMAND "${Python3_EXECUTABLE}" -B
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_native_iigui_prefix.py" "${CMAKE_COMMAND}")
     set_tests_properties(Society.NativeIiGuiPrefix PROPERTIES TIMEOUT 120)
+    add_test(NAME Society.NativeApplePlatform COMMAND "${Python3_EXECUTABLE}" -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_native_apple_platform.py" "${CMAKE_COMMAND}")
+    set_tests_properties(Society.NativeApplePlatform PROPERTIES TIMEOUT 120)
+    add_test(NAME Society.SingleAppPlatformIsolation COMMAND "${Python3_EXECUTABLE}" -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_single_app_platform.py" "${CMAKE_COMMAND}")
+    set_tests_properties(Society.SingleAppPlatformIsolation PROPERTIES TIMEOUT 120)
     add_test(NAME Society.IosStoreArchiveContract COMMAND "${Python3_EXECUTABLE}" -B
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_ios_store_archive.py" "${CMAKE_COMMAND}")
     set_tests_properties(Society.IosStoreArchiveContract PROPERTIES TIMEOUT 120)
@@ -2330,6 +2345,38 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         add_dependencies(SocietyNetworkTests SocietyDaemon)
     endif()
     add_test(NAME Society.NetworkDrive COMMAND SocietyNetworkTests)
+    add_test(NAME Society.ContainerSelectionReentrancy COMMAND SocietyNetworkTests
+        newerContainerSelectionWinsDuringRemoteReset
+        choosingCurrentContainerCancelsAnInProgressSwitch
+        repeatingPendingContainerDoesNotRestartSelection
+        reaffirmingPublishedContainerKeepsFinalNotification
+        clientBindingRejectsSupersededContainer
+        clientBindingRejectsReplacedAccount)
+    set_tests_properties(Society.ContainerSelectionReentrancy PROPERTIES TIMEOUT 60
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_test(NAME Society.ContainerSelectionRecovery COMMAND SocietyNetworkTests
+        cancelledContainerSwitchRestoresMobileReplication)
+    set_tests_properties(Society.ContainerSelectionRecovery PROPERTIES TIMEOUT 240
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_test(NAME Society.LanRelayFallback COMMAND SocietyNetworkTests
+        verifiedLanAdvertisementFallsBackToRelayIfConnectionDoesNotComplete)
+    set_tests_properties(Society.LanRelayFallback PROPERTIES TIMEOUT 45
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_test(NAME Society.SharedRelayDiscovery COMMAND SocietyNetworkTests
+        managedRelayDiscoverySurvivesAnotherControllerStopping
+        destroyedAccountReleasesMobileReplicationLease
+        replacementAccountDuringTransportStopRetainsItsLease
+        replacementDuringDiscoveryTeardownKeepsTheLatestAccount
+        serverStartPreservesNewerAccountOrContainer
+        newSessionDuringTransportStopRemainsConnected
+        disconnectDuringTransportStopCancelsPendingStart
+        managedRelayStartAllowsConcurrentLocalHost
+        serverStartStopsWhenAccountChangesBeforePeerStart
+        localHostStartStopsWhenAccountChangesDuringPause
+        discoveryRefreshCannotAdvertiseTheRetiredAccountAsHost
+        replacementDuringSignOutKeepsTheNewAccountsServer)
+    set_tests_properties(Society.SharedRelayDiscovery PROPERTIES TIMEOUT 60
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_test(NAME Society.ContainerAccountIsolation COMMAND SocietyNetworkTests
         differentLocalContainerDoesNotJoinAccountSynchronization)
     add_test(NAME Society.DesktopPrivateNetwork COMMAND SocietyNetworkTests
@@ -2400,7 +2447,7 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     set_tests_properties(Society.NetworkFixtureIsolation PROPERTIES TIMEOUT 30)
     # Network tests must never inherit the person's selected container or
     # shared group. Individual tests can opt into their own temporary path.
-    foreach(_isolated_network_test Society.NetworkDrive Society.ContainerAccountIsolation
+    foreach(_isolated_network_test Society.NetworkDrive Society.ContainerSelectionReentrancy Society.ContainerSelectionRecovery Society.LanRelayFallback Society.SharedRelayDiscovery Society.ContainerAccountIsolation
             Society.DesktopPrivateNetwork Society.AccountRegistrationIsolation Society.ManagedRelayAuthRecovery Society.DesktopPrivateNetworkSystemDiscovery
             Society.DaemonPrivateNetworkSystemDiscovery Society.PhotoLibraryIntegration
             Society.ClientOnlyNetwork Society.ClientManagedRelayDiscovery)
@@ -3147,7 +3194,7 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         endif()
         # Network fixtures also load FileProvider's catalog through Helper.
         # Resolve its Native dependency from the same selected SDK package.
-        foreach(_society_network_test Society.NetworkDrive Society.ContainerAccountIsolation
+        foreach(_society_network_test Society.NetworkDrive Society.ContainerSelectionReentrancy Society.ContainerSelectionRecovery Society.LanRelayFallback Society.SharedRelayDiscovery Society.ContainerAccountIsolation
                 Society.DesktopPrivateNetwork Society.AccountRegistrationIsolation Society.ManagedRelayAuthRecovery Society.DesktopPrivateNetworkSystemDiscovery
                 Society.DaemonPrivateNetworkSystemDiscovery)
             if(TEST ${_society_network_test})

@@ -17,6 +17,39 @@ macOS Apple Silicon의 배포 빌드는 `resources/iiSDKBuilder/macos-arm64-rele
 
 주 앱의 `CFBundleIconFile`과 `Society.icns`를 이용해 iiSDKBuilder가 제품 폴더의 Finder 아이콘을 패키지 페이로드에 포함한다. 설치 후 별도로 아이콘을 적용하는 단계는 필요하지 않다. 독립 Uninstaller도 패키징 전에 빌드가 선택한 LVUI와 iiSDKCore 런타임을 배치하고 필수 심벌 및 선택된 SDK의 아키텍처 UUID를 검사한다. 컴파일 전용 모드에서는 이 배치와 서명을 수행하지 않는다. `Society.MacUninstallerDeployment`는 선택된 입력과 모드별 동작을 가짜 배포 도구로 검증한다.
 
+<a id="apple-native-platform-isolation"></a>
+
+## Apple 보조 도구의 빌드 플랫폼 격리
+
+macOS의 파일 도구, 모델 선택기와 모델 보정기는 상위 Society 빌드가 선택한
+`CMAKE_OSX_SYSROOT`, `CMAKE_OSX_ARCHITECTURES`, `CMAKE_OSX_DEPLOYMENT_TARGET`을
+각자의 CMake 캐시에 전달받는다. 여러 아키텍처는 하나의 목록으로 보존하며, 상위
+값을 비우면 하위의 이전 선택도 지운다. 이 세 설정의 값에 내부 목록 구분자가 이미
+포함되어 있으면 조용히 변환하지 않고 구성을 거부한다.
+
+iiSDKBuilder가 독립 출력 트리를 사용하는 경우 플랫폼 표식은 그 트리의
+`.iisdkbuilder-app-platform`에 둔다. 일반 단일 출력은 기존
+`build/.single-app-platform`을 사용한다. 같은 출력 위치의 플랫폼이 바뀌면 기존
+번들을 삭제하지 않고 구성을 중단한다. 심볼릭 링크 표식도 거부한다. 이전 버전이
+만든 Builder 번들에 독립 표식이 없다면 플랫폼 출처를 추정하지 않으며, 해당 번들을
+보존하고 `build/` 아래 새 빌드 트리를 사용해야 한다.
+
+2026-12-16 현재 Society 전체 증분 빌드와 준비·정리를 포함한 관련 CTest 7건이
+통과했다. 실제 현재 `build/`의 세 보조 도구 캐시는 상위와 같은 빈 SDK 선택 및
+`arm64` 아키텍처를 보였다. 별도의 CMake fixture는 공백이 든 SDK 경로, 다중
+아키텍처, 재구성·설정 해제와 독립 빌드의 기존 번들 보존을 확인했다. 이는 새
+Xcode SDK 지정으로 세 도구를 다시 제품 빌드하거나 다중 아키텍처 앱을 실행한
+결과가 아니었다. [시험 기록](../build/native-platform-isolation-verified-20261216.log)을
+보존한다.
+
+이후 새 독립 iiSDKBuilder 트리의 macOS ARM64 제품 빌드가 성공했다. 세 보조
+도구의 캐시와 컴파일러 헤더 검색 경로가 상위 제품과 같은 Xcode SDK를 가리키고,
+기존 플랫폼 표식은 보존됐음을 확인했다. Society·Daemon·Uninstaller의 ad-hoc
+서명 검증과 Society·Daemon에 포함된 최신 Helper 코드의 바이트 대조도 통과했다.
+이는 개발 빌드의 정적 검증이며 앱 실행, 다중 아키텍처 실행, 공증, 설치 또는
+배포 결과가 아니다. [빌더 보고서](../build/iiSDKBuilder/society-sync-platform-20261216/report.json)와
+[설정·서명 대조](../build/society-sync-platform-integration-evidence-20261216.json)를 보존한다.
+
 ## 2026-11-29 macOS 로컬 설치
 
 Society 소스 `18127641a03fe2b8a5486928b0cdfdb70921426f`를 작업 공간의
@@ -244,6 +277,165 @@ macOS arm64 iiSDKBuilder 배포 빌드와 전체 앱 빌드가 성공했고 앱 
 
 Storage와 리본 후속 변경을 포함한 macOS arm64 앱의 iiSDKBuilder 배포 빌드와 `build/` 전체 빌드가 성공했다. 0.1.5에서 앱 관리·설치·제거·증분 갱신 관련 CTest는 준비와 정리를 포함해 13건 모두 통과했다. 앞 절의 전체 CTest 199건 결과는 버전 번호를 0.1.5로 올리기 전 같은 후속 소스에 대한 결과이며 이번에 전체 시험을 재실행했다는 뜻은 아니다. 서명된 운영 릴리스와 실제 자체 업데이트 결과는 [Apps 창 계약](AppsMainWindow.md)에 기록한다.
 
+## 2026-12-15 iOS 스토어 아카이브
+
+사용자의 결정에 따라 iOS·iPadOS 스토어 앱은 [업데이트 정책](UpdatePolicy.md)에 명시한 대로 Apple App Store가 갱신한다. `SOCIETY_IOS_STORE_ARCHIVE`는 기본적으로 꺼져 있으며 iOS 스토어 아카이브에서만 주 앱의 Xcode `SKIP_INSTALL`을 끄고 설치 경로를 지정한다. 내장 확장은 독립 아카이브 제품으로 설치하지 않는다. 별도 CMake 계약 검사는 실제 생성된 Xcode 대상 설정과 기본 구성을 비교한다.
+
+iOS 0.1.11 후보는 실제 iPad Test 8에서 입력과 로그인이 가능했던 iiGUI와 계정 프레젠테이션 패키지를 사용한다. iiGUI, iiGUIPainter, lunasvg, plutovg의 패키지 경로를 같은 prefix로 지정하여 이전 캐시가 입력 그리기 수정을 되돌리지 않게 한다. iiSDKBuilder의 기기용 제품 빌드, 개발 빌드의 네이티브 진입점·Qt·SQLite 심볼 검사와 서명 검증이 통과했다. Xcode 아카이브와 App Store 배포용 IPA 내보내기도 성공했다. 아카이브 실행 파일의 심볼이 제거되어 기존 `_main` 심볼 검사는 아카이브 자체에 적용하지 못했으며, 아카이브와 IPA의 실행 코드가 일치한다. 당시 SQLite 검사는 심볼이 하나도 보이지 않는 경우에도 성공했으므로 그 성공만으로 배포 실행 파일이나 모든 프레임워크에 SQLite 구현이 하나라고 결론 내릴 수 없다. 아래 후속 정적 대조가 이 검사 범위를 명확히 한다.
+
+추가 정적 대조에서 아카이브 링크가 `main.o`의 `_main`을 진입점으로 지정하고, 이 객체가 네이티브 `runSocietyAppsMain`으로 분기하는 것을 확인했다. 심볼이 제거된 아카이브의 `LC_MAIN` 분기 대상은 네이티브 객체의 처음 36바이트와 일치하며 이 36바이트는 아카이브 실행 파일에서 한 번만 나타난다. 이어지는 128바이트 중 재배치 항목을 제외한 100바이트도 일치했다. IPA와 아카이브의 실행 코드·진입 오프셋·iiGUI 장면 설정도 일치한다. 이 확인은 보존된 링크 로그와 중간 객체에 의존하는 정적 증거이며, 배포용 IPA를 실제 기기에서 실행한 결과는 아니다. [정적 대조 결과](../build/ios-store-native-entry-static-evidence-20261215.json)에 아카이브·IPA·링크 입력의 SHA-256을 함께 기록하므로 입력이 달라지면 다시 확인해야 한다.
+
+IPA의 주 앱과 두 확장은 원래 번들 식별자, 버전 0.1.11, 같은 서명 팀과 유효한 배포 프로비저닝을 사용하며 중첩 서명이 유효하다. 주 앱과 파일 제공자에는 원래 App Group이 있다. App Store Connect 업로드 시 현재 Xcode 계정에서 `com.iisacc.society`의 앱 레코드를 찾을 수 없다는 응답을 받아 업로드가 실패했다. 따라서 스토어 심사, 게시, 원래 iPad 앱의 갱신과 데이터 보존은 아직 검증하지 않았다. [아카이브 로그](../build/ios-store-archive-automatic-signing-20261215.log), [내보내기 로그](../build/ios-store-export-0.1.11-20261215.log), [업로드 실패 로그](../build/ios-store-upload-0.1.11-20261215.log)를 보존한다.
+
+보존된 0.1.11 IPA는 이후 원격 목록 페이지의 계정·호스트·커서 결합 수정 전에
+만들어졌다. 아카이브 로그는 당시 `RemoteContainerAccess.cpp` 컴파일을 기록한다.
+최신 수정의 스토어 배포에는 새 iOS 빌드와 아카이브가 필요하며, 앱 레코드 조회와
+아래 개인정보 선언·링크 검토도 해결되지 않았다.
+
+### 2026-12-16 스토어 후보의 정적 정합성 확인
+
+보존된 IPA의 SHA-256은 `da519ebec299e64ec66c7fdda0529226502b4c2d14d7e09052de4f9011209f25`이다. 주 앱, 확장과 프레임워크의 24개 번들을 확인했으며 IPA 안에서 `PrivacyInfo.xcprivacy`는 발견되지 않았다. 그중 주 앱과 파일 제공자 확장을 포함한 11개 번들의 실행 파일에는 파일 메타데이터, 디스크 공간, 시스템 부팅 시각 또는 사용자 기본 설정에 관한 Apple의 사용 사유 선언 대상 API에 해당하는 가져오기 심볼이 보였다. [번들별 정적 검사 결과](../build/ios-store-011-privacy-static-audit-20261216.json)는 호출 여부나 승인된 사용 사유를 증명하지 않으며 동적 호출과 정적으로 해결된 호출을 놓칠 수 있다.
+
+[Apple의 사용 사유 API 지침](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)은 해당 API를 사용하는 실행 파일과 동적 라이브러리의 번들에 실제 사용에 맞는 개인정보 매니페스트를 요구한다. 번들별 호출 경로와 데이터 흐름을 확인하여 적합한 사유를 정한 뒤 선언하고 스토어 검증을 다시 해야 한다. SQLite 3.49.1을 포함한 프레임워크 네 개에서 `statfs` 계열 가져오기 심볼도 확인됐으며 이 SQLite 소스에도 해당 계열의 호출 코드가 있다. 파일 시스템 식별과 잠금 선택만을 위한 호출은 공간 부족에 대한 동작을 뜻하지 않는다. [Apple 개발자 포럼의 DTS 답변](https://developer.apple.com/forums/thread/861564)은 이 용도에 맞는 기존 디스크 공간 사유가 없다고 설명하므로, 실제 용도를 조사하기 전에 다른 사유를 추정하여 선언하지 않는다. 아카이브 링크 로그와 실행 파일 문자열에는 정적 OpenSSL 링크의 흔적이 있고 OpenSSL은 [Apple의 서드파티 SDK 목록](https://developer.apple.com/support/third-party-SDK-requirements/)에 있으므로 패키징 형태와 해당 버전의 개인정보 매니페스트·서명 의무도 따로 확인해야 한다. 이 정적 발견은 App Store Connect의 실제 심사 결과가 아니다.
+
+SQLite 재확인에서 아카이브 주 실행 파일은 `_sqlite3Malloc` 정의가 보이지 않지만 UUID가 일치하는 dSYM에는 정의 하나가 보인다. `iiFileProviderCatalog`, `iiFileProviderNative`, `iiFileProviderObjects`, `iiSocietyContainerFileTree` 프레임워크에는 각각 비공개 정의 하나가 보인다. [심볼·해시 대조 결과](../build/ios-store-011-sqlite-static-audit-20261216.json)는 각 바이너리에서 관찰한 심볼만 기록하며, 여러 구현의 런타임 충돌이나 실제 크래시를 입증하지 않는다. 빌드 후 검사는 이제 주 실행 파일에서 해당 정의가 보이지 않을 때 미확인으로 실패하고, 하나가 보일 때도 그 관찰 범위만 보고한다. Society의 macOS 전체 증분 빌드와 iOS 빌드·스토어 아카이브 계약 시험은 통과했다. 수정된 검사로 새 iOS 아카이브를 빌드하지는 않았다. 프레임워크 전체의 링크 일관성과 심볼이 다른 구현의 존재 여부는 별도 검토가 필요하다.
+
+아카이브 링크 로그에 기재된 Qt iOS `libqsqlite.a`와 iiFileProvider의 SQLite 정적
+라이브러리는 각각 비공개 `_sqlite3Malloc` 정의를 포함한다. Qt 드라이버의 별도
+객체는 `sqlite3_open_v2`도 참조한다. [링크 입력 정적 대조](../build/ios-store-011-sqlite-link-input-audit-20261216.json)는 라이브러리의 해시와 심볼을 보존하지만, 이 사실만으로 각 객체가 최종 실행 파일에 추출되거나 실행됐다고 입증하지는 않는다. 따라서 파일 공급자 설정만 시스템 SQLite로 바꾸어도 Qt에 포함된 구현이 사라진다고 가정하지 않는다. 스토어용 해결책은 드라이버와 각 프레임워크의 링크 경계 및 실제 호출을 함께 확인해야 한다.
+
+후속 정적 대조에서 보존된 iOS FileTree의 `InventoryIndex.o`는 파일 제공자
+프레임워크의 `openDatabase`를 가져오고, FileTree는 별도 비공개 SQLite의
+처리 함수를 보유한 것으로 확인됐다. 다른 SQLite 구현에서 만든 연결 포인터가
+파일 목록 처리에 전달될 수 있는 경계를 제거하여, 인벤토리 연결의 생성·사용·
+종료가 FileTree에 연결된 SQLite를 사용하도록 수정했다. 수정 전후의 iOS 객체와
+프레임워크 심볼 대조 및 macOS 격리 회귀는 [파일 로딩 계약](../../../SDK/iiSocietyContainer/docs/FileLoading.md)을 따른다.
+이는 기존 크래시의 원인을 확정하거나 모든 프레임워크의 SQLite 경계를 검증한
+결과가 아니다. 보존된 0.1.11 IPA에는 수정이 없고 새 iOS 앱 아카이브·기기 실행·
+스토어 검증은 남아 있다.
+
+### 2026-12-16 최신 SDK의 iOS 개발 빌드
+
+수정된 iOS iiSocietyContainer와 최신 iiSocietyHelper를 명시한 arm64 Society
+개발 번들을 별도의 `build/` 하위 iiSDKBuilder 트리에서 빌드했다. 첫 시도에서는
+정적 사진 브리지의 Qt 플러그인 자동 탐색이 없는 `FFmpeg::avformat` 대상을
+참조하는 CMake 오류를 기록했다. 빌더는 해당 브리지 단계를 성공으로 표시했으므로
+앱 구성 단계에서 이 시도를 의도적으로 중단하고 오류 로그를 보존했다. 다음
+빌드에서는 그 정적 브리지에만 플러그인 자동 탐색 제외를 지정하고 앱의 플러그인
+설정은 유지했다. [첫 시도 보고서](../build/iiSDKBuilder/ios-sync-integrated-20261216/report.json)와
+[당시 개발 빌드 보고서](../build/iiSDKBuilder/ios-sync-integrated-clean-20261216/report.json)를 구분한다.
+당시 개발 빌드의 각 구성 로그에는 `CMake Error:`가 없고 Society 대상 빌드가 완료됐다.
+이 플래그는 당시 격리 빌드 설정에만 적용했고 일회성 매니페스트는 정리했다.
+이후 독립적인 iOS 정적 사진 브리지에 한하여 플러그인 자동 탐색의 기본 범위를
+소스에 반영했다. 실제 iOS SDK의 독립 브리지 빌드는 호출자 플래그 없이 통과했고,
+이전 Society 빌드에 링크된 브리지 객체와 새 객체는 바이트 단위로 일치했다.
+상위 앱의 설정과 명시적 재정의는 보존한다. 이는 브리지의 빌드 정합성 확인이며
+수정 이후 전체 Society 스토어 아카이브를 다시 만든 결과는 아니다.
+[사진 브리지 대조 결과](../../../SDK/iiPhotoLibrary/build/qt-bridge-plugin-scope-evidence-20261216.json)를 보존한다.
+이후 새 사진 모듈, 수정된 컨테이너와 최신 Helper를 함께 선택해 Society iOS
+개발 번들을 다시 빌드했다. 사진 브리지에는 호출자 플러그인 제외 플래그를
+전달하지 않았고 모든 구성 로그에 `CMake Error:`가 없었다. 실제 앱 링크에는
+새 사진 모듈·브리지와 Helper가 포함됐으며, FileTree 코드도 선택한 SDK와
+일치했다. 네이티브 진입점과 Qt·주 실행 파일 SQLite의 정적 검사도 통과했다.
+[후속 제품 빌드](../build/iiSDKBuilder/ios-bridge-defaults-20261216/report.json)와
+[정적 대조](../build/ios-bridge-defaults-static-evidence-20261216.json)를 보존한다.
+스토어 아카이브 설정과 iOS 빌드 계약의 CTest는 준비·정리를 포함해 4건
+통과했으며 시험용 자원 디렉터리는 정리됐다. [계약 시험 기록](../build/ios-sync-integrated-contract-tests-20261216.log)을 보존한다.
+
+앞선 개발 번들의 FileTree `__TEXT,__text`는 선택한 수정 SDK와 해시가 같으며 파일 제공자의
+SQLite 연결 생성 함수를 가져오지 않는다. 최신 Helper 정적 라이브러리는 주 실행
+파일의 링크 입력에 있고 `RemoteFiles::browse()` 정의도 보인다. 링크 입력의 객체는
+같은 Helper 빌드에서 생성된 객체와 해시가 일치한다. 선택한 계정 화면 리소스도
+현재 원본과 해시가 같다. 네이티브 진입점, 프레임워크의 중복 Qt Core와 주 실행
+파일의 SQLite 할당자에 관한 빌드 후 정적 검사도 다시 통과했다. SQLite 검사는
+다른 프레임워크의 독립 구현까지 하나라고 보장하지 않는다. 경로와 해시는
+[정적 대조 결과](../build/ios-sync-integrated-static-evidence-20261216.json)에 있다.
+
+위에서 비교한 두 번들은 식별자 `com.iisacc.society`, 버전 0.1.8의 서명되지 않은 개발 빌드이다.
+두 번들 안에서 `PrivacyInfo.xcprivacy`는 발견되지 않았다. 새로운 스토어용
+아카이브·IPA 작성, 업로드, 설치 및 실제 기기 실행은 하지 않았다. 위의 개인정보
+선언과 App Store Connect 앱 레코드 문제는 여전히 별도 해결 대상이며, 보존된 기존
+0.1.11 아카이브 실행 파일의 해시는 바뀌지 않았다.
+
+그 후 직접 쓰기의 수신 상태 수정을 포함한 iOS 개발 번들을 같은 식별자와
+버전 0.1.8로 다시 빌드했다. 호출자가 사진 브리지의 플러그인 제외 옵션을
+전달하지 않았으며 모든 구성 로그에 `CMake Error:`가 없었다. 주 실행 파일은
+지정한 Helper·사진 라이브러리·브리지를 링크했고 FileTree 코드 영역은 선택한
+SDK와 같았다. 네이티브 진입점, 내장 프레임워크의 중복 Qt Core와 주 실행 파일의
+SQLite 할당자에 대한 정적 검사도 통과했다. SQLite 검사는 다른 프레임워크까지
+포함하지 않는다. 이후 Windows 전용 게시 경로를 변경하고 다시 빌드한 iOS Helper의
+48개 객체는 이 제품 링크 입력의 객체와 모두 같지만 아카이브 전체 해시는 달랐다.
+[제품 빌드](../build/iiSDKBuilder/write-receipt-product-ios-20261216/report.json),
+[정적 확인](../build/write-receipt-product-ios-evidence-20261216.json)과
+[객체 대조](../build/direct-publication-verification-20261216.json)를 보존한다.
+
+이 개발 번들은 서명되지 않았고 `PrivacyInfo.xcprivacy`는 발견되지 않았다.
+새 스토어 아카이브·IPA 작성, 업로드, 설치와 실기기 실행은 하지 않았다.
+이전 아카이브와 개발 번들은 보존했고 App Store Connect 앱 레코드 및 개인정보
+선언의 확인 상태를 이 빌드로 해결된 것으로 취급하지 않는다.
+
+후속 개발 번들의 주 앱·확장·프레임워크 24개를 이전 IPA와 같은 가져오기
+심볼 분류로 대조했다. 11개 번들에 후보 심볼이 있었고 번들별 후보 집합은
+이전 감사와 같았다. 개발 번들에서 개인정보 매니페스트는 발견되지 않았다.
+이 관찰은 실제 호출·데이터 흐름·허용된 사용 사유나 App Store 심사 결과를
+증명하지 않으며 동적 호출과 정적으로 해결된 호출은 놓칠 수 있다. 서로 다른
+시점의 이전 IPA와 서명되지 않은 개발 빌드를 비교한 결과이다.
+[개발 번들 정적 감사](../build/ios-development-privacy-imports-20261216.json)를 보존한다.
+
+당시 네트워크 소스의 macOS 0.1.11 iiSDKBuilder 제품 빌드는 Society·Daemon·Uninstaller를 모두 생성했다. 세 구성요소의 Apple 공증이 승인되었고 전체 배포 디렉터리 이미지와 공개 ZIP을 서로 대조했다. 0.1.10을 기준으로 만든 `iibundle1` 증분을 별도 디렉터리에 복원해 대상 이미지 해시와 세 구성요소의 서명·공증을 확인했다. 운영 카탈로그 반영과 실제 설치본 적용은 별도 단계이다.
+
+이후 최신 페이지 출처 수정과 Helper를 포함한 macOS 0.1.12 로컬 후보도 별도
+빌드·서명·공증하고 0.1.10 기준의 직접 증분 복원을 확인했다. 이 후보는 아직
+릴리스 저장소에 업로드하거나 설치·실행하지 않았고 운영 카탈로그에도 반영하지
+않았다. 제품 이미지와 증분의
+정확한 해시 및 남은 확인은 [자체 호스팅 기록](SelfHosting.md#2026-12-16-macos-0112-로컬-후보)에 있다.
+
+
+### 2026-12-16 계정 수명 수정 이후 iOS 개발 빌드
+
+계정 수명 수정 이후의 Helper와 기기별 다중 클라이언트 중계를 반영한
+WebServer를 지정하여 Society iOS 개발 번들을 별도의 `build/`에서 다시 빌드했다.
+첫 시도는 컴파일과 링크가 성공했으나 컴파일 전용 설정에 패키징 중지 옵션이
+빠져 두 정적 브리지에서 Builder의 패키징 정책 검사에 실패했다. 기존 iOS
+빌드처럼 패키징을 요청하지 않는 설정을 명시한 뒤 재빌드가 성공했으며, 두
+번의 컴파일 계획은 같다. 정적 연결을 전역 허용하지 않았고 계정·사진 브리지의
+정적 연결은 보고서에 남는다. [최초 실패 보고서](../build/account-lifetime-product-ios-static-policy-initial-report-20261216.json),
+[컴파일 전용 입력](../resources/iiSDKBuilder/account-lifetime-product-ios-compile-only-20261216.json),
+[완료 보고서](../build/iiSDKBuilder/account-lifetime-product-ios-20261216/report.json)를
+구분해 보존한다.
+
+번들은 iOS arm64, 버전·빌드 0.1.8이며 지정한 Helper와 WebServer 아카이브가
+링크 명령의 입력에 있다. 번들 FileTree의 `__TEXT,__text`는 선택한 SDK와 같다.
+네이티브 진입점, 내장 프레임워크의 중복 Qt Core, 주 실행 파일의 SQLite 할당자,
+`@rpath` 프레임워크 의존성에 관한 정적 검사 네 가지가 통과했다. SQLite 검사는
+다른 프레임워크의 구현을 보장하지 않는다. 주 실행 파일에 표시되는 심볼에서
+독립 `iiSocietyHelper::Client`는 관찰되지 않았고 제품의
+`NetworkDriveController` 심볼은 관찰되었다. 아카이브가 링크 입력에 있다고
+그 모든 객체가 포함되거나 실행되었다고 단정하지 않는다.
+[검사와 빌드 입력 대조](../build/account-lifetime-product-ios-evidence-20261216.json)를
+보존한다.
+
+이 번들은 서명과 프로비저닝 프로파일이 없고 `PrivacyInfo.xcprivacy`도 발견되지
+않았다. 개인정보 선언의 필요 여부와 내용은 별도로 확인해야 한다. 이번 빌드에서
+스토어 아카이브·IPA 작성, 업로드, 기기 설치 또는 실행은 하지 않았다. 기존
+Test 8의 실기기 시험 결과를 이 최신 번들의 동작 검증으로 취급하지 않는다.
+
+
+### 2026-12-16 제품 계정 수명 수정 이후 iOS 개발 빌드
+
+공유 계정의 중계 탐색 소유권과 계정 소멸·교체 시 정리 순서 수정을 반영하여
+Society iOS arm64 개발 번들을 별도의 iiSDKBuilder 트리에서 다시 빌드했다.
+선택한 Helper와 웹서버가 링크 입력에 있고, 소유자별 탐색 API의 정의가 주 실행
+파일의 심볼에 보인다. FileTree 코드 영역은 선택한 SDK와 같으며 네이티브
+진입점, 내장 프레임워크의 Qt Core, 주 실행 파일의 SQLite 할당자와 프레임워크
+의존성에 관한 정적 검사 네 가지가 통과했다. SQLite 검사는 다른 프레임워크의
+구현까지 하나라고 보장하지 않는다. [빌드·정적 증거](../build/relay-owner-product-ios-evidence-20261216.json)를 보존한다.
+
+번들의 버전·빌드는 0.1.8이고 서명 및 프로비저닝 프로파일이 없다.
+`PrivacyInfo.xcprivacy`는 발견되지 않았다. 이 산출물로 스토어 아카이브·IPA를
+작성하거나 업로드·설치·실기기 실행하지 않았고, 개인정보 선언과 App Store
+Connect 앱 레코드는 별도 확인이 필요하다.
+
 ---
 수정: Codex (OpenAI Codex) · 2026-12-09 17:27 KST · 업데이트 지원 주 앱 빌드와 로컬 교체 기록
 수정: Codex (OpenAI Codex) · 2026-12-09 19:01 KST · GUI 입력 및 업데이트 표시 수정의 검증과 주 앱 교체 기록
@@ -259,6 +451,10 @@ Storage와 리본 후속 변경을 포함한 macOS arm64 앱의 iiSDKBuilder 배
 수정: Codex (OpenAI Codex) · 2026-12-10 21:06 KST · Society 0.1.2 전체 빌드·회귀 및 건너뛴 검증 범위 기록
 
 수정: Codex (OpenAI Codex) · 2026-12-11 12:02 KST · Society 0.1.5 전체 빌드와 앱 관리 관련 회귀의 범위를 기록한다.
+
+수정: Codex (GPT-6) · 2026-12-15 23:10 KST · iOS 스토어 아카이브와 배포 서명 및 업로드 한계를 기록
+수정: Codex (GPT-6) · 2026-12-15 23:42 KST · 심볼이 제거된 iOS 아카이브의 진입 분기 정적 대조를 기록
+수정: Codex (GPT-6) · 2026-12-16 01:13 KST · 스토어 후보의 개인정보 매니페스트와 SQLite 심볼 검사 범위를 정정
 
 ## 작성·변경 기록
 
@@ -277,3 +473,352 @@ Storage와 리본 후속 변경을 포함한 macOS arm64 앱의 iiSDKBuilder 배
 - 변경: Codex | 2026-12-11T16:42:00+09:00 | Society와 보조 뷰의 iiGUI 최소 버전과 로컬 패키지 선택 기준을 명시한다.
 수정: Codex (OpenAI Codex) · 2026-12-11 17:51 KST · iiGUI 포커스 계약 수정의 빌드 결과와 회귀 기록을 연결한다.
 - 변경: Codex | 2026-12-11T17:51:32+09:00 | iiGUI 포커스 계약 수정의 빌드 결과와 회귀 기록을 연결한다.
+- 변경: Codex | 2026-12-15T23:10:00+09:00 | iOS 스토어 빌드 설정, 배포 IPA 검증과 앱 레코드 조회 실패를 기록한다.
+- 변경: Codex | 2026-12-15T23:42:00+09:00 | 아카이브 진입 분기와 링크 객체·IPA 실행 코드의 정적 일치 범위를 기록한다.
+- 변경: Codex | 2026-12-16T01:13:07+09:00 | iOS 스토어 후보의 개인정보 선언 미확인과 SQLite 심볼 검사의 한계를 기록한다.
+수정: Codex (GPT-6) · 2026-12-16 01:45 KST · iOS SQLite 링크 입력의 별도 구현과 추론 한계를 기록한다.
+- 변경: Codex | 2026-12-16T01:45:46+09:00 | Qt와 iiFileProvider SQLite 정적 라이브러리의 심볼·해시 대조를 추가한다.
+수정: Codex (GPT-6) · 2026-12-16 02:11 KST · Apple 보조 도구의 상위 플랫폼 전달과 독립 빌드 출력 보존 계약을 기록한다.
+- 변경: Codex | 2026-12-16T02:11:11+09:00 | SDK 설정 전달, 플랫폼 표식 격리 및 빌드·회귀 범위를 명시한다.
+수정: Codex (GPT-6) · 2026-12-16 02:12 KST · 최종 회귀와 목록 구분자 검사의 범위를 정리한다.
+- 변경: Codex | 2026-12-16T02:12:31+09:00 | 기존 무표식 번들 보존까지 검증한 시험 기록으로 갱신한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 02:31 KST · 실제 격리 제품 빌드의 SDK 전달과 정적 검증 범위를 기록한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T02:31:10+09:00 | Xcode SDK 제품 빌드와 보조 도구·서명·Helper 대조 결과를 기록한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 03:24 KST · 최신 macOS 로컬 후보와 이전 iOS IPA의 소스 시점을 구분한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T03:24:01+09:00 | 공증된 0.1.12 후보와 iOS 스토어 재빌드 필요성을 기록한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 05:51 KST · iOS 인벤토리 SQLite 연결 경계 수정과 보존된 아카이브의 차이 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T05:51:02+09:00 | 프레임워크 간 SQLite 연결 소유권과 실제 크래시·스토어 검증의 차이를 명시한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 06:18 KST · 최신 iOS 개발 번들의 의존성, 정적 검사와 스토어 미완료 범위 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T06:18:00+09:00 | iOS 개발 빌드의 브리지 설정 오류, SDK 링크 대조와 배포 제한을 기록한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 06:20 KST · iOS 빌드 및 아카이브 계약 시험 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T06:20:05+09:00 | 격리된 iOS 빌드·스토어 아카이브 계약 시험 결과를 추가한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 06:21 KST · 일회성 브리지 빌드 설정과 지속 설정의 차이 명시
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T06:21:14+09:00 | 사진 브리지의 빌드별 플래그와 스토어 설정의 미검증 범위를 구분한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 06:36 KST · iOS 사진 브리지의 지속 설정과 별도 검증 범위 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T06:36:00+09:00 | 사진 브리지 기본 설정의 소스 반영과 iOS 객체 대조 및 남은 스토어 빌드를 구분한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 06:52 KST · 최신 사진 모듈을 포함한 Society iOS 개발 빌드 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T06:52:00+09:00 | 우회 플래그 없는 사진 브리지와 최신 SDK들의 제품 링크·정적 검사 결과를 추가한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 07:46 KST · 후속 iOS 개발 빌드의 객체 대조와 스토어 미완료 범위 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T07:46:14+09:00 | 후속 iOS 개발 빌드의 객체 대조와 스토어 미완료 범위 기록.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 07:55 KST · 후속 iOS 개발 번들의 개인정보 후보 심볼 대조 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T07:55:48+09:00 | 개발 번들과 이전 IPA의 후보 심볼 및 미검증 범위를 구분한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 11:16 KST · 최신 iOS 개발 빌드와 정적 검증 범위 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T11:16:27+09:00 | iOS 컴파일 전용 결과, 제품 경로와 스토어 미완료 범위를 구분한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 12:27 KST · 공유 계정 탐색과 플랫폼 검증 범위 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T12:27:09+09:00 | 계정 수명과 각 플랫폼의 빌드·회귀 및 미배포 범위를 기록한다.
+
+
+## 2026-12-16 0.12.1 후보의 계정 수명 빌드
+
+이 절은 당시 0.12.1 후보의 기록이며, 현재 결과는 아래 Helper 0.13 빌드 기록을 따른다.
+
+계정 전환과 로그아웃 경합을 수정한 동일 소스 및 선택한 Helper·웹서버로 iiSDKBuilder 빌드를 수행했다. macOS arm64의 Society, Daemon, Uninstaller 개발 번들은 서명 검증을 통과했고 서명은 임시 개발용이다. Society와 Daemon에 포함된 Helper 실행 코드 영역은 선택한 Helper와 일치했다. 빌드 후의 계정 수명 시험은 선택한 Helper와 웹서버 라이브러리를 실제로 불러와 통과했다. [macOS 증거](../build/nearby-lifecycle-product-macos-evidence-20261216.json)는 바이너리와 시험 로그를 기록한다.
+
+iOS arm64 기기용 개발 번들은 네 가지 정적 진입점·런타임 검사를 통과했다. 해당 번들은 서명되지 않았고 프로비저닝 파일 및 `PrivacyInfo.xcprivacy`가 관찰되지 않았다. App Store 제출용 아카이브, 스토어 심사와 실제 설치는 확인하지 않았다. [iOS 증거](../build/nearby-lifecycle-product-ios-evidence-20261216.json)는 최초 플랫폼 판독을 `vtool` 결과로 교정한 내역도 보존한다.
+
+Windows x64 Society·Daemon·Uninstaller는 교차 컴파일되었으며 앞의 두 실행 파일이 선택된 Helper와 웹서버 DLL을 가져오도록 연결되었다. 패키징을 요청하지 않은 빌드 출력에는 실행에 필요한 DLL이 없고 컴파일 경고가 88건 관찰되었다. 실제 Windows 실행이나 패키지 검증은 하지 않았다. [Windows 증거](../build/nearby-lifecycle-product-windows-evidence-20261216.json)에 경로와 해시를 기록한다.
+
+해당 0.12.1 후보는 공개 클래스 내부 배치가 이전과 달랐지만 공유 라이브러리 설치 이름이 같았다. 당시에는 제품과 Helper를 같은 빌드로 묶어야 했고 공유 SDK의 독립 배포 전 ABI 분리가 필요했다. 이 문제의 후속 조치는 아래 0.13 기록에 있다. 위 세 플랫폼 결과는 개발·교차 빌드이며 설치된 앱의 갱신, 실행 중인 호스트의 교체 또는 운영 서비스 배포를 뜻하지 않는다.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 13:27 KST · 계정 수명 수정의 플랫폼별 빌드 증거와 미배포 범위 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T13:27:40+09:00 | 계정 수명 수정의 플랫폼별 빌드 증거와 미배포 범위 기록.
+
+
+## 2026-12-16 Helper 0.13 플랫폼 빌드
+
+새 Helper ABI를 명시적으로 선택해 iiSDKBuilder로 제품을 다시 빌드했다. macOS arm64 Society·Daemon·Uninstaller 개발 번들은 서명 검증을 통과했으며 서명은 임시 개발용이다. Society와 Daemon은 번들 내부의 `libiiSocietyHelper.0.13.dylib`을 참조하고 실행 코드 영역은 선택한 SDK와 일치한다. 세 앱의 버전 및 빌드 번호는 모두 0.1.8로 유지되었다. 빌드 후 7개 CTest 항목이 통과했고 선택한 Helper·웹서버 로딩도 확인했다. [macOS 증거](../build/abi-013-product-macos-evidence-20261216.json)를 보존한다.
+
+iOS arm64 기기용 개발 번들은 선택한 0.13 정적 Helper를 연결하고 진입점·Qt·SQLite·프레임워크 관련 네 가지 정적 검사를 통과했다. 번들은 서명되지 않았고 프로비저닝 파일과 `PrivacyInfo.xcprivacy`는 관찰되지 않았다. 스토어 제출용 아카이브나 실제 기기 갱신은 수행하지 않았다. [iOS 증거](../build/abi-013-product-ios-evidence-20261216.json)를 보존한다.
+
+Windows x64 Society·Daemon·Uninstaller 교차 빌드는 성공했다. Society와 Daemon은 `libiiSocietyHelper-0.13.dll`과 웹서버 DLL을 가져오고 이전 `libiiSocietyHelper.dll`은 가져오지 않는다. 패키징하지 않은 출력에는 실행 DLL이 없으며 컴파일 경고 88건이 남았다. Windows 실행과 배포는 검증하지 않았다. [Windows 증거](../build/abi-013-product-windows-evidence-20261216.json)를 보존한다.
+
+이전 0.12와 새 0.13 Core 파일은 격리 설치 경로에서 별도 이름으로 공존했다. 이는 파일과 로더 이름의 정적 검사이며 동일 프로세스 혼합 실행이나 실제 SDK 설치의 증거가 아니다. 기존 호스트·중계와 설치 앱은 교체하지 않았다.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 14:03 KST · Helper 0.13 제품 빌드와 ABI 분리 증거 기록
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T14:03:56+09:00 | Helper 0.13 제품 빌드와 ABI 분리 증거 기록.
+
+## 2026-12-16 발견 수명 수정의 최종 플랫폼 빌드
+
+발견 인증 만료와 초대 재진입을 수정한 Helper를 지정해 세 플랫폼의 제품을
+iiSDKBuilder로 다시 빌드했다. macOS arm64의 Society·Daemon·Uninstaller는
+버전과 빌드가 모두 0.1.8인 개발 번들이고 세 번들의 서명 검증은 통과했다.
+서명은 임시 서명이다. Society와 Daemon에 포함된 Helper의 실행 코드 영역은
+선택한 최종 Helper와 일치하며, 관련 제품 CTest 7개도 통과했다.
+[macOS 증거](../build/nearby-final-product-macos-evidence-20261216.json)를 보존한다.
+
+iOS arm64 개발 번들은 최종 Helper 정적 아카이브를 링크하고 네이티브 진입점,
+내장 Qt Core, 주 실행 파일의 SQLite 할당자와 프레임워크 의존성에 대한 정적
+검사 네 가지가 통과했다. 주 실행 파일에는 발견 수신·만료·취소·초대 심볼이
+관찰되었다. 이 번들은 버전·빌드 0.1.8이며 서명·프로비저닝 프로파일과
+`PrivacyInfo.xcprivacy`가 없다. SQLite 검사는 다른 프레임워크의 구현 전체를
+보장하지 않는다. 스토어 아카이브·업로드·실기기 실행은 하지 않았다.
+[iOS 증거](../build/nearby-final-product-ios-evidence-20261216.json)를 보존한다.
+
+Windows x64의 Society·Daemon·Uninstaller 교차 빌드는 성공했다. Society와
+Daemon의 PE 가져오기는 `libiiSocietyHelper-0.13.dll`과 웹서버 DLL을 지정한다.
+개발 출력 폴더에는 실행에 필요한 DLL이 복사되지 않았고 경고 88건이 관찰되었다.
+선택한 최종 Helper DLL은 별도 SDK 빌드에 존재하지만 이 결과는 Windows에서의
+DLL 로딩·앱 실행·기기 통신을 증명하지 않는다.
+[Windows 증거](../build/nearby-final-product-windows-evidence-20261216.json)를 보존한다.
+
+모든 결과는 개발 또는 교차 빌드이다. 실행 중인 호스트와 운영 중계, 설치된 앱을
+교체하지 않았고 iOS·iPadOS의 실제 갱신은 App Store 경로로 남는다.
+
+## 2026-12-16 동기화 재시작 경계의 제품 빌드
+
+알림을 받는 도중 동기화를 중단하고 재시작해도 이전 세대의 요청이 새 세대에
+섞이지 않도록 수정한 Helper로 제품을 다시 빌드했다. macOS arm64 개발용
+Society와 Daemon에 포함된 Helper의 실행 코드가 선택한 Helper와 일치했고,
+합성 계정과 로컬 시험을 사용하는 관련 제품 CTest 7개가 통과했다. 이 7개에는
+시험 저장소 준비와 정리 항목이 포함된다. 네 시험 프로세스가 선택한 Helper를
+불러온 것도 확인했다. [macOS 증거](../build/synchronizer-reentrant-product-macos-evidence-20261216.json)를
+보존한다.
+
+iOS arm64 개발 번들은 수정된 Helper 아카이브 경로를 링크했고 실행 파일의
+해시가 이전 개발 빌드와 달라졌다. 네이티브 진입점, 내장 Qt Core, 주 실행
+파일의 SQLite 할당자와 프레임워크 의존성에 관한 정적 검사 네 가지가 통과했다.
+이 번들은 서명되지 않았으며 `PrivacyInfo.xcprivacy`는 발견되지 않았다.
+첫 검사 호출은 번들 대신 실행 파일을 요구하는 인수에 번들을 전달하여 실패했고,
+올바른 인수로 다시 실행한 결과를 기록했다. [iOS 증거](../build/synchronizer-reentrant-product-ios-evidence-20261216.json)는
+실행이나 스토어 심사 결과가 아니다.
+
+Windows x64의 Society·Daemon·Uninstaller 교차 빌드도 통과했다. Society와
+Daemon은 Helper 0.13과 웹서버 DLL을 가져오지만 개발 출력 폴더에는 DLL이
+없다. [Windows 증거](../build/synchronizer-reentrant-product-windows-evidence-20261216.json)는
+패키지·DLL 로딩·실기기 실행을 입증하지 않는다. 이전에 확인된 개인정보 선언,
+App Store Connect 앱 레코드와 실제 스토어 갱신은 별도로 남아 있다.
+
+이전 증거가 가리키던 일부 `build/` 경로는 이번 증분 빌드에서 갱신되었다.
+이전 증거의 해시는 당시 산출물의 기록이며 현재 같은 경로의 파일과 일치한다고
+가정하지 않는다. 실행 중인 호스트와 운영 중계, 설치 앱은 교체하지 않았다.
+
+## 2026-12-16 독립 Client 수명 수정의 제품 대조
+
+독립 iiSocietyHelper `Client`의 시작·중단 알림 재진입을 수정한 뒤 iOS arm64
+Society 개발 번들을 별도 경로에 다시 빌드했다. 빌드는 성공했고 네이티브
+진입점, 내장 Qt Core, 주 실행 파일의 SQLite 할당자와 프레임워크 의존성에 대한
+정적 검사 네 가지가 통과했다. 링크 로그는 새 Helper 아카이브 경로를 기록한다.
+그러나 주 실행 파일에서 독립 `Client`의 정의 심볼은 관찰되지 않았으므로 그
+아카이브에 있는 모든 객체, 특히 해당 수정이 앱에 포함되었다고 단정하지 않는다.
+Society의 `NetworkDriveController`와 독립 `Client`의 경로는 별도이다.
+
+개발 번들은 버전·빌드 0.1.8이고 서명·프로비저닝 프로파일과
+`PrivacyInfo.xcprivacy`가 없다. 스토어 아카이브·업로드·설치나 실기기 실행은
+하지 않았다. [iOS 빌드 증거](../build/client-start-reentrancy-product-ios-evidence-20261216.json)를
+보존한다.
+
+macOS에서 기존 제품 시험 실행 파일에 새 Helper를 지정한 합성 계정·루프백
+실행은 세 데스크톱 복제와 클라이언트 중계 탐색의 세 사례가 통과했다. 동적
+로더 로그에서 새 Helper 경로와 시험용 저장소 정리를 확인했다. 앞선 CTest
+네 항목은 통과했지만 CTest의 환경 설정이 이전 Helper를 선택했으므로 새 Helper
+검증으로 집계하지 않는다. [제품 회귀 증거](../build/client-start-reentrancy-product-macos-evidence-20261216.json)를
+보존한다. 이는 제품 앱 실행, 운영 중계 적용이나 실제 기기 통신의 증거가 아니다.
+
+이번 제품 iOS 빌드와 세 플랫폼 Helper 빌드는 새로운 `build/` 경로에 두어
+이전 산출물을 덮어쓰지 않았다. 실행 중인 호스트와 설치 앱은 교체하지 않았고,
+iOS·iPadOS 실제 갱신은 App Store 경로로 남는다.
+
+## 2026-12-16 컨테이너 전환 수정과 빌드 보고서 격리
+
+제품 컨테이너 선택과 준비 상태의 알림 순서를 수정한 뒤 macOS 제품 전체를
+iiSDKBuilder로 빌드했다. 같은 소스의 iOS arm64 개발 번들과 Windows x64 제품도
+별도 빌드에서 컴파일·링크했다. Windows 구성은 런타임 리소스 배치와 패키징을
+하지 않는 컴파일 전용 구성이며 실행 결과가 아니다. macOS의 선택된 계정·복제
+회귀는 준비와 정리를 포함해 CTest 10개 항목이 통과했다. 테스트 실행기는 지정한
+새 Helper와 FileProvider 라이브러리를 실제로 불러왔다.
+
+iOS 개발 실행 파일에서 제품 `NetworkDriveController::setContainerPath()` 정의가
+관찰되고 네이티브 진입점, 임베디드 Qt Core 중복, 주 실행 파일의 SQLite 할당자와
+프레임워크 의존성에 대한 정적 검사 네 가지가 통과했다. SQLite 검사는 다른
+프레임워크의 구현 전체를 보증하지 않는다. `bindClientReplication()` 정의는 이
+iOS 실행 파일에서 관찰되지 않았으며 해당 호출은 제품의 Android 분기에 있다.
+Android 제품 빌드와 기기 실행은 이번에 확인하지 않았다.
+번들은 미서명이고 개인정보 매니페스트가 발견되지 않았다. 스토어 아카이브·업로드,
+기기 설치와 실행은 하지 않았다. 이전 App Store Connect 앱 레코드 및 개인정보
+선언 검토도 이 빌드만으로 해결되지 않는다.
+
+macOS Society와 Daemon의 빌드 중 임시 런타임 보고서는 이제 각각 해당
+`CMAKE_CURRENT_BINARY_DIR`에 생성하고 성공한 후 정리한다. 이전에는 서로 다른
+빌드가 소스 트리의 같은 보고서 경로를 덮어쓰거나 지울 수 있었다. 분리된 경로와
+정리 계약을 검사했으며, 앱 번들의 배포·설치 방식은 바꾸지 않았다.
+[빌드와 검증 증거](../build/container-readiness-evidence-20261216.json)를 보존한다.
+
+
+## 2026-12-16 최신 웹서버를 포함한 로컬 증분 후보
+
+iiSDKBuilder로 가칭 0.1.13 macOS 제품 디렉터리를 별도 빌드했다. Society,
+Daemon, Uninstaller의 버전·식별자와 직접 업데이트 관련 플래그를 확인했고
+세 구성 요소의 임시 서명 무결성 검사가 통과했다. Society와 Daemon에 포함된
+iiWebServer, iiSocietyHelper, iiSocietyContainerFileTree의 Mach-O
+`__TEXT,__text` 섹션은 이번에 지정한 SDK 라이브러리의 해당 섹션과 일치했다.
+이는 라이브러리 전체나 런타임 동작의 동일성을 증명하는 검사는 아니다.
+빌더는 별도의 미서명 설치 패키지도 생성했으나 실행하거나 업데이트에 사용하지
+않았다. 빌더 보고서의 실행과 배포 항목은 모두 요청되지 않은 상태이다.
+
+보존된 0.1.10 제품 이미지와 로컬 후보 이미지로 증분 파일을 만들고, 보존된
+0.1.10 디렉터리 사본에서 별도 임시 경로에 복원했다. 복원 결과를 다시 만든
+이미지의 SHA-256은 로컬 후보 이미지와 일치했고 세 구성 요소의 임시 서명도
+재검사했다. 목표 이미지는 511,185,214바이트, 증분 파일은 61,868,947바이트이다.
+준비 도구가 플랫폼 신뢰를 검증했다고 보고하지 않았으며 임시 복원 폴더는
+정리했다. 이 시험은 Society가 실제 설치본에 증분을 적용한 결과가 아니다.
+[로컬 후보와 복원 증거](../build/current-webserver-candidate-013-local-only-20261216/evidence.json),
+[빌더 보고서](../build/iiSDKBuilder/current-webserver-candidate-013-20261216/report.json)를
+보존한다.
+
+이 후보는 임시 서명되었고 Developer ID 서명·공증·게시·설치를 하지 않아
+배포할 수 없다. 정식 서명 후에는 목표 이미지와 증분을 새로 만들어 검증해야
+한다. 0.1.13의 원격 버전 사용 가능 여부도 확인하지 않았다. 현재 설치된 세 앱의
+버전 표시는 0.1.10이지만 실제 설치 디렉터리가 위 보존 기준본과 바이트 단위로
+같은지는 잠금 하에 확인하지 않았다. iOS·iPadOS 갱신은 App Store 경로이다.
+
+
+## 2026-12-16 연결 수명 보강 이후 빌드 범위
+
+위 0.1.13 로컬 증분 후보를 만든 뒤 계정·컨테이너 전환과 LAN·중계의 연결
+수명 보호를 추가했다. 따라서 위 후보와 증분은 후속 수정을 포함하지 않으며
+그대로 최신 배포 후보로 사용할 수 없다. 후속 macOS Society·Daemon·Uninstaller
+격리 빌드와 서명하지 않은 iOS arm64 제품 빌드, Windows 컴파일 전용 제품
+교차 빌드가 성공했다. 세 빌더의 실행·배포·패키지 생성은 요청하지 않았다.
+macOS Society와 Daemon에 포함된 iiWebServer 코드 섹션은 선택한 최신 모듈과
+각각 일치했다. [macOS 코드 대조](../build/transport-selection-webserver-code-evidence-20261216.json),
+[macOS 빌더 보고서](../build/iiSDKBuilder/transport-selection-tests-macos-20261216/report.json),
+[iOS 빌더 보고서](../build/iiSDKBuilder/transport-selection-product-ios-20261216/report.json),
+[Windows 빌더 보고서](../build/iiSDKBuilder/transport-selection-product-windows-20261216/report.json)를
+보존한다.
+
+이 빌드는 제품 설치, Society의 직접 증분 적용, Developer ID 공증, App Store
+서명·제출 또는 실제 기기 시험을 뜻하지 않는다. 스토어 제출 전 SQLite·TLS·그래픽
+라이브러리의 개인정보 선언 근거 검토도 계속 필요하다.
+
+
+## 2026-12-16 최신 iOS 개발 번들의 SQLite·TLS 정적 출처
+
+컨테이너 전환 수정 뒤 만든 서명되지 않은 iOS 0.1.8 개발 번들을 다시 읽어
+주 실행 파일과 iiFileProvider Native·Catalog·Objects,
+iiSocietyContainer FileTree 네 프레임워크의 함수별 기계어를 대조했다. 다섯
+바이너리 모두 `unixOpen`의 `fstatfs`, `autolockIoFinderImpl`과
+`proxyTransformUnixFile`의 `statfs` 호출 지점이 보였다. 저장소의 SQLite
+3.49.1 소스에서는 이 함수들이 파일시스템 유형·마운트 상태와 잠금 방식을
+다룬다. 네 프레임워크의 코드 섹션은 각각 현재 빌드가 선택한 SDK 스테이징의
+코드 섹션과 일치했다. 함수 이름과 호출 지점의 정적 대조는 실제 호출 여부나
+모든 데이터 이용 목적을 입증하지 않는다.
+
+앱의 CMake 캐시에는 iPhoneOS의 시스템 SQLite 경로가 있지만 실제 앱 링크
+명령에는 iiFileProvider의 정적 SQLite 아카이브와 Qt 정적 SQLite 드라이버도
+기록되어 있다. 따라서 캐시 경로만으로 시스템 SQLite만 사용한다고 판단할 수
+없다. 최초 호출 지점 증거에 함께 기록한 아카이브는 오래된 foundation
+스테이징의 것이었다. 그 증거의 바이너리 분해 대상은 실제 개발 번들이었으며,
+[정정된 출처 대조](../build/ios-current-sqlite-privacy-provenance-corrected-20261216.json)는
+현재 빌드가 지정한 다른 아카이브와 두 해시를 구분한다.
+
+같은 개발 번들의 링크 입력에는 OpenSSL `libssl.a`와 `libcrypto.a`가 있고
+주 실행 파일에는 OpenSSL 함수 정의와 3.6.5 버전 문자열이 있다. 번들 안에서
+`PrivacyInfo.xcprivacy`는 발견되지 않았다. [정적 링크 증거](../build/ios-current-openssl-link-static-20261216.json)를
+보존한다. OpenSSL은 [Apple의 서드파티 SDK 목록](https://developer.apple.com/support/third-party-SDK-requirements/)에
+있으므로 이번 갱신의 도입 여부와 패키징·서명 조건을 따로 확인해야 한다.
+[Apple의 사용 사유 API 지침](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)은
+해당 API를 실제 사용하는 각 실행 파일·동적 라이브러리 번들의 선언을 요구한다.
+이 개발 빌드의 정적 발견은 각 호출의 허용 사유나 App Store Connect의 검증
+결과가 아니므로, 맞지 않는 사유를 임의로 선언하지 않았다. 새 스토어 아카이브,
+업로드, 기기 설치와 실행도 하지 않았다.
+
+
+같은 개발 번들의 `iiGUI.framework`를 함수 경계별로 분해하면
+`mach_absolute_time`으로 향하는 직접 호출 네 곳이 `mvkGetTimestamp`,
+`mvkGetRuntimeNanoseconds`, `mvkGetElapsedNanoseconds`,
+`mvkGetElapsedMilliseconds`에 있다. 선택한 iiGUI SDK의 코드 섹션은 앱에
+포함된 것과 같고, 그 SDK가 지정한 MoltenVK 정적 라이브러리에도 같은 이름의
+함수 정의가 있다. [MoltenVK 1.4.2 원문](https://github.com/KhronosGroup/MoltenVK/blob/v1.4.2/Common/MVKOSExtensions.mm)은
+이 함수들의 시간값과 경과 시간 계산을 설명한다. [정적 대조](../build/ios-current-iigui-boottime-static-20261216.json)는
+해당 원문이 로컬 아카이브의 정확한 빌드 출처라는 뜻이 아니며, 실제 호출·
+전송 데이터나 개인정보 사용 사유의 적합성을 증명하지 않는다.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 15:18 KST · 발견 수명 수정 후 최종 플랫폼별 제품 빌드와 한계 기록
+수정: Codex (GPT-6) · 2026-12-16 15:51 KST · 동기화 재시작 경계의 제품 빌드와 검증 범위 기록
+수정: Codex (GPT-6) · 2026-12-16 16:50 KST · 독립 Client 수명 수정 후 제품 링크와 회귀 범위 기록
+수정: Codex (GPT-6) · 2026-12-16 18:12 KST · 컨테이너 전환 최종 빌드와 임시 보고서 격리 기록
+수정: Codex (GPT-6) · 2026-12-16 19:19 KST · 최신 웹서버 후보와 로컬 증분 복원 결과 기록
+수정: Codex (GPT-6) · 2026-12-16 19:32 KST · 최신 iOS 개발 번들의 SQLite 호출 위치와 OpenSSL 링크 출처 기록
+수정: Codex (GPT-6) · 2026-12-16 19:36 KST · iOS 그래픽 라이브러리 시간 API 호출 위치 기록
+
+수정: Codex (GPT-6) · 2026-12-16 21:26 KST · 연결 수명 후속 빌드와 기존 증분 후보의 범위 구분
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T15:18:35+09:00 | 최종 Helper 연결, 정적·회귀 검사 및 배포·실기기 미검증 범위 기록.
+- 변경: Codex | 2026-12-16T15:51:46+09:00 | 동기화 재시작 경계의 세 플랫폼 개발 빌드와 검증·배포 한계 기록.
+- 변경: Codex | 2026-12-16T16:50:51+09:00 | iOS 정적 링크와 macOS 합성 계정 회귀의 실제 Helper 선택 및 배포 한계 기록.
+- 변경: Codex | 2026-12-16T18:12:03+09:00 | 최종 플랫폼 빌드와 컨테이너 전환 회귀, 빌드별 임시 보고서 경로를 기록한다.
+- 변경: Codex | 2026-12-16T19:19:52+09:00 | 임시 서명 제품 후보, 기준 사본의 증분 복원 및 정식 배포 미완료 범위를 기록한다.
+- 변경: Codex | 2026-12-16T19:32:56+09:00 | 개발 번들의 프레임워크별 정적 호출과 의존성 경로 정정, 스토어 검증 한계를 기록한다.
+- 변경: Codex | 2026-12-16T19:36:11+09:00 | iiGUI와 선택된 MoltenVK의 정적 시간 API 호출 위치 및 출처 한계를 기록한다.
+- 변경: Codex | 2026-12-16T21:26:37+09:00 | 연결 수명 후속 빌드와 기존 증분 후보의 범위 구분.

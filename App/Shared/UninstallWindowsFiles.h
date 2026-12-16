@@ -25,6 +25,9 @@ struct IdentityResult final {
 /// access to untrusted principals. System and built-in administrators remain
 /// valid operating-system owners of access rights.
 [[nodiscard]] bool isPrivateOwnedHandle(void *handle);
+/// Give a real, caller-owned directory a protected DACL for the user, SYSTEM
+/// and Administrators only. Reparse points and other owners are rejected.
+[[nodiscard]] bool protectPrivateDirectory(const std::filesystem::path &);
 [[nodiscard]] DirectoryResult prepareDirectory(const std::filesystem::path &);
 [[nodiscard]] ReadResult readPrivateFile(const std::filesystem::path &, std::size_t limit);
 [[nodiscard]] bool replacePrivateFile(const std::filesystem::path &, const std::string &, std::string &error);

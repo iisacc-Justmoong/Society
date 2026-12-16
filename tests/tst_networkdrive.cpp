@@ -11,6 +11,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QLockFile>
 #include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -26,6 +27,210 @@ using namespace iiWebServer;
 class NetworkDriveTests : public QObject {
     Q_OBJECT
 private slots:
+    // A direct view observer can choose another container while the older
+    // selection is clearing its remote listing. The latest request owns the
+    // selection even though the first call has not returned yet.
+    void newerContainerSelectionWinsDuringRemoteReset() {
+        QTemporaryDir root(QString(SOCIETY_TEST_DIRECTORY) + "/container-selection-XXXXXX");
+        QVERIFY(root.isValid());
+        const auto initial = root.filePath("initial.societycontainer");
+        const auto older = root.filePath("older.societycontainer");
+        const auto latest = root.filePath("latest.societycontainer");
+        NetworkDriveController network(nullptr, QHostAddress::LocalHost);
+        network.setRuntimeEnabled(false);
+        network.setContainerPath(initial);
+        bool requested = false;
+        QObject observer;
+        connect(&network, &NetworkDriveController::entriesChanged, &observer, [&] {
+            if (requested) return;
+            requested = true;
+            network.setContainerPath(latest);
+        });
+        network.setContainerPath(older);
+        QVERIFY(requested);
+        QCOMPARE(network.containerPath(), latest);
+    }
+
+    // Choosing the still-current path is also a newer request: it cancels a
+    // pending switch even when the public property has not changed yet.
+    void choosingCurrentContainerCancelsAnInProgressSwitch() {
+        QTemporaryDir root(QString(SOCIETY_TEST_DIRECTORY) + "/container-selection-cancel-XXXXXX");
+        QVERIFY(root.isValid());
+        const auto initial = root.filePath("initial.societycontainer");
+        const auto older = root.filePath("older.societycontainer");
+        NetworkDriveController network(nullptr, QHostAddress::LocalHost);
+        network.setRuntimeEnabled(false);
+        network.setContainerPath(initial);
+        bool requested = false;
+        QObject observer;
+        connect(&network, &NetworkDriveController::entriesChanged, &observer, [&] {
+            if (requested) return;
+            requested = true;
+            network.setContainerPath(initial);
+        });
+        network.setContainerPath(older);
+        QVERIFY(requested);
+        QCOMPARE(network.containerPath(), initial);
+    }
+
+    // Reaffirming the pending destination must not recursively restart the
+    // same reset, even if a direct observer repeats that request every time.
+    void repeatingPendingContainerDoesNotRestartSelection() {
+        QTemporaryDir root(QString(SOCIETY_TEST_DIRECTORY) + "/container-repeat-XXXXXX");
+        QVERIFY(root.isValid());
+        const auto initial = root.filePath("initial.societycontainer");
+        const auto selected = root.filePath("selected.societycontainer");
+        NetworkDriveController network(nullptr, QHostAddress::LocalHost);
+        network.setRuntimeEnabled(false);
+        network.setContainerPath(initial);
+        int resets = 0;
+        QObject observer;
+        connect(&network, &NetworkDriveController::entriesChanged, &observer, [&] {
+            if (++resets < 5) network.setContainerPath(selected);
+        });
+        network.setContainerPath(selected);
+        QCOMPARE(network.containerPath(), selected);
+        QCOMPARE(resets, 1);
+    }
+
+    // A view may echo a just-published value back to its property setter.
+    // This no-op must not suppress the remaining synchronization notification.
+    void reaffirmingPublishedContainerKeepsFinalNotification() {
+        QTemporaryDir root(QString(SOCIETY_TEST_DIRECTORY) + "/container-reaffirm-XXXXXX");
+        QVERIFY(root.isValid());
+        const auto selected = root.filePath("selected.societycontainer");
+        NetworkDriveController network(nullptr, QHostAddress::LocalHost);
+        network.setRuntimeEnabled(false);
+        QSignalSpy synchronized(&network, &NetworkDriveController::synchronizationChanged);
+        bool reaffirmed = false;
+        QObject observer;
+        connect(&network, &NetworkDriveController::configurationChanged, &observer, [&] {
+            if (reaffirmed || network.containerPath() != selected) return;
+            reaffirmed = true;
+            synchronized.clear();
+            network.setContainerPath(selected);
+        });
+        network.setContainerPath(selected);
+        QVERIFY(reaffirmed);
+        QVERIFY(!synchronized.isEmpty());
+        QCOMPARE(network.containerPath(), selected);
+    }
+
+    // A client binding cannot report success or attach its account if a view
+    // chose a different local package before the requested selection finished.
+    void clientBindingRejectsSupersededContainer() {
+        QTemporaryDir root(QString(SOCIETY_TEST_DIRECTORY) + "/client-binding-container-XXXXXX");
+        QVERIFY(root.isValid());
+        const auto initial = root.filePath("initial.societycontainer");
+        const auto requested = root.filePath("requested.societycontainer");
+        const auto latest = root.filePath("latest.societycontainer");
+        AccountController account(QUrl("http://127.0.0.1:1"));
+        MobileNetworkDevice network(nullptr, QHostAddress::LocalHost);
+        network.setRuntimeEnabled(false);
+        network.setContainerPath(initial);
+        bool switched = false;
+        QObject observer;
+        connect(&network, &NetworkDriveController::entriesChanged, &observer, [&] {
+            if (switched) return;
+            switched = true;
+            network.setContainerPath(latest);
+        });
+        QVERIFY(!bindClientReplication(network, account, requested));
+        QVERIFY(switched);
+        QCOMPARE(network.containerPath(), latest);
+        QCOMPARE(network.accountSession(), nullptr);
+    }
+
+    // Likewise, a direct account observer can select a different account
+    // while the requested account is being attached. Preserve that decision.
+    void clientBindingRejectsReplacedAccount() {
+        QTemporaryDir root(QString(SOCIETY_TEST_DIRECTORY) + "/client-binding-account-XXXXXX");
+        QVERIFY(root.isValid());
+        AccountController requested(QUrl("http://127.0.0.1:1"));
+        AccountController replacement(QUrl("http://127.0.0.1:1"));
+        MobileNetworkDevice network(nullptr, QHostAddress::LocalHost);
+        network.setRuntimeEnabled(false);
+        bool replaced = false;
+        QObject observer;
+        connect(&network, &NetworkDriveController::authChanged, &observer, [&] {
+            if (replaced) return;
+            replaced = true;
+            network.setAccountSession(&replacement);
+        });
+        QVERIFY(!bindClientReplication(network, requested, root.filePath("selected.societycontainer")));
+        QVERIFY(replaced);
+        QCOMPARE(network.accountSession(), &replacement);
+    }
+
+    // Cancellation after the client has closed its replica must reopen the
+    // still-selected package. Both peers and credentials are test-owned.
+    void cancelledContainerSwitchRestoresMobileReplication() {
+        const auto previous = qgetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+        qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", "1");
+        const auto restore = qScopeGuard([&] {
+            if (previous.isNull()) qunsetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+            else qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", previous);
+        });
+        QTemporaryDir root(QString(SOCIETY_TEST_DIRECTORY) + "/container-recovery-host-XXXXXX.societycontainer");
+        QTemporaryDir local(QString(SOCIETY_TEST_DIRECTORY) + "/container-recovery-client-XXXXXX.societycontainer");
+        QVERIFY(root.isValid() && local.isValid());
+        QVERIFY(iiSocietyContainer::SocietyDrive::create(root.path()));
+        QVERIFY(iiSocietyContainer::SocietyDrive::create(local.path()));
+        QVERIFY(QDir(local.path()).mkpath(".society-sync"));
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start(root.path(), true));
+        identity.hostAccount->setAutomaticPairingEnabled(true);
+        identity.clientAccount->setAutomaticPairingEnabled(true);
+        FakeDiscoveryService hostDiscovery, mobileDiscovery;
+        NetworkDriveController host(&hostDiscovery, QHostAddress::LocalHost);
+        MobileNetworkDevice mobile(&mobileDiscovery, QHostAddress::LocalHost);
+        host.setDesktopAccountReplicaEnabled(true);
+        host.setContainerPath(root.path()); host.setAccountSession(identity.hostAccount.get());
+        mobile.setContainerPath(local.path()); mobile.setAccountSession(identity.clientAccount.get());
+        QTimer announce;
+        connect(&announce, &QTimer::timeout, this, [&] {
+            hostDiscovery.announceTo(mobileDiscovery); mobileDiscovery.announceTo(hostDiscovery);
+        });
+        announce.start(100);
+        QSignalSpy completed(&mobile, &NetworkDriveController::containerSynchronized);
+        QTRY_VERIFY_WITH_TIMEOUT(mobile.localPeer()->connected() && host.hosting(), 30000);
+        QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(), 90000);
+        const auto leasePath = local.filePath(".society-sync/client-session.lock");
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(leasePath), 10000);
+        QLockFile contender(leasePath); contender.setStaleLockTime(0);
+        QVERIFY(!contender.tryLock(0));
+
+        bool armed = false, resetStarted = false, cancelled = false;
+        bool sawNewPath = false, staleReadiness = false;
+        QObject observers;
+        connect(&mobile, &NetworkDriveController::entriesChanged, &observers, [&] {
+            if (armed) resetStarted = true;
+        });
+        connect(&mobile, &NetworkDriveController::synchronizationChanged, &observers, [&] {
+            if (!armed || !resetStarted || cancelled) return;
+            cancelled = true;
+            mobile.setContainerPath(local.path());
+        });
+        armed = true;
+        mobile.setContainerPath(local.path() + QStringLiteral(".other"));
+        armed = false;
+        QVERIFY(cancelled);
+        QCOMPARE(mobile.containerPath(), local.path());
+        completed.clear(); mobile.synchronizeNow();
+        QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(), 60000);
+        QTRY_VERIFY_WITH_TIMEOUT(mobile.hostConnectionReady(), 30000);
+        const auto other = local.path() + QStringLiteral(".other");
+        connect(&mobile, &NetworkDriveController::synchronizationChanged, &observers, [&] {
+            if (mobile.containerPath() != other) return;
+            sawNewPath = true;
+            staleReadiness = staleReadiness || mobile.containerReady();
+        });
+        mobile.setContainerPath(other);
+        QVERIFY(sawNewPath);
+        QVERIFY2(!staleReadiness, "The new path exposed the previous container's ready state");
+        QVERIFY(!mobile.containerReady());
+        announce.stop(); mobile.setRuntimeEnabled(false); host.setRuntimeEnabled(false);
+    }
+
     void managedRelayCredentialsStayOnTheAccountOrigin() {
         AuthenticatedNetworkFixture identity; QVERIFY(identity.start());
         auto safe = identity.authority.url(); safe.setScheme("ws"); safe.setPath("/Account/SocietyRelay");
@@ -54,6 +259,43 @@ private slots:
             QVERIFY(NetworkDriveController::managedRelayUrl(account, path).isEmpty());
         QVERIFY(NetworkDriveController::managedRelayUrl(QUrl("http://account.example.invalid"), "/Account/SocietyRelay").isEmpty());
     }
+    // A signed LAN advertisement is only a connection opportunity, not
+    // proof that the host can be reached. A stalled attempt must fall back.
+    void verifiedLanAdvertisementFallsBackToRelayIfConnectionDoesNotComplete() {
+        const auto previous = qgetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+        qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", "1");
+        const auto restore = qScopeGuard([&] {
+            if (previous.isNull()) qunsetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+            else qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", previous);
+        });
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start({}, true));
+        QTemporaryDir local(QString(SOCIETY_TEST_DIRECTORY) + "/lan-relay-fallback-XXXXXX.societycontainer");
+        QVERIFY(local.isValid()); QVERIFY(iiSocietyContainer::SocietyDrive::create(local.path()));
+        FakeDiscoveryService hostDiscovery, clientDiscovery;
+        NetworkDriveController host(&hostDiscovery, QHostAddress::LocalHost);
+        MobileNetworkDevice client(&clientDiscovery, QHostAddress::LocalHost);
+        host.setContainerPath(identity.container.path()); host.setAccountSession(identity.hostAccount.get());
+        client.setContainerPath(local.path()); client.setAccountSession(identity.clientAccount.get());
+        auto *delay = client.findChild<QTimer *>(QStringLiteral("NetworkDriveController.relayDiscoveryDelay"));
+        QVERIFY(delay); delay->start(60000);
+        QTRY_VERIFY(host.discovery()->authenticated() && client.discovery()->authenticated());
+        hostDiscovery.announceTo(clientDiscovery);
+        const auto primarySeen = [&] {
+            for (const auto &value : client.nearbyDevices()) {
+                const auto device = value.toMap();
+                if (device.value("id").toString() == QString(64, 'a') && device.value("verified").toBool()) return true;
+            }
+            return false;
+        };
+        QTRY_VERIFY(primarySeen()); QVERIFY(!client.localPeer()->connected());
+        const auto before = identity.authority.sessionRequests().size();
+        identity.authority.relayPath = "/Account/SocietyRelay";
+        QTest::qWait(150); QCOMPARE(identity.authority.sessionRequests().size(), before);
+        QVERIFY(delay->isActive()); delay->start(1); // Exercise the actual fallback deadline without waiting.
+        QTRY_COMPARE_WITH_TIMEOUT(identity.clientAccount->pairingCredentials().value("relayEndpoint").toString(),
+                                  identity.authority.relayPath, 10000);
+        client.setRuntimeEnabled(false); host.setRuntimeEnabled(false);
+    }
     void verifiedAccountRefreshesAnOlderCachedProofForRelayDiscovery() {
         AuthenticatedNetworkFixture identity; QVERIFY(identity.start({}, true));
         QVERIFY(!identity.hostAccount->pairingCredentials().contains("relayEndpoint"));
@@ -67,6 +309,374 @@ private slots:
         identity.hostAccount->requestPairingCredentials(); QTest::qWait(100);
         QCOMPARE(identity.authority.sessionRequests().size(), before + 1);
         host.setRuntimeEnabled(false);
+    }
+    // Two product runtimes may borrow one account. Stopping either runtime
+    // must release only its own discovery interest, including when the other
+    // consumer uses the older account-level switch.
+    void managedRelayDiscoverySurvivesAnotherControllerStopping() {
+        AuthenticatedNetworkFixture identity;
+        identity.authority.relayPath = "/Account/SocietyRelay";
+        QVERIFY(identity.start({}, true));
+        QCOMPARE(identity.hostAccount->pairingCredentials().value("relayEndpoint").toString(),
+                 identity.authority.relayPath);
+        auto *timer = identity.hostAccount->findChild<QTimer *>(QStringLiteral("AccountSession.managedRelayDiscovery"));
+        QVERIFY(timer); QVERIFY(!timer->isActive());
+        FakeDiscoveryService firstDiscovery, secondDiscovery, inactiveDiscovery;
+        auto first = std::make_unique<NetworkDriveController>(&firstDiscovery, QHostAddress::LocalHost);
+        auto second = std::make_unique<NetworkDriveController>(&secondDiscovery, QHostAddress::LocalHost);
+        first->setDesktopAccountReplicaEnabled(true);
+        second->setDesktopAccountReplicaEnabled(true);
+        first->setAccountSession(identity.hostAccount.get());
+        second->setAccountSession(identity.hostAccount.get());
+        QTRY_VERIFY_WITH_TIMEOUT(timer->isActive(), 10000);
+
+        first->setRuntimeEnabled(false);
+        QVERIFY(timer->isActive());
+        first->setRuntimeEnabled(true);
+        QVERIFY(timer->isActive());
+        first.reset();
+        QVERIFY(timer->isActive());
+        auto inactive = std::make_unique<NetworkDriveController>(&inactiveDiscovery, QHostAddress::LocalHost);
+        inactive->setDesktopAccountReplicaEnabled(true);
+        inactive->setRuntimeEnabled(false);
+        inactive->setAccountSession(identity.hostAccount.get());
+        inactive.reset();
+        QVERIFY(timer->isActive());
+
+        identity.hostAccount->setManagedRelayDiscoveryEnabled(true);
+        second->setAccountSession(nullptr);
+        QVERIFY(timer->isActive());
+        identity.hostAccount->setManagedRelayDiscoveryEnabled(false);
+        QVERIFY(!timer->isActive());
+    }
+    // A mobile replica may outlive the borrowed account; losing that account
+    // must eventually release its on-disk lease for another local consumer.
+    void destroyedAccountReleasesMobileReplicationLease() {
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start({}, true));
+        QTemporaryDir local(QString(SOCIETY_TEST_DIRECTORY) + "/retired-account-XXXXXX.societycontainer");
+        QVERIFY(local.isValid()); QVERIFY(iiSocietyContainer::SocietyDrive::create(local.path()));
+        QVERIFY(QDir(local.path()).mkpath(".society-sync"));
+        QFile localEdit(local.filePath("Files/pending.txt"));
+        QVERIFY(localEdit.open(QIODevice::WriteOnly)); QCOMPARE(localEdit.write("local edit"), qint64(10));
+        localEdit.close();
+        FakeDiscoveryService discovery;
+        MobileNetworkDevice mobile(&discovery, QHostAddress::LocalHost);
+        mobile.setContainerPath(local.path());
+        mobile.setAccountSession(identity.clientAccount.get());
+        const auto leasePath = local.filePath(".society-sync/client-session.lock");
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(leasePath), 10000);
+        QLockFile contender(leasePath); contender.setStaleLockTime(0);
+        QVERIFY(!contender.tryLock(0));
+        mobile.pauseAutomaticPairing(false);
+        QTest::qWait(150);
+        identity.clientAccount.reset();
+        QVERIFY(!mobile.signedIn());
+        bool acquired = false;
+        QTRY_VERIFY_WITH_TIMEOUT(acquired || (acquired = contender.tryLock(0)), 3000);
+        contender.unlock();
+        QVERIFY(localEdit.open(QIODevice::ReadOnly)); QCOMPARE(localEdit.readAll(), QByteArray("local edit"));
+    }
+    // A transport observer can attach a replacement account synchronously.
+    // Cleanup for the retiring account must not release the new owner's lease.
+    void replacementAccountDuringTransportStopRetainsItsLease() {
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start({}, true));
+        QTemporaryDir local(QString(SOCIETY_TEST_DIRECTORY) + "/replacement-account-XXXXXX.societycontainer");
+        QVERIFY(local.isValid()); QVERIFY(iiSocietyContainer::SocietyDrive::create(local.path()));
+        QVERIFY(QDir(local.path()).mkpath(".society-sync"));
+        FakeDiscoveryService discovery;
+        MobileNetworkDevice mobile(&discovery, QHostAddress::LocalHost);
+        mobile.setContainerPath(local.path());
+        mobile.setAccountSession(identity.clientAccount.get());
+        const auto leasePath = local.filePath(".society-sync/client-session.lock");
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(leasePath), 10000);
+        QLockFile contender(leasePath); contender.setStaleLockTime(0);
+        QVERIFY(!contender.tryLock(0));
+        mobile.pauseAutomaticPairing(false); QTest::qWait(150);
+        bool replacing = false, replaced = false;
+        connect(&mobile, &NetworkDriveController::transportStopped, &mobile, [&] {
+            if (replacing || mobile.accountSession()) return;
+            replacing = true;
+            mobile.setAccountSession(identity.hostAccount.get());
+            replaced = mobile.accountSession() == identity.hostAccount.get() && mobile.signedIn();
+        });
+        identity.clientAccount.reset();
+        QVERIFY(replaced); QCOMPARE(mobile.accountSession(), identity.hostAccount.get());
+        QVERIFY(!contender.tryLock(0));
+        mobile.setRuntimeEnabled(false);
+        QVERIFY(contender.tryLock(0)); contender.unlock();
+    }
+    // Replacing an account can synchronously trigger another replacement via
+    // discovery teardown. Signals from the superseded account must never
+    // detach the newer account or erase its discovery session afterwards.
+    void replacementDuringDiscoveryTeardownKeepsTheLatestAccount() {
+        const auto previous = qgetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+        qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", "1");
+        const auto restore = qScopeGuard([&] {
+            if (previous.isNull()) qunsetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+            else qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", previous);
+        });
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start({}, true));
+        FakeDiscoveryService service;
+        bool replace = false, replaced = false;
+        NetworkDriveController network(&service, QHostAddress::LocalHost);
+        network.setContainerPath(identity.container.path());
+        network.setAccountSession(identity.hostAccount.get());
+        QTRY_VERIFY(network.discovery()->authenticated());
+        connect(network.discovery(), &NearbyDevices::identityEnding, &network, [&] {
+            if (!replace) return;
+            replace = false;
+            network.setAccountSession(identity.hostAccount.get());
+            replaced = network.accountSession() == identity.hostAccount.get();
+        });
+        replace = true;
+        network.setAccountSession(identity.clientAccount.get());
+        QVERIFY(replaced);
+        QCOMPARE(network.accountSession(), identity.hostAccount.get());
+        identity.clientAccount.reset();
+        QCOMPARE(network.accountSession(), identity.hostAccount.get());
+        QVERIFY(network.signedIn());
+        QVERIFY(network.discovery()->authenticated());
+        network.setRuntimeEnabled(false);
+    }
+    // A route start may synchronously notify an observer while retiring its
+    // previous transport. The newer account or package owns subsequent work.
+    void serverStartPreservesNewerAccountOrContainer_data() {
+        QTest::addColumn<bool>("replaceAccount");
+        QTest::newRow("account") << true;
+        QTest::newRow("container") << false;
+    }
+    void serverStartPreservesNewerAccountOrContainer() {
+        QFETCH(bool, replaceAccount);
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start({}, true));
+        QTemporaryDir other(QString(SOCIETY_TEST_DIRECTORY) + "/new-route-container-XXXXXX");
+        QVERIFY(other.isValid());
+        FakeDiscoveryService service;
+        NetworkDriveController network(&service, QHostAddress::LocalHost);
+        network.setRuntimeEnabled(false);
+        network.setContainerPath(identity.container.path());
+        network.setAccountSession(identity.hostAccount.get());
+        bool armed = true, replaced = false;
+        connect(&network, &NetworkDriveController::transportStopped, this, [&] {
+            if (!armed) return;
+            armed = false;
+            if (replaceAccount) network.setAccountSession(identity.clientAccount.get());
+            else network.setContainerPath(other.path());
+            replaced = true;
+        });
+        PeerOptions options; options.relayUrl = QUrl("ws://127.0.0.1:1");
+        options.credential = "fixture-only"; options.peerId = QString(64, 'a'); options.name = "Fixture";
+        options.localEnabled = false;
+        QVERIFY(!network.startSession(options));
+        QVERIFY(replaced);
+        QCOMPARE(network.accountSession(), replaceAccount ? identity.clientAccount.get() : identity.hostAccount.get());
+        QCOMPARE(network.containerPath(), replaceAccount ? identity.container.path() : other.path());
+        QVERIFY(network.activeRelayUrl() != options.relayUrl);
+    }
+    // A newer route may use the same account and container or select another
+    // one. The older stop must not close the replacement relay peer.
+    void newSessionDuringTransportStopRemainsConnected_data() {
+        QTest::addColumn<bool>("switchContainer");
+        QTest::newRow("same-container") << false;
+        QTest::newRow("new-container") << true;
+    }
+    void newSessionDuringTransportStopRemainsConnected() {
+        QFETCH(bool, switchContainer);
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start({}, true));
+        QTemporaryDir first(QString(SOCIETY_TEST_DIRECTORY) + "/route-before-XXXXXX.societycontainer");
+        QTemporaryDir second(QString(SOCIETY_TEST_DIRECTORY) + "/route-after-XXXXXX.societycontainer");
+        QVERIFY(first.isValid()); QVERIFY(second.isValid());
+        QVERIFY(iiSocietyContainer::SocietyDrive::create(first.path()));
+        QVERIFY(iiSocietyContainer::SocietyDrive::create(second.path()));
+        RelayServer relay([&](const auto &, AuthCompletion done) {
+            done({identity.principal(), QDateTime::currentDateTimeUtc().addSecs(60)});
+        });
+        QVERIFY(relay.listen(iiWebServer::Address::loopback()));
+        FakeDiscoveryService service;
+        MobileNetworkDevice network(&service, QHostAddress::LocalHost);
+        network.setContainerPath(first.path()); network.setAccountSession(identity.clientAccount.get());
+        PeerOptions replacement;
+        replacement.relayUrl = QUrl(QString("ws://127.0.0.1:%1").arg(relay.port()));
+        replacement.credential = "fixture-only"; replacement.peerId = QString(64, 'b');
+        replacement.name = "Replacement"; replacement.localEnabled = false;
+        auto old = replacement; old.peerId = QString(64, 'c'); old.name = "Retired";
+        bool armed = true, newerStarted = false;
+        connect(&network, &NetworkDriveController::transportStopped, this, [&] {
+            if (!armed) return;
+            armed = false;
+            if (switchContainer) network.setContainerPath(second.path());
+            newerStarted = network.startSession(replacement);
+        });
+        QVERIFY(!network.startSession(old)); QVERIFY(newerStarted);
+        QCOMPARE(network.containerPath(), switchContainer ? second.path() : first.path());
+        QTRY_VERIFY_WITH_TIMEOUT(network.peer()->isReady(), 10000);
+        QCOMPARE(network.peer()->accountId(), identity.principal());
+        network.setRuntimeEnabled(false);
+    }
+    // Disconnect is a newer explicit intent even when the selected identity
+    // and container stay unchanged while an older start is being retired.
+    void disconnectDuringTransportStopCancelsPendingStart() {
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start({}, true));
+        QTemporaryDir local(QString(SOCIETY_TEST_DIRECTORY) + "/route-cancel-XXXXXX.societycontainer");
+        QVERIFY(local.isValid()); QVERIFY(iiSocietyContainer::SocietyDrive::create(local.path()));
+        FakeDiscoveryService service;
+        MobileNetworkDevice network(&service, QHostAddress::LocalHost);
+        network.setContainerPath(local.path()); network.setAccountSession(identity.clientAccount.get());
+        PeerOptions old; old.relayUrl = QUrl("ws://127.0.0.1:1");
+        old.credential = "fixture-only"; old.peerId = QString(64, 'b'); old.name = "Retired"; old.localEnabled = false;
+        bool armed = true, disconnected = false;
+        connect(&network, &NetworkDriveController::transportStopped, this, [&] {
+            if (!armed) return;
+            armed = false; network.disconnectSession(); disconnected = true;
+        });
+        QVERIFY(!network.startSession(old)); QVERIFY(disconnected);
+        QVERIFY(!network.peer()->isReady()); QVERIFY(network.activeRelayUrl() != old.relayUrl);
+        network.setRuntimeEnabled(false);
+    }
+    // A managed relay and an automatic LAN host are independent routes. A
+    // direct observer may start the LAN host before the relay start returns.
+    void managedRelayStartAllowsConcurrentLocalHost() {
+        const auto previous = qgetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+        qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", "1");
+        const auto restore = qScopeGuard([&] {
+            if (previous.isNull()) qunsetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+            else qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", previous);
+        });
+        AuthenticatedNetworkFixture identity;
+        DeviceAuthenticator verify = [&](const QByteArray &cookie, DeviceAuthCompletion done) {
+            const auto device = cookie.contains("iisacc_auth_id=fixture-" + QByteArray(64, 'a')) ? QString(64, 'a') : QString();
+            done({{device.isEmpty() ? QString() : identity.principal(), QDateTime::currentDateTimeUtc().addSecs(60)}, device});
+        };
+        RelayServer relay(verify, RelayServer::DeviceBound); QVERIFY(relay.listen(iiWebServer::Address::loopback()));
+        identity.authority.relayPath = "/Account/SocietyRelay";
+        identity.authority.relayPort = relay.port(); identity.authority.distinctDeviceCookies = true;
+        QVERIFY(identity.start({}, true)); identity.hostAccount->setAutomaticPairingEnabled(true);
+        FakeDiscoveryService service;
+        NetworkDriveController host(&service, QHostAddress::LocalHost);
+        host.setDesktopAccountReplicaEnabled(true); host.setContainerPath(identity.container.path());
+        bool armed = true, localStarted = false;
+        connect(&host, &NetworkDriveController::entriesChanged, this, [&] {
+            if (!armed || host.status() != QStringLiteral("Connecting to your devices…")) return;
+            armed = false; localStarted = host.startLocalHost(true);
+        });
+        host.setAccountSession(identity.hostAccount.get());
+        QTRY_VERIFY_WITH_TIMEOUT(!armed, 10000); QVERIFY(localStarted);
+        QTRY_VERIFY_WITH_TIMEOUT(host.peer()->isReady() && host.localPeer()->hosting(), 10000);
+        host.setRuntimeEnabled(false);
+    }
+    // The old route has already selected its options when entriesChanged is
+    // emitted. A direct account replacement must prevent it starting a peer.
+    void serverStartStopsWhenAccountChangesBeforePeerStart() {
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start({}, true));
+        QTemporaryDir local(QString(SOCIETY_TEST_DIRECTORY) + "/new-route-client-XXXXXX.societycontainer");
+        QVERIFY(local.isValid()); QVERIFY(iiSocietyContainer::SocietyDrive::create(local.path()));
+        FakeDiscoveryService service;
+        MobileNetworkDevice network(&service, QHostAddress::LocalHost);
+        network.setContainerPath(local.path());
+        network.setAccountSession(identity.clientAccount.get());
+        bool armed = true, replaced = false;
+        connect(&network, &NetworkDriveController::entriesChanged, this, [&] {
+            if (!armed || network.status() != QStringLiteral("Connecting to your devices…")) return;
+            armed = false; network.setAccountSession(identity.hostAccount.get()); replaced = true;
+        });
+        PeerOptions options; options.relayUrl = QUrl("ws://127.0.0.1:1");
+        options.credential = "fixture-only"; options.peerId = QString(64, 'b'); options.name = "Fixture";
+        options.localEnabled = false;
+        QVERIFY(!network.startSession(options));
+        QVERIFY(replaced);
+        QCOMPARE(network.accountSession(), identity.hostAccount.get());
+        QVERIFY(network.activeRelayUrl() != options.relayUrl);
+        network.setRuntimeEnabled(false);
+    }
+    // Pausing automatic pairing sends a direct notification. A replacement
+    // account selected there must not inherit the old account's host start.
+    void localHostStartStopsWhenAccountChangesDuringPause() {
+        // The CTest environment disables restored-account discovery by default;
+        // this case needs the fake discovery service to authenticate first.
+        const auto previous = qgetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+        qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", "1");
+        const auto restore = qScopeGuard([&] {
+            if (previous.isNull()) qunsetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+            else qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", previous);
+        });
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start({}, true));
+        identity.hostAccount->setAutomaticPairingEnabled(true);
+        FakeDiscoveryService service;
+        NetworkDriveController network(&service, QHostAddress::LocalHost);
+        network.setContainerPath(identity.container.path());
+        network.setAccountSession(identity.hostAccount.get());
+        QTRY_VERIFY(network.discovery()->authenticated());
+        QVERIFY(network.automaticPairingEnabled());
+        QVERIFY(!network.localPeer()->hosting());
+        bool armed = true, replaced = false;
+        connect(&network, &NetworkDriveController::discoveryChanged, this, [&] {
+            if (!armed) return;
+            armed = false; network.setAccountSession(identity.clientAccount.get()); replaced = true;
+        });
+        QVERIFY(!network.startLocalHost(false));
+        QVERIFY(replaced);
+        QCOMPARE(network.accountSession(), identity.clientAccount.get());
+        QVERIFY(!network.localPeer()->hosting());
+        network.setRuntimeEnabled(false);
+    }
+    // A refresh started for the old account must not advertise its device as
+    // the host after a synchronous observer has installed another account.
+    void discoveryRefreshCannotAdvertiseTheRetiredAccountAsHost() {
+        const auto previous = qgetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+        qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", "1");
+        const auto restore = qScopeGuard([&] {
+            if (previous.isNull()) qunsetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+            else qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", previous);
+        });
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start({}, true));
+        identity.hostAccount->setAutomaticPairingEnabled(true);
+        identity.clientAccount->setAutomaticPairingEnabled(true);
+        FakeDiscoveryService service;
+        bool replace = false, replaced = false;
+        NetworkDriveController network(&service, QHostAddress::LocalHost);
+        network.setContainerPath(identity.container.path());
+        network.setAccountSession(identity.hostAccount.get());
+        QTRY_VERIFY(network.discovery()->automaticHostAvailable());
+        connect(network.discovery(), &NearbyDevices::identityEnding, &network, [&] {
+            if (!replace) return;
+            replace = false;
+            network.setAccountSession(identity.clientAccount.get());
+            replaced = network.accountSession() == identity.clientAccount.get();
+        });
+        auto device = identity.hostAccount->manager()->deviceInfo();
+        device.insert("name", "Renamed fixture host");
+        QVERIFY(identity.hostAccount->manager()->setDeviceInfo(device));
+        replace = true;
+        QVERIFY(QMetaObject::invokeMethod(identity.hostAccount.get(), "pairingCredentialsChanged", Qt::DirectConnection));
+        QVERIFY(replaced);
+        QCOMPARE(network.accountSession(), identity.clientAccount.get());
+        QCOMPARE(network.discovery()->deviceId(), QString(64, 'b'));
+        QVERIFY(network.discovery()->authenticated());
+        QVERIFY(!network.discovery()->automaticHostAvailable());
+        network.setRuntimeEnabled(false);
+    }
+    // Logout notifications for the retiring account can synchronously select
+    // another account. The new account's saved server must remain selected.
+    void replacementDuringSignOutKeepsTheNewAccountsServer() {
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start({}, true));
+        const QUrl replacementServer(QStringLiteral("ws://127.0.0.1:12345"));
+        QVERIFY(identity.clientAccount->setServerConfiguration({{"url", replacementServer.toString()}}));
+        FakeDiscoveryService service;
+        bool replace = true, replaced = false;
+        NetworkDriveController network(&service, QHostAddress::LocalHost);
+        network.setContainerPath(identity.container.path());
+        network.setAccountSession(identity.hostAccount.get());
+        connect(&network, &NetworkDriveController::transportStopped, &network, [&] {
+            if (!replace || network.signedIn()) return;
+            replace = false;
+            network.setAccountSession(identity.clientAccount.get());
+            replaced = network.accountSession() == identity.clientAccount.get();
+        });
+        QTRY_VERIFY(!identity.hostAccount->busy());
+        QVERIFY(identity.hostAccount->logout());
+        QTRY_VERIFY_WITH_TIMEOUT(replaced, 10000);
+        QCOMPARE(network.accountSession(), identity.clientAccount.get());
+        QCOMPARE(network.relayUrl(), replacementServer);
+        network.setRuntimeEnabled(false);
     }
     // A temporary account-service failure or a later relay deployment must
     // not strand a running device on an otherwise valid cached LAN proof.
@@ -752,6 +1362,36 @@ private slots:
         QVERIFY(client.status().contains("already exists"));
         QVERIFY(collision.open(QIODevice::ReadOnly)); QCOMPARE(collision.readAll(), QByteArray("host original"));
         QVERIFY(competing.open(QIODevice::ReadOnly)); QCOMPARE(competing.readAll(), QByteArray("client original"));
+
+        // The public Files root and the full-container root have the same
+        // path string but different cursor authorities. Exercise a real page
+        // boundary in each direction and require the new namespace's first page.
+        QVERIFY(QDir().mkpath(root.filePath("Files/files")));
+        QFile nested(root.filePath("Files/files/projection.txt")); QVERIFY(nested.open(QIODevice::WriteOnly));
+        QCOMPARE(nested.write("projection"), qint64(10)); nested.close();
+        for (int i = 0; i < 257; ++i) {
+            QFile item(root.filePath(QStringLiteral("Files/page-%1.txt").arg(i, 3, 10, QLatin1Char('0'))));
+            QVERIFY(item.open(QIODevice::WriteOnly)); QCOMPARE(item.write("x"), qint64(1));
+        }
+        const auto hostId = QString(64, 'a');
+        client.browse(hostId);
+        QTRY_VERIFY_WITH_TIMEOUT(!client.busy(), 30000);
+        QCOMPARE(client.entries().size(), 256); QVERIFY(!client.nextCursor().isEmpty());
+        const auto filesCursor = client.nextCursor();
+        client.browseContainer(hostId, {}, filesCursor);
+        QTRY_VERIFY_WITH_TIMEOUT(!client.busy(), 30000);
+        QCOMPARE(client.entries().size(), 9); QVERIFY(client.nextCursor().isEmpty());
+
+        client.browseContainer(hostId, "files");
+        QTRY_VERIFY_WITH_TIMEOUT(!client.busy(), 30000);
+        QCOMPARE(client.entries().size(), 128); QVERIFY(!client.nextCursor().isEmpty());
+        const auto containerCursor = client.nextCursor();
+        client.browse(hostId, "files", containerCursor);
+        QTRY_VERIFY_WITH_TIMEOUT(!client.busy(), 30000);
+        QCOMPARE(client.entries().size(), 1);
+        QCOMPARE(client.entries().first().toMap().value("name").toString(), QString("projection.txt"));
+        QVERIFY(client.nextCursor().isEmpty());
+
         client.browseContainer(QString(64, 'a'), "../.society-runtime");
         QTRY_VERIFY_WITH_TIMEOUT(!client.busy(), 30000);
         QVERIFY(client.entries().isEmpty()); QVERIFY(client.status().contains("invalid"));

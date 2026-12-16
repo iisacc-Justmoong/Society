@@ -33,9 +33,13 @@ QString RemoteContainerAccess::request(const QString &peer, const QJsonObject &f
     message.remove("op"); message.insert("action", "drive." + operation); message.insert("container", container);
     const auto path = fileRequest.value("path").toString();
     if (operation == "list") {
+        if (fileRequest.contains("cursor") && !fileRequest.value("cursor").isString()) return {};
         const auto cursor = fileRequest.value("cursor").toString();
-        if (cursor.isEmpty()) { listingPath_ = path; listingVersion_.clear(); }
-        else if (listingPath_ != path || listingVersion_.isEmpty()) return {};
+        if (cursor.isEmpty()) {
+            listingPeer_ = peer; listingScope_ = scope; listingContainer_ = container;
+            listingPath_ = path; listingVersion_.clear(); listingCursor_.clear();
+        } else if (listingPeer_ != peer || listingScope_ != scope || listingContainer_ != container
+                   || listingPath_ != path || listingVersion_.isEmpty() || listingCursor_ != cursor) return {};
         else message.insert("version", listingVersion_);
     }
     const auto id = token();
@@ -87,10 +91,10 @@ void RemoteContainerAccess::receive(const QString &transportId, const QJsonObjec
     if (it->operation == "list") {
         const auto version = result.value("version").toString();
         if (!result.value("entries").isArray() || version.isEmpty()
+            || (result.contains("nextCursor") && !result.value("nextCursor").isString())
             || (!listingVersion_.isEmpty() && listingVersion_ != version)) {
             finish(id, failure("invalid_host_listing")); return;
         }
-        listingVersion_ = version;
         QJsonArray entries;
         for (const auto &value : result.value("entries").toArray()) {
             const auto row = value.toObject(); const auto kind = row.value("kind").toString();
@@ -99,6 +103,9 @@ void RemoteContainerAccess::receive(const QString &transportId, const QJsonObjec
                 || name.size() > 256 || name.contains('/') || name.contains('\\') || name.contains(QChar::Null)) continue;
             entries.append(QJsonObject{{"name", name}, {"directory", kind == "directory"}, {"size", row.value("size")}});
         }
+        // Advance only after a well-formed response. An invalid page leaves
+        // the prior cursor available for retry against the same authority.
+        listingVersion_ = version; listingCursor_ = result.value("nextCursor").toString();
         result.insert("entries", entries);
     } else {
         // The host must identify the exact logical file requested for both
@@ -124,5 +131,6 @@ void RemoteContainerAccess::finish(const QString &id, QJsonObject response) {
 
 void RemoteContainerAccess::reset() {
     deadline_.stop();
-    requests_.clear(); transports_.clear(); listingPath_.clear(); listingVersion_.clear();
+    requests_.clear(); transports_.clear(); listingPeer_.clear(); listingScope_.clear(); listingContainer_.clear();
+    listingPath_.clear(); listingVersion_.clear(); listingCursor_.clear();
 }

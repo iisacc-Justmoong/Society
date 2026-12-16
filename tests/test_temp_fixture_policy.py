@@ -44,6 +44,13 @@ class TempFixturePolicy(unittest.TestCase):
         self.assertIn('--log "${society_deployment_log}"', cmake)
         self.assertIn('COMMAND "${CMAKE_COMMAND}" -E rm -f "${society_deployment_log}"', cmake)
 
+    def test_deployment_reports_are_owned_by_each_build_tree(self):
+        cmake = (TESTS.parent / 'CMakeLists.txt').read_text()
+        self.assertIn('${CMAKE_CURRENT_BINARY_DIR}/macos-runtime-deployment-$<CONFIG>.json', cmake)
+        self.assertIn('${CMAKE_CURRENT_BINARY_DIR}/macos-daemon-runtime-deployment-$<CONFIG>.json', cmake)
+        self.assertNotIn('${CMAKE_CURRENT_SOURCE_DIR}/resources/.state/macos-runtime-deployment-', cmake)
+        self.assertNotIn('${CMAKE_CURRENT_SOURCE_DIR}/resources/.state/macos-daemon-runtime-deployment-', cmake)
+
     def test_temporary_directories_declare_their_parent(self):
         for path in TESTS.glob('*.py'):
             tree = ast.parse(path.read_text(), filename=str(path))

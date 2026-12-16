@@ -12,6 +12,60 @@
 class RemoteContainerAccessTests : public QObject {
     Q_OBJECT
 private slots:
+    // A pagination cursor is a capability for one listing, not a position
+    // that can be reused with another account, container or host. A malformed
+    // page must not consume the last cursor, so the caller can retry it.
+    void continuationStaysBoundToItsListingAndSurvivesMalformedPages() {
+        const auto container = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        const auto otherContainer = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        QList<QJsonObject> sent;
+        RemoteContainerAccess router([&](const QString &, const QJsonObject &envelope) {
+            sent.append(envelope); return QString::number(sent.size());
+        });
+        QSignalSpy replies(&router, &RemoteContainerAccess::completed);
+        const QJsonObject first{{"op", "list"}, {"path", "models"}};
+        const QJsonObject next{{"op", "list"}, {"path", "models"}, {"cursor", "next"}};
+        QVERIFY(!router.request("host-a", first, "scope-a", container).isEmpty());
+        QTRY_COMPARE(sent.size(), 1);
+        const auto response = [&](const QJsonValue &cursor) {
+            return QJsonObject{{"ok", true}, {"result", QJsonObject{{"ok", true}, {"container", container},
+                {"version", "directory-v1"}, {"entries", QJsonArray{}}, {"nextCursor", cursor}}}};
+        };
+        router.receive("1", response(QStringLiteral("next")), "local");
+        QCOMPARE(replies.size(), 1);
+        QVERIFY(replies.last()[1].toJsonObject().value("ok").toBool());
+
+        QVERIFY(router.request("host-b", next, "scope-a", container).isEmpty());
+        QVERIFY(router.request("host-a", next, "scope-b", container).isEmpty());
+        QVERIFY(router.request("host-a", next, "scope-a", otherContainer).isEmpty());
+        QVERIFY(router.request("host-a", {{"op", "list"}, {"path", "other"}, {"cursor", "next"}},
+                               "scope-a", container).isEmpty());
+        QVERIFY(router.request("host-a", {{"op", "list"}, {"path", "models"}, {"cursor", "skip"}},
+                               "scope-a", container).isEmpty());
+        QCOMPARE(sent.size(), 1);
+
+        QVERIFY(!router.request("host-a", next, "scope-a", container).isEmpty());
+        QTRY_COMPARE(sent.size(), 2);
+        QCOMPARE(sent.last().value("message").toObject().value("version").toString(), QStringLiteral("directory-v1"));
+        router.receive("2", response(17), "local");
+        QCOMPARE(replies.size(), 2);
+        QCOMPARE(replies.last()[1].toJsonObject().value("error").toString(), QStringLiteral("invalid_host_listing"));
+
+        QVERIFY(!router.request("host-a", next, "scope-a", container).isEmpty());
+        QTRY_COMPARE(sent.size(), 3);
+        router.receive("3", response(QStringLiteral("last")), "local");
+        QCOMPARE(replies.size(), 3);
+        QVERIFY(replies.last()[1].toJsonObject().value("ok").toBool());
+        QVERIFY(router.request("host-a", next, "scope-a", container).isEmpty());
+        const QJsonObject last{{"op", "list"}, {"path", "models"}, {"cursor", "last"}};
+        QVERIFY(!router.request("host-a", last, "scope-a", container).isEmpty());
+        QTRY_COMPARE(sent.size(), 4);
+        router.receive("4", response(QStringLiteral("")), "local");
+        QCOMPARE(replies.size(), 4);
+        QVERIFY(replies.last()[1].toJsonObject().value("ok").toBool());
+        QVERIFY(router.request("host-a", last, "scope-a", container).isEmpty());
+    }
+
     // A host is allowed to keep its job pending for longer than 30 seconds.
     // Every poll must retain the same token and the eventual response must be
     // delivered once, even when the simulated round trips are slow.

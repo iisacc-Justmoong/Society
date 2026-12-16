@@ -95,7 +95,7 @@ When the app starts, iiSocietyHelper   0.3.1's `Helper` is run as `com.iisacc.so
 
 Society creates `Society.societycontainer` as a native directory package under the selected existing parent. Opening, creation, file operations and maintenance require that package boundary. Legacy disk images are rejected by the app; the separate low-level migration API is available only for explicitly requested maintenance.
 
-A signed-in desktop can browse the nine logical sections of the account-registered host from Devices and save selected remote files into its own Files section. The first host is registered only after the account service confirms that no host is registered; an independent local container is preserved. Society uses account-bound discovery and authenticated TLS or its configured account relay. Concurrent destination creation is protected by iiSocietyHelper 0.12.1 exclusive publication. Direct remote editing and physical cross-machine verification remain outstanding. See [automatic pairing](docs/AutomaticPairing.md).
+A signed-in desktop can browse the nine logical sections of the account-registered host from Devices and save selected remote files into its own Files section. The first host is registered only after the account service confirms that no host is registered; an independent local container is preserved. Society uses account-bound discovery and authenticated TLS or its configured account relay. Concurrent destination creation is protected by iiSocietyHelper 0.12.1 exclusive publication. Direct remote editing and physical verification of the current build remain outstanding. See [automatic pairing](docs/AutomaticPairing.md).
 
 The `Society.Drive` test checks whether the UUID of the common repository matches after container selection and whether the new controller reopens the same drive. Configuration files are separated by `build/` temporary paths per test.
 
@@ -167,7 +167,7 @@ An empty string is unspecified and does not create a file list model or open the
 - CMake  3.31 or more, Ninja, C++23 compiler
 - Qt 6.8.3: Quick, QuickControls2, Qt .labs.folderlistmodel, test Test module
 - Installed LVRS CMake package and QML module
-- iiAccountManager 0.2.11 and iiSocietyHelper 0.12.1 (including Sync/Remote and native Monitoring), iiWebServer 0.6.0 or above
+- iiAccountManager 0.2.11 and iiSocietyHelper 0.13.0 (including Sync/Remote and native Monitoring), iiWebServer 0.6.0 or above
 - iiSocietyContainer 0.14.0's `DiskImage` API; macOS's APFS disk image tool
 
 Reuses existing Qt /LVRS's window, font, theme, app bootstrap. File listing, sorting, folder change detection is included in Qt
@@ -420,3 +420,18 @@ replace a container's existing synchronization history.
 ## 작성·변경 기록
 
 - 변경: Codex | 2026-12-13T22:40:18+09:00 | Windows와 맥의 기존 기능 설명 및 기록을 함께 유지한다.
+
+
+## Account discovery ABI
+
+Society requires iiSocietyHelper 0.13.0 for the account-discovery lifecycle.
+Its desktop Core library has a loader name distinct from the earlier 0.12 ABI;
+the matching Helper must be bundled with each rebuilt product. The iOS product
+continues to use a statically linked Helper and App Store updates.
+
+---
+수정: Codex (GPT-6) · 2026-12-16 14:03 KST · Helper 0.13 요구와 현재 실기기 검증 범위 반영
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-16T14:03:56+09:00 | Helper 0.13 요구와 현재 실기기 검증 범위 반영.

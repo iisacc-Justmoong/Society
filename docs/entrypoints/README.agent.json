@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "README.md",
-    "sha256": "4be723114cd2a2587918c46528bb079d81add49e4cd9c39bcae0c17cfed767c6",
-    "bytes": 51344,
-    "line_count": 422,
+    "sha256": "6a85e0c4331a316217f8fdd2478266f39564931d247d262fb6bacea3693a008d",
+    "bytes": 51929,
+    "line_count": 437,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -435,11 +435,11 @@
       "raw": "\n"
     },
     {
-      "id": "b000059",
       "kind": "paragraph",
       "start_line": 98,
       "end_line": 98,
-      "raw": "A signed-in desktop can browse the nine logical sections of the account-registered host from Devices and save selected remote files into its own Files section. The first host is registered only after the account service confirms that no host is registered; an independent local container is preserved. Society uses account-bound discovery and authenticated TLS or its configured account relay. Concurrent destination creation is protected by iiSocietyHelper 0.12.1 exclusive publication. Direct remote editing and physical cross-machine verification remain outstanding. See [automatic pairing](docs/AutomaticPairing.md).\n"
+      "raw": "A signed-in desktop can browse the nine logical sections of the account-registered host from Devices and save selected remote files into its own Files section. The first host is registered only after the account service confirms that no host is registered; an independent local container is preserved. Society uses account-bound discovery and authenticated TLS or its configured account relay. Concurrent destination creation is protected by iiSocietyHelper 0.12.1 exclusive publication. Direct remote editing and physical verification of the current build remain outstanding. See [automatic pairing](docs/AutomaticPairing.md).\n",
+      "id": "b000059"
     },
     {
       "id": "b000060",
@@ -860,11 +860,10 @@
       "raw": "\n"
     },
     {
-      "id": "b000109",
       "kind": "list",
       "start_line": 167,
       "end_line": 171,
-      "raw": "- CMake  3.31 or more, Ninja, C++23 compiler\n- Qt 6.8.3: Quick, QuickControls2, Qt .labs.folderlistmodel, test Test module\n- Installed LVRS CMake package and QML module\n- iiAccountManager 0.2.11 and iiSocietyHelper 0.12.1 (including Sync/Remote and native Monitoring), iiWebServer 0.6.0 or above\n- iiSocietyContainer 0.14.0's `DiskImage` API; macOS's APFS disk image tool\n",
+      "raw": "- CMake  3.31 or more, Ninja, C++23 compiler\n- Qt 6.8.3: Quick, QuickControls2, Qt .labs.folderlistmodel, test Test module\n- Installed LVRS CMake package and QML module\n- iiAccountManager 0.2.11 and iiSocietyHelper 0.13.0 (including Sync/Remote and native Monitoring), iiWebServer 0.6.0 or above\n- iiSocietyContainer 0.14.0's `DiskImage` API; macOS's APFS disk image tool\n",
       "items": [
         {
           "marker": "-",
@@ -883,7 +882,7 @@
         },
         {
           "marker": "-",
-          "text": "iiAccountManager 0.2.11 and iiSocietyHelper 0.12.1 (including Sync/Remote and native Monitoring), iiWebServer 0.6.0 or above",
+          "text": "iiAccountManager 0.2.11 and iiSocietyHelper 0.13.0 (including Sync/Remote and native Monitoring), iiWebServer 0.6.0 or above",
           "checked": null
         },
         {
@@ -891,7 +890,8 @@
           "text": "iiSocietyContainer 0.14.0's `DiskImage` API; macOS's APFS disk image tool",
           "checked": null
         }
-      ]
+      ],
+      "id": "b000109"
     },
     {
       "id": "b000110",
@@ -1532,21 +1532,28 @@
       "raw": "\n"
     },
     {
-      "id": "b000177",
       "kind": "paragraph",
       "start_line": 293,
-      "end_line": 294,
-      "raw": "Regression tests are in SDK's `files_view`, `mount_service`, `tests/native_mount.py`, `tests/android/run_device.py`, and Helper's `tests/android/`. Actual platform execution results are recorded with build logs, distinguishing cross-compilation and actual OS drive verification.\n<a id=\"ios-files-실행-회귀-검사\"></a>\n"
+      "end_line": 293,
+      "raw": "Regression tests are in SDK's `files_view`, `mount_service`, `tests/native_mount.py`, `tests/android/run_device.py`, and Helper's `tests/android/`. Actual platform execution results are recorded with build logs, distinguishing cross-compilation and actual OS drive verification.\n",
+      "id": "b000177"
     },
     {
-      "id": "b000178",
+      "kind": "html",
+      "start_line": 294,
+      "end_line": 294,
+      "raw": "<a id=\"ios-files-실행-회귀-검사\"></a>\n",
+      "id": "b000178"
+    },
+    {
+      "id": "b000179",
       "kind": "blank",
       "start_line": 295,
       "end_line": 295,
       "raw": "\n"
     },
     {
-      "id": "b000179",
+      "id": "b000180",
       "kind": "heading",
       "start_line": 296,
       "end_line": 296,
@@ -1555,70 +1562,70 @@
       "title": "iOS Files execution regression test"
     },
     {
-      "id": "b000180",
+      "id": "b000181",
       "kind": "blank",
       "start_line": 297,
       "end_line": 297,
       "raw": "\n"
     },
     {
-      "id": "b000181",
+      "id": "b000182",
       "kind": "paragraph",
       "start_line": 298,
       "end_line": 298,
       "raw": "The actual iOS  system drive check is activated as normal iOS  build followed by `cmake -S . -B build/ios-device -DSOCIETY_IOS_FILES_INTEGRATION_TEST=ON` , and Society is rebuilt, installed, and executed again. This option is off by default.  `tests/IosFilesIntegration.swift`  compares the App Group source with the system's public root enumeration, and checks creation, reading, editing, renaming, deletion, and source reflection within a test folder with a new UUID attached. Existing user files are not deleted or the domain is not initialized.\n"
     },
     {
-      "id": "b000182",
+      "id": "b000183",
       "kind": "blank",
       "start_line": 299,
       "end_line": 299,
       "raw": "\n"
     },
     {
-      "id": "b000183",
+      "id": "b000184",
       "kind": "paragraph",
       "start_line": 300,
       "end_line": 300,
       "raw": "The results are kept in the app's `Documents/ios-files-integration.json` and `SOCIETY_FILES_INTEGRATION` console logs. If successful, the public root is opened with the existing `Open in Files` feature. Results can be retrieved via the `devicectl device copy from` `appDataContainer` domain. After confirmation, change the option to OFF and rebuild and install again. This check calls the actual File Provider on the connected device and is separate from the host's plist and Swift syntax check. If a test folder remains on a failed step, only that UUID folder is checked. The signature bundle check `tests/verify_ios_bundle.py` rejects builds containing this diagnostic function. If Release LTO inlines the resource initialization function, it verifies the static generators of the remaining qrc translation units and checks the links to LVRS · QR license resources.\n"
     },
     {
-      "id": "b000184",
+      "id": "b000185",
       "kind": "blank",
       "start_line": 301,
       "end_line": 301,
       "raw": "\n"
     },
     {
-      "id": "b000185",
+      "id": "b000186",
       "kind": "paragraph",
       "start_line": 302,
       "end_line": 302,
       "raw": "If the device connection is broken and an empty test folder remains, the exact `Society Files Test <UUID>` name can be passed as the `SOCIETY_FILES_TEST_CLEANUP` environment variable in the next check execution. This processing deletes only empty regular folders with that name and does not search and clean other files.\n"
     },
     {
-      "id": "b000186",
+      "id": "b000187",
       "kind": "blank",
       "start_line": 303,
       "end_line": 303,
       "raw": "\n"
     },
     {
-      "id": "b000187",
+      "id": "b000188",
       "kind": "html",
       "start_line": 304,
       "end_line": 304,
       "raw": "<a id=\"같은-계정의-로컬원격-기기-파일\"></a>\n"
     },
     {
-      "id": "b000188",
+      "id": "b000189",
       "kind": "blank",
       "start_line": 305,
       "end_line": 305,
       "raw": "\n"
     },
     {
-      "id": "b000189",
+      "id": "b000190",
       "kind": "heading",
       "start_line": 306,
       "end_line": 306,
@@ -1627,84 +1634,84 @@
       "title": "Local and remote device files of the same account"
     },
     {
-      "id": "b000190",
+      "id": "b000191",
       "kind": "blank",
       "start_line": 307,
       "end_line": 307,
       "raw": "\n"
     },
     {
-      "id": "b000191",
+      "id": "b000192",
       "kind": "paragraph",
       "start_line": 308,
       "end_line": 308,
       "raw": "Select the same account's peripheral device from the top Devices or scan the desktop's QR with a mobile to browse and download the same Wi-Fi/LAN `Files/`. The QR is independent of account login. The desktop is fixed as the host, iOS /Android as the client, and there is no role selection in the [Preferences window](docs/Preferences.md). Connection is made based on the platform role during device selection, QR creation, or server connection. A self-hosted account-based server can be set up separately from direct LAN connection at Devices' **Your Society server**. Server connection first attempts the local TLS path and switches to WebSocket relay. The public scope, mobile restrictions, and verification methods follow [NetworkDrive .md](docs/NetworkDrive.md).\n"
     },
     {
-      "id": "b000192",
+      "id": "b000193",
       "kind": "blank",
       "start_line": 309,
       "end_line": 309,
       "raw": "\n"
     },
     {
-      "id": "b000193",
+      "id": "b000194",
       "kind": "paragraph",
       "start_line": 310,
       "end_line": 310,
       "raw": "Browse and Devices save downloaded files directly in the selected `.societycontainer/Files/`. A repeated file name receives a numbered suffix to preserve the existing file. The controller rejects destinations outside that Files area, including another container, private areas, and redirected paths; it creates no external download directories.\n"
     },
     {
-      "id": "b000194",
+      "id": "b000195",
       "kind": "blank",
       "start_line": 311,
       "end_line": 311,
       "raw": "\n"
     },
     {
-      "id": "b000195",
+      "id": "b000196",
       "kind": "paragraph",
       "start_line": 312,
       "end_line": 312,
       "raw": "The iPhone QR scan uses AVFoundation metadata and Vision decoding of the actual camera frame together. It displays scan frames, recognition status, and distance/reflection guidance and sets continuous autofocus. The desktop QR is displayed with a maximum width of 432. Photo regression verification and frame processing/cancellation contracts are recorded in [Pairing.md](docs/Pairing.md).\n"
     },
     {
-      "id": "b000196",
+      "id": "b000197",
       "kind": "blank",
       "start_line": 313,
       "end_line": 313,
       "raw": "\n"
     },
     {
-      "id": "b000197",
+      "id": "b000198",
       "kind": "paragraph",
       "start_line": 314,
       "end_line": 314,
       "raw": "The host and all clients use the same logical container UUID. The first pairing mirrors the entire host drive and then starts bidirectional changes, leaving previous client content in the private recovery area. The contract for initial mirror, offline editing, and native registration follows the [synchronization document](docs/Synchronization.md).\n"
     },
     {
-      "id": "b000198",
+      "id": "b000199",
       "kind": "blank",
       "start_line": 315,
       "end_line": 315,
       "raw": "\n"
     },
     {
-      "id": "b000199",
+      "id": "b000200",
       "kind": "html",
       "start_line": 316,
       "end_line": 316,
       "raw": "<a id=\"ios-live-activity-동기화\"></a>\n"
     },
     {
-      "id": "b000200",
+      "id": "b000201",
       "kind": "blank",
       "start_line": 317,
       "end_line": 317,
       "raw": "\n"
     },
     {
-      "id": "b000201",
+      "id": "b000202",
       "kind": "heading",
       "start_line": 318,
       "end_line": 318,
@@ -1713,42 +1720,42 @@
       "title": "iOS Live Activity synchronization"
     },
     {
-      "id": "b000202",
+      "id": "b000203",
       "kind": "blank",
       "start_line": 319,
       "end_line": 319,
       "raw": "\n"
     },
     {
-      "id": "b000203",
+      "id": "b000204",
       "kind": "paragraph",
       "start_line": 320,
       "end_line": 320,
       "raw": "iOS   26  or higher, synchronization started via Devices → **Sync now**is connected to the system Live Activity.  CPU  While network execution permission is granted, background transfer continues and is released upon completion, failure, or cancellation. Automatic discovery does not repeatedly generate this task. Upon old version or request rejection, finite execution is maintained and return resume is held.  [behavior and verification contract](docs/iOS.md#live-activity를-통한-동기화-지속)are referenced.\n"
     },
     {
-      "id": "b000204",
+      "id": "b000205",
       "kind": "blank",
       "start_line": 321,
       "end_line": 321,
       "raw": "\n"
     },
     {
-      "id": "b000205",
+      "id": "b000206",
       "kind": "html",
       "start_line": 322,
       "end_line": 322,
       "raw": "<a id=\"로컬-mcp-제어\"></a>\n"
     },
     {
-      "id": "b000206",
+      "id": "b000207",
       "kind": "blank",
       "start_line": 323,
       "end_line": 323,
       "raw": "\n"
     },
     {
-      "id": "b000207",
+      "id": "b000208",
       "kind": "heading",
       "start_line": 324,
       "end_line": 324,
@@ -1757,70 +1764,77 @@
       "title": "Local MCP control"
     },
     {
-      "id": "b000208",
+      "id": "b000209",
       "kind": "blank",
       "start_line": 325,
       "end_line": 325,
       "raw": "\n"
     },
     {
-      "id": "b000209",
+      "id": "b000210",
       "kind": "paragraph",
       "start_line": 326,
       "end_line": 326,
       "raw": "The desktop POSIX build exposes Society's controller through iiMultimodalAgent 0.1 as an authenticated local MCP tool. Inference remains in its iiLocalLLM 0.56 dependency. Verify the installed SDK connection with the packaged application through `Society.Mcp`; package selection and runtime bundling are described in [AgentIntegration.md](docs/AgentIntegration.md). Automatic discovery, input/permission/cancellation contracts, and actual app execution tests are recorded in [Mcp.md](docs/Mcp.md). It can be disabled via `IILOCALLLM_DISABLE_APP_MCP=1`.\n"
     },
     {
-      "id": "b000210",
+      "id": "b000211",
       "kind": "blank",
       "start_line": 327,
-      "end_line": 328,
-      "raw": "\n\n"
+      "end_line": 327,
+      "raw": "\n"
     },
     {
-      "id": "b000211",
+      "id": "b000212",
+      "kind": "blank",
+      "start_line": 328,
+      "end_line": 328,
+      "raw": "\n"
+    },
+    {
+      "id": "b000213",
       "kind": "paragraph",
       "start_line": 329,
       "end_line": 329,
       "raw": "When entering mobile, the container status lookup of iiSocietyHelper Sync and file processing are performed in the work thread. The screen reads only cached states and receives the lookup, download, and synchronization results asynchronously. Mobile exit does not wait for work cleanup and maintains the desktop execution right handover wait. iiSocietyHelper Sync 0.5.0 and [asynchronous execution contract](docs/Synchronization.md#모바일-시작과-화면-응답성)are followed.\n"
     },
     {
-      "id": "b000212",
+      "id": "b000214",
       "kind": "blank",
       "start_line": 330,
       "end_line": 330,
       "raw": "\n"
     },
     {
-      "id": "b000213",
+      "id": "b000215",
       "kind": "paragraph",
       "start_line": 331,
       "end_line": 331,
       "raw": "Photos are stored in the `Society.societycontainer/Photos/` hierarchy, similar to Files. Photos and Generation History are a square gallery with 2 px spacing, and zoom in/out by horizontal drag and pinch, and clicking or touching opens file information. [gallery operation and verification](docs/Gallery.md)are referenced.\n"
     },
     {
-      "id": "b000214",
+      "id": "b000216",
       "kind": "blank",
       "start_line": 332,
       "end_line": 332,
       "raw": "\n"
     },
     {
-      "id": "b000215",
+      "id": "b000217",
       "kind": "paragraph",
       "start_line": 333,
       "end_line": 333,
       "raw": "The mobile screen shares the Dashboard, Tools, and Storage of the desktop. The default Dashboard, bottom 5 tabs, and the responsive criteria for collapsible navigation, settings, and Storage work sheets are recorded in [MobileViews .md](docs/MobileViews.md).\n"
     },
     {
-      "id": "b000216",
+      "id": "b000218",
       "kind": "blank",
       "start_line": 334,
       "end_line": 334,
       "raw": "\n"
     },
     {
-      "id": "b000217",
+      "id": "b000219",
       "kind": "heading",
       "start_line": 335,
       "end_line": 335,
@@ -1829,42 +1843,49 @@
       "title": "Source layout"
     },
     {
-      "id": "b000218",
+      "id": "b000220",
       "kind": "blank",
       "start_line": 336,
       "end_line": 336,
       "raw": "\n"
     },
     {
-      "id": "b000219",
+      "id": "b000221",
       "kind": "paragraph",
       "start_line": 337,
       "end_line": 337,
       "raw": "Implementation files and their headers live together under `App/`. Existing feature and platform subdirectories retain their responsibilities. Build configuration, tests, documentation, resources, and maintenance scripts remain at the project root. Configure and build using the repository-local `build/` directory.\n"
     },
     {
-      "id": "b000220",
+      "id": "b000222",
       "kind": "blank",
       "start_line": 338,
       "end_line": 338,
       "raw": "\n"
     },
     {
-      "id": "b000221",
+      "id": "b000223",
       "kind": "paragraph",
       "start_line": 339,
       "end_line": 339,
       "raw": "The file grid and photo gallery test harnesses import their views from `App/Society` and `App/Society/Photos`, matching the application's source layout.\n"
     },
     {
-      "id": "b000222",
+      "id": "b000224",
       "kind": "blank",
       "start_line": 340,
-      "end_line": 341,
-      "raw": "\n\n"
+      "end_line": 340,
+      "raw": "\n"
     },
     {
-      "id": "b000223",
+      "id": "b000225",
+      "kind": "blank",
+      "start_line": 341,
+      "end_line": 341,
+      "raw": "\n"
+    },
+    {
+      "id": "b000226",
       "kind": "heading",
       "start_line": 342,
       "end_line": 342,
@@ -1873,28 +1894,28 @@
       "title": "Dashboard calendar"
     },
     {
-      "id": "b000224",
+      "id": "b000227",
       "kind": "blank",
       "start_line": 343,
       "end_line": 343,
       "raw": "\n"
     },
     {
-      "id": "b000225",
+      "id": "b000228",
       "kind": "paragraph",
       "start_line": 344,
       "end_line": 344,
       "raw": "The dashboard calendar uses C++23 `iiCalendarIntegration::iiCalendarIntegration`. The Calendar sidebar entry opens a dedicated Day, Week, Month and Year workspace with calendar filters, upcoming events, tasks and an event inspector. New event and Edit event support durable event/task creation, revision-safe editing and deletion, time zones, all-day ranges, recurrence, alerts, participants and notes. Calendar data stays local to the selected Society container; participant records do not send invitations. The compact Home calendar remains available. Prepare iiCalendarIntegration, ICU and SQLite before building. See [Dashboard — iiCalendarIntegration](docs/Dashboard.md#iicalendarintegration-대시보드) for storage, UI and verification details.\n"
     },
     {
-      "id": "b000226",
+      "id": "b000229",
       "kind": "blank",
       "start_line": 345,
       "end_line": 345,
       "raw": "\n"
     },
     {
-      "id": "b000227",
+      "id": "b000230",
       "kind": "heading",
       "start_line": 346,
       "end_line": 346,
@@ -1903,42 +1924,42 @@
       "title": "Dashboard projects"
     },
     {
-      "id": "b000228",
+      "id": "b000231",
       "kind": "blank",
       "start_line": 347,
       "end_line": 347,
       "raw": "\n"
     },
     {
-      "id": "b000229",
+      "id": "b000232",
       "kind": "paragraph",
       "start_line": 348,
       "end_line": 348,
       "raw": "Projects groups a user-defined goal with selected files, resources and typed relationships in an `.iiproject` package. The Studio workspace places the project navigator, selected project's resources and history, and editable definition side by side. Society connects iiProjectManager to iiFileProvider's package-aware Catalog; see [Projects](docs/Projects.md) for editing, storage, concurrency and current boundaries.\n"
     },
     {
-      "id": "b000230",
+      "id": "b000233",
       "kind": "blank",
       "start_line": 349,
       "end_line": 349,
       "raw": "\n"
     },
     {
-      "id": "b000231",
+      "id": "b000234",
       "kind": "html",
       "start_line": 350,
       "end_line": 350,
       "raw": "<a id=\"macos에서-library-missing으로-실행되지-않을-때\"></a>\n"
     },
     {
-      "id": "b000232",
+      "id": "b000235",
       "kind": "blank",
       "start_line": 351,
       "end_line": 351,
       "raw": "\n"
     },
     {
-      "id": "b000233",
+      "id": "b000236",
       "kind": "heading",
       "start_line": 352,
       "end_line": 352,
@@ -1947,63 +1968,63 @@
       "title": "When not running with Library missing at macOS"
     },
     {
-      "id": "b000234",
+      "id": "b000237",
       "kind": "blank",
       "start_line": 353,
       "end_line": 353,
       "raw": "\n"
     },
     {
-      "id": "b000235",
+      "id": "b000238",
       "kind": "paragraph",
       "start_line": 354,
       "end_line": 354,
       "raw": "If `libiiLocalDiffusion` refers to the `libjson-c.5.dylib` path of the deleted Homebrew, the app terminates with an DYLD error before opening QML. `build/bin/Society.app` can also be run from Finder only after native library distribution, path rewriting, and signing are all completed. Do not use the completed app with the POST_BUILD result immediately after linking or with failed/aborted results.\n"
     },
     {
-      "id": "b000236",
+      "id": "b000239",
       "kind": "blank",
       "start_line": 355,
       "end_line": 355,
       "raw": "\n"
     },
     {
-      "id": "b000237",
+      "id": "b000240",
       "kind": "paragraph",
       "start_line": 356,
       "end_line": 356,
       "raw": "Specify the runtime library directory verified at `SOCIETY_MAC_RUNTIME_SEARCH_PATHS` and complete `cmake --build build --target Society -j4` to the end. Also resolve the deleted Homebrew absolute path by the same filename in that directory and copy it into the app. `tests/test_macos_runtime.py` includes a regression test that runs after removing external sources of this transition dependency. After checking the development loader environment variable without `tests/verify_macos_runtime.py APP --gui` and the GUI ·daemon· QML startup, replace the package.\n"
     },
     {
-      "id": "b000238",
+      "id": "b000241",
       "kind": "blank",
       "start_line": 357,
       "end_line": 357,
       "raw": "\n"
     },
     {
-      "id": "b000239",
+      "id": "b000242",
       "kind": "paragraph",
       "start_line": 358,
       "end_line": 358,
       "raw": "If the `build/bin/Society.app` of the same build has already passed independent execution and signature verification, first check if the Mach-O UUID of GUI ·daemon·SDK matches, then you can backup the aborted development build and restore the entire bundle of the verified package. If only the executable file is copied, external library paths may be reintroduced, so preserve Frameworks, Helpers, Resources, and the signature together. If the source or SDK build is different, do not use this restoration method.\n"
     },
     {
-      "id": "b000240",
+      "id": "b000243",
       "kind": "blank",
       "start_line": 359,
       "end_line": 359,
       "raw": "\n"
     },
     {
-      "id": "b000241",
+      "id": "b000244",
       "kind": "paragraph",
       "start_line": 360,
       "end_line": 360,
       "raw": "macOS window close, app termination, and Dock reopen actions follow the [application lifecycle policy](docs/ApplicationLifetime.md).\n"
     },
     {
-      "id": "b000242",
+      "id": "b000245",
       "kind": "heading",
       "start_line": 361,
       "end_line": 361,
@@ -2012,63 +2033,63 @@
       "title": "Model Packaging"
     },
     {
-      "id": "b000243",
+      "id": "b000246",
       "kind": "blank",
       "start_line": 362,
       "end_line": 362,
       "raw": "\n"
     },
     {
-      "id": "b000244",
+      "id": "b000247",
       "kind": "paragraph",
       "start_line": 363,
       "end_line": 365,
       "raw": "Model Packaging, next to Model merge in Tools, packages a local model directory into a single Safetensors file.\nIt identifies components and shards automatically, checks duplicate and invalid files, and preserves the original precision and GGUF format.\nSuccess is reported only after the SDK completes output verification and atomic saving. See [usage and verification](docs/ModelPackaging.md).\n"
     },
     {
-      "id": "b000245",
+      "id": "b000248",
       "kind": "blank",
       "start_line": 366,
       "end_line": 366,
       "raw": "\n"
     },
     {
-      "id": "b000246",
+      "id": "b000249",
       "kind": "paragraph",
       "start_line": 367,
       "end_line": 367,
       "raw": "Society creates and manages a single `Society.societycontainer` directory package. Its user files, private working state and cache share that boundary; the native adapter projects `Files/` as the system drive. On macOS 27, FSKit creates and manages the mount namespace under `/Volumes/`; Society stores no additional data there and does not create an external backing directory. A bare directory and a legacy disk image cannot be selected as a live container. External model inputs remain readable, while model outputs must be saved inside the selected container.\n"
     },
     {
-      "id": "b000247",
+      "id": "b000250",
       "kind": "blank",
       "start_line": 368,
       "end_line": 368,
       "raw": "\n"
     },
     {
-      "id": "b000248",
+      "id": "b000251",
       "kind": "paragraph",
       "start_line": 369,
       "end_line": 369,
       "raw": "The application disables Qt QML and GPU pipeline disk caches so framework startup does not create an external application cache. The iOS drop syntax check includes the same temporary-file SDK dependency as its production importer.\n"
     },
     {
-      "id": "b000249",
+      "id": "b000252",
       "kind": "blank",
       "start_line": 370,
       "end_line": 370,
       "raw": "\n"
     },
     {
-      "id": "b000250",
+      "id": "b000253",
       "kind": "html",
       "start_line": 371,
       "end_line": 371,
       "raw": "<!-- workspace-docs:readme:start -->\n"
     },
     {
-      "id": "b000251",
+      "id": "b000254",
       "kind": "heading",
       "start_line": 372,
       "end_line": 372,
@@ -2077,14 +2098,14 @@
       "title": "Documentation entry points"
     },
     {
-      "id": "b000252",
+      "id": "b000255",
       "kind": "blank",
       "start_line": 373,
       "end_line": 373,
       "raw": "\n"
     },
     {
-      "id": "b000253",
+      "id": "b000256",
       "kind": "list",
       "start_line": 374,
       "end_line": 377,
@@ -2113,70 +2134,70 @@
       ]
     },
     {
-      "id": "b000254",
+      "id": "b000257",
       "kind": "html",
       "start_line": 378,
       "end_line": 378,
       "raw": "<!-- workspace-docs:readme:end -->\n"
     },
     {
-      "id": "b000255",
+      "id": "b000258",
       "kind": "blank",
       "start_line": 379,
       "end_line": 379,
       "raw": "\n"
     },
     {
-      "id": "b000256",
+      "id": "b000259",
       "kind": "thematic_break",
       "start_line": 380,
       "end_line": 380,
       "raw": "---\n"
     },
     {
-      "id": "b000257",
+      "id": "b000260",
       "kind": "paragraph",
       "start_line": 381,
       "end_line": 383,
       "raw": "수정: Codex (OpenAI Codex) · 2026-12-09 21:21 KST · 앱 관리 확정 계약과 기존 구현의 차이 연결\n수정: Codex (OpenAI Codex) · 2026-12-09 22:09 KST · 직접 앱 이미지 설치와 증분 적용 미완료 상태 반영\n수정: Codex (OpenAI Codex) · 2026-12-10 07:46 KST · macOS 직접 업데이트 작업자와 배포 전제 반영\n"
     },
     {
-      "id": "b000258",
+      "id": "b000261",
       "kind": "blank",
       "start_line": 384,
       "end_line": 384,
       "raw": "\n"
     },
     {
-      "id": "b000259",
+      "id": "b000262",
       "kind": "paragraph",
       "start_line": 385,
       "end_line": 385,
       "raw": "수정: Codex (OpenAI Codex) · 2026-12-11 12:07 KST · Society 0.1.5 운영 자체 증분과 기존 작업자의 공증 한계를 반영한다.\n"
     },
     {
-      "id": "b000260",
+      "id": "b000263",
       "kind": "blank",
       "start_line": 386,
       "end_line": 386,
       "raw": "\n"
     },
     {
-      "id": "b000261",
+      "id": "b000264",
       "kind": "paragraph",
       "start_line": 387,
       "end_line": 388,
       "raw": "수정: Codex (GPT-6) · 2026-12-13 14:53 KST · 계정 호스트의 원격 탐색과 검증 범위 반영\n수정: Codex (GPT-6) · 2026-12-13 22:04 KST · 과거 Windows 빌드 기록과 현재 업데이트 정책의 범위를 구분\n"
     },
     {
-      "id": "b000262",
+      "id": "b000265",
       "kind": "blank",
       "start_line": 389,
       "end_line": 389,
       "raw": "\n"
     },
     {
-      "id": "b000263",
+      "id": "b000266",
       "kind": "heading",
       "start_line": 390,
       "end_line": 390,
@@ -2185,14 +2206,14 @@
       "title": "작성·변경 기록"
     },
     {
-      "id": "b000264",
+      "id": "b000267",
       "kind": "blank",
       "start_line": 391,
       "end_line": 391,
       "raw": "\n"
     },
     {
-      "id": "b000265",
+      "id": "b000268",
       "kind": "list",
       "start_line": 392,
       "end_line": 397,
@@ -2231,14 +2252,14 @@
       ]
     },
     {
-      "id": "b000266",
+      "id": "b000269",
       "kind": "blank",
       "start_line": 398,
       "end_line": 398,
       "raw": "\n"
     },
     {
-      "id": "b000267",
+      "id": "b000270",
       "kind": "heading",
       "start_line": 399,
       "end_line": 399,
@@ -2247,49 +2268,49 @@
       "title": "Account host selection"
     },
     {
-      "id": "b000268",
+      "id": "b000271",
       "kind": "blank",
       "start_line": 400,
       "end_line": 400,
       "raw": "\n"
     },
     {
-      "id": "b000269",
+      "id": "b000272",
       "kind": "paragraph",
       "start_line": 401,
       "end_line": 408,
       "raw": "The registered host can explicitly bind its currently selected, ready container\nto the account with `society-cli account replace-container ABSOLUTE_PATH --confirm`.\nThe operation checks the current host and server revision, then waits for the\nencrypted local account snapshot to contain the same binding. An uncertain\nresult requires checking the registration before retrying. The Python binding\nexposes `replace_account_container(path, confirm=True)` for the same operation.\nThis changes the account registration; it does not automatically discard or\nreplace a container's existing synchronization history.\n"
     },
     {
-      "id": "b000270",
+      "id": "b000273",
       "kind": "blank",
       "start_line": 409,
       "end_line": 409,
       "raw": "\n"
     },
     {
-      "id": "b000271",
+      "id": "b000274",
       "kind": "thematic_break",
       "start_line": 410,
       "end_line": 410,
       "raw": "---\n"
     },
     {
-      "id": "b000272",
+      "id": "b000275",
       "kind": "paragraph",
       "start_line": 411,
       "end_line": 411,
       "raw": "수정: Codex (GPT-6) · 2026-12-13 16:21 KST · 계정 호스트 선택 명령과 현재 SDK 요구 버전 반영\n"
     },
     {
-      "id": "b000273",
+      "id": "b000276",
       "kind": "blank",
       "start_line": 412,
       "end_line": 412,
       "raw": "\n"
     },
     {
-      "id": "b000274",
+      "id": "b000277",
       "kind": "heading",
       "start_line": 413,
       "end_line": 413,
@@ -2298,14 +2319,14 @@
       "title": "작성·변경 기록"
     },
     {
-      "id": "b000275",
+      "id": "b000278",
       "kind": "blank",
       "start_line": 414,
       "end_line": 414,
       "raw": "\n"
     },
     {
-      "id": "b000276",
+      "id": "b000279",
       "kind": "list",
       "start_line": 415,
       "end_line": 415,
@@ -2319,35 +2340,35 @@
       ]
     },
     {
-      "id": "b000277",
+      "id": "b000280",
       "kind": "blank",
       "start_line": 416,
       "end_line": 416,
       "raw": "\n"
     },
     {
-      "id": "b000278",
+      "id": "b000281",
       "kind": "thematic_break",
       "start_line": 417,
       "end_line": 417,
       "raw": "---\n"
     },
     {
-      "id": "b000279",
+      "id": "b000282",
       "kind": "paragraph",
       "start_line": 418,
       "end_line": 418,
       "raw": "수정: Codex (GPT-6) · 2026-12-13 22:40 KST · Windows 저장소와 기존 맥 변경의 범위 병합\n"
     },
     {
-      "id": "b000280",
+      "id": "b000283",
       "kind": "blank",
       "start_line": 419,
       "end_line": 419,
       "raw": "\n"
     },
     {
-      "id": "b000281",
+      "id": "b000284",
       "kind": "heading",
       "start_line": 420,
       "end_line": 420,
@@ -2356,14 +2377,14 @@
       "title": "작성·변경 기록"
     },
     {
-      "id": "b000282",
+      "id": "b000285",
       "kind": "blank",
       "start_line": 421,
       "end_line": 421,
       "raw": "\n"
     },
     {
-      "id": "b000283",
+      "id": "b000286",
       "kind": "list",
       "start_line": 422,
       "end_line": 422,
@@ -2375,6 +2396,101 @@
           "checked": null
         }
       ]
+    },
+    {
+      "id": "b000287",
+      "kind": "blank",
+      "start_line": 423,
+      "end_line": 423,
+      "raw": "\n"
+    },
+    {
+      "id": "b000288",
+      "kind": "blank",
+      "start_line": 424,
+      "end_line": 424,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 425,
+      "end_line": 425,
+      "raw": "## Account discovery ABI\n",
+      "level": 2,
+      "title": "Account discovery ABI",
+      "id": "b000289"
+    },
+    {
+      "id": "b000290",
+      "kind": "blank",
+      "start_line": 426,
+      "end_line": 426,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 427,
+      "end_line": 430,
+      "raw": "Society requires iiSocietyHelper 0.13.0 for the account-discovery lifecycle.\nIts desktop Core library has a loader name distinct from the earlier 0.12 ABI;\nthe matching Helper must be bundled with each rebuilt product. The iOS product\ncontinues to use a statically linked Helper and App Store updates.\n",
+      "id": "b000291"
+    },
+    {
+      "id": "b000292",
+      "kind": "blank",
+      "start_line": 431,
+      "end_line": 431,
+      "raw": "\n"
+    },
+    {
+      "id": "b000293",
+      "kind": "thematic_break",
+      "start_line": 432,
+      "end_line": 432,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 433,
+      "end_line": 433,
+      "raw": "수정: Codex (GPT-6) · 2026-12-16 14:03 KST · Helper 0.13 요구와 현재 실기기 검증 범위 반영\n",
+      "id": "b000294"
+    },
+    {
+      "id": "b000295",
+      "kind": "blank",
+      "start_line": 434,
+      "end_line": 434,
+      "raw": "\n"
+    },
+    {
+      "id": "b000296",
+      "kind": "heading",
+      "start_line": 435,
+      "end_line": 435,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000297",
+      "kind": "blank",
+      "start_line": 436,
+      "end_line": 436,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 437,
+      "end_line": 437,
+      "raw": "- 변경: Codex | 2026-12-16T14:03:56+09:00 | Helper 0.13 요구와 현재 실기기 검증 범위 반영.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-16T14:03:56+09:00 | Helper 0.13 요구와 현재 실기기 검증 범위 반영.",
+          "checked": null
+        }
+      ],
+      "id": "b000298"
     }
   ],
   "outline": [
@@ -2467,7 +2583,7 @@
       "start_line": 280
     },
     {
-      "block_id": "b000179",
+      "block_id": "b000180",
       "parent_id": "b000001",
       "level": 2,
       "title": "iOS Files execution regression test",
@@ -2475,7 +2591,7 @@
       "start_line": 296
     },
     {
-      "block_id": "b000189",
+      "block_id": "b000190",
       "parent_id": "b000001",
       "level": 2,
       "title": "Local and remote device files of the same account",
@@ -2483,15 +2599,15 @@
       "start_line": 306
     },
     {
-      "block_id": "b000201",
-      "parent_id": "b000189",
+      "block_id": "b000202",
+      "parent_id": "b000190",
       "level": 3,
       "title": "iOS Live Activity synchronization",
       "anchor": "ios-live-activity-synchronization",
       "start_line": 318
     },
     {
-      "block_id": "b000207",
+      "block_id": "b000208",
       "parent_id": "b000001",
       "level": 2,
       "title": "Local MCP control",
@@ -2499,7 +2615,7 @@
       "start_line": 324
     },
     {
-      "block_id": "b000217",
+      "block_id": "b000219",
       "parent_id": "b000001",
       "level": 2,
       "title": "Source layout",
@@ -2507,31 +2623,31 @@
       "start_line": 335
     },
     {
-      "block_id": "b000223",
-      "parent_id": "b000217",
+      "block_id": "b000226",
+      "parent_id": "b000219",
       "level": 3,
       "title": "Dashboard calendar",
       "anchor": "dashboard-calendar",
       "start_line": 342
     },
     {
-      "block_id": "b000227",
-      "parent_id": "b000217",
+      "block_id": "b000230",
+      "parent_id": "b000219",
       "level": 3,
       "title": "Dashboard projects",
       "anchor": "dashboard-projects",
       "start_line": 346
     },
     {
-      "block_id": "b000233",
-      "parent_id": "b000217",
+      "block_id": "b000236",
+      "parent_id": "b000219",
       "level": 3,
       "title": "When not running with Library missing at macOS",
       "anchor": "when-not-running-with-library-missing-at-macos",
       "start_line": 352
     },
     {
-      "block_id": "b000242",
+      "block_id": "b000245",
       "parent_id": "b000001",
       "level": 2,
       "title": "Model Packaging",
@@ -2539,7 +2655,7 @@
       "start_line": 361
     },
     {
-      "block_id": "b000251",
+      "block_id": "b000254",
       "parent_id": "b000001",
       "level": 2,
       "title": "Documentation entry points",
@@ -2547,15 +2663,15 @@
       "start_line": 372
     },
     {
-      "block_id": "b000263",
+      "block_id": "b000266",
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록",
+      "anchor": "작성변경-기록-2",
       "start_line": 390
     },
     {
-      "block_id": "b000267",
+      "block_id": "b000270",
       "parent_id": "b000001",
       "level": 2,
       "title": "Account host selection",
@@ -2563,20 +2679,36 @@
       "start_line": 399
     },
     {
-      "block_id": "b000274",
+      "block_id": "b000277",
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-1",
+      "anchor": "작성변경-기록-2-1",
       "start_line": 413
     },
     {
-      "block_id": "b000281",
+      "block_id": "b000284",
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-2",
+      "anchor": "작성변경-기록-2-2",
       "start_line": 420
+    },
+    {
+      "block_id": "b000289",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "Account discovery ABI",
+      "anchor": "account-discovery-abi",
+      "start_line": 425
+    },
+    {
+      "block_id": "b000296",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-2-3",
+      "start_line": 435
     }
   ],
   "indexes": {
@@ -2589,9 +2721,30 @@
         "context": "paragraph"
       },
       {
+        "block_id": "b000025",
+        "line": 61,
+        "text": "Android uses an LVRS package built for the same Qt/NDK and ABI, supplied to `tools/build_android.py` with `--lvrs`. A project-local package may be staged under `resources/dependencies/android/<abi>/LVRS`. Updating only the desktop package does not update mobile builds; device verification is a separate step.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
         "block_id": "b000041",
         "line": 80,
         "text": "A common LVRS account screen is provided for all Society platforms. Log in directly with just email and password from the desktop top account icon or the mobile Sign in button. The account panel, Devices, and iiSocietyHelper share the same iiAccountManager object. Independent limits of PC 2 desktops, 2 tablets, and 2 mobiles are used, and no relay address is required for login. Refer to the [authentication flow, device identification, and verification scope](docs/Account.md).",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000057",
+        "line": 96,
+        "text": "Society creates `Society.societycontainer` as a native directory package under the selected existing parent. Opening, creation, file operations and maintenance require that package boundary. Legacy disk images are rejected by the app; the separate low-level migration API is available only for explicitly requested maintenance.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000059",
+        "line": 98,
+        "text": "A signed-in desktop can browse the nine logical sections of the account-registered host from Devices and save selected remote files into its own Files section. The first host is registered only after the account service confirms that no host is registered; an independent local container is preserved. Society uses account-bound discovery and authenticated TLS or its configured account relay. Concurrent destination creation is protected by iiSocietyHelper 0.12.1 exclusive publication. Direct remote editing and physical verification of the current build remain outstanding. See [automatic pairing](docs/AutomaticPairing.md).",
         "basis": "lexical_match",
         "context": "paragraph"
       },
@@ -2603,11 +2756,32 @@
         "context": "paragraph"
       },
       {
+        "block_id": "b000075",
+        "line": 114,
+        "text": "Generation History displays all completed generated images from all apps as a single list. Image files are automatically saved directly below the area without creating app-specific or task-specific folders. This screen displays only PNG · JPEG · WebP and does not allow subfolder navigation. Since generated images are not Assets, they are not added to the Asset Library merely by generation. Queue and execution status are managed in each app's memory and are not saved to Society. Generated data that requires file paths, such as task materials and cache used outside Society, is cleaned up after use. Generated data permanently saved to Society is only the completed image file. In `Society.Drive`, image filtering and denial of subfolder navigation are verified for both desktop and mobile widths. If the path and filter change, FolderListModel is regenerated together to ensure no asynchronous list from the previous area remains. `Society.Gui` also checks for recursive switching between the image list and the regular folder list. No separate trash, publish, or archive policies are assigned to other areas.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000085",
+        "line": 125,
+        "text": "- Can import multiple models at once. Repeated paths in the same drop are processed only once, and files already under the `Models/` of that container are not copied again.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
         "block_id": "b000097",
         "line": 144,
         "text": "`App/Society/FileGridView.qml` receives the absolute path of the local folder as a required `string path` argument. If no container is selected or it is at the drive root, it passes an empty path and hides the file list. When opening an area, it passes the corresponding actual directory. It can also be used as an independent component.",
         "basis": "lexical_match",
         "context": "paragraph"
+      },
+      {
+        "block_id": "b000103",
+        "line": 159,
+        "text": "- `count` and `selectedPath` are read-only. On `path` change, selection is cleared and the initial scroll position matching the sort method is applied. In auto-refresh, the path and scroll position of the selected file are restored, and if it is at the bottom of the time-sorted list, it follows the newly added newest file. Even if the file count does not change but only the modification time changes causing re-sorting, the selection of the same file is maintained.",
+        "basis": "lexical_match",
+        "context": "list"
       },
       {
         "block_id": "b000111",
@@ -2722,30 +2896,65 @@
         "context": "paragraph"
       },
       {
-        "block_id": "b000225",
+        "block_id": "b000184",
+        "line": 300,
+        "text": "The results are kept in the app's `Documents/ios-files-integration.json` and `SOCIETY_FILES_INTEGRATION` console logs. If successful, the public root is opened with the existing `Open in Files` feature. Results can be retrieved via the `devicectl device copy from` `appDataContainer` domain. After confirmation, change the option to OFF and rebuild and install again. This check calls the actual File Provider on the connected device and is separate from the host's plist and Swift syntax check. If a test folder remains on a failed step, only that UUID folder is checked. The signature bundle check `tests/verify_ios_bundle.py` rejects builds containing this diagnostic function. If Release LTO inlines the resource initialization function, it verifies the static generators of the remaining qrc translation units and checks the links to LVRS · QR license resources.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000186",
+        "line": 302,
+        "text": "If the device connection is broken and an empty test folder remains, the exact `Society Files Test <UUID>` name can be passed as the `SOCIETY_FILES_TEST_CLEANUP` environment variable in the next check execution. This processing deletes only empty regular folders with that name and does not search and clean other files.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000213",
+        "line": 329,
+        "text": "When entering mobile, the container status lookup of iiSocietyHelper Sync and file processing are performed in the work thread. The screen reads only cached states and receives the lookup, download, and synchronization results asynchronously. Mobile exit does not wait for work cleanup and maintains the desktop execution right handover wait. iiSocietyHelper Sync 0.5.0 and [asynchronous execution contract](docs/Synchronization.md#모바일-시작과-화면-응답성)are followed.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000228",
         "line": 344,
         "text": "The dashboard calendar uses C++23 `iiCalendarIntegration::iiCalendarIntegration`. The Calendar sidebar entry opens a dedicated Day, Week, Month and Year workspace with calendar filters, upcoming events, tasks and an event inspector. New event and Edit event support durable event/task creation, revision-safe editing and deletion, time zones, all-day ranges, recurrence, alerts, participants and notes. Calendar data stays local to the selected Society container; participant records do not send invitations. The compact Home calendar remains available. Prepare iiCalendarIntegration, ICU and SQLite before building. See [Dashboard — iiCalendarIntegration](docs/Dashboard.md#iicalendarintegration-대시보드) for storage, UI and verification details.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000235",
+        "block_id": "b000238",
         "line": 354,
         "text": "If `libiiLocalDiffusion` refers to the `libjson-c.5.dylib` path of the deleted Homebrew, the app terminates with an DYLD error before opening QML. `build/bin/Society.app` can also be run from Finder only after native library distribution, path rewriting, and signing are all completed. Do not use the completed app with the POST_BUILD result immediately after linking or with failed/aborted results.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000239",
+        "block_id": "b000242",
         "line": 358,
         "text": "If the `build/bin/Society.app` of the same build has already passed independent execution and signature verification, first check if the Mach-O UUID of GUI ·daemon·SDK matches, then you can backup the aborted development build and restore the entire bundle of the verified package. If only the executable file is copied, external library paths may be reintroduced, so preserve Frameworks, Helpers, Resources, and the signature together. If the source or SDK build is different, do not use this restoration method.",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000246",
+        "block_id": "b000247",
+        "line": 365,
+        "text": "Success is reported only after the SDK completes output verification and atomic saving. See [usage and verification](docs/ModelPackaging.md).",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000249",
         "line": 367,
         "text": "Society creates and manages a single `Society.societycontainer` directory package. Its user files, private working state and cache share that boundary; the native adapter projects `Files/` as the system drive. On macOS 27, FSKit creates and manages the mount namespace under `/Volumes/`; Society stores no additional data there and does not create an external backing directory. A bare directory and a legacy disk image cannot be selected as a live container. External model inputs remain readable, while model outputs must be saved inside the selected container.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000291",
+        "line": 429,
+        "text": "the matching Helper must be bundled with each rebuilt product. The iOS product",
         "basis": "lexical_match",
         "context": "paragraph"
       }
@@ -3028,7 +3237,7 @@
       {
         "block_id": "b000089",
         "label": "loadInPlaceFileRepresentation",
-        "target": "https://developer.apple.com/documentation/foundation/nsitemprovider/loadinplacefilerepresentation(fortypeidentifier:completionhandler:)",
+        "target": "https://developer.apple.com/documentation/foundation/nsitemprovider/loadinplacefilerepresentation(fortypeidentifier:completionhandler:",
         "kind": "external",
         "line": 136
       },
@@ -3089,119 +3298,119 @@
         "line": 276
       },
       {
-        "block_id": "b000191",
+        "block_id": "b000192",
         "label": "Preferences window",
         "target": "docs/Preferences.md",
         "kind": "relative",
         "line": 308
       },
       {
-        "block_id": "b000191",
+        "block_id": "b000192",
         "label": "NetworkDrive .md",
         "target": "docs/NetworkDrive.md",
         "kind": "relative",
         "line": 308
       },
       {
-        "block_id": "b000195",
+        "block_id": "b000196",
         "label": "Pairing.md",
         "target": "docs/Pairing.md",
         "kind": "relative",
         "line": 312
       },
       {
-        "block_id": "b000197",
+        "block_id": "b000198",
         "label": "synchronization document",
         "target": "docs/Synchronization.md",
         "kind": "relative",
         "line": 314
       },
       {
-        "block_id": "b000203",
+        "block_id": "b000204",
         "label": "behavior and verification contract",
         "target": "docs/iOS.md#live-activity를-통한-동기화-지속",
         "kind": "relative",
         "line": 320
       },
       {
-        "block_id": "b000209",
+        "block_id": "b000210",
         "label": "AgentIntegration.md",
         "target": "docs/AgentIntegration.md",
         "kind": "relative",
         "line": 326
       },
       {
-        "block_id": "b000209",
+        "block_id": "b000210",
         "label": "Mcp.md",
         "target": "docs/Mcp.md",
         "kind": "relative",
         "line": 326
       },
       {
-        "block_id": "b000211",
+        "block_id": "b000213",
         "label": "asynchronous execution contract",
         "target": "docs/Synchronization.md#모바일-시작과-화면-응답성",
         "kind": "relative",
         "line": 329
       },
       {
-        "block_id": "b000213",
+        "block_id": "b000215",
         "label": "gallery operation and verification",
         "target": "docs/Gallery.md",
         "kind": "relative",
         "line": 331
       },
       {
-        "block_id": "b000215",
+        "block_id": "b000217",
         "label": "MobileViews .md",
         "target": "docs/MobileViews.md",
         "kind": "relative",
         "line": 333
       },
       {
-        "block_id": "b000225",
+        "block_id": "b000228",
         "label": "Dashboard — iiCalendarIntegration",
         "target": "docs/Dashboard.md#iicalendarintegration-대시보드",
         "kind": "relative",
         "line": 344
       },
       {
-        "block_id": "b000229",
+        "block_id": "b000232",
         "label": "Projects",
         "target": "docs/Projects.md",
         "kind": "relative",
         "line": 348
       },
       {
-        "block_id": "b000241",
+        "block_id": "b000244",
         "label": "application lifecycle policy",
         "target": "docs/ApplicationLifetime.md",
         "kind": "relative",
         "line": 360
       },
       {
-        "block_id": "b000244",
+        "block_id": "b000247",
         "label": "usage and verification",
         "target": "docs/ModelPackaging.md",
         "kind": "relative",
         "line": 365
       },
       {
-        "block_id": "b000253",
+        "block_id": "b000256",
         "label": "AGENT.md",
         "target": "AGENT.md",
         "kind": "relative",
         "line": 375
       },
       {
-        "block_id": "b000253",
+        "block_id": "b000256",
         "label": "documentation index",
         "target": "docs/README.md",
         "kind": "relative",
         "line": 376
       },
       {
-        "block_id": "b000253",
+        "block_id": "b000256",
         "label": "agent index",
         "target": "docs/agent-index.json",
         "kind": "relative",
@@ -3211,7 +3420,7 @@
     "tables": []
   },
   "provenance": {
-    "generator": "workspace-docs",
+    "generator": "codex-document-projection",
     "version": "1.0.0",
     "profile": "lossless-blocks-v1",
     "derived": true

@@ -16,6 +16,13 @@
 #if !defined(_WIN32)
 #include <sys/wait.h>
 #include <unistd.h>
+#else
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <aclapi.h>
+#include "Shared/UninstallWindowsFiles.h"
 #endif
 
 namespace fs = std::filesystem;
@@ -68,6 +75,80 @@ int main() {
             check(!PrivateDirectory{}.execute(redirectedParent / "Uninstall").ok &&
                   !fs::exists(sharedDrive / "Uninstall"), "Inventory setup followed a redirected parent");
         }
+
+#if defined(_WIN32)
+        // Windows gives %LOCALAPPDATA% an inherited capability SID (S-1-15-3-*)
+        // with full control. Reproduce that with an inherited Everyone ACE and
+        // check that preparing the directory replaces it with a protected DACL
+        // limited to the owner, SYSTEM and Administrators.
+        const auto grantEveryone = [](const fs::path &path) {
+            EXPLICIT_ACCESSW entry{};
+            entry.grfAccessPermissions = GENERIC_ALL;
+            entry.grfAccessMode = GRANT_ACCESS;
+            entry.grfInheritance = SUB_CONTAINERS_AND_OBJECTS_INHERIT;
+            entry.Trustee.TrusteeForm = TRUSTEE_IS_NAME;
+            entry.Trustee.TrusteeType = TRUSTEE_IS_WELL_KNOWN_GROUP;
+            entry.Trustee.ptstrName = const_cast<LPWSTR>(L"Everyone");
+            PACL acl = nullptr;
+            if (::SetEntriesInAclW(1, &entry, nullptr, &acl) != ERROR_SUCCESS) return false;
+            const auto status = ::SetNamedSecurityInfoW(const_cast<LPWSTR>(path.c_str()), SE_FILE_OBJECT,
+                DACL_SECURITY_INFORMATION, nullptr, nullptr, acl, nullptr);
+            ::LocalFree(acl);
+            return status == ERROR_SUCCESS;
+        };
+        const auto aclState = [](const fs::path &path, bool &inherited, bool &everyone) {
+            PACL dacl = nullptr; PSECURITY_DESCRIPTOR descriptor = nullptr;
+            if (::GetNamedSecurityInfoW(path.c_str(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+                                        nullptr, nullptr, &dacl, nullptr, &descriptor) != ERROR_SUCCESS) return false;
+            SECURITY_DESCRIPTOR_CONTROL control = 0; DWORD revision = 0;
+            inherited = true; everyone = false;
+            if (::GetSecurityDescriptorControl(descriptor, &control, &revision))
+                inherited = !(control & SE_DACL_PROTECTED);
+            unsigned char world[SECURITY_MAX_SID_SIZE]{}; DWORD worldSize = sizeof(world);
+            ::CreateWellKnownSid(WinWorldSid, nullptr, world, &worldSize);
+            for (DWORD index = 0; dacl && index < dacl->AceCount; ++index) {
+                void *raw = nullptr;
+                if (!::GetAce(dacl, index, &raw) || !raw) continue;
+                const auto *header = static_cast<const ACE_HEADER *>(raw);
+                if (header->AceFlags & INHERITED_ACE) inherited = true;
+                if (header->AceType == ACCESS_ALLOWED_ACE_TYPE &&
+                    ::EqualSid(&static_cast<ACCESS_ALLOWED_ACE *>(raw)->SidStart, world)) everyone = true;
+            }
+            ::LocalFree(descriptor);
+            return true;
+        };
+        const auto shared = root / "inherited-acl";
+        const auto gated = shared / "society-lifecycle";
+        fs::create_directories(gated);
+        check(grantEveryone(shared), "Could not add an inherited Everyone ACE to the test parent");
+        bool inherited = false, everyone = false;
+        check(aclState(gated, inherited, everyone) && everyone,
+              "The test directory did not inherit the Everyone ACE");
+        const auto repaired = PrivateDirectory{}.execute(gated);
+        check(repaired.ok && !repaired.created,
+              "An owned directory with an inherited foreign ACE was rejected");
+        check(aclState(gated, inherited, everyone) && !inherited && !everyone,
+              "Preparing the directory did not replace the inherited ACE with a protected DACL");
+        const auto child = gated / "active.lock";
+        { std::ofstream lock(child); lock << "gate"; }
+        check(aclState(child, inherited, everyone) && !everyone,
+              "A file created in the prepared directory inherited a foreign ACE");
+        HANDLE lockHandle = ::CreateFileW(child.c_str(), FILE_READ_ATTRIBUTES | READ_CONTROL,
+            FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+        check(lockHandle != INVALID_HANDLE_VALUE && society::uninstall::windows::isPrivateOwnedHandle(lockHandle),
+              "A file created in the prepared directory is not private");
+        if (lockHandle != INVALID_HANDLE_VALUE) ::CloseHandle(lockHandle);
+        const auto fresh = shared / "fresh-lifecycle";
+        check(PrivateDirectory{}.execute(fresh).ok && aclState(fresh, inherited, everyone) && !inherited && !everyone,
+              "A newly created private directory did not receive the protected DACL");
+        std::error_code linkError;
+        const auto redirectedLeaf = shared / "redirected-leaf";
+        fs::create_directory_symlink(gated, redirectedLeaf, linkError);
+        if (!linkError) {
+            check(!PrivateDirectory{}.execute(redirectedLeaf).ok,
+                  "A redirected private directory was accepted");
+        }
+#endif
 
         const auto home = root / "home";
         const auto appData = home / "Library" / "Application Support" / "iisacc" / "Society";

@@ -65,6 +65,8 @@ public:
     bool hostModeAvailable() const;
     bool hosting() const { return m_mode == HostMode && m_storage.has_value() && (m_local.hosting() || m_peer.isReady()); }
     QString containerPath() const { return m_container; }
+    // Same-thread selections raised by a direct observer are serialized. The
+    // last requested path wins after the current notification returns.
     void setContainerPath(const QString &path);
     // The owning desktop service opts its local package into account replica
     // synchronization. Browsing-only integrations retain their existing policy.
@@ -133,6 +135,8 @@ public:
     Q_INVOKABLE void connectSession();
     Q_INVOKABLE void disconnectSession();
     Q_INVOKABLE void refresh();
+    // Switching between Files and the full container starts a fresh listing;
+    // a cursor from one namespace is never used to continue the other.
     Q_INVOKABLE void browse(const QString &host, const QString &path = {}, const QString &cursor = {});
     // Browse every logical section of the account-registered host. The local
     // independent container is never adopted or replaced by this operation.
@@ -163,6 +167,26 @@ protected:
     // construct both device kinds without making the role a mutable setting.
     NetworkDriveController(Mode deviceMode, DiscoveryService *service, QHostAddress bindAddress, QObject *parent);
 private:
+    // A transport start may emit direct Qt notifications while stopping the
+    // previous route. Its authority and selected storage must still describe
+    // the same request before that older start is allowed to continue.
+    enum class TransportScope { All, Relay, Local };
+    struct TransportSelection {
+        QPointer<AccountController> account;
+        quint64 accountRevision = 0, transportRevision = 0, relayRevision = 0, localRevision = 0;
+        TransportScope transportScope = TransportScope::All;
+        QString path, scope, host, container, session, device;
+        QUrl relay;
+        bool hadAccount = false, signedIn = false, managedRelay = false;
+        bool runtimeEnabled = false, suspended = false, exiting = false;
+    };
+    // Captures only the current selection; it does not retain account ownership
+    // or grant access to storage. Call on the controller's Qt thread.
+    TransportSelection transportSelection(TransportScope scope = TransportScope::All) const;
+    // Rejects a snapshot after account destruction, a changed authority or
+    // runtime, or a newer request in the selected transport scope. Independent
+    // LAN and managed-relay starts need not cancel one another. No side effects.
+    bool transportSelectionIsCurrent(const TransportSelection &selection) const;
     QJsonObject handleGeneration(const QString &peer, const QJsonObject &request);
 #if !defined(Q_OS_IOS) && !defined(Q_OS_ANDROID) && !defined(Q_OS_WASM) && !defined(SOCIETY_CLIENT_ONLY)
     iiSocietyHelper::Generation::Host m_generationHost;
@@ -201,6 +225,13 @@ private:
     void updateManagedRelayDiscovery();
     QString request(const QString &host, const QJsonObject &payload);
     QPointer<AccountController> m_account;
+    // Direct Qt observers can replace the borrowed account or start a newer
+    // discovery pass before an earlier operation has returned.
+    quint64 m_accountSelectionRevision = 0, m_discoveryRevision = 0;
+    // Whole-connection requests supersede both routes. Managed relay and LAN
+    // starts have separate revisions because both routes can coexist.
+    quint64 m_transportIntentRevision = 0;
+    quint64 m_relayIntentRevision = 0, m_localIntentRevision = 0;
     iiWebServer::Peer m_peer;
     iiWebServer::LanPeer m_local;
     iiSocietyHelper::Sync::RemoteFiles m_remote;
@@ -225,6 +256,10 @@ private:
     bool m_containerBrowsing = false;
     std::optional<iiSocietyContainer::SharedStorage> m_storage;
     QString m_container, m_status;
+    // Only the owning thread accesses this transition. A nested selection
+    // replaces the pending path without reentering transport or lease cleanup.
+    QString m_pendingContainerPath;
+    bool m_containerSelectionActive = false;
     QUrl m_relayUrl;
     iiWebServer::PeerOptions m_session;
     const Mode m_mode;

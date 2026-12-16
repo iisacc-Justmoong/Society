@@ -36,6 +36,18 @@ class IosBuildTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, '2 SQLite cores'):
                     ios_sqlite_runtime.verify(bundle)
 
+    def test_sqlite_runtime_check_rejects_missing_allocator_evidence(self):
+        with resource_workspace.temporary(SOURCE, 'ios-sqlite-runtime-test-') as temporary:
+            bundle = Path(temporary) / 'Fixture.app'
+            resource_workspace.provider.mkdir(bundle, parents=True)
+            resource_workspace.provider.write_bytes(bundle / 'Info.plist', plistlib.dumps({'CFBundleExecutable': 'Fixture'}))
+            resource_workspace.provider.write_bytes(bundle / 'Fixture', b'fixture')
+            for symbols in ('', '                 (undefined) external _sqlite3Malloc\n'):
+                with self.subTest(symbols=symbols), \
+                     patch.object(ios_sqlite_runtime.subprocess, 'run', return_value=SimpleNamespace(stdout=symbols)):
+                    with self.assertRaisesRegex(ValueError, 'SQLite allocator definition is not visible'):
+                        ios_sqlite_runtime.verify(bundle)
+
     def test_framework_qt_runtime_check_rejects_private_core_copy(self):
         with resource_workspace.temporary(SOURCE, 'ios-qt-runtime-test-') as temporary:
             bundle = Path(temporary) / 'Fixture.app'
