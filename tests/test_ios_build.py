@@ -20,6 +20,9 @@ runtime_spec.loader.exec_module(ios_qt_runtime)
 sqlite_spec = importlib.util.spec_from_file_location('society_ios_sqlite_runtime', SOURCE / 'tests/verify_ios_single_sqlite_runtime.py')
 ios_sqlite_runtime = importlib.util.module_from_spec(sqlite_spec)
 sqlite_spec.loader.exec_module(ios_sqlite_runtime)
+manifest_spec = importlib.util.spec_from_file_location('society_ios_sync_manifest', SOURCE / 'tools/prepare_ios_sync_manifest.py')
+ios_sync_manifest = importlib.util.module_from_spec(manifest_spec)
+manifest_spec.loader.exec_module(ios_sync_manifest)
 
 
 class IosBuildTest(unittest.TestCase):
@@ -47,6 +50,37 @@ class IosBuildTest(unittest.TestCase):
                      patch.object(ios_sqlite_runtime.subprocess, 'run', return_value=SimpleNamespace(stdout=symbols)):
                     with self.assertRaisesRegex(ValueError, 'SQLite allocator definition is not visible'):
                         ios_sqlite_runtime.verify(bundle)
+
+    def test_sqlite_runtime_check_accepts_one_shared_framework_and_rejects_other_cores(self):
+        with resource_workspace.temporary(SOURCE, 'ios-sqlite-runtime-test-') as temporary:
+            bundle = Path(temporary) / 'Fixture.app'
+            runtime = bundle / 'Frameworks' / 'iiFileProviderSQLite3.framework' / 'iiFileProviderSQLite3'
+            adapter = bundle / 'Frameworks' / 'Adapter.framework' / 'Adapter'
+            resource_workspace.provider.mkdir(runtime.parent, parents=True)
+            resource_workspace.provider.mkdir(adapter.parent, parents=True)
+            resource_workspace.provider.write_bytes(bundle / 'Info.plist', plistlib.dumps({'CFBundleExecutable': 'Fixture'}))
+            for image in (bundle / 'Fixture', runtime, adapter):
+                resource_workspace.provider.write_bytes(image, b'fixture')
+            allocator = '0000000000001000 (__TEXT,__text) non-external _sqlite3Malloc\n'
+            definition = '0000000000002000 (__TEXT,__text) external _sqlite3_open_v2\n'
+            shared_import = '                 (undefined) external _sqlite3_open_v2 (from iiFileProviderSQLite3)\n'
+            outputs = {bundle / 'Fixture': shared_import, runtime: allocator + definition, adapter: shared_import}
+
+            def symbols(command, **_kwargs):
+                return SimpleNamespace(stdout=outputs[Path(command[-1])])
+
+            with patch.object(ios_sqlite_runtime.subprocess, 'run', side_effect=symbols):
+                ios_sqlite_runtime.verify(bundle)
+                outputs[adapter] = allocator + definition
+                with self.assertRaisesRegex(ValueError, '2 SQLite cores'):
+                    ios_sqlite_runtime.verify(bundle)
+                outputs[adapter] = '                 (undefined) external _sqlite3_open_v2 (from libsqlite3)\n'
+                with self.assertRaisesRegex(ValueError, 'does not bind'):
+                    ios_sqlite_runtime.verify(bundle)
+                outputs[bundle / 'Fixture'] = allocator + definition
+                outputs[runtime] = ''
+                with self.assertRaisesRegex(ValueError, 'External SQLite import'):
+                    ios_sqlite_runtime.verify(bundle)
 
     def test_framework_qt_runtime_check_rejects_private_core_copy(self):
         with resource_workspace.temporary(SOURCE, 'ios-qt-runtime-test-') as temporary:
@@ -144,6 +178,214 @@ class IosBuildTest(unittest.TestCase):
                         self.assertIn('missing SDK', errors.getvalue())
                     self.assertFalse((project / 'build').exists())
                     run.assert_not_called()
+
+    def test_historical_builder_cannot_run_an_obsolete_build(self):
+        with patch.object(build_ios.sys, 'argv', ['build_ios.py']), \
+             patch.object(build_ios, 'preflight') as preflight, \
+             patch.object(build_ios.subprocess, 'run') as run, \
+             contextlib.redirect_stderr(io.StringIO()) as error:
+            self.assertEqual(build_ios.main(), 2)
+            self.assertIn('iiSDKBuilder', error.getvalue())
+            preflight.assert_not_called()
+            run.assert_not_called()
+
+
+class IosSharedSqliteManifestTest(unittest.TestCase):
+    """Exercise prefix selection with real fixture files and simulated nm output."""
+
+    def fixture(self, directory):
+        root = Path(directory)
+        product = root / 'Society'
+        resource_workspace.provider.mkdir(product / 'resources', parents=True)
+        prefixes = {role: root / 'stages' / role for role in ios_sync_manifest.PACKAGES}
+        for role, names in ios_sync_manifest.PACKAGES.items():
+            for name in names:
+                config = prefixes[role] / 'lib/cmake' / name / (name + 'Config.cmake')
+                resource_workspace.provider.mkdir(config.parent, parents=True, exist_ok=True)
+                resource_workspace.provider.write_bytes(config, b'# fixture')
+        qt_features = prefixes['provider'] / 'lib/cmake/iiFileProviderSQLite3/iiFileProviderSQLite3Config.cmake'
+        resource_workspace.provider.write_bytes(qt_features, b'set(iiFileProviderSQLite3_QT_FEATURES "ON")\n')
+        files = (
+            prefixes['provider'] / 'include/iiFileProvider/sqlite/sqlite3.h',
+            prefixes['provider'] / 'lib/iiFileProviderSQLite3.framework/iiFileProviderSQLite3',
+            prefixes['job'] / 'lib/iiJob.framework/iiJob',
+            prefixes['project_manager'] / 'lib/iiProjectManagerSqlite.framework/iiProjectManagerSqlite',
+        )
+        for file in files:
+            resource_workspace.provider.mkdir(file.parent, parents=True, exist_ok=True)
+            resource_workspace.provider.write_bytes(file, b'fixture')
+        source_id = b'2026-12-07 14:18:39 ' + b'a' * 64
+        resource_workspace.provider.write_bytes(files[0], b'#define SQLITE_VERSION_NUMBER 3055000\n#define SQLITE_SOURCE_ID "' + source_id + b'"\n')
+        options = (b'ENABLE_COLUMN_METADATA\0ENABLE_FTS3\0ENABLE_FTS3_PARENTHESIS\0'
+                   b'ENABLE_FTS4\0ENABLE_FTS5\0ENABLE_GEOPOLY\0'
+                   b'ENABLE_MATH_FUNCTIONS\0ENABLE_RTREE\0')
+        resource_workspace.provider.write_bytes(files[1], b'fixture-' + source_id + b'\0' + options)
+        old = {role: root / 'old' / role for role in prefixes}
+        def package(role, name):
+            return str(old[role] / 'lib/cmake' / name)
+        original = {
+            'schema': 1, 'mode': 'application', 'sdkRoot': str(root / 'SDK'),
+            'app': {'name': 'Society', 'source': str(product), 'cache': {
+                'iiFileProvider_DIR': package('provider', 'iiFileProvider'),
+                'iiFileProviderNative_DIR': package('provider', 'iiFileProviderNative'),
+                'iiJob_DIR': package('job', 'iiJob'),
+                'iiProjectManager_DIR': package('project_manager', 'iiProjectManager'),
+                'iiSocietyContainer_DIR': package('container', 'iiSocietyContainer'),
+                'iiProjectManagerFileProvider_DIR': '/unrelated/project-bridge',
+                'iiSDKCore_DIR': '/old/core', 'IISDKBUILDER_PACKAGE': 'ON'}},
+            'sdks': [{'name': 'iiSDKCore', 'source': str(root / 'SDK/iiSDKCore'), 'cache': {}},
+                     {'name': 'Bridge', 'source': str(root / 'SDK/Bridge'), 'cache': {
+                         'iiFileProviderNative_DIR': package('provider', 'iiFileProviderNative'),
+                         'iiJob_DIR': package('job', 'iiJob')}}],
+            'configuration': 'Release', 'run': True, 'deploy': True,
+            'kits': [{'id': 'ios-device-arm64', 'platform': 'ios',
+                      'prefixes': [*(str(path) for path in old.values()), '/unrelated/prefix']}]}
+        return product, prefixes, original, old
+
+    @staticmethod
+    def good_symbols(binary):
+        if binary.name == 'iiFileProviderSQLite3':
+            return ['0001 non-external _sqlite3Malloc', '0002 external _sqlite3_open_v2']
+        return ['                 (undefined) external _sqlite3_exec (from iiFileProviderSQLite3)']
+
+    def test_manifest_selects_staged_provider_throughout_without_changing_original(self):
+        with resource_workspace.temporary(SOURCE, 'ios-shared-manifest-test-') as directory:
+            product, prefixes, original, old = self.fixture(directory)
+            before = json.loads(json.dumps(original))
+            build = product / 'build/iiSDKBuilder/shared-test'
+            with patch.object(ios_sync_manifest, '_symbol_lines', side_effect=self.good_symbols):
+                result = ios_sync_manifest.prepare_manifest(original, product / 'resources', product, build, prefixes)
+            self.assertEqual(original, before)
+            cache = result['app']['cache']
+            self.assertEqual(cache['iiFileProviderSQLite3_DIR'], str(prefixes['provider'] / 'lib/cmake/iiFileProviderSQLite3'))
+            self.assertEqual(cache['iiJob_DIR'], str(prefixes['job'] / 'lib/cmake/iiJob'))
+            self.assertEqual(cache['iiProjectManager_DIR'], str(prefixes['project_manager'] / 'lib/cmake/iiProjectManager'))
+            self.assertEqual(cache['iiSocietyContainer_DIR'], str(prefixes['container'] / 'lib/cmake/iiSocietyContainer'))
+            self.assertEqual(cache['SQLite3_INCLUDE_DIR'], str(prefixes['provider'] / 'include/iiFileProvider/sqlite'))
+            self.assertEqual(cache['SQLite3_LIBRARY'], str(prefixes['provider'] / 'lib/iiFileProviderSQLite3.framework/iiFileProviderSQLite3'))
+            self.assertEqual(cache['iiProjectManagerFileProvider_DIR'], '/unrelated/project-bridge')
+            stage = build / 'kits/ios-device-arm64/Release/prefix'
+            self.assertEqual(cache['iiSDKCore_DIR'], str(stage / 'iiSDKCore/lib/cmake/iiSDKCore'))
+            self.assertEqual(cache['CMAKE_STAGING_PREFIX'], str(stage))
+            self.assertEqual(result['sdks'][1]['cache']['iiJob_DIR'], cache['iiJob_DIR'])
+            for role in old:
+                self.assertNotIn(str(old[role]), result['kits'][0]['prefixes'])
+                self.assertIn(str(prefixes[role]), result['kits'][0]['prefixes'])
+            self.assertIn('/unrelated/prefix', result['kits'][0]['prefixes'])
+            self.assertEqual(cache['IISDKBUILDER_PACKAGE'], 'OFF')
+            self.assertEqual(cache['CMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED'], 'NO')
+            self.assertFalse(result['run'])
+            self.assertFalse(result['deploy'])
+
+    def test_preflight_rejects_wrong_or_invisible_sqlite_bindings(self):
+        with resource_workspace.temporary(SOURCE, 'ios-shared-manifest-test-') as directory:
+            product, prefixes, original, _ = self.fixture(directory)
+            def check(symbols, expected):
+                with patch.object(ios_sync_manifest, '_symbol_lines', side_effect=symbols):
+                    with self.assertRaisesRegex(ValueError, expected):
+                        ios_sync_manifest.prepare_manifest(original, product / 'resources', product,
+                                                           product / 'build/iiSDKBuilder/shared-test', prefixes)
+            def system_sqlite(binary):
+                if binary.name == 'iiJob':
+                    return ['(undefined) external _sqlite3_exec (from libsqlite3)']
+                return self.good_symbols(binary)
+            check(system_sqlite, 'does not bind')
+            def missing_provider(binary):
+                return [] if binary.name == 'iiFileProviderSQLite3' else self.good_symbols(binary)
+            check(missing_provider, 'no unique visible')
+            def duplicate_core(binary):
+                return ['0001 external _sqlite3_exec'] if binary.name == 'iiJob' else self.good_symbols(binary)
+            check(duplicate_core, 'imports or definitions')
+            def provider_imports_system(binary):
+                if binary.name == 'iiFileProviderSQLite3':
+                    return self.good_symbols(binary) + ['(undefined) external _sqlite3_exec (from libsqlite3)']
+                return self.good_symbols(binary)
+            check(provider_imports_system, 'imports another SQLite')
+
+    def test_rejects_wrong_kit_and_build_location(self):
+        with resource_workspace.temporary(SOURCE, 'ios-shared-manifest-test-') as directory:
+            product, prefixes, original, _ = self.fixture(directory)
+            with self.assertRaisesRegex(ValueError, 'inside Society/build'):
+                ios_sync_manifest.prepare_manifest(original, product / 'resources', product, Path(directory) / 'elsewhere', prefixes)
+            original['kits'][0]['platform'] = 'macos'
+            with self.assertRaisesRegex(ValueError, 'iOS kit'):
+                ios_sync_manifest.prepare_manifest(original, product / 'resources', product,
+                                                   product / 'build/iiSDKBuilder/shared-test', prefixes)
+            original['kits'][0]['platform'] = 'ios'
+            original['sdks'].append({'name': 'iiJob', 'cache': {}})
+            with self.assertRaisesRegex(ValueError, 'staged prefix'):
+                ios_sync_manifest.prepare_manifest(original, product / 'resources', product,
+                                                   product / 'build/iiSDKBuilder/shared-test', prefixes)
+            original['sdks'].pop()
+            original['projectBuildDirectory'] = True
+            with self.assertRaisesRegex(ValueError, 'isolated build root'):
+                ios_sync_manifest.prepare_manifest(original, product / 'resources', product,
+                                                   product / 'build/iiSDKBuilder/shared-test', prefixes)
+
+    def test_implicitly_selected_core_does_not_reuse_an_old_app_prefix(self):
+        with resource_workspace.temporary(SOURCE, 'ios-shared-manifest-test-') as directory:
+            product, prefixes, original, _ = self.fixture(directory)
+            original['sdks'] = []
+            build = product / 'build/iiSDKBuilder/shared-test'
+            with patch.object(ios_sync_manifest, '_symbol_lines', side_effect=self.good_symbols):
+                result = ios_sync_manifest.prepare_manifest(original, product / 'resources', product, build, prefixes)
+            self.assertEqual(result['app']['cache']['iiSDKCore_DIR'],
+                             str(build / 'kits/ios-device-arm64/Release/prefix/iiSDKCore/lib/cmake/iiSDKCore'))
+
+    def test_rejects_old_or_mismatched_sqlite_header(self):
+        with resource_workspace.temporary(SOURCE, 'ios-shared-manifest-test-') as directory:
+            product, prefixes, original, _ = self.fixture(directory)
+            header = prefixes['provider'] / 'include/iiFileProvider/sqlite/sqlite3.h'
+            framework = prefixes['provider'] / 'lib/iiFileProviderSQLite3.framework/iiFileProviderSQLite3'
+            with patch.object(ios_sync_manifest, '_symbol_lines', side_effect=self.good_symbols):
+                resource_workspace.provider.write_bytes(framework, b'different SQLite source')
+                with self.assertRaisesRegex(ValueError, 'source IDs do not match'):
+                    ios_sync_manifest.prepare_manifest(original, product / 'resources', product,
+                                                       product / 'build/iiSDKBuilder/shared-test', prefixes)
+                resource_workspace.provider.write_bytes(header, b'#define SQLITE_VERSION_NUMBER 3049001\n#define SQLITE_SOURCE_ID "old"\n')
+                with self.assertRaisesRegex(ValueError, 'WAL-fixed'):
+                    ios_sync_manifest.prepare_manifest(original, product / 'resources', product,
+                                                       product / 'build/iiSDKBuilder/shared-test', prefixes)
+
+    def test_rejects_provider_without_qt_query_features(self):
+        """A shared runtime must explicitly retain the Qt driver's query features."""
+        with resource_workspace.temporary(SOURCE, 'ios-shared-manifest-test-') as directory:
+            product, prefixes, original, _ = self.fixture(directory)
+            config = prefixes['provider'] / 'lib/cmake/iiFileProviderSQLite3/iiFileProviderSQLite3Config.cmake'
+            resource_workspace.provider.write_bytes(config, b'set(iiFileProviderSQLite3_QT_FEATURES "OFF")\n')
+            with patch.object(ios_sync_manifest, '_symbol_lines', side_effect=self.good_symbols):
+                with self.assertRaisesRegex(ValueError, 'Qt query features'):
+                    ios_sync_manifest.prepare_manifest(original, product / 'resources', product,
+                                                       product / 'build/iiSDKBuilder/shared-test', prefixes)
+
+    def test_rejects_feature_marker_when_runtime_lacks_query_capability(self):
+        """A package marker alone cannot prove the staged binary has the feature."""
+        with resource_workspace.temporary(SOURCE, 'ios-shared-manifest-test-') as directory:
+            product, prefixes, original, _ = self.fixture(directory)
+            framework = prefixes['provider'] / 'lib/iiFileProviderSQLite3.framework/iiFileProviderSQLite3'
+            resource_workspace.provider.write_bytes(framework, framework.read_bytes().replace(b'ENABLE_RTREE\0', b'MISSING_RTREE\0'))
+            with patch.object(ios_sync_manifest, '_symbol_lines', side_effect=self.good_symbols):
+                with self.assertRaisesRegex(ValueError, 'visible Qt query feature'):
+                    ios_sync_manifest.prepare_manifest(original, product / 'resources', product,
+                                                       product / 'build/iiSDKBuilder/shared-test', prefixes)
+
+    def test_output_creation_does_not_overwrite_an_existing_manifest(self):
+        with resource_workspace.temporary(SOURCE, 'ios-shared-manifest-test-') as directory:
+            product, prefixes, original, _ = self.fixture(directory)
+            base = product / 'resources/base.json'
+            output = product / 'resources/generated.json'
+            resource_workspace.provider.write_bytes(base, json.dumps(original).encode())
+            arguments = ['--base', str(base), '--build-root', str(product / 'build/iiSDKBuilder/shared-test'),
+                         '--provider', str(prefixes['provider']), '--job', str(prefixes['job']),
+                         '--project-manager', str(prefixes['project_manager']), '--container', str(prefixes['container']),
+                         '--output', str(output)]
+            with patch.object(ios_sync_manifest, 'PRODUCT', product), \
+                 patch.object(ios_sync_manifest, '_symbol_lines', side_effect=self.good_symbols), \
+                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(ios_sync_manifest.main(arguments), 0)
+                first = output.read_bytes()
+                self.assertEqual(ios_sync_manifest.main(arguments), 1)
+                self.assertEqual(output.read_bytes(), first)
 
 
 if __name__ == '__main__':

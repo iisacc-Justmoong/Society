@@ -1,14 +1,16 @@
 <!--
-  SOC-4: Windows Store login item for the Society license daemon.
+  SOC-4: Windows Store login item for the Society background daemon.
   Merge into the Society MSIX AppxManifest <Application> element once Windows
-  packaging exists (namespace: xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5",
-  and add uap5 to IgnorableNamespaces). Enabled="true" asks Windows to start the
-  task at sign-in; the user can still turn it off in Settings > Apps > Startup.
-  The Society app also starts the daemon on launch, so a disabled task only
-  delays background re-verification until Society or a product next opens.
+  packaging exists, retaining the uap5 and uap10 namespaces. The uap10 startup
+  argument requires Windows 10 version 2004 (build 19041) or later; a package
+  targeting an older Windows version needs a separately validated launcher
+  that passes the sync option instead of silently dropping it. Enabled="true"
+  asks Windows to start the task at sign-in; the user may still disable it.
+  The Society app also starts the daemon when no backend is available.
 -->
-<Extensions>
-  <uap5:Extension Category="windows.startupTask" Executable="SocietyDaemon.exe" EntryPoint="Windows.FullTrustApplication">
+<Extensions xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+            xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10">
+  <uap5:Extension Category="windows.startupTask" Executable="SocietyDaemon.exe" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--sync">
     <uap5:StartupTask TaskId="SocietyLicenseDaemon" Enabled="true" DisplayName="Society background service" />
   </uap5:Extension>
 </Extensions>

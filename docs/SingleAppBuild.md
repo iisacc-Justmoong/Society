@@ -759,6 +759,42 @@ macOS Society와 Daemon에 포함된 iiWebServer 코드 섹션은 선택한 최�
 라이브러리의 개인정보 선언 근거 검토도 계속 필요하다.
 
 
+## 2026-12-16 기기 인증 보강 빌드와 iOS 정적 점검
+
+기기 인증 정책 순서를 보강한 뒤 Society와 iiWebServer의 macOS 빌드 및
+iOS·Windows 교차 빌드가 성공했다. macOS와 iOS의 제품 산출물은 개발용
+0.1.8이며 기존 0.1.13 증분 후보를 갱신하거나 설치하지 않았다. Windows 제품은
+컴파일 전용 구성이다. 세 제품 빌더의 실행·배포·패키지 생성은 요청하지
+않았다. macOS 앱·데몬의 웹서버 코드 대조와 iOS 실행 파일의 선택된 정적
+라이브러리 링크 명령·인증 메서드 심볼을 각각 확인했다. Windows의 빌드 계획은
+선택한 새 가져오기 라이브러리를 참조하지만 DLL 패키징이나 로딩은 검증하지
+않았다. [macOS 대조](../build/binding-policy-product-webserver-code-evidence-20261216.json),
+[iOS 링크 근거](../build/ios-binding-policy-link-evidence-20261216.json),
+[Windows 링크 계획](../build/windows-binding-policy-link-evidence-20261216.json)을
+보존한다.
+
+서명하지 않은 iOS 개발 번들의 24개 앱·확장·프레임워크 번들에는
+`PrivacyInfo.xcprivacy`가 없었다. 그중 11개 실행 파일에서 파일 메타데이터,
+디스크 공간, 부팅 시각 또는 사용자 기본 설정 관련 검토 대상 가져오기 심볼이
+보였다. 이는 해당 API의 실제 호출, 사용 목적, 적합한 신고 사유, 간접 호출의
+부재 또는 App Store 심사 결과를 입증하지 않는다. `mach_continuous_time`은
+검토 시점의 Apple 명시 목록에 없으므로 별도로 기록했으며 신고 의무가 없다고
+판단하지 않았다. [번들별 정적 점검](../build/ios-binding-policy-privacy-static-20261216.json)과
+분류를 바로잡기 전의 [최초 점검](../build/ios-binding-policy-privacy-static-initial-20261216.json)을
+함께 보존한다.
+
+[Apple의 사용 사유 API 지침](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)은
+실제 사용을 반영하는 선언을 요구한다. [Apple DTS의 SQLite 사례 설명](https://developer.apple.com/forums/thread/861564)은
+파일시스템 판별·잠금 선택 용도에 맞는 기존 디스크 공간 사유가 없다고 설명한다.
+따라서 다른 용도의 사유를 임의로 선언하지 않았다. 현재 iPhoneOS SDK의 SQLite
+링크 스텁에는 Qt 드라이버가 참조하는 `sqlite3_column_table_name16` 심볼이
+있다. 이는 실제 iOS 기기의 SQLite 버전·메타데이터 동작이나 SQLite 구현을
+안전하게 교체할 수 있음을 입증하지 않는다. Qt 드라이버 자체의 번들 SQLite와
+각 프레임워크의 링크·잠금도 함께 해결해야 한다. [정적 심볼 대조](../build/ios-system-sqlite-symbol-feasibility-20261216.json)를
+보존한다. 실제 스토어 아카이브·개인정보 선언·서명·제출과 기기 갱신은
+미완료이다.
+
+
 ## 2026-12-16 최신 iOS 개발 번들의 SQLite·TLS 정적 출처
 
 컨테이너 전환 수정 뒤 만든 서명되지 않은 iOS 0.1.8 개발 번들을 다시 읽어
@@ -801,6 +837,237 @@ iiSocietyContainer FileTree 네 프레임워크의 함수별 기계어를 대조
 해당 원문이 로컬 아카이브의 정확한 빌드 출처라는 뜻이 아니며, 실제 호출·
 전송 데이터나 개인정보 사용 사유의 적합성을 증명하지 않는다.
 
+
+## 2026-12-16 기기 인증 수정의 격리 증분 대조
+
+기기 인증 정책과 연결 수명 후속 수정을 포함한 macOS 가칭 0.1.13 제품을
+iiSDKBuilder로 별도 빌드했다. Society, Daemon, Uninstaller의 식별자·버전과
+업데이트 표식, 임시 서명 무결성을 확인했다. Society와 Daemon에 포함된
+iiWebServer, iiSocietyHelper, iiSocietyContainerFileTree의 코드 섹션은
+선택한 SDK의 코드 섹션과 일치했다. 이는 전체 파일의 바이트 동일성이나 실제
+프로세스 동작을 증명하지 않는다.
+
+제품에 포함된 iiSharedCanvasCore는 두 앱 모두 선택한 SDK의 코드 섹션 및
+Mach-O UUID와 일치했다. Helper가 참조하는 로더 경로와 저장 시험 시작 시
+문제가 된 한 심볼의 정의도 정적으로 확인했다. 모든 의존성의 실행 중 로딩이나
+운영체제 신뢰를 검사한 것은 아니다. [의존성 대조](../build/binding-policy-candidate-013-local-only-20261216/dependency-audit.json)를 보존한다.
+
+보존된 0.1.10 제품 기준본에서 새 후보로 가는 증분을 만들고 임시 경로에
+복원한 뒤 다시 만든 이미지의 SHA-256이 목표 이미지와 일치했다. 목표 이미지는
+511,202,587바이트이고 증분은 61,886,320바이트이다.
+기준본·증분·목표의 해시를 각각 다르게 제시한 세 경우에는 준비가 거부되고
+복원 제품이 생성되지 않았다. 시험용 임시 디렉터리는 정리했다.
+[복원 증거](../build/binding-policy-candidate-013-local-only-20261216/evidence.json),
+[해시 불일치 거부](../build/binding-policy-candidate-013-local-only-20261216/rejection-audit.json),
+[빌더 보고서](../build/iiSDKBuilder/binding-policy-candidate-013-20261216/report.json)를 보존한다.
+
+이 결과는 보존된 로컬 기준본에 대한 검증이며 현재 설치 디렉터리와의 정확한
+일치나 Society의 실제 업데이트 적용을 입증하지 않는다. 후보는 임시 서명이므로
+게시할 수 없고 정식 서명·공증 후 이미지와 증분을 다시 만들어야 한다. 버전
+0.1.13의 원격 사용 가능 여부도 미확인이다. 빌더가 만든 미서명 설치 패키지는
+업데이트에 사용하지 않았으며 실행·설치·배포는 요청하지 않았다. iOS·iPadOS
+스토어 앱은 App Store가 갱신한다.
+
+
+## 2026-12-16 설치 기준과 백그라운드 진입점 대조
+
+22:54 KST에 현재 사용자의 Society 제품 디렉터리를 읽기 전용으로 이미지화했다.
+Society·Daemon·Uninstaller의 버전과 빌드 번호는 모두 0.1.10이고 세 번들의
+서명 무결성 검사는 통과했다. 생성한 이미지의 크기와 SHA-256은 보존된 0.1.10
+기준 이미지와 일치했으며 임시 이미지는 정리했다. 이 관찰은 업데이트 잠금을
+보유하지 않은 시점의 결과이다. 나중에 실제 증분을 적용할 때는 설치 기준과
+서명 신뢰를 다시 검증해야 한다. [설치 기준 관찰](../build/binding-policy-installed-baseline-readonly-20261216.json)을 보존한다.
+
+가칭 0.1.13 로컬 후보의 LaunchAgent plist는 현재 소스와 일치하며 내장
+SocietyDaemon에 `--sync`를 전달하고 로그인 시 실행과 재시작을 요청한다.
+내장 데몬과 독립 Daemon의 코드 섹션·Mach-O UUID가 같고 주 앱과 내장
+데몬의 App Group entitlement도 일치한다. 내장 데몬이 가리키는 Helper·
+웹서버·FileTree의 코드 섹션은 후보에서 선택한 SDK와 일치했다.
+이는 정적 임시 서명 검사이며 서비스 등록, 실제 재로그인, 공증 또는
+동기화 성공의 증거가 아니다. [진입점 정적 대조](../build/binding-policy-candidate-013-local-only-20261216/launch-agent-static-evidence-v2.json)를
+보존한다.
+
+
+## 2026-12-16 Windows 시작 조각 수정 후 빌드
+
+가칭 0.1.13 macOS 로컬 후보를 만든 뒤 Windows 스토어 시작 작업 조각과
+그 CTest 등록을 수정했다. 이전 후보는 이 수정 이전의 산출물이며 Windows
+패키지를 포함하지 않는다. 수정 후 iiSDKBuilder의 macOS 개발용 0.1.8 제품
+빌드와 Windows x64 교차 빌드는 성공했다. 두 빌더의 실행·패키징·배포는
+요청하지 않았고, macOS 세 개발 번들의 서명 무결성과 앱·데몬에 포함된
+웹서버의 선택된 코드 섹션을 확인했다. Windows 데몬의 두 빌드 이름은 같은
+PE 파일이다. [빌드와 시험 증거](../build/windows-startup-contract-evidence-20261216.json)를 보존한다.
+
+이는 새로운 정식 배포본, Windows MSIX, 실제 기기 실행 또는 Society의
+직접 증분 적용 결과가 아니다. Windows 시작 옵션의 버전 조건과 미검증 범위는
+[Windows 검증](WindowsValidation.md)을 따른다.
+
+## 2026-12-17 SQLite 공유 런타임과 iOS 빌드
+
+iiFileProvider의 내장 SQLite를 공식 3.49.1에서 3.55.0으로 갱신했다. 상류는
+3.49.1을 포함한 이전 버전에서 여러 연결이 드문 타이밍에 동시 기록과
+체크포인트를 수행하면 WAL 재설정으로 손상될 수 있다고 설명하며, 3.51.3
+이후에 수정되었다고 밝힌다. 이는 기존 기기에서 손상이 발생했다는 뜻이 아니다.
+[SQLite 상류 설명](https://www.sqlite.org/wal.html#the_wal_reset_bug)과
+[3.55.0 배포 해시](https://www.sqlite.org/releaselog/3_55_0.html)를 확인한다.
+
+Apple 공유 구성의 파일 제공 모듈은 SQLite를 하나의 공통 동적 런타임으로
+내보낸다. 시스템 SQLite를 별도로 연결하던 iiJob과 iiProjectManagerSqlite도
+제품용 빌드에서 `SQLite3_INCLUDE_DIR`과 `SQLite3_LIBRARY`를 통해 같은 프레임워크를
+선택했다. 프로젝트 인덱스는 호출자의 SQLite 연결을 받으므로 양쪽이 같은
+구현에 연결되어야 한다. 향후 iOS 빌드도 이 의존성을 명시적으로 맞춰야 하며,
+앱의 Qt 정적 SQL 드라이버가 자체 SQLite를 가져오지 않도록 공통 프레임워크를
+링크 순서상 먼저 제공한다.
+
+첫 제품 빌드는 앱과 프레임워크의 SQLite 두 개가 감지되어 실패했고, 두 번째는
+iiJob과 프로젝트 인덱스의 다른 SQLite 참조가 감지되어 실패했다. 두 실패와
+한 차례 경로 구성 오류를 보존한 뒤 의존성을 바로잡아 후속 빌드가 성공했다.
+최종 iOS 0.1.8 개발 번들의 25개 Mach-O 이미지에서 이전 3.49.1 식별자는
+보이지 않았고 새 식별자는 SQLite 프레임워크 한 곳에서 보였다. 앱 본체와
+내장 프레임워크의 보이는 할당자 정의도 한 곳이며 SQLite 가져오기 심볼은
+모두 그 프레임워크를 가리켰다. Qt 드라이버보다 공통 프레임워크가 먼저
+링크되었다. 검사는 정적 본체가 외부 SQLite를 함께 참조하는 경우도 거부한다.
+최종 증분 빌드는 재링크 없이 강화한 검사를 다시 수행했으며, 25개 이미지의
+해시가 같은 것을 확인해 앞선 링크 순서 근거와 연결했다. 이 정적 확인은 앱
+확장의 런타임, 모든 가능한 SQLite 구현 또는 실기기 동작을 증명하지 않는다. [번들 대조](../build/sqlite-wal-shared-product-ios-static-20261217.json)와
+[통합 근거](../build/sqlite-wal-shared-consistency-evidence-20261217.json)를 보존한다.
+
+macOS 파일 제공 모듈의 공통 런타임 회귀 75건과 별도의 설치 경로 이동
+소비자 검사가 통과했고, iiJob 2건과 호출자 소유 SQLite 연결을 사용하는
+iiProjectManager 검사 2건도 통과했다. 기존 전체 Workspace 소스 경계 검사는
+앞선 실행에서 600초 시간 초과였으며 이번 최종 구성에서 재실행하지 않았다.
+최종 iOS 번들은 개인정보 선언과 프로비저닝이 없고 서명 검사도 통과하지 않은
+개발 산출물이다. 앱 실행, 기기 갱신, App Store 아카이브·심사·게시, 운영
+서비스 반영은 수행하지 않았다. Android·WebAssembly·정적 빌드와 시스템 SQLite의
+선택 및 기기별 버전은 별도 검증이 필요하다. 기존 macOS 증분 후보와 과거
+실기기 시험은 이 후속 SQLite 수정을 포함하지 않는다.
+
+이번에 변경한 네 Markdown과 JSON의 해시·왕복 대조 및 해당 JSON과 색인
+6개의 스키마 검사는 통과했다. 두 프로젝트 전체 문서 검증에는 기존 색인
+누락, 오래된 생성기 투영과 Society README의 기존 한국어 이력 등으로 58건의
+문제가 남아 있다. 변경하지 않은 문서와 색인 항목을 일괄 갱신하지 않았으며
+이는 제품 빌드나 SQLite 회귀 결과와 별개이다. [전체 문서 검증 결과](../build/sqlite-wal-shared-doc-verify-20261217/verify-report.json)를 보존한다.
+
+## 2026-12-17 iOS 동기화 빌드 입력 재구성
+
+`tools/prepare_ios_sync_manifest.py`는 이미 준비된 iOS 대상 SDK를 선택해
+iiSDKBuilder의 **서명·패키징·실행·배포를 하지 않는** 애플리케이션 manifest를
+만든다. 원본은 Society 소스와 단일 iOS 키트를 지정한 기존 애플리케이션
+manifest이다. `iiFileProvider`, `iiJob`, `iiProjectManager`, `iiSocietyContainer`는
+그 manifest의 SDK 재빌드 목록에 넣지 않고 각각 별도로 빌드한 prefix를 지정한다.
+이 도구는 네 SDK나 그 외의 의존성을 처음부터 빌드하지 않는다.
+
+각 prefix는 선택한 iOS 기기 또는 시뮬레이터 아키텍처용이어야 한다. 파일 제공
+모듈은 SQLite 프레임워크를 포함한 공유 구성으로 준비하고, `iiJob`과
+`iiProjectManager`는 그 프레임워크의 헤더와 바이너리를 각각
+`SQLite3_INCLUDE_DIR`, `SQLite3_LIBRARY`로 선택해 iiSDKBuilder 라이브러리
+모드에서 빌드한다. 컨테이너도 해당 파일 제공 모듈과 호환되는 SDK들로
+준비한다. 기존 manifest의 나머지 Qt, iiSDK와 서드파티 cache 경로는 사용자가
+선택한 iOS용 입력이며, 다른 기기에서 재사용하기 전에 확인해야 한다.
+
+다음 환경 변수는 사용자가 준비한 원본 manifest와 네 SDK prefix의 **절대 경로**를
+가리킨다. 새 출력 파일은 `resources/` 아래에 생성하며 기존 파일을 덮어쓰지
+않는다. 빌드 디렉터리는 Society의 `build/` 아래여야 한다.
+
+```sh
+python3 -B tools/prepare_ios_sync_manifest.py \
+  --base "$SOCIETY_IOS_BASE_MANIFEST" \
+  --provider "$SOCIETY_IOS_PROVIDER_PREFIX" \
+  --job "$SOCIETY_IOS_JOB_PREFIX" \
+  --project-manager "$SOCIETY_IOS_PROJECT_MANAGER_PREFIX" \
+  --container "$SOCIETY_IOS_CONTAINER_PREFIX" \
+  --build-root build/iiSDKBuilder/ios-shared-sqlite \
+  --output resources/iiSDKBuilder/ios-shared-sqlite.json
+../../SDK/iiSDKBuilder/build/iisdk-builder plan \
+  --manifest resources/iiSDKBuilder/ios-shared-sqlite.json --platform ios
+../../SDK/iiSDKBuilder/build/iisdk-builder build \
+  --manifest resources/iiSDKBuilder/ios-shared-sqlite.json --platform ios
+```
+
+사전 검사는 선택된 헤더의 SQLite 버전이 3.51.3 이상인지, 헤더의 source ID가
+프레임워크 안에 보이는지, 두 소비 프레임워크의 보이는 SQLite 가져오기가
+선택한 프레임워크를 가리키는지 검사한다. 다른 수정된 구버전을 안전하지
+않다고 판정하는 검사는 아니며 이 빌드 입력에서는 허용하지 않는다. 심벌이
+제거되어 확인할 수 없거나 서로 다른 런타임이 보이면 중단한다. 이 검사는
+아키텍처·모든 ABI·다른 이미지의 연결을 증명하지 않는다. 완성된 앱 본체와
+내장 프레임워크는 빌드 후 별도 SQLite 검사와 프레임워크 의존성 검사를
+통과해야 한다. `tools/build_ios.py`의 기존 LVRS 기반 직접 빌드는 중단되며,
+`--check`는 과거 입력의 사전 확인만 제공한다.
+
+실제 준비된 네 prefix와 기존 iOS 입력을 선택해 만든 새 iiSDKBuilder 제품
+빌드는 성공했다. 이 빌드는 네 SDK 자체를 다시 만들지는 않았고, Core와 두
+프레젠테이션 브리지를 새로 빌드한 뒤 Society를 빌드했다. 앱 본체와 내장
+프레임워크 23개 이미지 중 SQLite 3.55 source ID는 공통 프레임워크 한 곳에서
+보였고 3.49.1 버전 문자열은 보이지 않았다. 두 확장 실행 파일에서는 SQLite
+심벌이 보이지 않았다. 이는 시스템 프레임워크의 간접 로드나 실기기 실행을
+검증했다는 뜻이 아니다. [빌더 보고서](../build/iiSDKBuilder/shared-sqlite-repro-20261217/report.json),
+[정적 대조](../build/ios-sync-manifest-product-static-20261217.json),
+[프레임워크 검사](../build/ios-sync-manifest-framework-closure-20261217.log)를 보존한다.
+
+macOS 제품의 iiSDKBuilder 빌드와 별도의 전체 대상 빌드가 성공했다. 기존
+`build/`가 이전 Helper 버전을 선택해 첫 전체 빌드는 구성에 실패했고, 최신
+Helper를 명시한 첫 재시도는 빌더가 상속 헤더 경로를 제거해 `sodium.h`를
+찾지 못했다. 설치된 같은 라이브러리의 헤더 경로를 빌드 환경에 명시한 뒤
+성공했다. iOS 빌드 계약·스토어 아카이브 속성·프레임워크 관련 자동 검사는
+준비·정리를 포함해 6건이 통과했으며, 그중 빌드 계약은 15개 사례를 포함한다.
+[전체 빌드 로그](../build/ios-sync-manifest-full-build-retry-20261217.log)와
+[시험 로그](../build/ios-sync-manifest-final-tests-20261217.log)를 보존한다.
+
+수정한 README와 이 문서는 각각 JSON의 원문 해시·내용·참조를 현재 문서
+스키마로 대조했다. 현재 스키마는 `codex-document-projection` 생성자를
+허용하지만 기존 네이티브 문서 검증기의 내장 계약은 `workspace-docs`만
+허용하므로 README 투영과 색인에서 이를 거부한다. 원래 생성자를 다른 값으로
+표기하지 않았으며, 이 차이는 문서 검증기의 별도 정합성 문제로 남긴다.
+
+이 iOS 번들은 개인정보 선언, 프로비저닝과 유효한 서명이 없는 개발 산출물이다.
+App Store 아카이브·심사·게시 또는 실기기 갱신은 수행하지 않았다. 현재 설치된
+호스트와 이전 실기기 시험도 이 후속 변경의 실행 검증으로 취급하지 않는다.
+
+## 2026-12-17 다운로드 응답과 플랫폼별 SQLite
+
+원격 다운로드 응답의 `data`와 `eof` 형식, 조각의 크기를 검증하는 Helper를
+선택해 macOS와 iOS 제품을 다시 빌드했다. macOS는 실행 검사를 끄고 빌드
+디렉터리에 Society, Daemon, Uninstaller 번들을 조립했다. Society와 Daemon에
+포함된 Helper의 `__TEXT,__text` 바이트는 선택한 Helper 빌드와 일치한다.
+iOS는 서명·패키징 없이 기기용으로 빌드했다. 앱 본체와 포함 프레임워크
+23개 이미지에서 보이는 SQLite 할당자 구현은 하나이며, 원본 식별자는 공통
+SQLite 프레임워크 한 곳에서 보였다. 이 정적 대조는 숨겨진 구현, 확장의
+런타임이나 실기기 동작을 증명하지 않는다.
+[macOS 빌드](../build/iiSDKBuilder/download-integrity-product-macos-20261217/report.json),
+[Helper 코드 대조](../build/download-integrity-product-macos-helper-code-20261217.json),
+[iOS 빌드](../build/iiSDKBuilder/download-integrity-product-ios-20261217/report.json),
+[iOS SQLite 대조](../build/download-integrity-product-ios-sqlite-strings-20261217.json)와
+[할당자 검사](../build/download-integrity-product-ios-sqlite-static-20261217.log)를 보존한다.
+
+Windows에서는 같은 다운로드 수정과 공유 SQLite를 선택한 제품 교차 빌드가
+성공했다. 생성된 Society와 Daemon 실행 파일은 선택한 Helper DLL 및 SQLite
+DLL을 가져오며, Uninstaller에서는 해당 이름의 가져오기가 보이지 않았다.
+이는 실행 파일의 정적 관찰이며 전체 패키지 의존성이나 Windows 기기의 실행을
+증명하지 않는다. [Windows 빌드](../build/iiSDKBuilder/download-integrity-product-windows-20261217/report.json)와
+[실행 파일 대조](../build/download-integrity-product-windows-static-20261217.json)를 보존한다.
+
+동기화 저널은 Qt `QSQLITE` 드라이버로 WAL 데이터베이스를 연다. 선택된 기존
+Qt 6.8.3의 macOS·Windows 드라이버에는 SQLite 3.49.1 식별자가 보이며,
+이번에 조립한 macOS 세 번들에도 해당 드라이버가 들어갔다. 이 버전은 상류
+[WAL 재설정 결함](https://www.sqlite.org/wal.html#the_wal_reset_bug)의 수정
+이전이지만, 이 관찰이 실제 사용자 데이터 손상을 뜻하지는 않는다.
+[기존 드라이버 대조](../build/qt-sqlite-driver-static-comparison-20261217.json)와
+[macOS 번들 대조](../build/download-integrity-product-macos-qsqlite-20261217.json)를 보존한다.
+
+별도로 빌드한 macOS·Windows Qt 드라이버는 정적으로 공통 SQLite 3.55
+라이브러리를 참조한다. 그러나 두 드라이버는 제품 번들에 연결하지 않았고,
+기존 Qt 내장 SQLite의 FTS3·FTS4·RTree 등 일부 빌드 기능과 새 공통 SQLite의
+기능 구성이 다르다. macOS 제품의 기존 다른 SDK들도 같은 공통 SQLite를
+선택하도록 다시 구성해야 한다. 따라서 이 별도 산출물은 호환성이나 전체
+프로세스의 단일 런타임을 확인한 배포 후보가 아니다. Windows의 PE 검사 역시
+지정한 이미지와 보이는 가져오기만 다룬다.
+[macOS 연결](../build/qt-sqlite-shared-macos-linkage-20261217.json)과
+[Windows 연결](../../../SDK/iiFileProvider/build/windows-shared-sqlite-all-consumers-final-20261217.json)을 보존한다.
+
+이번 제품들은 실제로 실행·설치하지 않았고 운영 호스트나 중계도 바꾸지 않았다.
+iOS 스토어 갱신과 최신 변경을 포함한 기기간 실전 검증은 완료되지 않았다.
+
+
 ---
 수정: Codex (GPT-6) · 2026-12-16 15:18 KST · 발견 수명 수정 후 최종 플랫폼별 제품 빌드와 한계 기록
 수정: Codex (GPT-6) · 2026-12-16 15:51 KST · 동기화 재시작 경계의 제품 빌드와 검증 범위 기록
@@ -812,6 +1079,24 @@ iiSocietyContainer FileTree 네 프레임워크의 함수별 기계어를 대조
 
 수정: Codex (GPT-6) · 2026-12-16 21:26 KST · 연결 수명 후속 빌드와 기존 증분 후보의 범위 구분
 
+수정: Codex (GPT-6) · 2026-12-16 22:14 KST · 기기 인증 후속 빌드와 iOS 개인정보 정적 점검 기록
+
+수정: Codex (GPT-6) · 2026-12-16 22:44 KST · 기기 인증 반영 제품의 로컬 증분 복원과 검증 한계 기록
+
+수정: Codex (GPT-6) · 2026-12-16 22:58 KST · 설치 기준의 읽기 전용 대조와 후보 호스트 진입점 기록
+
+수정: Codex (GPT-6) · 2026-12-16 23:29 KST · Windows 시작 조각 수정 뒤 플랫폼 빌드 범위 기록
+
+수정: Codex (GPT-6) · 2026-12-17 00:57 KST · SQLite 공유 런타임과 플랫폼별 검증 범위를 기록한다.
+
+수정: Codex (GPT-6) · 2026-12-17 00:59 KST · 전체 문서 검증의 기존 불일치 범위를 기록한다.
+
+수정: Codex (GPT-6) · 2026-12-17 01:07 KST · 정적 구성 검사와 최종 증분 검증 범위 보강
+
+수정: Codex (GPT-6) · 2026-12-17 01:52 KST · iOS 공유 SQLite 빌드 입력의 재구성 및 검증 결과 기록
+
+수정: Codex (GPT-6) · 2026-12-17 01:55 KST · 현재 문서 스키마와 기존 네이티브 검증기의 차이 기록
+
 ## 작성·변경 기록
 
 - 변경: Codex | 2026-12-16T15:18:35+09:00 | 최종 Helper 연결, 정적·회귀 검사 및 배포·실기기 미검증 범위 기록.
@@ -822,3 +1107,119 @@ iiSocietyContainer FileTree 네 프레임워크의 함수별 기계어를 대조
 - 변경: Codex | 2026-12-16T19:32:56+09:00 | 개발 번들의 프레임워크별 정적 호출과 의존성 경로 정정, 스토어 검증 한계를 기록한다.
 - 변경: Codex | 2026-12-16T19:36:11+09:00 | iiGUI와 선택된 MoltenVK의 정적 시간 API 호출 위치 및 출처 한계를 기록한다.
 - 변경: Codex | 2026-12-16T21:26:37+09:00 | 연결 수명 후속 빌드와 기존 증분 후보의 범위 구분.
+- 변경: Codex | 2026-12-16T22:14:16+09:00 | 기기 인증 후속 빌드와 iOS 개인정보 정적 점검 기록.
+- 변경: Codex | 2026-12-16T22:44:39+09:00 | 기기 인증 반영 제품의 로컬 증분 복원과 검증 한계 기록.
+- 변경: Codex | 2026-12-16T22:58:42+09:00 | 설치 기준의 읽기 전용 대조와 후보 호스트 진입점 기록.
+- 변경: Codex | 2026-12-16T23:29:20+09:00 | Windows 시작 조각 수정 뒤 플랫폼 빌드 범위 기록.
+- 변경: Codex | 2026-12-17T00:57:28+09:00 | SQLite 버전, 공유 연결, iOS 정적 빌드와 미배포 상태를 기록한다.
+- 변경: Codex | 2026-12-17T00:59:34+09:00 | 변경 문서 검증과 기존 전체 문서 불일치를 구분한다.
+- 변경: Codex | 2026-12-17T01:07:49+09:00 | 정적·공유 SQLite 검사와 동일 바이너리 증거를 기록한다.
+- 변경: Codex | 2026-12-17T01:52:35+09:00 | iOS 빌드 입력 생성, 정적 검사, 빌드·시험과 미배포 범위를 기록한다.
+- 변경: Codex | 2026-12-17T01:55:43+09:00 | 문서 스키마와 네이티브 검증기 사이의 생성자 허용 차이를 기록한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-17 02:54 KST · 다운로드 수정의 제품 빌드, SQLite 드라이버 차이와 미배포 범위를 기록한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-17T02:54:16+09:00 | 다운로드 수정의 제품 빌드, SQLite 드라이버 차이와 미배포 범위를 기록한다.
+
+## 2026-12-17 공유 SQLite 드라이버의 기능과 제품 연결
+
+`iiFileProvider`의 번들 SQLite에는 `IIFILEPROVIDER_SQLITE_QT_FEATURES=ON`을
+명시적으로 선택할 수 있다. 이 구성은 Qt SQLite 드라이버가 사용하는 FTS3·FTS4·
+FTS5, RTree, Geopoly, 수학 함수와 열 메타데이터 기능을 포함한다. SQLite의 JSON
+함수도 메모리 데이터베이스 질의로 확인했다. 동적 확장 로딩은 계속 비활성화되어
+있으므로 기존 Qt 빌드의 모든 기능이 동일하다는 뜻은 아니다. 이동한 설치본의 소비자와
+실제 선택 드라이버의 질의 검사는 [Provider 시험](../../../SDK/iiFileProvider/build/qt-features-macos-ctest-20261217.log)과
+[Qt 드라이버 시험](../build/qt-sqlite-driver-test-ctest-20261217.log)에 남긴다.
+
+macOS의 일반 제품 번들 빌드는 `SOCIETY_MAC_SQLITE_PLUGIN`과
+`SOCIETY_MAC_SQLITE_HEADER` 및 Qt 질의 기능을 켠 공유 SQLite 패키지를 요구한다.
+빌드는 선택한 드라이버·헤더·런타임의 원본 식별자, 수정된 SQLite 버전, 보이는
+컴파일 기능 표식과 드라이버의 라이브러리 참조를 확인한다. 번들을 서명하기 전에는
+포함된 Mach-O의 아키텍처별로 보이는 SQLite 정의와 가져오기가 같은 런타임을
+가리키는지 확인하고, 복사된 드라이버와 런타임의 UUID를 선택한 입력과 비교한다.
+이는 숨겨진 이름의 구현, 나중에 동적으로 로드되는 라이브러리 또는 실행 시 ABI와
+동작을 증명하지 않는 정적 검사이다. 명시적인 컴파일 전용 구성은 이 번들 조건과
+구분한다. 정책의 거부 조건은 [자동 검사](../build/qt-features-macos-policy-tests-20261217.log)에 남긴다.
+
+선택한 의존성으로 Society·Daemon·Uninstaller의 macOS arm64 빌드가 성공했다.
+세 번들의 독립 정적 검사는 각각 119·65·35개 이미지에서 선택된 드라이버와 공유
+SQLite의 UUID 및 가시 심볼 연결을 확인했다. 번들은 임시 서명을 검증했으며 실행·설치·
+운영 배포는 요청하지 않았다. 최초 제품 구성은 이전 사진 라이브러리의 파일 제공 헤더
+불일치를 거부했고, 새 의존성으로 구성한 재시도가 성공했다.
+[제품 빌드](../build/iiSDKBuilder/qt-features-product-macos-retry-20261217/report.json),
+[본체 검사](../build/qt-features-Society-bundle-static-20261217.log),
+[데몬 검사](../build/qt-features-daemon-bundle-static-20261217.log),
+[제거 도구 검사](../build/qt-features-Uninstaller-bundle-static-20261217.log)를 보존한다.
+
+이 macOS 후보의 SharedCanvas는 기존 제품 입력 0.35.39 대신 별도 보관된 0.35.43
+소스를 사용한다. 보관본의 추적 파일 531개는 기록된 과거 커밋과 일치하지만, 이전
+라이브러리에서 보이던 FileProvider 심볼 30개가 새 Core의 내보내기에는 나타나지
+않는다. 사진 라이브러리도 이전 정적 아카이브 대신 새 공유 라이브러리를 사용한다.
+각각의 [소스 대조](../../../SDK/iiSharedCanvas/build/qt-features-canvas-source-provenance-20261217.json),
+[심볼 비교](../build/qt-features-canvas-export-comparison-20261217.json),
+[사진 심볼 비교](../build/qt-features-photo-export-comparison-20261217.json)는
+제품 기능이나 ABI의 동등성을 보증하지 않는다. 별도 보관한 LocalDiffusion 패키지의
+FileProvider 가시 심볼 15개도 새 라이브러리와 정적으로 대조했으며 모델 추론은
+실행하지 않았다. [대조 기록](../../../SDK/iiLocalDiffusion/build/qt-features-provider-abi-static-20261217.json)을 보존한다.
+
+iOS 빌드 입력 생성기는 패키지의 Qt 기능 선택 표식뿐 아니라 실제 프레임워크에
+보이는 기능 표식, 헤더의 원본 식별자와 선택한 Job·ProjectManager의 SQLite 참조를
+검사한다. 표식만 있고 기능이 빠진 합성 입력은 거부한다. 새 공유 런타임을 선택한
+iOS arm64 제품의 미서명 빌드가 성공했으며, 본체와 프레임워크 23개 이미지에서
+보이는 SQLite 구현과 선택한 프레임워크 UUID 및 기능 표식을 정적으로 대조했다.
+별도 앱 확장이나 가려진 구현, 실기기 실행은 이 검사 범위가 아니다.
+[입력 검사](../build/qt-features-ios-manifest-tests-20261217.log),
+[제품 빌드](../build/iiSDKBuilder/qt-features-product-ios-20261217/report.json),
+[번들 연결](../build/qt-features-ios-bundle-sqlite-static-20261217.log),
+[원본 식별자](../build/qt-features-ios-bundle-source-ids-20261217.json)를 보존한다.
+
+Windows에서는 같은 SQLite 기능을 켠 공급자와 별도 Qt 드라이버를 교차 빌드하고
+선택한 소비자들의 가시 PE 가져오기를 확인했다. 이 드라이버를 제품 패키지의
+`sqldrivers` 경로에 통합하거나 Windows에서 실행한 것은 아니다.
+[Windows 정적 연결](../build/qt-features-driver-windows-bindings-20261217.json)을
+보존한다. 일회성 빌드 입력은 검증 후 제거하고 [해시 목록](../build/qt-features-manifest-inventory-20261217.json)을 남겼다.
+
+---
+수정: Codex (GPT-6) · 2026-12-17 04:18 KST · 공유 SQLite 기능, 세 플랫폼의 빌드와 정적 검증 범위를 기록한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-17T04:18:00+09:00 | 선택한 Qt SQLite 기능과 제품별 빌드·정적 검사 및 미배포 한계를 기록한다.
+
+## 2026-12-17 Windows 플러그인과 런타임 선택
+
+iiSDKBuilder는 Windows 패키징에서 `IISDKBUILDER_WINDOWS_PLUGINS`의
+`분류|절대 DLL 경로` 목록을 `bin/<분류>/`에 배치하고 그 DLL의 의존성을 검사한다.
+`IISDKBUILDER_WINDOWS_RUNTIME_DLLS`에는 같은 이름의 다른 후보와 구분하여
+포함할 런타임 DLL의 절대 경로를 명시할 수 있다. 예를 들어 선택한 SQLite
+드라이버는 `sqldrivers` 분류로, GUI와 TLS 플러그인은 각각 해당 Qt 분류로
+지정한다. 선택한 파일과 복사본의 해시 및 PE 아키텍처가 맞지 않으면 패키지를
+게시하지 않는다. 두 설정의 정확한 계약은
+[Windows 런타임 선택 계약](../../../SDK/iiSDKBuilder/docs/DynamicAppPackaging.md#windows-런타임의-명시적-선택-계약)과
+[플러그인 경로 계약](../../../SDK/iiSDKBuilder/docs/DynamicAppPackaging.md#windows-런타임-플러그인-경로-계약)을 따른다.
+
+실제 선택한 Qt SQLite·화면·TLS 플러그인과 FileProvider DLL 여섯 개로 격리
+패키징을 확인했다. 다른 명시 DLL의 디렉터리에 구 SQLite가 함께 있는 경우에도
+선택한 SQLite가 복사되었다. 실행 파일과 Windows 시스템 DLL은 합성 입력이며,
+초기 증거 기록 코드의 오류는 별도의 읽기 전용 재검사로 정정했다.
+[정적 대조](../build/windows-runtime-cross-real-20261217/evidence.json)와
+[빌더 최종 시험](../../../SDK/iiSDKBuilder/build/windows-runtime-final-ctest-20261217.log)을 보존한다.
+
+이전 Windows Society·Daemon·Uninstaller 빌드와 세 Qt 플러그인의 PE 가져오기를
+다시 조사했을 때, 서로 다른 바이트의 동일 파일명 8개는 어느 후보도 선택하지
+않고 모호한 상태로 남겼다. 조사한 66개 이미지에서 해석되지 않은 이름에는 Windows
+시스템 이름과 선택한 검색 경로에 없던 curl·ICU·Vulkan 이름이 함께 포함된다.
+모호한 지점 이후는 탐색하지 않았으므로 완전한 의존성 목록이 아니다.
+[읽기 전용 조사](../build/windows-society-closure-audit-20261217.json)를 보존한다.
+빌더의 명시 선택은 이 충돌을 다룰 수 있지만 현재 Society Windows 기본 manifest는
+여전히 패키징을 요청하지 않으며, 전체 제품의 선택·배치·실행을 검증하지 않았다.
+
+---
+수정: Codex (GPT-6) · 2026-12-17 04:55 KST · Windows 플러그인·런타임 선택과 제품 의존성 조사 범위를 기록한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-17T04:55:12+09:00 | Windows 선택 DLL의 정적 패키징과 기존 제품 의존성의 미해결 범위를 기록한다.

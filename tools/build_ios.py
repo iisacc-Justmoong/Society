@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Society's active SDKs and app for a single iOS ABI, under build/."""
+"""Inspect the historical iOS build recipe; current builds use iiSDKBuilder."""
 import argparse
 import json
 import os
@@ -89,6 +89,11 @@ def main():
     parser.add_argument('--configuration', choices=('Debug', 'Release'), default='Debug')
     parser.add_argument('--check', action='store_true', help='Report prerequisites without configuring or building')
     args = parser.parse_args()
+    if not args.check:
+        print('The historical iOS recipe uses obsolete SDKs and cannot build the current product. '
+              'Use iiSDKBuilder with the shared SQLite manifest described in docs/SingleAppBuild.md.',
+              file=sys.stderr)
+        return 2
     sdk = 'iphoneos' if args.platform == 'ios-device' else 'iphonesimulator'
     report = preflight(args.qt.resolve(), sdk, args.team)
     report['commands'] = commands(args.platform, args.qt.resolve(), args.team, args.configuration)
@@ -97,11 +102,6 @@ def main():
         for problem in report['problems']:
             print(problem, file=sys.stderr)
         return 1
-    if args.check:
-        return 0
-    for command in report['commands']:
-        subprocess.run(command, cwd=WORKSPACE, check=True)
-    print(f'Society {args.platform} built in {PRODUCT / "build" / args.platform}. Device/Files runtime checks are separate.')
     return 0
 
 

@@ -524,9 +524,79 @@ macOS의 합성 발견 시험 8건과 계정 세션·원격 업로드·소켓 �
 패치를 검증 없이 배포 입력에 적용하지 않았다. 안전한 Windows 교체본과
 실제 런타임 검증은 계속 필요하다.
 
+
+## 2026-12-16 Windows 시작 작업의 동기화 경계
+
+`App/Daemon/platform/windows/StartupTask.appxmanifest.fragment.xml`은
+MSIX 매니페스트에 나중에 병합하도록 남긴 시작 작업 조각이다. 최초 정적
+대조에서는 실행 파일 `SocietyDaemon.exe`에 동기화 인자가 없었다. 데몬의
+공통 옵션 계산은 `--sync`와 `--license-broker`를 확인하지만 Windows는
+`--license-broker`를 앞에서 거부하고 종료한다. Windows에서 동기화를
+선택하는 인자는 `--sync`이다.
+
+후속 수정은 같은 작업 ID와 활성 설정을 유지하면서 시작 확장의
+`uap10:Parameters`에 `--sync`만 지정한다. 별도의 계정 정보나 중계 주소는
+필요하지 않다. [Microsoft 확장 스키마](https://learn.microsoft.com/en-us/uwp/schemas/appxpackage/uapmanifestschema/element-uap5-extension)는
+패키지 ID가 있는 데스크톱 확장에 이 인자를 제공하며, [uap10 버전 안내](https://learn.microsoft.com/en-us/uwp/schemas/appxpackage/uapmanifestschema/element-f-application)는
+Windows 10 2004, 빌드 19041부터의 네임스페이스 지원을 설명한다. 이 조각을
+실제 패키지에 병합할 때 대상 버전과 네임스페이스를 검증해야 한다. 더 오래된
+Windows에 대해서는 인자가 무시된 상태로 배포하지 않고 별도 호환 시작 경로를
+준비해야 한다. [시작 작업 설명](https://learn.microsoft.com/en-us/uwp/api/windows.applicationmodel.startuptask)에
+따르면 사용자는 시작 항목을 비활성화할 수 있고 최초 활성화 조건도 적용된다.
+
+두 XML 계약 시험과 CTest의 준비·정리를 포함한 세 항목은 통과했다. 첫
+시험에서는 XML 주석의 잘못된 하이픈 표기 때문에 파싱이 실패했으며 조각을
+수정한 뒤 재검사했다. macOS 제품 빌드와 Windows x64 교차 빌드도 각각
+성공했다. Windows 빌드 디렉터리의 `SocietyDaemon.exe`는 `Daemon.exe`와
+해시가 같고 두 파일은 x64 PE이다. Windows 실행 파일의 콘솔 하위 시스템이
+실제 로그인 시 어떤 화면을 보이는지는 확인하지 않았다. [빌드와 시험 증거](../build/windows-startup-contract-evidence-20261216.json),
+[초기 실패](../build/windows-startup-contract-initial-failure-20261216.log),
+[최종 CTest](../build/windows-startup-contract-ctest-20261216.log)를 보존한다.
+
+이 조각은 아직 실제 MSIX에 병합되지 않았다. 빌드된 파일이 최종 패키지에서
+해당 상대 경로에 놓이는지, 전체 매니페스트의 Windows 스키마·최소 버전,
+스토어 패키징, 시작 작업 등록·실행과 실제 기기의 동기화는 미검증이다.
+GUI는 연결할 백엔드가 없을 때 `--sync`로 데몬을 시작하지만, 이미 연결 가능한
+백엔드가 있을 때 새 데몬을 시작한다고 보장할 수 없다.
+
 ---
 수정: Codex (GPT-6) · 2026-12-14 18:54 KST · Windows ICU 시험 의존성의 상류 상태 확인
+
+수정: Codex (GPT-6) · 2026-12-16 22:58 KST · Windows 시작 조각의 동기화 인자와 미검증 범위 기록
+
+수정: Codex (GPT-6) · 2026-12-16 23:01 KST · Windows 라이선스 브로커 조기 종료 분기 정정
+
+수정: Codex (GPT-6) · 2026-12-16 23:29 KST · Windows 시작 작업에 동기화 인자와 회귀 검증 기록
 
 ## 작성·변경 기록
 
 - 변경: Codex | 2026-12-14T18:54:44+09:00 | ICU 취약 버전과 검토 중인 상류 수정의 확인 시점을 기록.
+- 변경: Codex | 2026-12-16T22:58:42+09:00 | Windows 시작 조각의 동기화 인자와 미검증 범위 기록.
+- 변경: Codex | 2026-12-16T23:01:07+09:00 | Windows에서 라이선스 브로커 인자가 동기화 옵션 계산보다 먼저 거부됨을 정정.
+- 변경: Codex | 2026-12-16T23:29:20+09:00 | Windows 시작 작업에 동기화 인자와 회귀 검증 기록.
+
+## 2026-12-17 ICU 상류 수정과 Windows 입력 재확인
+
+앞선 12월 14일 기록 시점에는 열려 있던 ICU 수정 제안이
+[2026-12-16 상류 main에 병합](https://github.com/unicode-org/icu/pull/4297)되었다.
+2026-12-17 확인한 [MSYS2 clang64 ICU 패키지](https://packages.msys2.org/packages/mingw-w64-clang-x86_64-icu)는
+79.1-1이며 빌드 시각은 병합 전인 12월 13일이고 해당 취약점이 표시되어 있다.
+이 사실만으로 해당 배포 파일에 수정이 포함되었다고 판단하지 않는다. 기존 ICU
+78.3 시험 입력이나 운영 구성은 교체하지 않았으며, 검증된 Windows 대체 입력과
+실행 검증은 남아 있다.
+
+기존 Windows Society 세 실행 파일과 선택한 Qt 플러그인의 가시 PE 가져오기
+조사에서는 다른 내용의 동일 이름 SDK DLL 8개와 해석되지 않은 외부 이름들이
+나타났다. curl·ICU·Vulkan 이름은 이번에 선택한 검색 경로에서 발견되지 않았으며,
+모호한 분기 이후를 탐색하지 않았으므로 전체 의존성의 부재를 뜻하지 않는다.
+빌더는 명시한 Windows 플러그인 경로와 런타임 DLL을 해시·아키텍처로 검증할 수
+있지만, Society 전체 제품의 최종 입력 선택과 Windows 실행을 완료했다는 뜻은
+아니다. [정적 조사](../build/windows-society-closure-audit-20261217.json)와
+[빌더 시험](../../../SDK/iiSDKBuilder/build/windows-runtime-final-ctest-20261217.log)을 보존한다.
+
+---
+수정: Codex (GPT-6) · 2026-12-17 04:55 KST · ICU 상류 병합 상태와 Windows 의존성 조사 범위를 갱신한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-17T04:55:12+09:00 | ICU 상류 상태와 Windows 제품 입력의 정적 조사 결과를 기록한다.

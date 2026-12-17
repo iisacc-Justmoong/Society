@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/SingleAppBuild.md",
-    "sha256": "fe04be16c17e02665f00bb57a73e1c2643894cff01c5f51c55b9fd1287716549",
-    "bytes": 83483,
-    "line_count": 824,
+    "sha256": "885c79778f07edebc9527cbc90a65534b4975cd28d421f0364bc4fcee80087c4",
+    "bytes": 115044,
+    "line_count": 1225,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -3342,9 +3342,9 @@
       "kind": "heading",
       "start_line": 762,
       "end_line": 762,
-      "raw": "## 2026-12-16 최신 iOS 개발 번들의 SQLite·TLS 정적 출처\n",
+      "raw": "## 2026-12-16 기기 인증 보강 빌드와 iOS 정적 점검\n",
       "level": 2,
-      "title": "2026-12-16 최신 iOS 개발 번들의 SQLite·TLS 정적 출처"
+      "title": "2026-12-16 기기 인증 보강 빌드와 iOS 정적 점검"
     },
     {
       "id": "b000430",
@@ -3357,115 +3357,776 @@
       "id": "b000431",
       "kind": "paragraph",
       "start_line": 764,
-      "end_line": 772,
-      "raw": "컨테이너 전환 수정 뒤 만든 서명되지 않은 iOS 0.1.8 개발 번들을 다시 읽어\n주 실행 파일과 iiFileProvider Native·Catalog·Objects,\niiSocietyContainer FileTree 네 프레임워크의 함수별 기계어를 대조했다. 다섯\n바이너리 모두 `unixOpen`의 `fstatfs`, `autolockIoFinderImpl`과\n`proxyTransformUnixFile`의 `statfs` 호출 지점이 보였다. 저장소의 SQLite\n3.49.1 소스에서는 이 함수들이 파일시스템 유형·마운트 상태와 잠금 방식을\n다룬다. 네 프레임워크의 코드 섹션은 각각 현재 빌드가 선택한 SDK 스테이징의\n코드 섹션과 일치했다. 함수 이름과 호출 지점의 정적 대조는 실제 호출 여부나\n모든 데이터 이용 목적을 입증하지 않는다.\n"
+      "end_line": 774,
+      "raw": "기기 인증 정책 순서를 보강한 뒤 Society와 iiWebServer의 macOS 빌드 및\niOS·Windows 교차 빌드가 성공했다. macOS와 iOS의 제품 산출물은 개발용\n0.1.8이며 기존 0.1.13 증분 후보를 갱신하거나 설치하지 않았다. Windows 제품은\n컴파일 전용 구성이다. 세 제품 빌더의 실행·배포·패키지 생성은 요청하지\n않았다. macOS 앱·데몬의 웹서버 코드 대조와 iOS 실행 파일의 선택된 정적\n라이브러리 링크 명령·인증 메서드 심볼을 각각 확인했다. Windows의 빌드 계획은\n선택한 새 가져오기 라이브러리를 참조하지만 DLL 패키징이나 로딩은 검증하지\n않았다. [macOS 대조](../build/binding-policy-product-webserver-code-evidence-20261216.json),\n[iOS 링크 근거](../build/ios-binding-policy-link-evidence-20261216.json),\n[Windows 링크 계획](../build/windows-binding-policy-link-evidence-20261216.json)을\n보존한다.\n"
     },
     {
       "id": "b000432",
       "kind": "blank",
-      "start_line": 773,
-      "end_line": 773,
+      "start_line": 775,
+      "end_line": 775,
       "raw": "\n"
     },
     {
       "id": "b000433",
       "kind": "paragraph",
-      "start_line": 774,
-      "end_line": 780,
-      "raw": "앱의 CMake 캐시에는 iPhoneOS의 시스템 SQLite 경로가 있지만 실제 앱 링크\n명령에는 iiFileProvider의 정적 SQLite 아카이브와 Qt 정적 SQLite 드라이버도\n기록되어 있다. 따라서 캐시 경로만으로 시스템 SQLite만 사용한다고 판단할 수\n없다. 최초 호출 지점 증거에 함께 기록한 아카이브는 오래된 foundation\n스테이징의 것이었다. 그 증거의 바이너리 분해 대상은 실제 개발 번들이었으며,\n[정정된 출처 대조](../build/ios-current-sqlite-privacy-provenance-corrected-20261216.json)는\n현재 빌드가 지정한 다른 아카이브와 두 해시를 구분한다.\n"
+      "start_line": 776,
+      "end_line": 784,
+      "raw": "서명하지 않은 iOS 개발 번들의 24개 앱·확장·프레임워크 번들에는\n`PrivacyInfo.xcprivacy`가 없었다. 그중 11개 실행 파일에서 파일 메타데이터,\n디스크 공간, 부팅 시각 또는 사용자 기본 설정 관련 검토 대상 가져오기 심볼이\n보였다. 이는 해당 API의 실제 호출, 사용 목적, 적합한 신고 사유, 간접 호출의\n부재 또는 App Store 심사 결과를 입증하지 않는다. `mach_continuous_time`은\n검토 시점의 Apple 명시 목록에 없으므로 별도로 기록했으며 신고 의무가 없다고\n판단하지 않았다. [번들별 정적 점검](../build/ios-binding-policy-privacy-static-20261216.json)과\n분류를 바로잡기 전의 [최초 점검](../build/ios-binding-policy-privacy-static-initial-20261216.json)을\n함께 보존한다.\n"
     },
     {
       "id": "b000434",
       "kind": "blank",
-      "start_line": 781,
-      "end_line": 781,
+      "start_line": 785,
+      "end_line": 785,
       "raw": "\n"
     },
     {
       "id": "b000435",
       "kind": "paragraph",
-      "start_line": 782,
-      "end_line": 791,
-      "raw": "같은 개발 번들의 링크 입력에는 OpenSSL `libssl.a`와 `libcrypto.a`가 있고\n주 실행 파일에는 OpenSSL 함수 정의와 3.6.5 버전 문자열이 있다. 번들 안에서\n`PrivacyInfo.xcprivacy`는 발견되지 않았다. [정적 링크 증거](../build/ios-current-openssl-link-static-20261216.json)를\n보존한다. OpenSSL은 [Apple의 서드파티 SDK 목록](https://developer.apple.com/support/third-party-SDK-requirements/)에\n있으므로 이번 갱신의 도입 여부와 패키징·서명 조건을 따로 확인해야 한다.\n[Apple의 사용 사유 API 지침](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)은\n해당 API를 실제 사용하는 각 실행 파일·동적 라이브러리 번들의 선언을 요구한다.\n이 개발 빌드의 정적 발견은 각 호출의 허용 사유나 App Store Connect의 검증\n결과가 아니므로, 맞지 않는 사유를 임의로 선언하지 않았다. 새 스토어 아카이브,\n업로드, 기기 설치와 실행도 하지 않았다.\n"
+      "start_line": 786,
+      "end_line": 795,
+      "raw": "[Apple의 사용 사유 API 지침](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)은\n실제 사용을 반영하는 선언을 요구한다. [Apple DTS의 SQLite 사례 설명](https://developer.apple.com/forums/thread/861564)은\n파일시스템 판별·잠금 선택 용도에 맞는 기존 디스크 공간 사유가 없다고 설명한다.\n따라서 다른 용도의 사유를 임의로 선언하지 않았다. 현재 iPhoneOS SDK의 SQLite\n링크 스텁에는 Qt 드라이버가 참조하는 `sqlite3_column_table_name16` 심볼이\n있다. 이는 실제 iOS 기기의 SQLite 버전·메타데이터 동작이나 SQLite 구현을\n안전하게 교체할 수 있음을 입증하지 않는다. Qt 드라이버 자체의 번들 SQLite와\n각 프레임워크의 링크·잠금도 함께 해결해야 한다. [정적 심볼 대조](../build/ios-system-sqlite-symbol-feasibility-20261216.json)를\n보존한다. 실제 스토어 아카이브·개인정보 선언·서명·제출과 기기 갱신은\n미완료이다.\n"
     },
     {
       "id": "b000436",
       "kind": "blank",
-      "start_line": 792,
-      "end_line": 793,
+      "start_line": 796,
+      "end_line": 797,
       "raw": "\n\n"
     },
     {
       "id": "b000437",
-      "kind": "paragraph",
-      "start_line": 794,
-      "end_line": 802,
-      "raw": "같은 개발 번들의 `iiGUI.framework`를 함수 경계별로 분해하면\n`mach_absolute_time`으로 향하는 직접 호출 네 곳이 `mvkGetTimestamp`,\n`mvkGetRuntimeNanoseconds`, `mvkGetElapsedNanoseconds`,\n`mvkGetElapsedMilliseconds`에 있다. 선택한 iiGUI SDK의 코드 섹션은 앱에\n포함된 것과 같고, 그 SDK가 지정한 MoltenVK 정적 라이브러리에도 같은 이름의\n함수 정의가 있다. [MoltenVK 1.4.2 원문](https://github.com/KhronosGroup/MoltenVK/blob/v1.4.2/Common/MVKOSExtensions.mm)은\n이 함수들의 시간값과 경과 시간 계산을 설명한다. [정적 대조](../build/ios-current-iigui-boottime-static-20261216.json)는\n해당 원문이 로컬 아카이브의 정확한 빌드 출처라는 뜻이 아니며, 실제 호출·\n전송 데이터나 개인정보 사용 사유의 적합성을 증명하지 않는다.\n"
+      "kind": "heading",
+      "start_line": 798,
+      "end_line": 798,
+      "raw": "## 2026-12-16 최신 iOS 개발 번들의 SQLite·TLS 정적 출처\n",
+      "level": 2,
+      "title": "2026-12-16 최신 iOS 개발 번들의 SQLite·TLS 정적 출처"
     },
     {
       "id": "b000438",
       "kind": "blank",
-      "start_line": 803,
-      "end_line": 803,
+      "start_line": 799,
+      "end_line": 799,
       "raw": "\n"
     },
     {
       "id": "b000439",
-      "kind": "thematic_break",
-      "start_line": 804,
-      "end_line": 804,
-      "raw": "---\n"
+      "kind": "paragraph",
+      "start_line": 800,
+      "end_line": 808,
+      "raw": "컨테이너 전환 수정 뒤 만든 서명되지 않은 iOS 0.1.8 개발 번들을 다시 읽어\n주 실행 파일과 iiFileProvider Native·Catalog·Objects,\niiSocietyContainer FileTree 네 프레임워크의 함수별 기계어를 대조했다. 다섯\n바이너리 모두 `unixOpen`의 `fstatfs`, `autolockIoFinderImpl`과\n`proxyTransformUnixFile`의 `statfs` 호출 지점이 보였다. 저장소의 SQLite\n3.49.1 소스에서는 이 함수들이 파일시스템 유형·마운트 상태와 잠금 방식을\n다룬다. 네 프레임워크의 코드 섹션은 각각 현재 빌드가 선택한 SDK 스테이징의\n코드 섹션과 일치했다. 함수 이름과 호출 지점의 정적 대조는 실제 호출 여부나\n모든 데이터 이용 목적을 입증하지 않는다.\n"
     },
     {
       "id": "b000440",
-      "kind": "paragraph",
-      "start_line": 805,
-      "end_line": 811,
-      "raw": "수정: Codex (GPT-6) · 2026-12-16 15:18 KST · 발견 수명 수정 후 최종 플랫폼별 제품 빌드와 한계 기록\n수정: Codex (GPT-6) · 2026-12-16 15:51 KST · 동기화 재시작 경계의 제품 빌드와 검증 범위 기록\n수정: Codex (GPT-6) · 2026-12-16 16:50 KST · 독립 Client 수명 수정 후 제품 링크와 회귀 범위 기록\n수정: Codex (GPT-6) · 2026-12-16 18:12 KST · 컨테이너 전환 최종 빌드와 임시 보고서 격리 기록\n수정: Codex (GPT-6) · 2026-12-16 19:19 KST · 최신 웹서버 후보와 로컬 증분 복원 결과 기록\n수정: Codex (GPT-6) · 2026-12-16 19:32 KST · 최신 iOS 개발 번들의 SQLite 호출 위치와 OpenSSL 링크 출처 기록\n수정: Codex (GPT-6) · 2026-12-16 19:36 KST · iOS 그래픽 라이브러리 시간 API 호출 위치 기록\n"
+      "kind": "blank",
+      "start_line": 809,
+      "end_line": 809,
+      "raw": "\n"
     },
     {
       "id": "b000441",
-      "kind": "blank",
-      "start_line": 812,
-      "end_line": 812,
-      "raw": "\n"
+      "kind": "paragraph",
+      "start_line": 810,
+      "end_line": 816,
+      "raw": "앱의 CMake 캐시에는 iPhoneOS의 시스템 SQLite 경로가 있지만 실제 앱 링크\n명령에는 iiFileProvider의 정적 SQLite 아카이브와 Qt 정적 SQLite 드라이버도\n기록되어 있다. 따라서 캐시 경로만으로 시스템 SQLite만 사용한다고 판단할 수\n없다. 최초 호출 지점 증거에 함께 기록한 아카이브는 오래된 foundation\n스테이징의 것이었다. 그 증거의 바이너리 분해 대상은 실제 개발 번들이었으며,\n[정정된 출처 대조](../build/ios-current-sqlite-privacy-provenance-corrected-20261216.json)는\n현재 빌드가 지정한 다른 아카이브와 두 해시를 구분한다.\n"
     },
     {
       "id": "b000442",
-      "kind": "paragraph",
-      "start_line": 813,
-      "end_line": 813,
-      "raw": "수정: Codex (GPT-6) · 2026-12-16 21:26 KST · 연결 수명 후속 빌드와 기존 증분 후보의 범위 구분\n"
-    },
-    {
-      "id": "b000443",
       "kind": "blank",
-      "start_line": 814,
-      "end_line": 814,
+      "start_line": 817,
+      "end_line": 817,
       "raw": "\n"
     },
     {
+      "id": "b000443",
+      "kind": "paragraph",
+      "start_line": 818,
+      "end_line": 827,
+      "raw": "같은 개발 번들의 링크 입력에는 OpenSSL `libssl.a`와 `libcrypto.a`가 있고\n주 실행 파일에는 OpenSSL 함수 정의와 3.6.5 버전 문자열이 있다. 번들 안에서\n`PrivacyInfo.xcprivacy`는 발견되지 않았다. [정적 링크 증거](../build/ios-current-openssl-link-static-20261216.json)를\n보존한다. OpenSSL은 [Apple의 서드파티 SDK 목록](https://developer.apple.com/support/third-party-SDK-requirements/)에\n있으므로 이번 갱신의 도입 여부와 패키징·서명 조건을 따로 확인해야 한다.\n[Apple의 사용 사유 API 지침](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)은\n해당 API를 실제 사용하는 각 실행 파일·동적 라이브러리 번들의 선언을 요구한다.\n이 개발 빌드의 정적 발견은 각 호출의 허용 사유나 App Store Connect의 검증\n결과가 아니므로, 맞지 않는 사유를 임의로 선언하지 않았다. 새 스토어 아카이브,\n업로드, 기기 설치와 실행도 하지 않았다.\n"
+    },
+    {
       "id": "b000444",
+      "kind": "blank",
+      "start_line": 828,
+      "end_line": 829,
+      "raw": "\n\n"
+    },
+    {
+      "id": "b000445",
+      "kind": "paragraph",
+      "start_line": 830,
+      "end_line": 838,
+      "raw": "같은 개발 번들의 `iiGUI.framework`를 함수 경계별로 분해하면\n`mach_absolute_time`으로 향하는 직접 호출 네 곳이 `mvkGetTimestamp`,\n`mvkGetRuntimeNanoseconds`, `mvkGetElapsedNanoseconds`,\n`mvkGetElapsedMilliseconds`에 있다. 선택한 iiGUI SDK의 코드 섹션은 앱에\n포함된 것과 같고, 그 SDK가 지정한 MoltenVK 정적 라이브러리에도 같은 이름의\n함수 정의가 있다. [MoltenVK 1.4.2 원문](https://github.com/KhronosGroup/MoltenVK/blob/v1.4.2/Common/MVKOSExtensions.mm)은\n이 함수들의 시간값과 경과 시간 계산을 설명한다. [정적 대조](../build/ios-current-iigui-boottime-static-20261216.json)는\n해당 원문이 로컬 아카이브의 정확한 빌드 출처라는 뜻이 아니며, 실제 호출·\n전송 데이터나 개인정보 사용 사유의 적합성을 증명하지 않는다.\n"
+    },
+    {
+      "id": "b000446",
+      "kind": "blank",
+      "start_line": 839,
+      "end_line": 840,
+      "raw": "\n\n"
+    },
+    {
+      "id": "b000447",
       "kind": "heading",
-      "start_line": 815,
-      "end_line": 815,
+      "start_line": 841,
+      "end_line": 841,
+      "raw": "## 2026-12-16 기기 인증 수정의 격리 증분 대조\n",
+      "level": 2,
+      "title": "2026-12-16 기기 인증 수정의 격리 증분 대조"
+    },
+    {
+      "id": "b000448",
+      "kind": "blank",
+      "start_line": 842,
+      "end_line": 842,
+      "raw": "\n"
+    },
+    {
+      "id": "b000449",
+      "kind": "paragraph",
+      "start_line": 843,
+      "end_line": 848,
+      "raw": "기기 인증 정책과 연결 수명 후속 수정을 포함한 macOS 가칭 0.1.13 제품을\niiSDKBuilder로 별도 빌드했다. Society, Daemon, Uninstaller의 식별자·버전과\n업데이트 표식, 임시 서명 무결성을 확인했다. Society와 Daemon에 포함된\niiWebServer, iiSocietyHelper, iiSocietyContainerFileTree의 코드 섹션은\n선택한 SDK의 코드 섹션과 일치했다. 이는 전체 파일의 바이트 동일성이나 실제\n프로세스 동작을 증명하지 않는다.\n"
+    },
+    {
+      "id": "b000450",
+      "kind": "blank",
+      "start_line": 849,
+      "end_line": 849,
+      "raw": "\n"
+    },
+    {
+      "id": "b000451",
+      "kind": "paragraph",
+      "start_line": 850,
+      "end_line": 853,
+      "raw": "제품에 포함된 iiSharedCanvasCore는 두 앱 모두 선택한 SDK의 코드 섹션 및\nMach-O UUID와 일치했다. Helper가 참조하는 로더 경로와 저장 시험 시작 시\n문제가 된 한 심볼의 정의도 정적으로 확인했다. 모든 의존성의 실행 중 로딩이나\n운영체제 신뢰를 검사한 것은 아니다. [의존성 대조](../build/binding-policy-candidate-013-local-only-20261216/dependency-audit.json)를 보존한다.\n"
+    },
+    {
+      "id": "b000452",
+      "kind": "blank",
+      "start_line": 854,
+      "end_line": 854,
+      "raw": "\n"
+    },
+    {
+      "id": "b000453",
+      "kind": "paragraph",
+      "start_line": 855,
+      "end_line": 862,
+      "raw": "보존된 0.1.10 제품 기준본에서 새 후보로 가는 증분을 만들고 임시 경로에\n복원한 뒤 다시 만든 이미지의 SHA-256이 목표 이미지와 일치했다. 목표 이미지는\n511,202,587바이트이고 증분은 61,886,320바이트이다.\n기준본·증분·목표의 해시를 각각 다르게 제시한 세 경우에는 준비가 거부되고\n복원 제품이 생성되지 않았다. 시험용 임시 디렉터리는 정리했다.\n[복원 증거](../build/binding-policy-candidate-013-local-only-20261216/evidence.json),\n[해시 불일치 거부](../build/binding-policy-candidate-013-local-only-20261216/rejection-audit.json),\n[빌더 보고서](../build/iiSDKBuilder/binding-policy-candidate-013-20261216/report.json)를 보존한다.\n"
+    },
+    {
+      "id": "b000454",
+      "kind": "blank",
+      "start_line": 863,
+      "end_line": 863,
+      "raw": "\n"
+    },
+    {
+      "id": "b000455",
+      "kind": "paragraph",
+      "start_line": 864,
+      "end_line": 869,
+      "raw": "이 결과는 보존된 로컬 기준본에 대한 검증이며 현재 설치 디렉터리와의 정확한\n일치나 Society의 실제 업데이트 적용을 입증하지 않는다. 후보는 임시 서명이므로\n게시할 수 없고 정식 서명·공증 후 이미지와 증분을 다시 만들어야 한다. 버전\n0.1.13의 원격 사용 가능 여부도 미확인이다. 빌더가 만든 미서명 설치 패키지는\n업데이트에 사용하지 않았으며 실행·설치·배포는 요청하지 않았다. iOS·iPadOS\n스토어 앱은 App Store가 갱신한다.\n"
+    },
+    {
+      "id": "b000456",
+      "kind": "blank",
+      "start_line": 870,
+      "end_line": 871,
+      "raw": "\n\n"
+    },
+    {
+      "id": "b000457",
+      "kind": "heading",
+      "start_line": 872,
+      "end_line": 872,
+      "raw": "## 2026-12-16 설치 기준과 백그라운드 진입점 대조\n",
+      "level": 2,
+      "title": "2026-12-16 설치 기준과 백그라운드 진입점 대조"
+    },
+    {
+      "id": "b000458",
+      "kind": "blank",
+      "start_line": 873,
+      "end_line": 873,
+      "raw": "\n"
+    },
+    {
+      "id": "b000459",
+      "kind": "paragraph",
+      "start_line": 874,
+      "end_line": 879,
+      "raw": "22:54 KST에 현재 사용자의 Society 제품 디렉터리를 읽기 전용으로 이미지화했다.\nSociety·Daemon·Uninstaller의 버전과 빌드 번호는 모두 0.1.10이고 세 번들의\n서명 무결성 검사는 통과했다. 생성한 이미지의 크기와 SHA-256은 보존된 0.1.10\n기준 이미지와 일치했으며 임시 이미지는 정리했다. 이 관찰은 업데이트 잠금을\n보유하지 않은 시점의 결과이다. 나중에 실제 증분을 적용할 때는 설치 기준과\n서명 신뢰를 다시 검증해야 한다. [설치 기준 관찰](../build/binding-policy-installed-baseline-readonly-20261216.json)을 보존한다.\n"
+    },
+    {
+      "id": "b000460",
+      "kind": "blank",
+      "start_line": 880,
+      "end_line": 880,
+      "raw": "\n"
+    },
+    {
+      "id": "b000461",
+      "kind": "paragraph",
+      "start_line": 881,
+      "end_line": 888,
+      "raw": "가칭 0.1.13 로컬 후보의 LaunchAgent plist는 현재 소스와 일치하며 내장\nSocietyDaemon에 `--sync`를 전달하고 로그인 시 실행과 재시작을 요청한다.\n내장 데몬과 독립 Daemon의 코드 섹션·Mach-O UUID가 같고 주 앱과 내장\n데몬의 App Group entitlement도 일치한다. 내장 데몬이 가리키는 Helper·\n웹서버·FileTree의 코드 섹션은 후보에서 선택한 SDK와 일치했다.\n이는 정적 임시 서명 검사이며 서비스 등록, 실제 재로그인, 공증 또는\n동기화 성공의 증거가 아니다. [진입점 정적 대조](../build/binding-policy-candidate-013-local-only-20261216/launch-agent-static-evidence-v2.json)를\n보존한다.\n"
+    },
+    {
+      "id": "b000462",
+      "kind": "blank",
+      "start_line": 889,
+      "end_line": 890,
+      "raw": "\n\n"
+    },
+    {
+      "id": "b000463",
+      "kind": "heading",
+      "start_line": 891,
+      "end_line": 891,
+      "raw": "## 2026-12-16 Windows 시작 조각 수정 후 빌드\n",
+      "level": 2,
+      "title": "2026-12-16 Windows 시작 조각 수정 후 빌드"
+    },
+    {
+      "id": "b000464",
+      "kind": "blank",
+      "start_line": 892,
+      "end_line": 892,
+      "raw": "\n"
+    },
+    {
+      "id": "b000465",
+      "kind": "paragraph",
+      "start_line": 893,
+      "end_line": 899,
+      "raw": "가칭 0.1.13 macOS 로컬 후보를 만든 뒤 Windows 스토어 시작 작업 조각과\n그 CTest 등록을 수정했다. 이전 후보는 이 수정 이전의 산출물이며 Windows\n패키지를 포함하지 않는다. 수정 후 iiSDKBuilder의 macOS 개발용 0.1.8 제품\n빌드와 Windows x64 교차 빌드는 성공했다. 두 빌더의 실행·패키징·배포는\n요청하지 않았고, macOS 세 개발 번들의 서명 무결성과 앱·데몬에 포함된\n웹서버의 선택된 코드 섹션을 확인했다. Windows 데몬의 두 빌드 이름은 같은\nPE 파일이다. [빌드와 시험 증거](../build/windows-startup-contract-evidence-20261216.json)를 보존한다.\n"
+    },
+    {
+      "id": "b000466",
+      "kind": "blank",
+      "start_line": 900,
+      "end_line": 900,
+      "raw": "\n"
+    },
+    {
+      "id": "b000467",
+      "kind": "paragraph",
+      "start_line": 901,
+      "end_line": 903,
+      "raw": "이는 새로운 정식 배포본, Windows MSIX, 실제 기기 실행 또는 Society의\n직접 증분 적용 결과가 아니다. Windows 시작 옵션의 버전 조건과 미검증 범위는\n[Windows 검증](WindowsValidation.md)을 따른다.\n"
+    },
+    {
+      "id": "b000468",
+      "kind": "blank",
+      "start_line": 904,
+      "end_line": 904,
+      "raw": "\n"
+    },
+    {
+      "id": "b000469",
+      "kind": "heading",
+      "start_line": 905,
+      "end_line": 905,
+      "raw": "## 2026-12-17 SQLite 공유 런타임과 iOS 빌드\n",
+      "level": 2,
+      "title": "2026-12-17 SQLite 공유 런타임과 iOS 빌드"
+    },
+    {
+      "id": "b000470",
+      "kind": "blank",
+      "start_line": 906,
+      "end_line": 906,
+      "raw": "\n"
+    },
+    {
+      "id": "b000471",
+      "kind": "paragraph",
+      "start_line": 907,
+      "end_line": 912,
+      "raw": "iiFileProvider의 내장 SQLite를 공식 3.49.1에서 3.55.0으로 갱신했다. 상류는\n3.49.1을 포함한 이전 버전에서 여러 연결이 드문 타이밍에 동시 기록과\n체크포인트를 수행하면 WAL 재설정으로 손상될 수 있다고 설명하며, 3.51.3\n이후에 수정되었다고 밝힌다. 이는 기존 기기에서 손상이 발생했다는 뜻이 아니다.\n[SQLite 상류 설명](https://www.sqlite.org/wal.html#the_wal_reset_bug)과\n[3.55.0 배포 해시](https://www.sqlite.org/releaselog/3_55_0.html)를 확인한다.\n"
+    },
+    {
+      "id": "b000472",
+      "kind": "blank",
+      "start_line": 913,
+      "end_line": 913,
+      "raw": "\n"
+    },
+    {
+      "id": "b000473",
+      "kind": "paragraph",
+      "start_line": 914,
+      "end_line": 920,
+      "raw": "Apple 공유 구성의 파일 제공 모듈은 SQLite를 하나의 공통 동적 런타임으로\n내보낸다. 시스템 SQLite를 별도로 연결하던 iiJob과 iiProjectManagerSqlite도\n제품용 빌드에서 `SQLite3_INCLUDE_DIR`과 `SQLite3_LIBRARY`를 통해 같은 프레임워크를\n선택했다. 프로젝트 인덱스는 호출자의 SQLite 연결을 받으므로 양쪽이 같은\n구현에 연결되어야 한다. 향후 iOS 빌드도 이 의존성을 명시적으로 맞춰야 하며,\n앱의 Qt 정적 SQL 드라이버가 자체 SQLite를 가져오지 않도록 공통 프레임워크를\n링크 순서상 먼저 제공한다.\n"
+    },
+    {
+      "id": "b000474",
+      "kind": "blank",
+      "start_line": 921,
+      "end_line": 921,
+      "raw": "\n"
+    },
+    {
+      "id": "b000475",
+      "kind": "paragraph",
+      "start_line": 922,
+      "end_line": 933,
+      "raw": "첫 제품 빌드는 앱과 프레임워크의 SQLite 두 개가 감지되어 실패했고, 두 번째는\niiJob과 프로젝트 인덱스의 다른 SQLite 참조가 감지되어 실패했다. 두 실패와\n한 차례 경로 구성 오류를 보존한 뒤 의존성을 바로잡아 후속 빌드가 성공했다.\n최종 iOS 0.1.8 개발 번들의 25개 Mach-O 이미지에서 이전 3.49.1 식별자는\n보이지 않았고 새 식별자는 SQLite 프레임워크 한 곳에서 보였다. 앱 본체와\n내장 프레임워크의 보이는 할당자 정의도 한 곳이며 SQLite 가져오기 심볼은\n모두 그 프레임워크를 가리켰다. Qt 드라이버보다 공통 프레임워크가 먼저\n링크되었다. 검사는 정적 본체가 외부 SQLite를 함께 참조하는 경우도 거부한다.\n최종 증분 빌드는 재링크 없이 강화한 검사를 다시 수행했으며, 25개 이미지의\n해시가 같은 것을 확인해 앞선 링크 순서 근거와 연결했다. 이 정적 확인은 앱\n확장의 런타임, 모든 가능한 SQLite 구현 또는 실기기 동작을 증명하지 않는다. [번들 대조](../build/sqlite-wal-shared-product-ios-static-20261217.json)와\n[통합 근거](../build/sqlite-wal-shared-consistency-evidence-20261217.json)를 보존한다.\n"
+    },
+    {
+      "id": "b000476",
+      "kind": "blank",
+      "start_line": 934,
+      "end_line": 934,
+      "raw": "\n"
+    },
+    {
+      "id": "b000477",
+      "kind": "paragraph",
+      "start_line": 935,
+      "end_line": 943,
+      "raw": "macOS 파일 제공 모듈의 공통 런타임 회귀 75건과 별도의 설치 경로 이동\n소비자 검사가 통과했고, iiJob 2건과 호출자 소유 SQLite 연결을 사용하는\niiProjectManager 검사 2건도 통과했다. 기존 전체 Workspace 소스 경계 검사는\n앞선 실행에서 600초 시간 초과였으며 이번 최종 구성에서 재실행하지 않았다.\n최종 iOS 번들은 개인정보 선언과 프로비저닝이 없고 서명 검사도 통과하지 않은\n개발 산출물이다. 앱 실행, 기기 갱신, App Store 아카이브·심사·게시, 운영\n서비스 반영은 수행하지 않았다. Android·WebAssembly·정적 빌드와 시스템 SQLite의\n선택 및 기기별 버전은 별도 검증이 필요하다. 기존 macOS 증분 후보와 과거\n실기기 시험은 이 후속 SQLite 수정을 포함하지 않는다.\n"
+    },
+    {
+      "id": "b000478",
+      "kind": "blank",
+      "start_line": 944,
+      "end_line": 944,
+      "raw": "\n"
+    },
+    {
+      "id": "b000479",
+      "kind": "paragraph",
+      "start_line": 945,
+      "end_line": 949,
+      "raw": "이번에 변경한 네 Markdown과 JSON의 해시·왕복 대조 및 해당 JSON과 색인\n6개의 스키마 검사는 통과했다. 두 프로젝트 전체 문서 검증에는 기존 색인\n누락, 오래된 생성기 투영과 Society README의 기존 한국어 이력 등으로 58건의\n문제가 남아 있다. 변경하지 않은 문서와 색인 항목을 일괄 갱신하지 않았으며\n이는 제품 빌드나 SQLite 회귀 결과와 별개이다. [전체 문서 검증 결과](../build/sqlite-wal-shared-doc-verify-20261217/verify-report.json)를 보존한다.\n"
+    },
+    {
+      "id": "b000480",
+      "kind": "blank",
+      "start_line": 950,
+      "end_line": 950,
+      "raw": "\n"
+    },
+    {
+      "id": "b000481",
+      "kind": "heading",
+      "start_line": 951,
+      "end_line": 951,
+      "raw": "## 2026-12-17 iOS 동기화 빌드 입력 재구성\n",
+      "level": 2,
+      "title": "2026-12-17 iOS 동기화 빌드 입력 재구성"
+    },
+    {
+      "id": "b000482",
+      "kind": "blank",
+      "start_line": 952,
+      "end_line": 952,
+      "raw": "\n"
+    },
+    {
+      "id": "b000483",
+      "kind": "paragraph",
+      "start_line": 953,
+      "end_line": 958,
+      "raw": "`tools/prepare_ios_sync_manifest.py`는 이미 준비된 iOS 대상 SDK를 선택해\niiSDKBuilder의 **서명·패키징·실행·배포를 하지 않는** 애플리케이션 manifest를\n만든다. 원본은 Society 소스와 단일 iOS 키트를 지정한 기존 애플리케이션\nmanifest이다. `iiFileProvider`, `iiJob`, `iiProjectManager`, `iiSocietyContainer`는\n그 manifest의 SDK 재빌드 목록에 넣지 않고 각각 별도로 빌드한 prefix를 지정한다.\n이 도구는 네 SDK나 그 외의 의존성을 처음부터 빌드하지 않는다.\n"
+    },
+    {
+      "id": "b000484",
+      "kind": "blank",
+      "start_line": 959,
+      "end_line": 959,
+      "raw": "\n"
+    },
+    {
+      "id": "b000485",
+      "kind": "paragraph",
+      "start_line": 960,
+      "end_line": 966,
+      "raw": "각 prefix는 선택한 iOS 기기 또는 시뮬레이터 아키텍처용이어야 한다. 파일 제공\n모듈은 SQLite 프레임워크를 포함한 공유 구성으로 준비하고, `iiJob`과\n`iiProjectManager`는 그 프레임워크의 헤더와 바이너리를 각각\n`SQLite3_INCLUDE_DIR`, `SQLite3_LIBRARY`로 선택해 iiSDKBuilder 라이브러리\n모드에서 빌드한다. 컨테이너도 해당 파일 제공 모듈과 호환되는 SDK들로\n준비한다. 기존 manifest의 나머지 Qt, iiSDK와 서드파티 cache 경로는 사용자가\n선택한 iOS용 입력이며, 다른 기기에서 재사용하기 전에 확인해야 한다.\n"
+    },
+    {
+      "id": "b000486",
+      "kind": "blank",
+      "start_line": 967,
+      "end_line": 967,
+      "raw": "\n"
+    },
+    {
+      "id": "b000487",
+      "kind": "paragraph",
+      "start_line": 968,
+      "end_line": 970,
+      "raw": "다음 환경 변수는 사용자가 준비한 원본 manifest와 네 SDK prefix의 **절대 경로**를\n가리킨다. 새 출력 파일은 `resources/` 아래에 생성하며 기존 파일을 덮어쓰지\n않는다. 빌드 디렉터리는 Society의 `build/` 아래여야 한다.\n"
+    },
+    {
+      "id": "b000488",
+      "kind": "blank",
+      "start_line": 971,
+      "end_line": 971,
+      "raw": "\n"
+    },
+    {
+      "id": "b000489",
+      "kind": "fenced_code",
+      "start_line": 972,
+      "end_line": 985,
+      "raw": "```sh\npython3 -B tools/prepare_ios_sync_manifest.py \\\n  --base \"$SOCIETY_IOS_BASE_MANIFEST\" \\\n  --provider \"$SOCIETY_IOS_PROVIDER_PREFIX\" \\\n  --job \"$SOCIETY_IOS_JOB_PREFIX\" \\\n  --project-manager \"$SOCIETY_IOS_PROJECT_MANAGER_PREFIX\" \\\n  --container \"$SOCIETY_IOS_CONTAINER_PREFIX\" \\\n  --build-root build/iiSDKBuilder/ios-shared-sqlite \\\n  --output resources/iiSDKBuilder/ios-shared-sqlite.json\n../../SDK/iiSDKBuilder/build/iisdk-builder plan \\\n  --manifest resources/iiSDKBuilder/ios-shared-sqlite.json --platform ios\n../../SDK/iiSDKBuilder/build/iisdk-builder build \\\n  --manifest resources/iiSDKBuilder/ios-shared-sqlite.json --platform ios\n```\n",
+      "language": "sh",
+      "code": "python3 -B tools/prepare_ios_sync_manifest.py \\\n  --base \"$SOCIETY_IOS_BASE_MANIFEST\" \\\n  --provider \"$SOCIETY_IOS_PROVIDER_PREFIX\" \\\n  --job \"$SOCIETY_IOS_JOB_PREFIX\" \\\n  --project-manager \"$SOCIETY_IOS_PROJECT_MANAGER_PREFIX\" \\\n  --container \"$SOCIETY_IOS_CONTAINER_PREFIX\" \\\n  --build-root build/iiSDKBuilder/ios-shared-sqlite \\\n  --output resources/iiSDKBuilder/ios-shared-sqlite.json\n../../SDK/iiSDKBuilder/build/iisdk-builder plan \\\n  --manifest resources/iiSDKBuilder/ios-shared-sqlite.json --platform ios\n../../SDK/iiSDKBuilder/build/iisdk-builder build \\\n  --manifest resources/iiSDKBuilder/ios-shared-sqlite.json --platform ios\n",
+      "closed": true
+    },
+    {
+      "id": "b000490",
+      "kind": "blank",
+      "start_line": 986,
+      "end_line": 986,
+      "raw": "\n"
+    },
+    {
+      "id": "b000491",
+      "kind": "paragraph",
+      "start_line": 987,
+      "end_line": 995,
+      "raw": "사전 검사는 선택된 헤더의 SQLite 버전이 3.51.3 이상인지, 헤더의 source ID가\n프레임워크 안에 보이는지, 두 소비 프레임워크의 보이는 SQLite 가져오기가\n선택한 프레임워크를 가리키는지 검사한다. 다른 수정된 구버전을 안전하지\n않다고 판정하는 검사는 아니며 이 빌드 입력에서는 허용하지 않는다. 심벌이\n제거되어 확인할 수 없거나 서로 다른 런타임이 보이면 중단한다. 이 검사는\n아키텍처·모든 ABI·다른 이미지의 연결을 증명하지 않는다. 완성된 앱 본체와\n내장 프레임워크는 빌드 후 별도 SQLite 검사와 프레임워크 의존성 검사를\n통과해야 한다. `tools/build_ios.py`의 기존 LVRS 기반 직접 빌드는 중단되며,\n`--check`는 과거 입력의 사전 확인만 제공한다.\n"
+    },
+    {
+      "id": "b000492",
+      "kind": "blank",
+      "start_line": 996,
+      "end_line": 996,
+      "raw": "\n"
+    },
+    {
+      "id": "b000493",
+      "kind": "paragraph",
+      "start_line": 997,
+      "end_line": 1005,
+      "raw": "실제 준비된 네 prefix와 기존 iOS 입력을 선택해 만든 새 iiSDKBuilder 제품\n빌드는 성공했다. 이 빌드는 네 SDK 자체를 다시 만들지는 않았고, Core와 두\n프레젠테이션 브리지를 새로 빌드한 뒤 Society를 빌드했다. 앱 본체와 내장\n프레임워크 23개 이미지 중 SQLite 3.55 source ID는 공통 프레임워크 한 곳에서\n보였고 3.49.1 버전 문자열은 보이지 않았다. 두 확장 실행 파일에서는 SQLite\n심벌이 보이지 않았다. 이는 시스템 프레임워크의 간접 로드나 실기기 실행을\n검증했다는 뜻이 아니다. [빌더 보고서](../build/iiSDKBuilder/shared-sqlite-repro-20261217/report.json),\n[정적 대조](../build/ios-sync-manifest-product-static-20261217.json),\n[프레임워크 검사](../build/ios-sync-manifest-framework-closure-20261217.log)를 보존한다.\n"
+    },
+    {
+      "id": "b000494",
+      "kind": "blank",
+      "start_line": 1006,
+      "end_line": 1006,
+      "raw": "\n"
+    },
+    {
+      "id": "b000495",
+      "kind": "paragraph",
+      "start_line": 1007,
+      "end_line": 1014,
+      "raw": "macOS 제품의 iiSDKBuilder 빌드와 별도의 전체 대상 빌드가 성공했다. 기존\n`build/`가 이전 Helper 버전을 선택해 첫 전체 빌드는 구성에 실패했고, 최신\nHelper를 명시한 첫 재시도는 빌더가 상속 헤더 경로를 제거해 `sodium.h`를\n찾지 못했다. 설치된 같은 라이브러리의 헤더 경로를 빌드 환경에 명시한 뒤\n성공했다. iOS 빌드 계약·스토어 아카이브 속성·프레임워크 관련 자동 검사는\n준비·정리를 포함해 6건이 통과했으며, 그중 빌드 계약은 15개 사례를 포함한다.\n[전체 빌드 로그](../build/ios-sync-manifest-full-build-retry-20261217.log)와\n[시험 로그](../build/ios-sync-manifest-final-tests-20261217.log)를 보존한다.\n"
+    },
+    {
+      "id": "b000496",
+      "kind": "blank",
+      "start_line": 1015,
+      "end_line": 1015,
+      "raw": "\n"
+    },
+    {
+      "id": "b000497",
+      "kind": "paragraph",
+      "start_line": 1016,
+      "end_line": 1020,
+      "raw": "수정한 README와 이 문서는 각각 JSON의 원문 해시·내용·참조를 현재 문서\n스키마로 대조했다. 현재 스키마는 `codex-document-projection` 생성자를\n허용하지만 기존 네이티브 문서 검증기의 내장 계약은 `workspace-docs`만\n허용하므로 README 투영과 색인에서 이를 거부한다. 원래 생성자를 다른 값으로\n표기하지 않았으며, 이 차이는 문서 검증기의 별도 정합성 문제로 남긴다.\n"
+    },
+    {
+      "id": "b000498",
+      "kind": "blank",
+      "start_line": 1021,
+      "end_line": 1021,
+      "raw": "\n"
+    },
+    {
+      "id": "b000499",
+      "kind": "paragraph",
+      "start_line": 1022,
+      "end_line": 1024,
+      "raw": "이 iOS 번들은 개인정보 선언, 프로비저닝과 유효한 서명이 없는 개발 산출물이다.\nApp Store 아카이브·심사·게시 또는 실기기 갱신은 수행하지 않았다. 현재 설치된\n호스트와 이전 실기기 시험도 이 후속 변경의 실행 검증으로 취급하지 않는다.\n"
+    },
+    {
+      "id": "b000500",
+      "kind": "blank",
+      "start_line": 1025,
+      "end_line": 1025,
+      "raw": "\n"
+    },
+    {
+      "id": "b000501",
+      "kind": "heading",
+      "start_line": 1026,
+      "end_line": 1026,
+      "raw": "## 2026-12-17 다운로드 응답과 플랫폼별 SQLite\n",
+      "level": 2,
+      "title": "2026-12-17 다운로드 응답과 플랫폼별 SQLite"
+    },
+    {
+      "id": "b000502",
+      "kind": "blank",
+      "start_line": 1027,
+      "end_line": 1027,
+      "raw": "\n"
+    },
+    {
+      "id": "b000503",
+      "kind": "paragraph",
+      "start_line": 1028,
+      "end_line": 1040,
+      "raw": "원격 다운로드 응답의 `data`와 `eof` 형식, 조각의 크기를 검증하는 Helper를\n선택해 macOS와 iOS 제품을 다시 빌드했다. macOS는 실행 검사를 끄고 빌드\n디렉터리에 Society, Daemon, Uninstaller 번들을 조립했다. Society와 Daemon에\n포함된 Helper의 `__TEXT,__text` 바이트는 선택한 Helper 빌드와 일치한다.\niOS는 서명·패키징 없이 기기용으로 빌드했다. 앱 본체와 포함 프레임워크\n23개 이미지에서 보이는 SQLite 할당자 구현은 하나이며, 원본 식별자는 공통\nSQLite 프레임워크 한 곳에서 보였다. 이 정적 대조는 숨겨진 구현, 확장의\n런타임이나 실기기 동작을 증명하지 않는다.\n[macOS 빌드](../build/iiSDKBuilder/download-integrity-product-macos-20261217/report.json),\n[Helper 코드 대조](../build/download-integrity-product-macos-helper-code-20261217.json),\n[iOS 빌드](../build/iiSDKBuilder/download-integrity-product-ios-20261217/report.json),\n[iOS SQLite 대조](../build/download-integrity-product-ios-sqlite-strings-20261217.json)와\n[할당자 검사](../build/download-integrity-product-ios-sqlite-static-20261217.log)를 보존한다.\n"
+    },
+    {
+      "id": "b000504",
+      "kind": "blank",
+      "start_line": 1041,
+      "end_line": 1041,
+      "raw": "\n"
+    },
+    {
+      "id": "b000505",
+      "kind": "paragraph",
+      "start_line": 1042,
+      "end_line": 1047,
+      "raw": "Windows에서는 같은 다운로드 수정과 공유 SQLite를 선택한 제품 교차 빌드가\n성공했다. 생성된 Society와 Daemon 실행 파일은 선택한 Helper DLL 및 SQLite\nDLL을 가져오며, Uninstaller에서는 해당 이름의 가져오기가 보이지 않았다.\n이는 실행 파일의 정적 관찰이며 전체 패키지 의존성이나 Windows 기기의 실행을\n증명하지 않는다. [Windows 빌드](../build/iiSDKBuilder/download-integrity-product-windows-20261217/report.json)와\n[실행 파일 대조](../build/download-integrity-product-windows-static-20261217.json)를 보존한다.\n"
+    },
+    {
+      "id": "b000506",
+      "kind": "blank",
+      "start_line": 1048,
+      "end_line": 1048,
+      "raw": "\n"
+    },
+    {
+      "id": "b000507",
+      "kind": "paragraph",
+      "start_line": 1049,
+      "end_line": 1055,
+      "raw": "동기화 저널은 Qt `QSQLITE` 드라이버로 WAL 데이터베이스를 연다. 선택된 기존\nQt 6.8.3의 macOS·Windows 드라이버에는 SQLite 3.49.1 식별자가 보이며,\n이번에 조립한 macOS 세 번들에도 해당 드라이버가 들어갔다. 이 버전은 상류\n[WAL 재설정 결함](https://www.sqlite.org/wal.html#the_wal_reset_bug)의 수정\n이전이지만, 이 관찰이 실제 사용자 데이터 손상을 뜻하지는 않는다.\n[기존 드라이버 대조](../build/qt-sqlite-driver-static-comparison-20261217.json)와\n[macOS 번들 대조](../build/download-integrity-product-macos-qsqlite-20261217.json)를 보존한다.\n"
+    },
+    {
+      "id": "b000508",
+      "kind": "blank",
+      "start_line": 1056,
+      "end_line": 1056,
+      "raw": "\n"
+    },
+    {
+      "id": "b000509",
+      "kind": "paragraph",
+      "start_line": 1057,
+      "end_line": 1065,
+      "raw": "별도로 빌드한 macOS·Windows Qt 드라이버는 정적으로 공통 SQLite 3.55\n라이브러리를 참조한다. 그러나 두 드라이버는 제품 번들에 연결하지 않았고,\n기존 Qt 내장 SQLite의 FTS3·FTS4·RTree 등 일부 빌드 기능과 새 공통 SQLite의\n기능 구성이 다르다. macOS 제품의 기존 다른 SDK들도 같은 공통 SQLite를\n선택하도록 다시 구성해야 한다. 따라서 이 별도 산출물은 호환성이나 전체\n프로세스의 단일 런타임을 확인한 배포 후보가 아니다. Windows의 PE 검사 역시\n지정한 이미지와 보이는 가져오기만 다룬다.\n[macOS 연결](../build/qt-sqlite-shared-macos-linkage-20261217.json)과\n[Windows 연결](../../../SDK/iiFileProvider/build/windows-shared-sqlite-all-consumers-final-20261217.json)을 보존한다.\n"
+    },
+    {
+      "id": "b000510",
+      "kind": "blank",
+      "start_line": 1066,
+      "end_line": 1066,
+      "raw": "\n"
+    },
+    {
+      "id": "b000511",
+      "kind": "paragraph",
+      "start_line": 1067,
+      "end_line": 1068,
+      "raw": "이번 제품들은 실제로 실행·설치하지 않았고 운영 호스트나 중계도 바꾸지 않았다.\niOS 스토어 갱신과 최신 변경을 포함한 기기간 실전 검증은 완료되지 않았다.\n"
+    },
+    {
+      "id": "b000512",
+      "kind": "blank",
+      "start_line": 1069,
+      "end_line": 1070,
+      "raw": "\n\n"
+    },
+    {
+      "id": "b000513",
+      "kind": "thematic_break",
+      "start_line": 1071,
+      "end_line": 1071,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000514",
+      "kind": "paragraph",
+      "start_line": 1072,
+      "end_line": 1078,
+      "raw": "수정: Codex (GPT-6) · 2026-12-16 15:18 KST · 발견 수명 수정 후 최종 플랫폼별 제품 빌드와 한계 기록\n수정: Codex (GPT-6) · 2026-12-16 15:51 KST · 동기화 재시작 경계의 제품 빌드와 검증 범위 기록\n수정: Codex (GPT-6) · 2026-12-16 16:50 KST · 독립 Client 수명 수정 후 제품 링크와 회귀 범위 기록\n수정: Codex (GPT-6) · 2026-12-16 18:12 KST · 컨테이너 전환 최종 빌드와 임시 보고서 격리 기록\n수정: Codex (GPT-6) · 2026-12-16 19:19 KST · 최신 웹서버 후보와 로컬 증분 복원 결과 기록\n수정: Codex (GPT-6) · 2026-12-16 19:32 KST · 최신 iOS 개발 번들의 SQLite 호출 위치와 OpenSSL 링크 출처 기록\n수정: Codex (GPT-6) · 2026-12-16 19:36 KST · iOS 그래픽 라이브러리 시간 API 호출 위치 기록\n"
+    },
+    {
+      "id": "b000515",
+      "kind": "blank",
+      "start_line": 1079,
+      "end_line": 1079,
+      "raw": "\n"
+    },
+    {
+      "id": "b000516",
+      "kind": "paragraph",
+      "start_line": 1080,
+      "end_line": 1080,
+      "raw": "수정: Codex (GPT-6) · 2026-12-16 21:26 KST · 연결 수명 후속 빌드와 기존 증분 후보의 범위 구분\n"
+    },
+    {
+      "id": "b000517",
+      "kind": "blank",
+      "start_line": 1081,
+      "end_line": 1081,
+      "raw": "\n"
+    },
+    {
+      "id": "b000518",
+      "kind": "paragraph",
+      "start_line": 1082,
+      "end_line": 1082,
+      "raw": "수정: Codex (GPT-6) · 2026-12-16 22:14 KST · 기기 인증 후속 빌드와 iOS 개인정보 정적 점검 기록\n"
+    },
+    {
+      "id": "b000519",
+      "kind": "blank",
+      "start_line": 1083,
+      "end_line": 1083,
+      "raw": "\n"
+    },
+    {
+      "id": "b000520",
+      "kind": "paragraph",
+      "start_line": 1084,
+      "end_line": 1084,
+      "raw": "수정: Codex (GPT-6) · 2026-12-16 22:44 KST · 기기 인증 반영 제품의 로컬 증분 복원과 검증 한계 기록\n"
+    },
+    {
+      "id": "b000521",
+      "kind": "blank",
+      "start_line": 1085,
+      "end_line": 1085,
+      "raw": "\n"
+    },
+    {
+      "id": "b000522",
+      "kind": "paragraph",
+      "start_line": 1086,
+      "end_line": 1086,
+      "raw": "수정: Codex (GPT-6) · 2026-12-16 22:58 KST · 설치 기준의 읽기 전용 대조와 후보 호스트 진입점 기록\n"
+    },
+    {
+      "id": "b000523",
+      "kind": "blank",
+      "start_line": 1087,
+      "end_line": 1087,
+      "raw": "\n"
+    },
+    {
+      "id": "b000524",
+      "kind": "paragraph",
+      "start_line": 1088,
+      "end_line": 1088,
+      "raw": "수정: Codex (GPT-6) · 2026-12-16 23:29 KST · Windows 시작 조각 수정 뒤 플랫폼 빌드 범위 기록\n"
+    },
+    {
+      "id": "b000525",
+      "kind": "blank",
+      "start_line": 1089,
+      "end_line": 1089,
+      "raw": "\n"
+    },
+    {
+      "id": "b000526",
+      "kind": "paragraph",
+      "start_line": 1090,
+      "end_line": 1090,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 00:57 KST · SQLite 공유 런타임과 플랫폼별 검증 범위를 기록한다.\n"
+    },
+    {
+      "id": "b000527",
+      "kind": "blank",
+      "start_line": 1091,
+      "end_line": 1091,
+      "raw": "\n"
+    },
+    {
+      "id": "b000528",
+      "kind": "paragraph",
+      "start_line": 1092,
+      "end_line": 1092,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 00:59 KST · 전체 문서 검증의 기존 불일치 범위를 기록한다.\n"
+    },
+    {
+      "id": "b000529",
+      "kind": "blank",
+      "start_line": 1093,
+      "end_line": 1093,
+      "raw": "\n"
+    },
+    {
+      "id": "b000530",
+      "kind": "paragraph",
+      "start_line": 1094,
+      "end_line": 1094,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 01:07 KST · 정적 구성 검사와 최종 증분 검증 범위 보강\n"
+    },
+    {
+      "id": "b000531",
+      "kind": "blank",
+      "start_line": 1095,
+      "end_line": 1095,
+      "raw": "\n"
+    },
+    {
+      "id": "b000532",
+      "kind": "paragraph",
+      "start_line": 1096,
+      "end_line": 1096,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 01:52 KST · iOS 공유 SQLite 빌드 입력의 재구성 및 검증 결과 기록\n"
+    },
+    {
+      "id": "b000533",
+      "kind": "blank",
+      "start_line": 1097,
+      "end_line": 1097,
+      "raw": "\n"
+    },
+    {
+      "id": "b000534",
+      "kind": "paragraph",
+      "start_line": 1098,
+      "end_line": 1098,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 01:55 KST · 현재 문서 스키마와 기존 네이티브 검증기의 차이 기록\n"
+    },
+    {
+      "id": "b000535",
+      "kind": "blank",
+      "start_line": 1099,
+      "end_line": 1099,
+      "raw": "\n"
+    },
+    {
+      "id": "b000536",
+      "kind": "heading",
+      "start_line": 1100,
+      "end_line": 1100,
       "raw": "## 작성·변경 기록\n",
       "level": 2,
       "title": "작성·변경 기록"
     },
     {
-      "id": "b000445",
+      "id": "b000537",
       "kind": "blank",
-      "start_line": 816,
-      "end_line": 816,
+      "start_line": 1101,
+      "end_line": 1101,
       "raw": "\n"
     },
     {
-      "id": "b000446",
+      "id": "b000538",
       "kind": "list",
-      "start_line": 817,
-      "end_line": 824,
-      "raw": "- 변경: Codex | 2026-12-16T15:18:35+09:00 | 최종 Helper 연결, 정적·회귀 검사 및 배포·실기기 미검증 범위 기록.\n- 변경: Codex | 2026-12-16T15:51:46+09:00 | 동기화 재시작 경계의 세 플랫폼 개발 빌드와 검증·배포 한계 기록.\n- 변경: Codex | 2026-12-16T16:50:51+09:00 | iOS 정적 링크와 macOS 합성 계정 회귀의 실제 Helper 선택 및 배포 한계 기록.\n- 변경: Codex | 2026-12-16T18:12:03+09:00 | 최종 플랫폼 빌드와 컨테이너 전환 회귀, 빌드별 임시 보고서 경로를 기록한다.\n- 변경: Codex | 2026-12-16T19:19:52+09:00 | 임시 서명 제품 후보, 기준 사본의 증분 복원 및 정식 배포 미완료 범위를 기록한다.\n- 변경: Codex | 2026-12-16T19:32:56+09:00 | 개발 번들의 프레임워크별 정적 호출과 의존성 경로 정정, 스토어 검증 한계를 기록한다.\n- 변경: Codex | 2026-12-16T19:36:11+09:00 | iiGUI와 선택된 MoltenVK의 정적 시간 API 호출 위치 및 출처 한계를 기록한다.\n- 변경: Codex | 2026-12-16T21:26:37+09:00 | 연결 수명 후속 빌드와 기존 증분 후보의 범위 구분.\n",
+      "start_line": 1102,
+      "end_line": 1118,
+      "raw": "- 변경: Codex | 2026-12-16T15:18:35+09:00 | 최종 Helper 연결, 정적·회귀 검사 및 배포·실기기 미검증 범위 기록.\n- 변경: Codex | 2026-12-16T15:51:46+09:00 | 동기화 재시작 경계의 세 플랫폼 개발 빌드와 검증·배포 한계 기록.\n- 변경: Codex | 2026-12-16T16:50:51+09:00 | iOS 정적 링크와 macOS 합성 계정 회귀의 실제 Helper 선택 및 배포 한계 기록.\n- 변경: Codex | 2026-12-16T18:12:03+09:00 | 최종 플랫폼 빌드와 컨테이너 전환 회귀, 빌드별 임시 보고서 경로를 기록한다.\n- 변경: Codex | 2026-12-16T19:19:52+09:00 | 임시 서명 제품 후보, 기준 사본의 증분 복원 및 정식 배포 미완료 범위를 기록한다.\n- 변경: Codex | 2026-12-16T19:32:56+09:00 | 개발 번들의 프레임워크별 정적 호출과 의존성 경로 정정, 스토어 검증 한계를 기록한다.\n- 변경: Codex | 2026-12-16T19:36:11+09:00 | iiGUI와 선택된 MoltenVK의 정적 시간 API 호출 위치 및 출처 한계를 기록한다.\n- 변경: Codex | 2026-12-16T21:26:37+09:00 | 연결 수명 후속 빌드와 기존 증분 후보의 범위 구분.\n- 변경: Codex | 2026-12-16T22:14:16+09:00 | 기기 인증 후속 빌드와 iOS 개인정보 정적 점검 기록.\n- 변경: Codex | 2026-12-16T22:44:39+09:00 | 기기 인증 반영 제품의 로컬 증분 복원과 검증 한계 기록.\n- 변경: Codex | 2026-12-16T22:58:42+09:00 | 설치 기준의 읽기 전용 대조와 후보 호스트 진입점 기록.\n- 변경: Codex | 2026-12-16T23:29:20+09:00 | Windows 시작 조각 수정 뒤 플랫폼 빌드 범위 기록.\n- 변경: Codex | 2026-12-17T00:57:28+09:00 | SQLite 버전, 공유 연결, iOS 정적 빌드와 미배포 상태를 기록한다.\n- 변경: Codex | 2026-12-17T00:59:34+09:00 | 변경 문서 검증과 기존 전체 문서 불일치를 구분한다.\n- 변경: Codex | 2026-12-17T01:07:49+09:00 | 정적·공유 SQLite 검사와 동일 바이너리 증거를 기록한다.\n- 변경: Codex | 2026-12-17T01:52:35+09:00 | iOS 빌드 입력 생성, 정적 검사, 빌드·시험과 미배포 범위를 기록한다.\n- 변경: Codex | 2026-12-17T01:55:43+09:00 | 문서 스키마와 네이티브 검증기 사이의 생성자 허용 차이를 기록한다.\n",
       "items": [
         {
           "marker": "-",
@@ -3505,6 +4166,383 @@
         {
           "marker": "-",
           "text": "변경: Codex | 2026-12-16T21:26:37+09:00 | 연결 수명 후속 빌드와 기존 증분 후보의 범위 구분.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-16T22:14:16+09:00 | 기기 인증 후속 빌드와 iOS 개인정보 정적 점검 기록.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-16T22:44:39+09:00 | 기기 인증 반영 제품의 로컬 증분 복원과 검증 한계 기록.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-16T22:58:42+09:00 | 설치 기준의 읽기 전용 대조와 후보 호스트 진입점 기록.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-16T23:29:20+09:00 | Windows 시작 조각 수정 뒤 플랫폼 빌드 범위 기록.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T00:57:28+09:00 | SQLite 버전, 공유 연결, iOS 정적 빌드와 미배포 상태를 기록한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T00:59:34+09:00 | 변경 문서 검증과 기존 전체 문서 불일치를 구분한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T01:07:49+09:00 | 정적·공유 SQLite 검사와 동일 바이너리 증거를 기록한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T01:52:35+09:00 | iOS 빌드 입력 생성, 정적 검사, 빌드·시험과 미배포 범위를 기록한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T01:55:43+09:00 | 문서 스키마와 네이티브 검증기 사이의 생성자 허용 차이를 기록한다.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000539",
+      "kind": "blank",
+      "start_line": 1119,
+      "end_line": 1119,
+      "raw": "\n"
+    },
+    {
+      "id": "b000540",
+      "kind": "thematic_break",
+      "start_line": 1120,
+      "end_line": 1120,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000541",
+      "kind": "paragraph",
+      "start_line": 1121,
+      "end_line": 1121,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 02:54 KST · 다운로드 수정의 제품 빌드, SQLite 드라이버 차이와 미배포 범위를 기록한다.\n"
+    },
+    {
+      "id": "b000542",
+      "kind": "blank",
+      "start_line": 1122,
+      "end_line": 1122,
+      "raw": "\n"
+    },
+    {
+      "id": "b000543",
+      "kind": "heading",
+      "start_line": 1123,
+      "end_line": 1123,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000544",
+      "kind": "blank",
+      "start_line": 1124,
+      "end_line": 1124,
+      "raw": "\n"
+    },
+    {
+      "id": "b000545",
+      "kind": "list",
+      "start_line": 1125,
+      "end_line": 1125,
+      "raw": "- 변경: Codex | 2026-12-17T02:54:16+09:00 | 다운로드 수정의 제품 빌드, SQLite 드라이버 차이와 미배포 범위를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T02:54:16+09:00 | 다운로드 수정의 제품 빌드, SQLite 드라이버 차이와 미배포 범위를 기록한다.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000546",
+      "kind": "blank",
+      "start_line": 1126,
+      "end_line": 1126,
+      "raw": "\n"
+    },
+    {
+      "id": "b000547",
+      "kind": "heading",
+      "start_line": 1127,
+      "end_line": 1127,
+      "raw": "## 2026-12-17 공유 SQLite 드라이버의 기능과 제품 연결\n",
+      "level": 2,
+      "title": "2026-12-17 공유 SQLite 드라이버의 기능과 제품 연결"
+    },
+    {
+      "id": "b000548",
+      "kind": "blank",
+      "start_line": 1128,
+      "end_line": 1128,
+      "raw": "\n"
+    },
+    {
+      "id": "b000549",
+      "kind": "paragraph",
+      "start_line": 1129,
+      "end_line": 1135,
+      "raw": "`iiFileProvider`의 번들 SQLite에는 `IIFILEPROVIDER_SQLITE_QT_FEATURES=ON`을\n명시적으로 선택할 수 있다. 이 구성은 Qt SQLite 드라이버가 사용하는 FTS3·FTS4·\nFTS5, RTree, Geopoly, 수학 함수와 열 메타데이터 기능을 포함한다. SQLite의 JSON\n함수도 메모리 데이터베이스 질의로 확인했다. 동적 확장 로딩은 계속 비활성화되어\n있으므로 기존 Qt 빌드의 모든 기능이 동일하다는 뜻은 아니다. 이동한 설치본의 소비자와\n실제 선택 드라이버의 질의 검사는 [Provider 시험](../../../SDK/iiFileProvider/build/qt-features-macos-ctest-20261217.log)과\n[Qt 드라이버 시험](../build/qt-sqlite-driver-test-ctest-20261217.log)에 남긴다.\n"
+    },
+    {
+      "id": "b000550",
+      "kind": "blank",
+      "start_line": 1136,
+      "end_line": 1136,
+      "raw": "\n"
+    },
+    {
+      "id": "b000551",
+      "kind": "paragraph",
+      "start_line": 1137,
+      "end_line": 1145,
+      "raw": "macOS의 일반 제품 번들 빌드는 `SOCIETY_MAC_SQLITE_PLUGIN`과\n`SOCIETY_MAC_SQLITE_HEADER` 및 Qt 질의 기능을 켠 공유 SQLite 패키지를 요구한다.\n빌드는 선택한 드라이버·헤더·런타임의 원본 식별자, 수정된 SQLite 버전, 보이는\n컴파일 기능 표식과 드라이버의 라이브러리 참조를 확인한다. 번들을 서명하기 전에는\n포함된 Mach-O의 아키텍처별로 보이는 SQLite 정의와 가져오기가 같은 런타임을\n가리키는지 확인하고, 복사된 드라이버와 런타임의 UUID를 선택한 입력과 비교한다.\n이는 숨겨진 이름의 구현, 나중에 동적으로 로드되는 라이브러리 또는 실행 시 ABI와\n동작을 증명하지 않는 정적 검사이다. 명시적인 컴파일 전용 구성은 이 번들 조건과\n구분한다. 정책의 거부 조건은 [자동 검사](../build/qt-features-macos-policy-tests-20261217.log)에 남긴다.\n"
+    },
+    {
+      "id": "b000552",
+      "kind": "blank",
+      "start_line": 1146,
+      "end_line": 1146,
+      "raw": "\n"
+    },
+    {
+      "id": "b000553",
+      "kind": "paragraph",
+      "start_line": 1147,
+      "end_line": 1155,
+      "raw": "선택한 의존성으로 Society·Daemon·Uninstaller의 macOS arm64 빌드가 성공했다.\n세 번들의 독립 정적 검사는 각각 119·65·35개 이미지에서 선택된 드라이버와 공유\nSQLite의 UUID 및 가시 심볼 연결을 확인했다. 번들은 임시 서명을 검증했으며 실행·설치·\n운영 배포는 요청하지 않았다. 최초 제품 구성은 이전 사진 라이브러리의 파일 제공 헤더\n불일치를 거부했고, 새 의존성으로 구성한 재시도가 성공했다.\n[제품 빌드](../build/iiSDKBuilder/qt-features-product-macos-retry-20261217/report.json),\n[본체 검사](../build/qt-features-Society-bundle-static-20261217.log),\n[데몬 검사](../build/qt-features-daemon-bundle-static-20261217.log),\n[제거 도구 검사](../build/qt-features-Uninstaller-bundle-static-20261217.log)를 보존한다.\n"
+    },
+    {
+      "id": "b000554",
+      "kind": "blank",
+      "start_line": 1156,
+      "end_line": 1156,
+      "raw": "\n"
+    },
+    {
+      "id": "b000555",
+      "kind": "paragraph",
+      "start_line": 1157,
+      "end_line": 1166,
+      "raw": "이 macOS 후보의 SharedCanvas는 기존 제품 입력 0.35.39 대신 별도 보관된 0.35.43\n소스를 사용한다. 보관본의 추적 파일 531개는 기록된 과거 커밋과 일치하지만, 이전\n라이브러리에서 보이던 FileProvider 심볼 30개가 새 Core의 내보내기에는 나타나지\n않는다. 사진 라이브러리도 이전 정적 아카이브 대신 새 공유 라이브러리를 사용한다.\n각각의 [소스 대조](../../../SDK/iiSharedCanvas/build/qt-features-canvas-source-provenance-20261217.json),\n[심볼 비교](../build/qt-features-canvas-export-comparison-20261217.json),\n[사진 심볼 비교](../build/qt-features-photo-export-comparison-20261217.json)는\n제품 기능이나 ABI의 동등성을 보증하지 않는다. 별도 보관한 LocalDiffusion 패키지의\nFileProvider 가시 심볼 15개도 새 라이브러리와 정적으로 대조했으며 모델 추론은\n실행하지 않았다. [대조 기록](../../../SDK/iiLocalDiffusion/build/qt-features-provider-abi-static-20261217.json)을 보존한다.\n"
+    },
+    {
+      "id": "b000556",
+      "kind": "blank",
+      "start_line": 1167,
+      "end_line": 1167,
+      "raw": "\n"
+    },
+    {
+      "id": "b000557",
+      "kind": "paragraph",
+      "start_line": 1168,
+      "end_line": 1177,
+      "raw": "iOS 빌드 입력 생성기는 패키지의 Qt 기능 선택 표식뿐 아니라 실제 프레임워크에\n보이는 기능 표식, 헤더의 원본 식별자와 선택한 Job·ProjectManager의 SQLite 참조를\n검사한다. 표식만 있고 기능이 빠진 합성 입력은 거부한다. 새 공유 런타임을 선택한\niOS arm64 제품의 미서명 빌드가 성공했으며, 본체와 프레임워크 23개 이미지에서\n보이는 SQLite 구현과 선택한 프레임워크 UUID 및 기능 표식을 정적으로 대조했다.\n별도 앱 확장이나 가려진 구현, 실기기 실행은 이 검사 범위가 아니다.\n[입력 검사](../build/qt-features-ios-manifest-tests-20261217.log),\n[제품 빌드](../build/iiSDKBuilder/qt-features-product-ios-20261217/report.json),\n[번들 연결](../build/qt-features-ios-bundle-sqlite-static-20261217.log),\n[원본 식별자](../build/qt-features-ios-bundle-source-ids-20261217.json)를 보존한다.\n"
+    },
+    {
+      "id": "b000558",
+      "kind": "blank",
+      "start_line": 1178,
+      "end_line": 1178,
+      "raw": "\n"
+    },
+    {
+      "id": "b000559",
+      "kind": "paragraph",
+      "start_line": 1179,
+      "end_line": 1183,
+      "raw": "Windows에서는 같은 SQLite 기능을 켠 공급자와 별도 Qt 드라이버를 교차 빌드하고\n선택한 소비자들의 가시 PE 가져오기를 확인했다. 이 드라이버를 제품 패키지의\n`sqldrivers` 경로에 통합하거나 Windows에서 실행한 것은 아니다.\n[Windows 정적 연결](../build/qt-features-driver-windows-bindings-20261217.json)을\n보존한다. 일회성 빌드 입력은 검증 후 제거하고 [해시 목록](../build/qt-features-manifest-inventory-20261217.json)을 남겼다.\n"
+    },
+    {
+      "id": "b000560",
+      "kind": "blank",
+      "start_line": 1184,
+      "end_line": 1184,
+      "raw": "\n"
+    },
+    {
+      "id": "b000561",
+      "kind": "thematic_break",
+      "start_line": 1185,
+      "end_line": 1185,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000562",
+      "kind": "paragraph",
+      "start_line": 1186,
+      "end_line": 1186,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 04:18 KST · 공유 SQLite 기능, 세 플랫폼의 빌드와 정적 검증 범위를 기록한다.\n"
+    },
+    {
+      "id": "b000563",
+      "kind": "blank",
+      "start_line": 1187,
+      "end_line": 1187,
+      "raw": "\n"
+    },
+    {
+      "id": "b000564",
+      "kind": "heading",
+      "start_line": 1188,
+      "end_line": 1188,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000565",
+      "kind": "blank",
+      "start_line": 1189,
+      "end_line": 1189,
+      "raw": "\n"
+    },
+    {
+      "id": "b000566",
+      "kind": "list",
+      "start_line": 1190,
+      "end_line": 1190,
+      "raw": "- 변경: Codex | 2026-12-17T04:18:00+09:00 | 선택한 Qt SQLite 기능과 제품별 빌드·정적 검사 및 미배포 한계를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T04:18:00+09:00 | 선택한 Qt SQLite 기능과 제품별 빌드·정적 검사 및 미배포 한계를 기록한다.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000567",
+      "kind": "blank",
+      "start_line": 1191,
+      "end_line": 1191,
+      "raw": "\n"
+    },
+    {
+      "id": "b000568",
+      "kind": "heading",
+      "start_line": 1192,
+      "end_line": 1192,
+      "raw": "## 2026-12-17 Windows 플러그인과 런타임 선택\n",
+      "level": 2,
+      "title": "2026-12-17 Windows 플러그인과 런타임 선택"
+    },
+    {
+      "id": "b000569",
+      "kind": "blank",
+      "start_line": 1193,
+      "end_line": 1193,
+      "raw": "\n"
+    },
+    {
+      "id": "b000570",
+      "kind": "paragraph",
+      "start_line": 1194,
+      "end_line": 1202,
+      "raw": "iiSDKBuilder는 Windows 패키징에서 `IISDKBUILDER_WINDOWS_PLUGINS`의\n`분류|절대 DLL 경로` 목록을 `bin/<분류>/`에 배치하고 그 DLL의 의존성을 검사한다.\n`IISDKBUILDER_WINDOWS_RUNTIME_DLLS`에는 같은 이름의 다른 후보와 구분하여\n포함할 런타임 DLL의 절대 경로를 명시할 수 있다. 예를 들어 선택한 SQLite\n드라이버는 `sqldrivers` 분류로, GUI와 TLS 플러그인은 각각 해당 Qt 분류로\n지정한다. 선택한 파일과 복사본의 해시 및 PE 아키텍처가 맞지 않으면 패키지를\n게시하지 않는다. 두 설정의 정확한 계약은\n[Windows 런타임 선택 계약](../../../SDK/iiSDKBuilder/docs/DynamicAppPackaging.md#windows-런타임의-명시적-선택-계약)과\n[플러그인 경로 계약](../../../SDK/iiSDKBuilder/docs/DynamicAppPackaging.md#windows-런타임-플러그인-경로-계약)을 따른다.\n"
+    },
+    {
+      "id": "b000571",
+      "kind": "blank",
+      "start_line": 1203,
+      "end_line": 1203,
+      "raw": "\n"
+    },
+    {
+      "id": "b000572",
+      "kind": "paragraph",
+      "start_line": 1204,
+      "end_line": 1209,
+      "raw": "실제 선택한 Qt SQLite·화면·TLS 플러그인과 FileProvider DLL 여섯 개로 격리\n패키징을 확인했다. 다른 명시 DLL의 디렉터리에 구 SQLite가 함께 있는 경우에도\n선택한 SQLite가 복사되었다. 실행 파일과 Windows 시스템 DLL은 합성 입력이며,\n초기 증거 기록 코드의 오류는 별도의 읽기 전용 재검사로 정정했다.\n[정적 대조](../build/windows-runtime-cross-real-20261217/evidence.json)와\n[빌더 최종 시험](../../../SDK/iiSDKBuilder/build/windows-runtime-final-ctest-20261217.log)을 보존한다.\n"
+    },
+    {
+      "id": "b000573",
+      "kind": "blank",
+      "start_line": 1210,
+      "end_line": 1210,
+      "raw": "\n"
+    },
+    {
+      "id": "b000574",
+      "kind": "paragraph",
+      "start_line": 1211,
+      "end_line": 1218,
+      "raw": "이전 Windows Society·Daemon·Uninstaller 빌드와 세 Qt 플러그인의 PE 가져오기를\n다시 조사했을 때, 서로 다른 바이트의 동일 파일명 8개는 어느 후보도 선택하지\n않고 모호한 상태로 남겼다. 조사한 66개 이미지에서 해석되지 않은 이름에는 Windows\n시스템 이름과 선택한 검색 경로에 없던 curl·ICU·Vulkan 이름이 함께 포함된다.\n모호한 지점 이후는 탐색하지 않았으므로 완전한 의존성 목록이 아니다.\n[읽기 전용 조사](../build/windows-society-closure-audit-20261217.json)를 보존한다.\n빌더의 명시 선택은 이 충돌을 다룰 수 있지만 현재 Society Windows 기본 manifest는\n여전히 패키징을 요청하지 않으며, 전체 제품의 선택·배치·실행을 검증하지 않았다.\n"
+    },
+    {
+      "id": "b000575",
+      "kind": "blank",
+      "start_line": 1219,
+      "end_line": 1219,
+      "raw": "\n"
+    },
+    {
+      "id": "b000576",
+      "kind": "thematic_break",
+      "start_line": 1220,
+      "end_line": 1220,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000577",
+      "kind": "paragraph",
+      "start_line": 1221,
+      "end_line": 1221,
+      "raw": "수정: Codex (GPT-6) · 2026-12-17 04:55 KST · Windows 플러그인·런타임 선택과 제품 의존성 조사 범위를 기록한다.\n"
+    },
+    {
+      "id": "b000578",
+      "kind": "blank",
+      "start_line": 1222,
+      "end_line": 1222,
+      "raw": "\n"
+    },
+    {
+      "id": "b000579",
+      "kind": "heading",
+      "start_line": 1223,
+      "end_line": 1223,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000580",
+      "kind": "blank",
+      "start_line": 1224,
+      "end_line": 1224,
+      "raw": "\n"
+    },
+    {
+      "id": "b000581",
+      "kind": "list",
+      "start_line": 1225,
+      "end_line": 1225,
+      "raw": "- 변경: Codex | 2026-12-17T04:55:12+09:00 | Windows 선택 DLL의 정적 패키징과 기존 제품 의존성의 미해결 범위를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-17T04:55:12+09:00 | Windows 선택 DLL의 정적 패키징과 기존 제품 의존성의 미해결 범위를 기록한다.",
           "checked": null
         }
       ]
@@ -3891,17 +4929,113 @@
       "block_id": "b000429",
       "parent_id": "b000003",
       "level": 2,
-      "title": "2026-12-16 최신 iOS 개발 번들의 SQLite·TLS 정적 출처",
-      "anchor": "2026-12-16-최신-ios-개발-번들의-sqlitetls-정적-출처",
+      "title": "2026-12-16 기기 인증 보강 빌드와 iOS 정적 점검",
+      "anchor": "2026-12-16-기기-인증-보강-빌드와-ios-정적-점검",
       "start_line": 762
     },
     {
-      "block_id": "b000444",
+      "block_id": "b000437",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "2026-12-16 최신 iOS 개발 번들의 SQLite·TLS 정적 출처",
+      "anchor": "2026-12-16-최신-ios-개발-번들의-sqlitetls-정적-출처",
+      "start_line": 798
+    },
+    {
+      "block_id": "b000447",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "2026-12-16 기기 인증 수정의 격리 증분 대조",
+      "anchor": "2026-12-16-기기-인증-수정의-격리-증분-대조",
+      "start_line": 841
+    },
+    {
+      "block_id": "b000457",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "2026-12-16 설치 기준과 백그라운드 진입점 대조",
+      "anchor": "2026-12-16-설치-기준과-백그라운드-진입점-대조",
+      "start_line": 872
+    },
+    {
+      "block_id": "b000463",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "2026-12-16 Windows 시작 조각 수정 후 빌드",
+      "anchor": "2026-12-16-windows-시작-조각-수정-후-빌드",
+      "start_line": 891
+    },
+    {
+      "block_id": "b000469",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "2026-12-17 SQLite 공유 런타임과 iOS 빌드",
+      "anchor": "2026-12-17-sqlite-공유-런타임과-ios-빌드",
+      "start_line": 905
+    },
+    {
+      "block_id": "b000481",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "2026-12-17 iOS 동기화 빌드 입력 재구성",
+      "anchor": "2026-12-17-ios-동기화-빌드-입력-재구성",
+      "start_line": 951
+    },
+    {
+      "block_id": "b000501",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "2026-12-17 다운로드 응답과 플랫폼별 SQLite",
+      "anchor": "2026-12-17-다운로드-응답과-플랫폼별-sqlite",
+      "start_line": 1026
+    },
+    {
+      "block_id": "b000536",
       "parent_id": "b000003",
       "level": 2,
       "title": "작성·변경 기록",
       "anchor": "작성변경-기록-15",
-      "start_line": 815
+      "start_line": 1100
+    },
+    {
+      "block_id": "b000543",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-16",
+      "start_line": 1123
+    },
+    {
+      "block_id": "b000547",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "2026-12-17 공유 SQLite 드라이버의 기능과 제품 연결",
+      "anchor": "2026-12-17-공유-sqlite-드라이버의-기능과-제품-연결",
+      "start_line": 1127
+    },
+    {
+      "block_id": "b000564",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-17",
+      "start_line": 1188
+    },
+    {
+      "block_id": "b000568",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "2026-12-17 Windows 플러그인과 런타임 선택",
+      "anchor": "2026-12-17-windows-플러그인과-런타임-선택",
+      "start_line": 1192
+    },
+    {
+      "block_id": "b000579",
+      "parent_id": "b000003",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-18",
+      "start_line": 1223
     }
   ],
   "indexes": {
@@ -4159,30 +5293,177 @@
         "context": "paragraph"
       },
       {
-        "block_id": "b000431",
-        "line": 772,
-        "text": "모든 데이터 이용 목적을 입증하지 않는다.",
+        "block_id": "b000433",
+        "line": 780,
+        "text": "부재 또는 App Store 심사 결과를 입증하지 않는다. `mach_continuous_time`은",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
         "block_id": "b000435",
         "line": 786,
-        "text": "있으므로 이번 갱신의 도입 여부와 패키징·서명 조건을 따로 확인해야 한다.",
-        "basis": "lexical_match",
-        "context": "paragraph"
-      },
-      {
-        "block_id": "b000435",
-        "line": 787,
         "text": "[Apple의 사용 사유 API 지침](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)은",
         "basis": "lexical_match",
         "context": "paragraph"
       },
       {
-        "block_id": "b000437",
-        "line": 802,
+        "block_id": "b000435",
+        "line": 792,
+        "text": "안전하게 교체할 수 있음을 입증하지 않는다. Qt 드라이버 자체의 번들 SQLite와",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000435",
+        "line": 793,
+        "text": "각 프레임워크의 링크·잠금도 함께 해결해야 한다. [정적 심볼 대조](../build/ios-system-sqlite-symbol-feasibility-20261216.json)를",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000439",
+        "line": 808,
+        "text": "모든 데이터 이용 목적을 입증하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000443",
+        "line": 822,
+        "text": "있으므로 이번 갱신의 도입 여부와 패키징·서명 조건을 따로 확인해야 한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000443",
+        "line": 823,
+        "text": "[Apple의 사용 사유 API 지침](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)은",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000445",
+        "line": 838,
         "text": "전송 데이터나 개인정보 사용 사유의 적합성을 증명하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000449",
+        "line": 848,
+        "text": "프로세스 동작을 증명하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000455",
+        "line": 865,
+        "text": "일치나 Society의 실제 업데이트 적용을 입증하지 않는다. 후보는 임시 서명이므로",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000459",
+        "line": 879,
+        "text": "서명 신뢰를 다시 검증해야 한다. [설치 기준 관찰](../build/binding-policy-installed-baseline-readonly-20261216.json)을 보존한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000465",
+        "line": 895,
+        "text": "패키지를 포함하지 않는다. 수정 후 iiSDKBuilder의 macOS 개발용 0.1.8 제품",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000475",
+        "line": 932,
+        "text": "확장의 런타임, 모든 가능한 SQLite 구현 또는 실기기 동작을 증명하지 않는다. [번들 대조](../build/sqlite-wal-shared-product-ios-static-20261217.json)와",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000477",
+        "line": 943,
+        "text": "실기기 시험은 이 후속 SQLite 수정을 포함하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000483",
+        "line": 958,
+        "text": "이 도구는 네 SDK나 그 외의 의존성을 처음부터 빌드하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000485",
+        "line": 966,
+        "text": "선택한 iOS용 입력이며, 다른 기기에서 재사용하기 전에 확인해야 한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000491",
+        "line": 990,
+        "text": "않다고 판정하는 검사는 아니며 이 빌드 입력에서는 허용하지 않는다. 심벌이",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000491",
+        "line": 992,
+        "text": "아키텍처·모든 ABI·다른 이미지의 연결을 증명하지 않는다. 완성된 앱 본체와",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000491",
+        "line": 994,
+        "text": "통과해야 한다. `tools/build_ios.py`의 기존 LVRS 기반 직접 빌드는 중단되며,",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000499",
+        "line": 1024,
+        "text": "호스트와 이전 실기기 시험도 이 후속 변경의 실행 검증으로 취급하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000503",
+        "line": 1035,
+        "text": "런타임이나 실기기 동작을 증명하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000505",
+        "line": 1046,
+        "text": "증명하지 않는다. [Windows 빌드](../build/iiSDKBuilder/download-integrity-product-windows-20261217/report.json)와",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000509",
+        "line": 1061,
+        "text": "선택하도록 다시 구성해야 한다. 따라서 이 별도 산출물은 호환성이나 전체",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000555",
+        "line": 1164,
+        "text": "제품 기능이나 ABI의 동등성을 보증하지 않는다. 별도 보관한 LocalDiffusion 패키지의",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b000570",
+        "line": 1200,
+        "text": "게시하지 않는다. 두 설정의 정확한 계약은",
         "basis": "lexical_match",
         "context": "paragraph"
       }
@@ -4192,6 +5473,11 @@
         "block_id": "b000013",
         "language": "sh",
         "code": "../../SDK/iiSDKBuilder/build/iisdk-builder build \\\n  --manifest resources/iiSDKBuilder/macos-arm64-release.json --platform host\n"
+      },
+      {
+        "block_id": "b000489",
+        "language": "sh",
+        "code": "python3 -B tools/prepare_ios_sync_manifest.py \\\n  --base \"$SOCIETY_IOS_BASE_MANIFEST\" \\\n  --provider \"$SOCIETY_IOS_PROVIDER_PREFIX\" \\\n  --job \"$SOCIETY_IOS_JOB_PREFIX\" \\\n  --project-manager \"$SOCIETY_IOS_PROJECT_MANAGER_PREFIX\" \\\n  --container \"$SOCIETY_IOS_CONTAINER_PREFIX\" \\\n  --build-root build/iiSDKBuilder/ios-shared-sqlite \\\n  --output resources/iiSDKBuilder/ios-shared-sqlite.json\n../../SDK/iiSDKBuilder/build/iisdk-builder plan \\\n  --manifest resources/iiSDKBuilder/ios-shared-sqlite.json --platform ios\n../../SDK/iiSDKBuilder/build/iisdk-builder build \\\n  --manifest resources/iiSDKBuilder/ios-shared-sqlite.json --platform ios\n"
       }
     ],
     "links": [
@@ -4609,46 +5895,466 @@
         "line": 754
       },
       {
+        "block_id": "b000431",
+        "label": "macOS 대조",
+        "target": "../build/binding-policy-product-webserver-code-evidence-20261216.json",
+        "kind": "relative",
+        "line": 771
+      },
+      {
+        "block_id": "b000431",
+        "label": "iOS 링크 근거",
+        "target": "../build/ios-binding-policy-link-evidence-20261216.json",
+        "kind": "relative",
+        "line": 772
+      },
+      {
+        "block_id": "b000431",
+        "label": "Windows 링크 계획",
+        "target": "../build/windows-binding-policy-link-evidence-20261216.json",
+        "kind": "relative",
+        "line": 773
+      },
+      {
         "block_id": "b000433",
-        "label": "정정된 출처 대조",
-        "target": "../build/ios-current-sqlite-privacy-provenance-corrected-20261216.json",
+        "label": "번들별 정적 점검",
+        "target": "../build/ios-binding-policy-privacy-static-20261216.json",
         "kind": "relative",
-        "line": 779
+        "line": 782
       },
       {
-        "block_id": "b000435",
-        "label": "정적 링크 증거",
-        "target": "../build/ios-current-openssl-link-static-20261216.json",
+        "block_id": "b000433",
+        "label": "최초 점검",
+        "target": "../build/ios-binding-policy-privacy-static-initial-20261216.json",
         "kind": "relative",
-        "line": 784
-      },
-      {
-        "block_id": "b000435",
-        "label": "Apple의 서드파티 SDK 목록",
-        "target": "https://developer.apple.com/support/third-party-SDK-requirements/",
-        "kind": "external",
-        "line": 785
+        "line": 783
       },
       {
         "block_id": "b000435",
         "label": "Apple의 사용 사유 API 지침",
         "target": "https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api",
         "kind": "external",
+        "line": 786
+      },
+      {
+        "block_id": "b000435",
+        "label": "Apple DTS의 SQLite 사례 설명",
+        "target": "https://developer.apple.com/forums/thread/861564",
+        "kind": "external",
         "line": 787
       },
       {
-        "block_id": "b000437",
+        "block_id": "b000435",
+        "label": "정적 심볼 대조",
+        "target": "../build/ios-system-sqlite-symbol-feasibility-20261216.json",
+        "kind": "relative",
+        "line": 793
+      },
+      {
+        "block_id": "b000441",
+        "label": "정정된 출처 대조",
+        "target": "../build/ios-current-sqlite-privacy-provenance-corrected-20261216.json",
+        "kind": "relative",
+        "line": 815
+      },
+      {
+        "block_id": "b000443",
+        "label": "정적 링크 증거",
+        "target": "../build/ios-current-openssl-link-static-20261216.json",
+        "kind": "relative",
+        "line": 820
+      },
+      {
+        "block_id": "b000443",
+        "label": "Apple의 서드파티 SDK 목록",
+        "target": "https://developer.apple.com/support/third-party-SDK-requirements/",
+        "kind": "external",
+        "line": 821
+      },
+      {
+        "block_id": "b000443",
+        "label": "Apple의 사용 사유 API 지침",
+        "target": "https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api",
+        "kind": "external",
+        "line": 823
+      },
+      {
+        "block_id": "b000445",
         "label": "MoltenVK 1.4.2 원문",
         "target": "https://github.com/KhronosGroup/MoltenVK/blob/v1.4.2/Common/MVKOSExtensions.mm",
         "kind": "external",
-        "line": 799
+        "line": 835
       },
       {
-        "block_id": "b000437",
+        "block_id": "b000445",
         "label": "정적 대조",
         "target": "../build/ios-current-iigui-boottime-static-20261216.json",
         "kind": "relative",
-        "line": 800
+        "line": 836
+      },
+      {
+        "block_id": "b000451",
+        "label": "의존성 대조",
+        "target": "../build/binding-policy-candidate-013-local-only-20261216/dependency-audit.json",
+        "kind": "relative",
+        "line": 853
+      },
+      {
+        "block_id": "b000453",
+        "label": "복원 증거",
+        "target": "../build/binding-policy-candidate-013-local-only-20261216/evidence.json",
+        "kind": "relative",
+        "line": 860
+      },
+      {
+        "block_id": "b000453",
+        "label": "해시 불일치 거부",
+        "target": "../build/binding-policy-candidate-013-local-only-20261216/rejection-audit.json",
+        "kind": "relative",
+        "line": 861
+      },
+      {
+        "block_id": "b000453",
+        "label": "빌더 보고서",
+        "target": "../build/iiSDKBuilder/binding-policy-candidate-013-20261216/report.json",
+        "kind": "relative",
+        "line": 862
+      },
+      {
+        "block_id": "b000459",
+        "label": "설치 기준 관찰",
+        "target": "../build/binding-policy-installed-baseline-readonly-20261216.json",
+        "kind": "relative",
+        "line": 879
+      },
+      {
+        "block_id": "b000461",
+        "label": "진입점 정적 대조",
+        "target": "../build/binding-policy-candidate-013-local-only-20261216/launch-agent-static-evidence-v2.json",
+        "kind": "relative",
+        "line": 887
+      },
+      {
+        "block_id": "b000465",
+        "label": "빌드와 시험 증거",
+        "target": "../build/windows-startup-contract-evidence-20261216.json",
+        "kind": "relative",
+        "line": 899
+      },
+      {
+        "block_id": "b000467",
+        "label": "Windows 검증",
+        "target": "WindowsValidation.md",
+        "kind": "relative",
+        "line": 903
+      },
+      {
+        "block_id": "b000471",
+        "label": "SQLite 상류 설명",
+        "target": "https://www.sqlite.org/wal.html#the_wal_reset_bug",
+        "kind": "external",
+        "line": 911
+      },
+      {
+        "block_id": "b000471",
+        "label": "3.55.0 배포 해시",
+        "target": "https://www.sqlite.org/releaselog/3_55_0.html",
+        "kind": "external",
+        "line": 912
+      },
+      {
+        "block_id": "b000475",
+        "label": "번들 대조",
+        "target": "../build/sqlite-wal-shared-product-ios-static-20261217.json",
+        "kind": "relative",
+        "line": 932
+      },
+      {
+        "block_id": "b000475",
+        "label": "통합 근거",
+        "target": "../build/sqlite-wal-shared-consistency-evidence-20261217.json",
+        "kind": "relative",
+        "line": 933
+      },
+      {
+        "block_id": "b000479",
+        "label": "전체 문서 검증 결과",
+        "target": "../build/sqlite-wal-shared-doc-verify-20261217/verify-report.json",
+        "kind": "relative",
+        "line": 949
+      },
+      {
+        "block_id": "b000493",
+        "label": "빌더 보고서",
+        "target": "../build/iiSDKBuilder/shared-sqlite-repro-20261217/report.json",
+        "kind": "relative",
+        "line": 1003
+      },
+      {
+        "block_id": "b000493",
+        "label": "정적 대조",
+        "target": "../build/ios-sync-manifest-product-static-20261217.json",
+        "kind": "relative",
+        "line": 1004
+      },
+      {
+        "block_id": "b000493",
+        "label": "프레임워크 검사",
+        "target": "../build/ios-sync-manifest-framework-closure-20261217.log",
+        "kind": "relative",
+        "line": 1005
+      },
+      {
+        "block_id": "b000495",
+        "label": "전체 빌드 로그",
+        "target": "../build/ios-sync-manifest-full-build-retry-20261217.log",
+        "kind": "relative",
+        "line": 1013
+      },
+      {
+        "block_id": "b000495",
+        "label": "시험 로그",
+        "target": "../build/ios-sync-manifest-final-tests-20261217.log",
+        "kind": "relative",
+        "line": 1014
+      },
+      {
+        "block_id": "b000503",
+        "label": "macOS 빌드",
+        "target": "../build/iiSDKBuilder/download-integrity-product-macos-20261217/report.json",
+        "kind": "relative",
+        "line": 1036
+      },
+      {
+        "block_id": "b000503",
+        "label": "Helper 코드 대조",
+        "target": "../build/download-integrity-product-macos-helper-code-20261217.json",
+        "kind": "relative",
+        "line": 1037
+      },
+      {
+        "block_id": "b000503",
+        "label": "iOS 빌드",
+        "target": "../build/iiSDKBuilder/download-integrity-product-ios-20261217/report.json",
+        "kind": "relative",
+        "line": 1038
+      },
+      {
+        "block_id": "b000503",
+        "label": "iOS SQLite 대조",
+        "target": "../build/download-integrity-product-ios-sqlite-strings-20261217.json",
+        "kind": "relative",
+        "line": 1039
+      },
+      {
+        "block_id": "b000503",
+        "label": "할당자 검사",
+        "target": "../build/download-integrity-product-ios-sqlite-static-20261217.log",
+        "kind": "relative",
+        "line": 1040
+      },
+      {
+        "block_id": "b000505",
+        "label": "Windows 빌드",
+        "target": "../build/iiSDKBuilder/download-integrity-product-windows-20261217/report.json",
+        "kind": "relative",
+        "line": 1046
+      },
+      {
+        "block_id": "b000505",
+        "label": "실행 파일 대조",
+        "target": "../build/download-integrity-product-windows-static-20261217.json",
+        "kind": "relative",
+        "line": 1047
+      },
+      {
+        "block_id": "b000507",
+        "label": "WAL 재설정 결함",
+        "target": "https://www.sqlite.org/wal.html#the_wal_reset_bug",
+        "kind": "external",
+        "line": 1052
+      },
+      {
+        "block_id": "b000507",
+        "label": "기존 드라이버 대조",
+        "target": "../build/qt-sqlite-driver-static-comparison-20261217.json",
+        "kind": "relative",
+        "line": 1054
+      },
+      {
+        "block_id": "b000507",
+        "label": "macOS 번들 대조",
+        "target": "../build/download-integrity-product-macos-qsqlite-20261217.json",
+        "kind": "relative",
+        "line": 1055
+      },
+      {
+        "block_id": "b000509",
+        "label": "macOS 연결",
+        "target": "../build/qt-sqlite-shared-macos-linkage-20261217.json",
+        "kind": "relative",
+        "line": 1064
+      },
+      {
+        "block_id": "b000509",
+        "label": "Windows 연결",
+        "target": "../../../SDK/iiFileProvider/build/windows-shared-sqlite-all-consumers-final-20261217.json",
+        "kind": "relative",
+        "line": 1065
+      },
+      {
+        "block_id": "b000549",
+        "label": "Provider 시험",
+        "target": "../../../SDK/iiFileProvider/build/qt-features-macos-ctest-20261217.log",
+        "kind": "relative",
+        "line": 1134
+      },
+      {
+        "block_id": "b000549",
+        "label": "Qt 드라이버 시험",
+        "target": "../build/qt-sqlite-driver-test-ctest-20261217.log",
+        "kind": "relative",
+        "line": 1135
+      },
+      {
+        "block_id": "b000551",
+        "label": "자동 검사",
+        "target": "../build/qt-features-macos-policy-tests-20261217.log",
+        "kind": "relative",
+        "line": 1145
+      },
+      {
+        "block_id": "b000553",
+        "label": "제품 빌드",
+        "target": "../build/iiSDKBuilder/qt-features-product-macos-retry-20261217/report.json",
+        "kind": "relative",
+        "line": 1152
+      },
+      {
+        "block_id": "b000553",
+        "label": "본체 검사",
+        "target": "../build/qt-features-Society-bundle-static-20261217.log",
+        "kind": "relative",
+        "line": 1153
+      },
+      {
+        "block_id": "b000553",
+        "label": "데몬 검사",
+        "target": "../build/qt-features-daemon-bundle-static-20261217.log",
+        "kind": "relative",
+        "line": 1154
+      },
+      {
+        "block_id": "b000553",
+        "label": "제거 도구 검사",
+        "target": "../build/qt-features-Uninstaller-bundle-static-20261217.log",
+        "kind": "relative",
+        "line": 1155
+      },
+      {
+        "block_id": "b000555",
+        "label": "소스 대조",
+        "target": "../../../SDK/iiSharedCanvas/build/qt-features-canvas-source-provenance-20261217.json",
+        "kind": "relative",
+        "line": 1161
+      },
+      {
+        "block_id": "b000555",
+        "label": "심볼 비교",
+        "target": "../build/qt-features-canvas-export-comparison-20261217.json",
+        "kind": "relative",
+        "line": 1162
+      },
+      {
+        "block_id": "b000555",
+        "label": "사진 심볼 비교",
+        "target": "../build/qt-features-photo-export-comparison-20261217.json",
+        "kind": "relative",
+        "line": 1163
+      },
+      {
+        "block_id": "b000555",
+        "label": "대조 기록",
+        "target": "../../../SDK/iiLocalDiffusion/build/qt-features-provider-abi-static-20261217.json",
+        "kind": "relative",
+        "line": 1166
+      },
+      {
+        "block_id": "b000557",
+        "label": "입력 검사",
+        "target": "../build/qt-features-ios-manifest-tests-20261217.log",
+        "kind": "relative",
+        "line": 1174
+      },
+      {
+        "block_id": "b000557",
+        "label": "제품 빌드",
+        "target": "../build/iiSDKBuilder/qt-features-product-ios-20261217/report.json",
+        "kind": "relative",
+        "line": 1175
+      },
+      {
+        "block_id": "b000557",
+        "label": "번들 연결",
+        "target": "../build/qt-features-ios-bundle-sqlite-static-20261217.log",
+        "kind": "relative",
+        "line": 1176
+      },
+      {
+        "block_id": "b000557",
+        "label": "원본 식별자",
+        "target": "../build/qt-features-ios-bundle-source-ids-20261217.json",
+        "kind": "relative",
+        "line": 1177
+      },
+      {
+        "block_id": "b000559",
+        "label": "Windows 정적 연결",
+        "target": "../build/qt-features-driver-windows-bindings-20261217.json",
+        "kind": "relative",
+        "line": 1182
+      },
+      {
+        "block_id": "b000559",
+        "label": "해시 목록",
+        "target": "../build/qt-features-manifest-inventory-20261217.json",
+        "kind": "relative",
+        "line": 1183
+      },
+      {
+        "block_id": "b000570",
+        "label": "Windows 런타임 선택 계약",
+        "target": "../../../SDK/iiSDKBuilder/docs/DynamicAppPackaging.md#windows-런타임의-명시적-선택-계약",
+        "kind": "relative",
+        "line": 1201
+      },
+      {
+        "block_id": "b000570",
+        "label": "플러그인 경로 계약",
+        "target": "../../../SDK/iiSDKBuilder/docs/DynamicAppPackaging.md#windows-런타임-플러그인-경로-계약",
+        "kind": "relative",
+        "line": 1202
+      },
+      {
+        "block_id": "b000572",
+        "label": "정적 대조",
+        "target": "../build/windows-runtime-cross-real-20261217/evidence.json",
+        "kind": "relative",
+        "line": 1208
+      },
+      {
+        "block_id": "b000572",
+        "label": "빌더 최종 시험",
+        "target": "../../../SDK/iiSDKBuilder/build/windows-runtime-final-ctest-20261217.log",
+        "kind": "relative",
+        "line": 1209
+      },
+      {
+        "block_id": "b000574",
+        "label": "읽기 전용 조사",
+        "target": "../build/windows-society-closure-audit-20261217.json",
+        "kind": "relative",
+        "line": 1216
       }
     ],
     "tables": []

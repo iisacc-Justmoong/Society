@@ -28,8 +28,11 @@ class MacUninstallerDeploymentTests(unittest.TestCase):
         source, build = Path(inputs.name), Path(outputs.name)
         (source / "main.cpp").write_text("int main() { return 0; }\n")
         (source / "fixture.entitlements").write_text("fixture\n")
-        for name in ("lvui", "core", "observation", "vulkan"):
+        for name in ("lvui", "core", "observation", "vulkan", "sqlite"):
             (source / (name + ".dylib")).touch()
+        (source / "sqlite3.h").touch()
+        (source / "sqldrivers").mkdir()
+        (source / "sqldrivers/libqsqlite.dylib").touch()
         for name in ("deploy", "verify"):
             (source / (name + ".py")).write_text(
                 "import json, pathlib, sys\n"
@@ -53,6 +56,8 @@ society_stage_macos_uninstaller(SocietyUninstaller
   PYTHON "${{Python3_EXECUTABLE}}" DEPLOY_SCRIPT "${{CMAKE_SOURCE_DIR}}/deploy.py"
   VERIFY_SCRIPT "${{CMAKE_SOURCE_DIR}}/verify.py" MACDEPLOYQT "${{CMAKE_SOURCE_DIR}}/macdeployqt"
   IDENTITY "fixture-identity" ENTITLEMENTS "${{CMAKE_SOURCE_DIR}}/fixture.entitlements"
+  SQLITE_PLUGIN "${{CMAKE_SOURCE_DIR}}/sqldrivers/libqsqlite.dylib"
+  SQLITE_RUNTIME "${{CMAKE_SOURCE_DIR}}/sqlite.dylib" SQLITE_HEADER "${{CMAKE_SOURCE_DIR}}/sqlite3.h"
   RUNTIME_TARGETS LVUI::Native iiSDKCore::iiSDKCore iiSDKCore::Observation
   OPTIONAL_RUNTIME_TARGETS Vulkan::Vulkan)
 ''')
@@ -81,6 +86,9 @@ society_stage_macos_uninstaller(SocietyUninstaller
         verify = json.loads((source / "verify.json").read_text())
         self.assertEqual(deploy[deploy.index("--identity") + 1], "fixture-identity")
         self.assertTrue(deploy[deploy.index("--app") + 1].endswith("SocietyUninstaller.app"))
+        self.assertEqual(deploy[deploy.index("--sqlite-plugin") + 1], str(source / "sqldrivers/libqsqlite.dylib"))
+        self.assertEqual(deploy[deploy.index("--sqlite-runtime") + 1], str(source / "sqlite.dylib"))
+        self.assertEqual(deploy[deploy.index("--sqlite-header") + 1], str(source / "sqlite3.h"))
         selected = {deploy[i + 1] for i, value in enumerate(deploy) if value == "--library"}
         self.assertEqual(selected, {str(source / (name + ".dylib"))
                                     for name in ("lvui", "core", "observation", "vulkan")})

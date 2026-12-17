@@ -395,9 +395,68 @@ def complete_frameworks(app, qt):
             queue.append((target / relative).resolve())
 
 
-def qt_plugins(qt, libraries):
-    """Include the platform media backend when this app links Qt Multimedia."""
-    plugins = [qt / "plugins/sqldrivers/libqsqlite.dylib",
+def sqlite_qt_options():
+    """Name the SQLite query features enabled by Qt's bundled driver."""
+    return ("ENABLE_COLUMN_METADATA", "ENABLE_FTS3", "ENABLE_FTS3_PARENTHESIS",
+            "ENABLE_FTS4", "ENABLE_FTS5", "ENABLE_GEOPOLY", "ENABLE_MATH_FUNCTIONS", "ENABLE_RTREE")
+
+
+def sqlite_source_ids(binary):
+    """Read visible SQLite-style source IDs in bounded chunks without loading code."""
+    found, tail = set(), b""
+    pattern = re.compile(rb"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [0-9a-f]{64}")
+    with Path(binary).open("rb") as stream:
+        while chunk := stream.read(1024 * 1024):
+            data = tail + chunk
+            found.update(pattern.findall(data))
+            tail = data[-128:]
+    return found
+
+
+def validate_sqlite_inputs(plugin, runtime, header):
+    """Check explicit driver, SQLite runtime and header before bundle mutation.
+
+    The source ID and compile-option strings are static evidence, not proof of
+    runtime behavior. The completed bundle receives a separate import check.
+    """
+    plugin, runtime, header = map(Path, (plugin, runtime, header))
+    if plugin.name != "libqsqlite.dylib" or plugin.parent.name != "sqldrivers":
+        raise RuntimeError("The selected SQLite driver must be sqldrivers/libqsqlite.dylib")
+    if not all(path.is_file() for path in (plugin, runtime, header)):
+        raise RuntimeError("The selected SQLite driver, runtime or header is missing")
+    text = header.read_text(encoding="utf-8")
+    version = re.search(r"^#define SQLITE_VERSION_NUMBER\s+(\d+)\s*$", text, re.MULTILINE)
+    source = re.search(r'^#define SQLITE_SOURCE_ID\s+"([^"\n]+)"\s*$', text, re.MULTILINE)
+    if not version or int(version.group(1)) < 3051003 or not source:
+        raise RuntimeError("The selected SQLite header is not a WAL-fixed release")
+    if runtime.stat().st_size > 256 * 1024 * 1024:
+        raise RuntimeError("The selected SQLite runtime is unexpectedly large")
+    data = runtime.read_bytes()
+    if source.group(1).encode("ascii") not in data:
+        raise RuntimeError("The selected SQLite header and runtime source ID differ")
+    missing = [name for name in sqlite_qt_options() if name.encode("ascii") + b"\0" not in data]
+    if missing:
+        raise RuntimeError("The selected SQLite runtime lacks a visible SQLite query feature: " + ", ".join(missing))
+    if sqlite_source_ids(plugin):
+        raise RuntimeError("The selected driver contains an embedded SQLite source ID")
+    names = identities(runtime)
+    if len(names) != 1 or not names[0].endswith(".dylib"):
+        raise RuntimeError("The selected SQLite runtime has no unique dylib identity")
+    name = Path(names[0]).name
+    linked = [link for link in dependencies(plugin) if "sqlite" in Path(link).name.casefold()]
+    if len(linked) != 1 or Path(linked[0]).name != name:
+        raise RuntimeError("The selected driver does not bind to the selected SQLite runtime")
+    label = macho_library_label(names[0])
+    symbols = [line for line in run("nm", "-m", plugin).splitlines()
+               if re.search(r"\b_sqlite3_[A-Za-z0-9_]+\b", line)]
+    if (not symbols or any("undefined" not in line or f"(from {label})" not in line for line in symbols)):
+        raise RuntimeError("The selected driver does not bind its visible SQLite symbols to the selected runtime")
+    return name
+
+
+def qt_plugins(qt, libraries, sqlite_plugin=None):
+    """Select the SQLite driver and any required platform media backend."""
+    plugins = [sqlite_plugin or qt / "plugins/sqldrivers/libqsqlite.dylib",
                qt / "plugins/tls/libqsecuretransportbackend.dylib",
                qt / "plugins/platforms/libqcocoa.dylib", qt / "plugins/platforms/libqoffscreen.dylib"]
     categories = ["imageformats", "iconengines", "networkinformation"]
@@ -459,7 +518,42 @@ def macho_library_label(link):
     return base if dot and len(suffix) == 1 else name
 
 
-def verify_symbol_bindings(app):
+def verify_sqlite_tables(tables, exports, links, runtime, plugin):
+    """Require visible SQLite imports to target the selected bundled runtime.
+
+    Inputs are per-architecture inspection results. Hidden implementations and
+    libraries loaded later are outside this static verification's authority.
+    """
+    if runtime not in tables or plugin not in tables:
+        raise RuntimeError("The selected SQLite runtime or driver is missing from the bundle")
+    if not {"_sqlite3_open_v2", "_sqlite3_libversion_number"} <= exports[runtime]:
+        raise RuntimeError("The bundled SQLite runtime lacks its required exports")
+    plugin_imports = 0
+    for binary, sections in tables.items():
+        if binary != runtime and any(name.startswith("_sqlite3_") for name in exports[binary]):
+            raise RuntimeError(f"another SQLite definition is visible in {binary}")
+        by_label = {}
+        for label, target, _, _ in links[binary]:
+            by_label.setdefault(label, []).append(target)
+        for line in sections["imports"]:
+            if "_sqlite3_" not in line:
+                continue
+            match = re.match(r"\s*0x[0-9A-Fa-f]+\s+(\S+)((?:\s+\[[^]]+\])*)\s+\(from ([^)]+)\)", line)
+            if not match:
+                raise RuntimeError(f"Cannot inspect SQLite import in {binary}: {line.strip()}")
+            symbol, _, label = match.groups()
+            if not symbol.startswith("_sqlite3_"):
+                continue
+            candidates = by_label.get(label, [])
+            if len(set(candidates)) != 1 or candidates[0] != runtime:
+                raise RuntimeError(f"SQLite import in {binary} does not bind to the selected runtime: {line.strip()}")
+            if binary == plugin:
+                plugin_imports += 1
+    if not plugin_imports:
+        raise RuntimeError("The SQLite driver has no visible SQLite imports")
+
+
+def verify_symbol_bindings(app, sqlite_runtime=None, sqlite_plugin=None):
     """Reject required imports missing from their selected bundled provider.
 
     This is a static, per-architecture check. System libraries, weak imports,
@@ -469,6 +563,13 @@ def verify_symbol_bindings(app):
     executable = app / "Contents/MacOS" / app.stem
     architectures = run("lipo", "-archs", executable).split()
     images = binaries(app)
+    if bool(sqlite_runtime) != bool(sqlite_plugin):
+        raise RuntimeError("Both the bundled SQLite runtime and driver must be selected")
+    if sqlite_runtime:
+        sqlite_runtime, sqlite_plugin = Path(sqlite_runtime).resolve(), Path(sqlite_plugin).resolve()
+        for binary in images:
+            if binary.resolve() != sqlite_runtime and sqlite_source_ids(binary):
+                raise RuntimeError(f"Another SQLite-style source ID is visible in {binary}")
     inspected = 0
     for architecture in architectures:
         tables = {binary.resolve(): macho_sections(binary, architecture) for binary in images}
@@ -498,6 +599,9 @@ def verify_symbol_bindings(app):
                     raise RuntimeError(f"Bundled dependency is not an inspected Mach-O: {binary} -> {path}")
                 linked.append((macho_library_label(path), target, attribute, path))
             links[binary] = linked
+
+        if sqlite_runtime:
+            verify_sqlite_tables(tables, exports, links, sqlite_runtime, sqlite_plugin)
 
         def available_symbols(binary, seen):
             """Include symbols exposed through explicitly re-exported dylibs."""
@@ -641,17 +745,38 @@ def emit_report(report, path=None):
         path.write_text(output)
 
 
+def verify_selected_macho(source, bundled):
+    """Require every retained architecture to identify the selected input image."""
+    def uuids(binary):
+        return {architecture: uuid.upper() for uuid, architecture in re.findall(
+            r"^UUID:\s+([0-9A-Fa-f-]+)\s+\(([^)]+)\)", run("dwarfdump", "--uuid", binary), re.MULTILINE)}
+    expected, actual = uuids(source), uuids(bundled)
+    if not actual or any(expected.get(architecture) != value for architecture, value in actual.items()):
+        raise RuntimeError(f"Bundled SQLite image does not match the selected input: {bundled}")
+
+
 def _deploy_locked(args, app):
+    sqlite_plugin = getattr(args, "sqlite_plugin", None)
+    sqlite_runtime = getattr(args, "sqlite_runtime", None)
+    sqlite_header = getattr(args, "sqlite_header", None)
+    selected = (sqlite_plugin, sqlite_runtime, sqlite_header)
+    if any(selected) and not all(selected):
+        raise RuntimeError("SQLite driver, runtime and header must be selected together")
+    sqlite_name = validate_sqlite_inputs(*selected) if all(selected) else None
+    libraries = list(args.library)
+    if sqlite_runtime:
+        # Explicit selection wins over another SDK prefix with the same name.
+        libraries.append(sqlite_runtime)
     removed_retired_runtimes = purge_retired_runtimes(app)
     removed_signing_temporaries = remove_signing_temporaries(app)
     helpers = native_helpers(app)
     qt = args.macdeployqt.resolve().parent.parent
     search = args.search_path + [app / "Contents/Frameworks"]
     runtime_plugins = getattr(args, "runtime_plugin", [])
-    sources = prepare_native(app, args.library, search, runtime_plugins=runtime_plugins)
+    sources = prepare_native(app, libraries, search, runtime_plugins=runtime_plugins)
     for helper in helpers:
-        sources.update(prepare_native(app, args.library, search, helper))
-    plugins = qt_plugins(qt,args.library)
+        sources.update(prepare_native(app, libraries, search, helper))
+    plugins = qt_plugins(qt, libraries, sqlite_plugin)
     for source in plugins:
         plugin = app / "Contents/PlugIns" / source.parent.name / source.name
         plugin.parent.mkdir(parents=True, exist_ok=True)
@@ -677,7 +802,7 @@ def _deploy_locked(args, app):
     # dependency graph is resolved before relocation, with selected SDKs first.
     extra_sources = {}
     for binary in binaries(app):
-        extra_sources.update(native_sources(binary, args.library, search + [qt / "lib"]))
+        extra_sources.update(native_sources(binary, libraries, search + [qt / "lib"]))
     for name, source in extra_sources.items():
         target = app / "Contents/Frameworks" / name
         if source != target.resolve():
@@ -698,7 +823,15 @@ def _deploy_locked(args, app):
         report["strippedBytes"] = strip_native(app)
     if list(app.rglob("*.app")):
         raise RuntimeError("Nested .app bundles violate the single application output contract")
-    report["symbolBindings"] = verify_symbol_bindings(app)
+    if sqlite_name:
+        bundled_runtime = app / "Contents/Frameworks" / sqlite_name
+        bundled_plugin = app / "Contents/PlugIns/sqldrivers/libqsqlite.dylib"
+        verify_selected_macho(sqlite_runtime, bundled_runtime)
+        verify_selected_macho(sqlite_plugin, bundled_plugin)
+        report["symbolBindings"] = verify_symbol_bindings(app, bundled_runtime, bundled_plugin)
+        report["sqliteRuntime"] = sqlite_name
+    else:
+        report["symbolBindings"] = verify_symbol_bindings(app)
     sign(app, args.identity, args.entitlements)
     emit_report(report, args.log)
 
@@ -712,6 +845,9 @@ if __name__ == "__main__":
     parser.add_argument("--library", type=Path, action="append", default=[])
     parser.add_argument("--runtime-plugin", type=Path, action="append", default=[],
                         help="SDK-selected lazy native plugin to bundle with its dependency closure")
+    parser.add_argument("--sqlite-plugin", type=Path, help="Selected Qt SQLite driver")
+    parser.add_argument("--sqlite-runtime", type=Path, help="Selected shared SQLite runtime")
+    parser.add_argument("--sqlite-header", type=Path, help="Header identifying the selected SQLite source")
     parser.add_argument("--search-path", type=Path, action="append", default=[])
     parser.add_argument("--identity", default="-")
     parser.add_argument("--entitlements", type=Path)

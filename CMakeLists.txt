@@ -791,6 +791,16 @@ else()
     target_sources(Society PRIVATE App/Society/Native/NativeFileOpenUnsupported.cpp)
 endif()
 target_link_libraries(Society PRIVATE iiJson::CoreValue iiNetwork::iiNetwork SQLite3::SQLite3)
+if(IOS)
+    get_target_property(_society_sqlite_type SQLite3::SQLite3 TYPE)
+    if(_society_sqlite_type STREQUAL "SHARED_LIBRARY")
+        # Qt's static SQL driver also contains an SQLite amalgamation. Make
+        # the selected shared runtime available before plugin archives so the
+        # driver binds to it instead of pulling in a second allocator and lock
+        # registry. The post-build guard checks the resulting process images.
+        target_link_options(Society PRIVATE "LINKER:-needed_library,$<TARGET_FILE:SQLite3::SQLite3>")
+    endif()
+endif()
 if(WIN32)
     target_link_libraries(Society PRIVATE advapi32)
     target_sources(Society PRIVATE App/Society/Native/NativeBackendConnector.cpp App/Society/Native/NativeBackendConnector.h
@@ -1185,6 +1195,27 @@ if(APPLE AND NOT IOS)
     set(SOCIETY_MAC_SIGN_IDENTITY "-" CACHE STRING "Signing identity for the local daemon package; '-' uses ad-hoc signing")
     set(SOCIETY_MAC_APP_GROUP "group.com.iisacc.society" CACHE STRING "macOS App Group; use <TeamID>.com.iisacc.society with a developer signature")
     set(SOCIETY_MAC_RUNTIME_SEARCH_PATHS "" CACHE STRING "Additional native runtime directories for macOS bundle deployment")
+    set(SOCIETY_MAC_SQLITE_PLUGIN "" CACHE FILEPATH "Qt SQLite driver built against the selected shared SQLite runtime")
+    set(SOCIETY_MAC_SQLITE_HEADER "" CACHE FILEPATH "Header identifying the selected shared SQLite runtime")
+    if(NOT SOCIETY_COMPILE_ONLY)
+        # A stock Qt driver can embed an older SQLite independently of the SDK.
+        # Require the caller to select one inspectable, compatible runtime for
+        # all three product bundles; never silently fall back to the Qt copy.
+        if(NOT EXISTS "${SOCIETY_MAC_SQLITE_PLUGIN}" OR NOT EXISTS "${SOCIETY_MAC_SQLITE_HEADER}")
+            message(FATAL_ERROR "Society deployment requires SOCIETY_MAC_SQLITE_PLUGIN and SOCIETY_MAC_SQLITE_HEADER")
+        endif()
+        find_package(iiFileProviderSQLite3 CONFIG REQUIRED)
+        if(NOT iiFileProviderSQLite3_QT_FEATURES OR NOT TARGET SQLite3::SQLite3)
+            message(FATAL_ERROR "Society deployment requires the bundled SQLite package with Qt query features")
+        endif()
+        get_target_property(society_sqlite_type SQLite3::SQLite3 TYPE)
+        if(society_sqlite_type STREQUAL "STATIC_LIBRARY" OR society_sqlite_type STREQUAL "INTERFACE_LIBRARY")
+            message(FATAL_ERROR "Society deployment requires a shared SQLite runtime")
+        endif()
+        set(society_sqlite_runtime "$<TARGET_FILE:SQLite3::SQLite3>")
+        set(society_sqlite_arguments --sqlite-plugin "${SOCIETY_MAC_SQLITE_PLUGIN}"
+            --sqlite-runtime "${society_sqlite_runtime}" --sqlite-header "${SOCIETY_MAC_SQLITE_HEADER}")
+    endif()
     configure_file(App/Daemon/platform/macos/Info.plist.in "${CMAKE_CURRENT_BINARY_DIR}/SocietyDaemon-Info.plist" @ONLY)
     configure_file(App/platform/macos/App.entitlements.in "${CMAKE_CURRENT_BINARY_DIR}/Society-Mac.entitlements" @ONLY)
     set_property(TARGET Society APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/Society-Mac.entitlements")
@@ -1324,7 +1355,7 @@ include(cmake/ApplicationLinks.cmake)
 society_add_application_links(Society)
 if(APPLE AND NOT IOS)
     target_link_options(Society PRIVATE "LINKER:-dead_strip_dylibs")
-    set(society_runtime_arguments)
+    set(society_runtime_arguments ${society_sqlite_arguments})
     # A previously deployed FileTree can otherwise win transitive resolution
     # over the currently selected SDK and silently preserve old container behavior.
     set(society_container_runtime_targets iiSocietyContainer::iiSocietyContainer
@@ -1333,6 +1364,19 @@ if(APPLE AND NOT IOS)
     set(society_container_verify_arguments)
     foreach(runtime_target IN LISTS society_container_runtime_targets)
         list(APPEND society_container_verify_arguments --library "$<TARGET_FILE:${runtime_target}>")
+    endforeach()
+    # Provider components can also be found through transitive SDK search
+    # paths. Pin the selected copies so the deployed bundle cannot silently
+    # pick an older component that links a different SQLite runtime.
+    set(society_provider_runtime_targets)
+    foreach(runtime_target IN ITEMS iiFileProvider::iiFileProvider iiFileProvider::Native
+                                    iiFileProvider::Catalog iiFileProvider::Objects iiFileProvider::Temporary)
+        if(TARGET ${runtime_target})
+            get_target_property(runtime_type ${runtime_target} TYPE)
+            if(runtime_type STREQUAL "SHARED_LIBRARY")
+                list(APPEND society_provider_runtime_targets ${runtime_target})
+            endif()
+        endif()
     endforeach()
     # The native shell and helper executables must use the same selected LVUI
     # generation even when an older copy already exists in the bundle.
@@ -1388,7 +1432,7 @@ if(APPLE AND NOT IOS)
             endif()
         endif()
     endforeach()
-    foreach(runtime_target IN ITEMS LVRS::LVRS ${society_lvui_runtime_targets} ${society_container_runtime_targets} ${society_account_native_runtime_targets} ${society_account_core_runtime_targets} ${society_network_runtime_targets} iiSharedCanvas::Core iiDeviceMultimedia::iiDeviceMultimedia ${society_sdk_targets} ${society_agent_runtime_targets})
+    foreach(runtime_target IN ITEMS LVRS::LVRS ${society_lvui_runtime_targets} ${society_container_runtime_targets} ${society_provider_runtime_targets} ${society_account_native_runtime_targets} ${society_account_core_runtime_targets} ${society_network_runtime_targets} iiSharedCanvas::Core iiDeviceMultimedia::iiDeviceMultimedia ${society_sdk_targets} ${society_agent_runtime_targets})
         get_target_property(runtime_type ${runtime_target} TYPE)
         if(runtime_type STREQUAL "SHARED_LIBRARY")
             list(APPEND society_runtime_arguments --library "$<TARGET_FILE:${runtime_target}>")
@@ -1411,6 +1455,10 @@ if(APPLE AND NOT IOS)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_macos_runtime.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_macos_sdk_identity.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_macos_footprint.py")
+    if(NOT SOCIETY_COMPILE_ONLY)
+        set_property(TARGET Society APPEND PROPERTY LINK_DEPENDS
+            "${SOCIETY_MAC_SQLITE_PLUGIN}" "${SOCIETY_MAC_SQLITE_HEADER}" "${society_sqlite_runtime}")
+    endif()
     set(society_post_build_runtime_check)
     if(SOCIETY_VERIFY_RUNTIME_ON_BUILD)
         list(APPEND society_post_build_runtime_check
@@ -1439,6 +1487,8 @@ if(APPLE AND NOT IOS)
                 "${CMAKE_CURRENT_SOURCE_DIR}/cmake/single-app/deploy_macos.py"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_macos_sdk_identity.py"
                 "${CMAKE_CURRENT_BINARY_DIR}/Society-Mac.entitlements")
+            set_property(TARGET SocietyDaemon APPEND PROPERTY LINK_DEPENDS
+                "${SOCIETY_MAC_SQLITE_PLUGIN}" "${SOCIETY_MAC_SQLITE_HEADER}" "${society_sqlite_runtime}")
             add_custom_command(TARGET SocietyDaemon POST_BUILD
                 COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/deploy_macos_runtime.py"
                     --app "$<TARGET_BUNDLE_DIR:SocietyDaemon>" --macdeployqt "${society_macdeployqt}"
@@ -1580,8 +1630,12 @@ if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
             MACDEPLOYQT "${society_macdeployqt}"
             IDENTITY "${SOCIETY_MAC_SIGN_IDENTITY}"
             ENTITLEMENTS "${CMAKE_CURRENT_BINARY_DIR}/Society-Mac.entitlements"
+            SQLITE_PLUGIN "${SOCIETY_MAC_SQLITE_PLUGIN}"
+            SQLITE_RUNTIME "${society_sqlite_runtime}"
+            SQLITE_HEADER "${SOCIETY_MAC_SQLITE_HEADER}"
             RUNTIME_TARGETS LVUI::Native iiSDKCore::iiSDKCore iiSDKCore::Observation iiAccountManager::Native
-            OPTIONAL_RUNTIME_TARGETS Vulkan::Vulkan
+            OPTIONAL_RUNTIME_TARGETS Vulkan::Vulkan iiFileProvider::iiFileProvider iiFileProvider::Native
+                iiFileProvider::Catalog iiFileProvider::Objects iiFileProvider::Temporary
             SEARCH_PATHS ${SOCIETY_MAC_RUNTIME_SEARCH_PATHS})
     endif()
 endif()
@@ -1608,6 +1662,8 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     add_test(NAME Society.IosStoreArchiveContract COMMAND "${Python3_EXECUTABLE}" -B
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_ios_store_archive.py" "${CMAKE_COMMAND}")
     set_tests_properties(Society.IosStoreArchiveContract PROPERTIES TIMEOUT 120)
+    add_test(NAME Society.WindowsStartupTaskContract COMMAND "${Python3_EXECUTABLE}" -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_windows_startup_task.py")
     if(APPLE AND NOT IOS AND TARGET SocietyProductProcessGate)
         add_test(NAME Society.ProductProcessGate COMMAND "${Python3_EXECUTABLE}" -B
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_product_process_gate.py"
@@ -2204,6 +2260,17 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         add_test(NAME Society.MacDeploymentLayout COMMAND "${Python3_EXECUTABLE}" -B
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/deploy_layout_test.py")
         set_tests_properties(Society.MacDeploymentLayout PROPERTIES TIMEOUT 60)
+        add_test(NAME Society.MacSqlitePolicy COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_macos_sqlite_policy.py")
+        set_tests_properties(Society.MacSqlitePolicy PROPERTIES TIMEOUT 60)
+        if(SOCIETY_MAC_SQLITE_PLUGIN AND TARGET SQLite3::SQLite3)
+            add_executable(SocietyQtSqliteDriverTests tests/qt_sqlite_driver.cpp)
+            target_compile_features(SocietyQtSqliteDriverTests PRIVATE cxx_std_23)
+            target_link_libraries(SocietyQtSqliteDriverTests PRIVATE Qt6::Core Qt6::Sql SQLite3::SQLite3)
+            get_filename_component(_society_sqlite_plugin_category "${SOCIETY_MAC_SQLITE_PLUGIN}" DIRECTORY)
+            get_filename_component(_society_sqlite_plugin_root "${_society_sqlite_plugin_category}" DIRECTORY)
+            add_test(NAME Society.QtSqliteDriver COMMAND SocietyQtSqliteDriverTests "${_society_sqlite_plugin_root}")
+        endif()
         add_test(NAME Society.MacRuntimePackages COMMAND "${Python3_EXECUTABLE}" -B
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_macos_runtime_packages.py")
         set_tests_properties(Society.MacRuntimePackages PROPERTIES TIMEOUT 60)

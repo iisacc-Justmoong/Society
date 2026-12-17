@@ -264,12 +264,16 @@ AI class source and header are registered in `SocietyDependencyTests` and includ
 
 iOS 16 and above automatically open the Society of the shared App Group when the app is opened and register it with the Files app. The app's home maintains all 9 areas. Opening Society from the Files app immediately shows the content of `Files/` and does not expose the remaining 8 areas. iOS `Open in Files` opens a system document navigator starting from this public root.
 
-`ios-device`, `ios-simulator` CMake preset, and built-in `SocietyFileProvider.appex` are used. Full Xcode 16 and above, Qt 6.8.3 iOS, LVRS · iiSocietyContainer · iiSocietyHelper 0.10.0 and their corresponding iOS target package of dependencies are required. `python3 -B tools/build_ios.py --platform ios-simulator` performs SDK build and installation through to app and extension build. Device package uses `build/ios-device/install`, simulator package uses `build/ios-simulator/install`. iOS configuration does not replace missing packages with desktop installation.
-
-```sh
-cmake --preset ios-device -DSOCIETY_IOS_TEAM=<development-team-id>
-cmake --build --preset ios-device
-```
+Current iOS builds use iiSDKBuilder, LVUI, and SDK packages compiled for the
+selected device or simulator architecture. The application and the SDKs that
+share database connections must select the same SQLite framework. The
+[iOS build contract](docs/SingleAppBuild.md#2026-12-17-ios-동기화-빌드-입력-재구성)
+describes how to check staged inputs and prepare an unsigned, compile-only
+manifest. The earlier iOS CMake presets and `tools/build_ios.py` describe an
+obsolete LVRS-based recipe; the script now permits only its historical
+prerequisite check and refuses to start that build. Device installation and
+execution are separate from compilation. Apple App Store updates the
+store-distributed iOS and iPadOS app.
 
 The default App Group for app and extension is `group.com.iisacc.society` and is set to `SOCIETY_IOS_APP_GROUP`. App ID and extension ID are `com.iisacc.society` and `com.iisacc.society.fileprovider` respectively. Same App Group access permission is required for both signing profiles. The original is stored in the group's `Library/Application Support/Society` and app Documents full sharing is not enabled. Detailed storage contract and SDK build procedure follow [iiSocietyContainer iOS document](../../SDK/iiSocietyContainer/platform/ios/README.md).
 
@@ -295,9 +299,15 @@ Regression tests are in SDK's `files_view`, `mount_service`, `tests/native_mount
 
 ## iOS Files execution regression test
 
-The actual iOS  system drive check is activated as normal iOS  build followed by `cmake -S . -B build/ios-device -DSOCIETY_IOS_FILES_INTEGRATION_TEST=ON` , and Society is rebuilt, installed, and executed again. This option is off by default.  `tests/IosFilesIntegration.swift`  compares the App Group source with the system's public root enumeration, and checks creation, reading, editing, renaming, deletion, and source reflection within a test folder with a new UUID attached. Existing user files are not deleted or the domain is not initialized.
-
-The results are kept in the app's `Documents/ios-files-integration.json` and `SOCIETY_FILES_INTEGRATION` console logs. If successful, the public root is opened with the existing `Open in Files` feature. Results can be retrieved via the `devicectl device copy from` `appDataContainer` domain. After confirmation, change the option to OFF and rebuild and install again. This check calls the actual File Provider on the connected device and is separate from the host's plist and Swift syntax check. If a test folder remains on a failed step, only that UUID folder is checked. The signature bundle check `tests/verify_ios_bundle.py` rejects builds containing this diagnostic function. If Release LTO inlines the resource initialization function, it verifies the static generators of the remaining qrc translation units and checks the links to LVRS · QR license resources.
+The opt-in `SOCIETY_IOS_FILES_INTEGRATION_TEST` is off by default.
+`tests/IosFilesIntegration.swift` compares the App Group source with the
+system's public root and exercises file operations in a new UUID-named test
+folder. Its results are written to `Documents/ios-files-integration.json` and
+the `SOCIETY_FILES_INTEGRATION` console logs. This is a device execution test,
+not a result implied by a successful build or static bundle check. The bundle
+verification rejects a release containing the diagnostic. Any separate test
+app and its signing must preserve the installed App Store app and user data;
+production iOS updates are applied by the App Store.
 
 If the device connection is broken and an empty test folder remains, the exact `Society Files Test <UUID>` name can be passed as the `SOCIETY_FILES_TEST_CLEANUP` environment variable in the next check execution. This processing deletes only empty regular folders with that name and does not search and clean other files.
 
@@ -435,3 +445,10 @@ continues to use a statically linked Helper and App Store updates.
 ## 작성·변경 기록
 
 - 변경: Codex | 2026-12-16T14:03:56+09:00 | Helper 0.13 요구와 현재 실기기 검증 범위 반영.
+
+---
+수정: Codex (GPT-6) · 2026-12-17 01:52 KST · 현재 iOS 빌드 경로와 App Store 업데이트 정책을 반영한다.
+
+## 작성·변경 기록
+
+- 변경: Codex | 2026-12-17T01:52:35+09:00 | 오래된 iOS 빌드·재설치 안내를 현재 빌드와 스토어 정책에 맞춘다.
