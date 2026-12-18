@@ -1,0 +1,437 @@
+{
+  "format": "iisacc.agent-document",
+  "schema_version": 1,
+  "document_id": "urn:iisacc:document:c7f57aa424ecba704f97a1cf03342c3a21eb8f71de66fe81e16b9105a9bb85e2",
+  "project": {
+    "id": "urn:iisacc:project:Product%2FSociety",
+    "name": "Society",
+    "root": "Product/Society",
+    "kind": "application"
+  },
+  "source": {
+    "path": "docs/FirstLaunchMetrics.md",
+    "sha256": "79c041411a9154ebac6d5b6ae3d2108cdc9b4baa337c3aafb17439a4d3630a5d",
+    "bytes": 5517,
+    "line_count": 47,
+    "encoding": "utf-8",
+    "language": "ko"
+  },
+  "document": {
+    "title": "Society 직접 배포 첫 실행 보고",
+    "role": "guide",
+    "authority": "markdown_source"
+  },
+  "blocks": [
+    {
+      "id": "b000001",
+      "kind": "heading",
+      "start_line": 1,
+      "end_line": 1,
+      "raw": "# Society 직접 배포 첫 실행 보고\n",
+      "level": 1,
+      "title": "Society 직접 배포 첫 실행 보고"
+    },
+    {
+      "id": "b000002",
+      "kind": "blank",
+      "start_line": 2,
+      "end_line": 2,
+      "raw": "\n"
+    },
+    {
+      "id": "b000003",
+      "kind": "paragraph",
+      "start_line": 3,
+      "end_line": 5,
+      "raw": "이 기능은 직접 배포 앱의 첫 실행 보고 수를 집계하기 위한 선택적 연결이다.\n개인정보처리방침과 EULA의 필요한 개정이 게시되기 전에는 송신을 켜지 않는다.\n이 문서는 법률 문안이나 게시 승인이 아니다.\n"
+    },
+    {
+      "id": "b000004",
+      "kind": "blank",
+      "start_line": 6,
+      "end_line": 6,
+      "raw": "\n"
+    },
+    {
+      "id": "b000005",
+      "kind": "heading",
+      "start_line": 7,
+      "end_line": 7,
+      "raw": "## 활성화와 범위\n",
+      "level": 2,
+      "title": "활성화와 범위"
+    },
+    {
+      "id": "b000006",
+      "kind": "blank",
+      "start_line": 8,
+      "end_line": 8,
+      "raw": "\n"
+    },
+    {
+      "id": "b000007",
+      "kind": "list",
+      "start_line": 9,
+      "end_line": 12,
+      "raw": "- `IISACC_FIRST_LAUNCH_PING`과 `IISACC_DIRECT_DISTRIBUTION`의 기본값은 모두 `OFF`이다. 두 설정을 모두 켠 macOS·Windows 직접 배포 타깃에서만 송신 코드가 활성화된다.\n- Windows는 실행 프로세스에 패키지 ID가 없어야 한다. Microsoft Store를 포함한 패키지 형태의 앱은 보고하지 않는다. macOS는 `.app` 안에서 실행되고 App Store 영수증이 없어야 하며 확인할 수 없는 경우 보고하지 않는다. 이 판별은 실제 스토어 패키지 실행 시험을 대신하지 않는다.\n- 앱의 GUI 시작 경로인 `App/Society/Native/AppsMainApplication.cpp`에서 예약한다. CLI 처리와 격리 시험 경로는 제외한다.\n- 엔드포인트 `IISACC_FIRST_LAUNCH_ENDPOINT`는 기본적으로 `https://iisacc.com/api/install/first-launch`이며 HTTPS만 허용한다. 세 제품에서 전송하는 본문은 제품, 플랫폼, 앱 버전 세 필드뿐이다. 계정, 사용자 이름, 설치·하드웨어 식별자, MAC 주소를 생성하거나 포함하지 않는다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "`IISACC_FIRST_LAUNCH_PING`과 `IISACC_DIRECT_DISTRIBUTION`의 기본값은 모두 `OFF`이다. 두 설정을 모두 켠 macOS·Windows 직접 배포 타깃에서만 송신 코드가 활성화된다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "Windows는 실행 프로세스에 패키지 ID가 없어야 한다. Microsoft Store를 포함한 패키지 형태의 앱은 보고하지 않는다. macOS는 `.app` 안에서 실행되고 App Store 영수증이 없어야 하며 확인할 수 없는 경우 보고하지 않는다. 이 판별은 실제 스토어 패키지 실행 시험을 대신하지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "앱의 GUI 시작 경로인 `App/Society/Native/AppsMainApplication.cpp`에서 예약한다. CLI 처리와 격리 시험 경로는 제외한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "엔드포인트 `IISACC_FIRST_LAUNCH_ENDPOINT`는 기본적으로 `https://iisacc.com/api/install/first-launch`이며 HTTPS만 허용한다. 세 제품에서 전송하는 본문은 제품, 플랫폼, 앱 버전 세 필드뿐이다. 계정, 사용자 이름, 설치·하드웨어 식별자, MAC 주소를 생성하거나 포함하지 않는다.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000008",
+      "kind": "blank",
+      "start_line": 13,
+      "end_line": 13,
+      "raw": "\n"
+    },
+    {
+      "id": "b000009",
+      "kind": "heading",
+      "start_line": 14,
+      "end_line": 14,
+      "raw": "## 전송과 로컬 상태\n",
+      "level": 2,
+      "title": "전송과 로컬 상태"
+    },
+    {
+      "id": "b000010",
+      "kind": "blank",
+      "start_line": 15,
+      "end_line": 15,
+      "raw": "\n"
+    },
+    {
+      "id": "b000011",
+      "kind": "list",
+      "start_line": 16,
+      "end_line": 18,
+      "raw": "- `QStandardPaths::AppConfigLocation`에 빈 `first_launch_reported` 파일이 없을 때 독립 백그라운드 작업이 실행당 한 번 시도한다. 연결과 응답의 제한 시간은 각각 3초이며 시작과 종료는 기다리지 않는다.\n- HTTP 2xx 응답 후에만 로컬 플래그를 만든다. 네트워크 오류, 타임아웃과 서버 오류는 사용자에게 표시하지 않으며 다음 실행에서 재시도한다. 저장소 상태 확인이나 직접 배포 여부를 판단할 수 없는 경우에는 전송하지 않는다.\n- 서버는 정상 형식의 요청에 저장 실패나 제한 초과에도 204를 반환한다. 따라서 앱이 성공 플래그를 기록해도 집계가 누락될 수 있다. 중복 요청도 제거할 수 없으므로 결과는 정확한 설치 수가 아닌 첫 실행 보고 수이다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "`QStandardPaths::AppConfigLocation`에 빈 `first_launch_reported` 파일이 없을 때 독립 백그라운드 작업이 실행당 한 번 시도한다. 연결과 응답의 제한 시간은 각각 3초이며 시작과 종료는 기다리지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "HTTP 2xx 응답 후에만 로컬 플래그를 만든다. 네트워크 오류, 타임아웃과 서버 오류는 사용자에게 표시하지 않으며 다음 실행에서 재시도한다. 저장소 상태 확인이나 직접 배포 여부를 판단할 수 없는 경우에는 전송하지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "서버는 정상 형식의 요청에 저장 실패나 제한 초과에도 204를 반환한다. 따라서 앱이 성공 플래그를 기록해도 집계가 누락될 수 있다. 중복 요청도 제거할 수 없으므로 결과는 정확한 설치 수가 아닌 첫 실행 보고 수이다.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000012",
+      "kind": "blank",
+      "start_line": 19,
+      "end_line": 19,
+      "raw": "\n"
+    },
+    {
+      "id": "b000013",
+      "kind": "heading",
+      "start_line": 20,
+      "end_line": 20,
+      "raw": "## 검증과 남은 조건\n",
+      "level": 2,
+      "title": "검증과 남은 조건"
+    },
+    {
+      "id": "b000014",
+      "kind": "blank",
+      "start_line": 21,
+      "end_line": 21,
+      "raw": "\n"
+    },
+    {
+      "id": "b000015",
+      "kind": "list",
+      "start_line": 22,
+      "end_line": 29,
+      "raw": "- 2026-12-18 초기 macOS 검증 중 Apple Silicon 링커가 시험 실행 파일과 빌드 산출물인 데몬에 사용자 사전 승인 없이 임시 ad-hoc 서명을 삽입했다. 제품용 서명과 공증은 하지 않았다. 이후 사용자는 기존 ABI 검사 전용 임시 실행 파일의 ad-hoc 서명을 허용했다.\n- 위 승인에 따라 ABI 검사를 수행한 뒤, 두 송신 설정이 꺼진 Society macOS arm64와 Windows x64의 컴파일·링크가 iiSDKBuilder에서 성공했다. macOS에서 다시 생성한 Society, 데몬과 CLI는 무서명임을 확인했다. 이 검증은 패키징·실행·배포를 포함하지 않는다.\n- 같은 macOS 빌드의 중첩 프로젝트가 보조 `SocietyNativeFilesMigration` 실행 파일에도 승인 범위 밖의 임시 ad-hoc 서명을 자동 삽입한 것을 뒤늦게 확인했다. 해당 파일을 자동 서명 없이 다시 링크하여 무서명을 확인했다.\n- 관련 시험은 프로젝트의 `build/`에서 `ctest --test-dir build --output-on-failure -R '^Society\\.FirstLaunch'`로 선택한다. 플랫폼 송신 시험은 macOS와 Windows에서만 등록된다.\n- 일반 `BUILD_TESTING`을 사용하거나, 기존 전체 시험 구성을 켜지 않고 `SOCIETY_FIRST_LAUNCH_TESTS=ON`으로 이 시험만 등록할 수 있다.\n- 공통 송신 로직의 비활성, 실패·재시도, 성공 후 재전송 방지와 비동기 실행을 자동 시험했다. 로컬 loopback 전송 시험은 응답 실패, 무응답, 실제 요청 본문 및 쿠키·사용자 에이전트 부재를 확인했다.\n- 시험용 실행 파일과 격리 서버의 결과이며 실제 사용자 기기, 스토어 배포본, 운영 경로 또는 모든 운영체제의 완전한 제품 빌드를 증명하지 않는다. 릴리스 전에 각 배포 대상과 앱 시작·종료를 별도로 확인해야 한다.\n- 정책 게시와 사용자의 승인이 이뤄지기 전에는 운영 배포하거나 송신을 켜지 않는다. 서버·프록시의 개인정보 로그와 보관 기간도 별도로 확인해야 한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "2026-12-18 초기 macOS 검증 중 Apple Silicon 링커가 시험 실행 파일과 빌드 산출물인 데몬에 사용자 사전 승인 없이 임시 ad-hoc 서명을 삽입했다. 제품용 서명과 공증은 하지 않았다. 이후 사용자는 기존 ABI 검사 전용 임시 실행 파일의 ad-hoc 서명을 허용했다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "위 승인에 따라 ABI 검사를 수행한 뒤, 두 송신 설정이 꺼진 Society macOS arm64와 Windows x64의 컴파일·링크가 iiSDKBuilder에서 성공했다. macOS에서 다시 생성한 Society, 데몬과 CLI는 무서명임을 확인했다. 이 검증은 패키징·실행·배포를 포함하지 않는다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "같은 macOS 빌드의 중첩 프로젝트가 보조 `SocietyNativeFilesMigration` 실행 파일에도 승인 범위 밖의 임시 ad-hoc 서명을 자동 삽입한 것을 뒤늦게 확인했다. 해당 파일을 자동 서명 없이 다시 링크하여 무서명을 확인했다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "관련 시험은 프로젝트의 `build/`에서 `ctest --test-dir build --output-on-failure -R '^Society\\.FirstLaunch'`로 선택한다. 플랫폼 송신 시험은 macOS와 Windows에서만 등록된다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "일반 `BUILD_TESTING`을 사용하거나, 기존 전체 시험 구성을 켜지 않고 `SOCIETY_FIRST_LAUNCH_TESTS=ON`으로 이 시험만 등록할 수 있다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "공통 송신 로직의 비활성, 실패·재시도, 성공 후 재전송 방지와 비동기 실행을 자동 시험했다. 로컬 loopback 전송 시험은 응답 실패, 무응답, 실제 요청 본문 및 쿠키·사용자 에이전트 부재를 확인했다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "시험용 실행 파일과 격리 서버의 결과이며 실제 사용자 기기, 스토어 배포본, 운영 경로 또는 모든 운영체제의 완전한 제품 빌드를 증명하지 않는다. 릴리스 전에 각 배포 대상과 앱 시작·종료를 별도로 확인해야 한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "정책 게시와 사용자의 승인이 이뤄지기 전에는 운영 배포하거나 송신을 켜지 않는다. 서버·프록시의 개인정보 로그와 보관 기간도 별도로 확인해야 한다.",
+          "checked": null
+        }
+      ]
+    },
+    {
+      "id": "b000016",
+      "kind": "blank",
+      "start_line": 30,
+      "end_line": 30,
+      "raw": "\n"
+    },
+    {
+      "id": "b000017",
+      "kind": "thematic_break",
+      "start_line": 31,
+      "end_line": 31,
+      "raw": "---\n"
+    },
+    {
+      "id": "b000018",
+      "kind": "paragraph",
+      "start_line": 32,
+      "end_line": 33,
+      "raw": "작성: Codex (GPT-6) · 2026-12-18 12:22 KST\n수정: Codex (GPT-6) · 2026-12-18 12:49 KST · 시험 선택과 플랫폼 범위 기록\n"
+    },
+    {
+      "id": "b000019",
+      "kind": "blank",
+      "start_line": 34,
+      "end_line": 34,
+      "raw": "\n"
+    },
+    {
+      "id": "b000020",
+      "kind": "paragraph",
+      "start_line": 35,
+      "end_line": 35,
+      "raw": "수정: Codex (GPT-6) · 2026-12-18 13:12 KST · 자동 임시 서명 발생과 이후 검증 상태 기록\n"
+    },
+    {
+      "id": "b000021",
+      "kind": "blank",
+      "start_line": 36,
+      "end_line": 36,
+      "raw": "\n"
+    },
+    {
+      "id": "b000022",
+      "kind": "paragraph",
+      "start_line": 37,
+      "end_line": 37,
+      "raw": "수정: Codex (GPT-6) · 2026-12-18 13:36 KST · 사용자 승인과 양 플랫폼 빌드 결과 기록\n"
+    },
+    {
+      "id": "b000023",
+      "kind": "blank",
+      "start_line": 38,
+      "end_line": 38,
+      "raw": "\n"
+    },
+    {
+      "id": "b000024",
+      "kind": "paragraph",
+      "start_line": 39,
+      "end_line": 39,
+      "raw": "수정: Codex (GPT-6) · 2026-12-18 13:51 KST · 중첩 빌드의 자동 서명 발생과 무서명 재링크 기록\n"
+    },
+    {
+      "id": "b000025",
+      "kind": "blank",
+      "start_line": 40,
+      "end_line": 40,
+      "raw": "\n"
+    },
+    {
+      "id": "b000026",
+      "kind": "heading",
+      "start_line": 41,
+      "end_line": 41,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b000027",
+      "kind": "blank",
+      "start_line": 42,
+      "end_line": 42,
+      "raw": "\n"
+    },
+    {
+      "id": "b000028",
+      "kind": "list",
+      "start_line": 43,
+      "end_line": 47,
+      "raw": "- 작성: Codex | 2026-12-18T12:22:49+09:00 | 직접 배포 첫 실행 보고의 기본 상태와 송신·검증 계약을 기록한다.\n- 변경: Codex | 2026-12-18T12:49:21+09:00 | 시험 등록과 선택 방법을 기록한다.\n- 변경: Codex | 2026-12-18T13:12:55+09:00 | 초기 자동 임시 서명과 현재 검증 상태를 기록한다.\n- 변경: Codex | 2026-12-18T13:36:55+09:00 | ABI 검사에 대한 사용자 승인과 기본 비활성 macOS·Windows 빌드 결과를 기록한다.\n- 변경: Codex | 2026-12-18T13:51:38+09:00 | 승인 범위 밖의 보조 실행 파일 자동 서명과 무서명 재링크를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "작성: Codex | 2026-12-18T12:22:49+09:00 | 직접 배포 첫 실행 보고의 기본 상태와 송신·검증 계약을 기록한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-18T12:49:21+09:00 | 시험 등록과 선택 방법을 기록한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-18T13:12:55+09:00 | 초기 자동 임시 서명과 현재 검증 상태를 기록한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-18T13:36:55+09:00 | ABI 검사에 대한 사용자 승인과 기본 비활성 macOS·Windows 빌드 결과를 기록한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-18T13:51:38+09:00 | 승인 범위 밖의 보조 실행 파일 자동 서명과 무서명 재링크를 기록한다.",
+          "checked": null
+        }
+      ]
+    }
+  ],
+  "outline": [
+    {
+      "block_id": "b000001",
+      "parent_id": null,
+      "level": 1,
+      "title": "Society 직접 배포 첫 실행 보고",
+      "anchor": "society-직접-배포-첫-실행-보고",
+      "start_line": 1
+    },
+    {
+      "block_id": "b000005",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "활성화와 범위",
+      "anchor": "활성화와-범위",
+      "start_line": 7
+    },
+    {
+      "block_id": "b000009",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "전송과 로컬 상태",
+      "anchor": "전송과-로컬-상태",
+      "start_line": 14
+    },
+    {
+      "block_id": "b000013",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "검증과 남은 조건",
+      "anchor": "검증과-남은-조건",
+      "start_line": 20
+    },
+    {
+      "block_id": "b000026",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록",
+      "start_line": 41
+    }
+  ],
+  "indexes": {
+    "directive_candidates": [
+      {
+        "block_id": "b000007",
+        "line": 10,
+        "text": "- Windows는 실행 프로세스에 패키지 ID가 없어야 한다. Microsoft Store를 포함한 패키지 형태의 앱은 보고하지 않는다. macOS는 `.app` 안에서 실행되고 App Store 영수증이 없어야 하며 확인할 수 없는 경우 보고하지 않는다. 이 판별은 실제 스토어 패키지 실행 시험을 대신하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000007",
+        "line": 12,
+        "text": "- 엔드포인트 `IISACC_FIRST_LAUNCH_ENDPOINT`는 기본적으로 `https://iisacc.com/api/install/first-launch`이며 HTTPS만 허용한다. 세 제품에서 전송하는 본문은 제품, 플랫폼, 앱 버전 세 필드뿐이다. 계정, 사용자 이름, 설치·하드웨어 식별자, MAC 주소를 생성하거나 포함하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000011",
+        "line": 17,
+        "text": "- HTTP 2xx 응답 후에만 로컬 플래그를 만든다. 네트워크 오류, 타임아웃과 서버 오류는 사용자에게 표시하지 않으며 다음 실행에서 재시도한다. 저장소 상태 확인이나 직접 배포 여부를 판단할 수 없는 경우에는 전송하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000015",
+        "line": 23,
+        "text": "- 위 승인에 따라 ABI 검사를 수행한 뒤, 두 송신 설정이 꺼진 Society macOS arm64와 Windows x64의 컴파일·링크가 iiSDKBuilder에서 성공했다. macOS에서 다시 생성한 Society, 데몬과 CLI는 무서명임을 확인했다. 이 검증은 패키징·실행·배포를 포함하지 않는다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000015",
+        "line": 28,
+        "text": "- 시험용 실행 파일과 격리 서버의 결과이며 실제 사용자 기기, 스토어 배포본, 운영 경로 또는 모든 운영체제의 완전한 제품 빌드를 증명하지 않는다. 릴리스 전에 각 배포 대상과 앱 시작·종료를 별도로 확인해야 한다.",
+        "basis": "lexical_match",
+        "context": "list"
+      },
+      {
+        "block_id": "b000015",
+        "line": 29,
+        "text": "- 정책 게시와 사용자의 승인이 이뤄지기 전에는 운영 배포하거나 송신을 켜지 않는다. 서버·프록시의 개인정보 로그와 보관 기간도 별도로 확인해야 한다.",
+        "basis": "lexical_match",
+        "context": "list"
+      }
+    ],
+    "commands": [],
+    "links": [],
+    "tables": []
+  },
+  "provenance": {
+    "generator": "workspace-docs",
+    "version": "1.0.0",
+    "profile": "lossless-blocks-v1",
+    "derived": true
+  }
+}

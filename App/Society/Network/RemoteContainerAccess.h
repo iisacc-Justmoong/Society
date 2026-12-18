@@ -3,6 +3,7 @@
 #include <QHash>
 #include <QJsonObject>
 #include <QObject>
+#include <QSet>
 #include <QString>
 #include <QTimer>
 #include <functional>
@@ -26,6 +27,13 @@ public:
     // The host response must match the supplied container and, for file
     // metadata and reads, the exact requested logical path. A continuation
     // must use the previous page's cursor and its peer, scope and container.
+    // Child names must advance strictly in the host's QString order. Root
+    // sections use the container version, fit in one page, and must have
+    // unique names. Invalid pages leave the previous cursor intact and
+    // publish no partial entries. Empty pages may carry a distinct valid
+    // cursor; repeating an earlier cursor in the same listing is rejected.
+    // An unpinned first listing may retry a bounded number of directory-change
+    // errors; a continuation never substitutes a different directory version.
     QString request(const QString &peer, const QJsonObject &fileRequest,
                     const QString &scope, const QString &container);
     // Accept transport replies, retry pending/busy work and discard unrelated ids.
@@ -41,7 +49,7 @@ private:
     struct Request {
         QString peer, container, operation, path, transport, transportId;
         QJsonObject envelope;
-        int delay = 10;
+        int delay = 10, directoryRetries = 0;
     };
     void transmit(const QString &id); // Send the current idempotent envelope.
     void finish(const QString &id, QJsonObject response); // Retire before delivering.
@@ -54,4 +62,7 @@ private:
     // This state belongs to one completed listing, not to the transport or
     // account globally. Failed pages leave the last accepted cursor intact.
     QString listingPeer_, listingScope_, listingContainer_, listingPath_, listingVersion_, listingCursor_;
+    // Bounded history prevents a host response from cycling indefinitely.
+    // It is discarded when the listing ends, restarts, or is reset.
+    QSet<QString> listingCursors_;
 };

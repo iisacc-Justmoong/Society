@@ -1,3 +1,6 @@
+#if defined(IISACC_FIRST_LAUNCH_ENABLED)
+#include "../../FirstLaunchMetrics.h"
+#endif
 #include "AppsMainApplication.h"
 #include "Shared/InstalledProductName.h"
 #include "AppsCatalogueProjection.h"
@@ -683,6 +686,27 @@ int runSocietyAppsMain(int argc, char **argv) {
             QTextStream(stderr) << "Society lifecycle gate is unavailable." << Qt::endl;
             return 1;
         }
+    }
+#endif
+
+#if defined(IISACC_FIRST_LAUNCH_ENABLED)
+    // CLI helpers and isolated test runs return earlier or opt out; only the
+    // native window's direct-distribution launch may schedule a report.
+    if (!qEnvironmentVariableIsSet("SOCIETY_TEST_OUTPUT_DIR")) {
+        try {
+            const auto location = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+            if (!location.isEmpty()) {
+#if defined(_WIN32)
+                const std::filesystem::path directory(location.toStdWString());
+#else
+                const std::filesystem::path directory(location.toStdString());
+#endif
+                first_launch_metrics::schedule_native({
+                    .enabled=true, .direct_distribution=true, .marker=directory/"first_launch_reported",
+                    .product="society", .app_version=IISACC_FIRST_LAUNCH_VERSION,
+                    .endpoint=IISACC_FIRST_LAUNCH_ENDPOINT});
+            }
+        } catch (...) {}
     }
 #endif
 

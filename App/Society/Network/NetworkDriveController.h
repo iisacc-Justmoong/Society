@@ -10,6 +10,7 @@
 #include <iiPhotoLibrary>
 #include <iiSocietyContainer>
 #include <iiSocietyHelper/Sync/RemoteUpload.h>
+#include <QList>
 #include <QPointer>
 #include <QSet>
 #if !defined(Q_OS_IOS) && !defined(Q_OS_ANDROID) && !defined(Q_OS_WASM) && !defined(SOCIETY_CLIENT_ONLY)
@@ -232,6 +233,12 @@ private:
     // starts have separate revisions because both routes can coexist.
     quint64 m_transportIntentRevision = 0;
     quint64 m_relayIntentRevision = 0, m_localIntentRevision = 0;
+    // Active stop scopes temporarily block their captured host generations.
+    // An actually stopped or replaced route gets a new generation; a cancelled
+    // stop can retain the old one. Separate LAN/relay scopes preserve the
+    // independent route. Access is confined to this controller's Qt thread.
+    quint64 m_localHostRequestGeneration = 0, m_relayHostRequestGeneration = 0;
+    QList<quint64> m_retiringLocalHostGenerations, m_retiringRelayHostGenerations;
     iiWebServer::Peer m_peer;
     iiWebServer::LanPeer m_local;
     iiSocietyHelper::Sync::RemoteFiles m_remote;

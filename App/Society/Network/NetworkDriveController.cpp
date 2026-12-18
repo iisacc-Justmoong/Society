@@ -1067,9 +1067,24 @@ bool NetworkDriveController::startLocalHost(bool automatic) {
     if (!bindAddress) { fail(tr("The local listen address is invalid.")); return false; }
     m_localActive = true;
     const auto id = m_nearby.active() ? m_nearby.deviceId() : m_account ? m_account->manager()->deviceInfo().value("id").toString() : QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const auto requestGeneration = ++m_localHostRequestGeneration;
     const bool started = m_local.startHost(id, m_nearby.active() ? m_nearby.deviceName() : QSysInfo::machineHostName(),
-        [this, files](const auto &peer, const auto &payload) {
-            if (!pairingAuthenticated() || accountHost() != m_account->manager()->deviceInfo().value("id").toString()) return QJsonObject{{"ok", false}, {"error", "account_host_mismatch"}};
+        [this, files, selection, requestGeneration](const auto &peer, const auto &payload) {
+            // Account and container changes can emit direct signals before
+            // updateDiscovery closes this listener. Recheck the authority of
+            // the captured file handler even during a nested event loop. Relay
+            // changes alone must not revoke an otherwise valid LAN route.
+            const auto current = transportSelection(TransportScope::Local);
+            const bool sameAuthority = current.signedIn && current.account && current.account == selection.account
+                && current.accountRevision == selection.accountRevision && current.path == selection.path
+                && current.scope == selection.scope && current.host == selection.host
+                && current.container == selection.container && current.session == selection.session
+                && current.device == selection.device && current.host == current.device;
+            if (m_localHostRequestGeneration != requestGeneration || m_retiringLocalHostGenerations.contains(requestGeneration) || !sameAuthority
+                || !current.runtimeEnabled || current.suspended || current.exiting
+                || !m_localActive || !m_mirror.isEmpty() || !pairingAuthenticated()
+                || !m_storage || current.container != m_storage->drive().identifier() || !m_storage->drive().isReady())
+                return QJsonObject{{"ok", false}, {"error", "account_host_mismatch"}};
             if (payload.value("op") == "society.generation") return handleGeneration(peer, payload);
             if (payload.value("op") == "society.sync") return m_sync.handle(peer, payload);
             if (payload.value("op") == "society.photos") return m_photos->handle(peer, payload);
@@ -1111,7 +1126,7 @@ bool NetworkDriveController::startSessionImpl(iiWebServer::PeerOptions options, 
     if (managed) ++m_relayIntentRevision; else ++m_transportIntentRevision;
     const QPointer<NetworkDriveController> alive(this);
     const auto selection = transportSelection(managed ? TransportScope::Relay : TransportScope::All);
-    if (managed) m_peer.stop(); else stopTransport();
+    if (managed) { ++m_relayHostRequestGeneration; m_peer.stop(); } else stopTransport();
     if (!alive || !alive->transportSelectionIsCurrent(selection)) return false;
     if (!m_peer.requireDeviceBinding(managed)) { fail(tr("The account connection is still active.")); return false; }
     if (!signedIn() || accountHost().isEmpty() || accountContainer().isEmpty()) { fail(tr("Register a Society host drive with your account before connecting.")); return false; }
@@ -1156,11 +1171,28 @@ bool NetworkDriveController::startSessionImpl(iiWebServer::PeerOptions options, 
         iiSocietyHelper::Sync::filesHandler(m_storage->drive().rootPath())) : iiWebServer::RequestHandler();
     m_status = tr("Connecting to your devices…"); emit entriesChanged();
     if (!alive || !alive->transportSelectionIsCurrent(selection)) return false;
-    const bool ok = m_peer.start(options, [this, files](const QString &peer, const QJsonObject &request) {
-        if (!signedIn() || m_peer.accountId() != m_account->manager()->account()->sub()
-            || accountHost() != m_account->manager()->deviceInfo().value("id").toString()
-            || !m_storage || accountContainer() != m_storage->drive().identifier())
-            return QJsonObject{{"ok", false}, {"error", "account_mismatch"}};
+    const auto requestGeneration = ++m_relayHostRequestGeneration;
+    const bool ok = m_peer.start(options, [this, files, selection, requestGeneration](const QString &peer, const QJsonObject &request) {
+        // A stop or account transition can notify direct observers before the
+        // old peer closes. Keep its captured file handler tied to the exact
+        // authority and selected storage that started this relay route.
+        const QPointer<NetworkDriveController> alive(this);
+        const auto authorized = [alive, selection, requestGeneration] {
+            if (!alive || alive->m_relayHostRequestGeneration != requestGeneration
+                || alive->m_retiringRelayHostGenerations.contains(requestGeneration)) return false;
+            const auto current = alive->transportSelection(TransportScope::Relay);
+            return current.signedIn && current.account && current.account == selection.account
+                && current.accountRevision == selection.accountRevision && current.path == selection.path
+                && current.scope == selection.scope && current.host == selection.host
+                && current.container == selection.container && current.session == selection.session
+                && current.device == selection.device && current.host == current.device
+                && current.relay == selection.relay && current.managedRelay == selection.managedRelay
+                && current.runtimeEnabled && !current.suspended && !current.exiting
+                && alive->m_mirror.isEmpty() && alive->m_storage
+                && current.container == alive->m_storage->drive().identifier() && alive->m_storage->drive().isReady()
+                && alive->m_peer.accountId() == current.account->manager()->account()->sub();
+        };
+        if (!authorized()) return QJsonObject{{"ok", false}, {"error", "account_mismatch"}};
         if (request.value("op") == "society.generation") return handleGeneration(peer, request);
         if (request.value("op") == "society.sync" || request.value("op") == "society.photos") {
             // The relay transport has already authenticated and isolated the
@@ -1168,6 +1200,7 @@ bool NetworkDriveController::startSessionImpl(iiWebServer::PeerOptions options, 
             if (signedIn() && m_peer.accountId() == m_account->manager()->account()->sub()) {
                 m_verifiedSyncPeers.insert(peer); updateSynchronization();
             }
+            if (!authorized()) return QJsonObject{{"ok", false}, {"error", "account_mismatch"}};
             return request.value("op") == "society.photos" ? m_photos->handle(peer, request) : m_sync.handle(peer, request);
         }
         return files ? files(peer, request) : QJsonObject{{"ok", false}, {"error", "container_unavailable"}};
@@ -1191,9 +1224,14 @@ void NetworkDriveController::stopAutomaticLocalTransport() {
     // outstanding replication requests, then let the remaining route retry.
     // Direct observers may replace the account or package during cancellation.
     const QPointer<NetworkDriveController> alive(this);
+    const auto retired = m_localHostRequestGeneration;
+    m_retiringLocalHostGenerations.append(retired);
+    const auto releaseRetirement = qScopeGuard([alive, retired] {
+        if (alive) alive->m_retiringLocalHostGenerations.removeOne(retired);
+    });
     const auto selection = transportSelection(TransportScope::Local);
     m_sync.close(); if (!alive || !alive->transportSelectionIsCurrent(selection)) return;
-    m_localActive = false; m_local.stop();
+    m_localActive = false; ++m_localHostRequestGeneration; m_local.stop();
     if (!alive || !alive->transportSelectionIsCurrent(selection)) return;
     updateSynchronization(); if (!alive || !alive->transportSelectionIsCurrent(selection)) return;
     emit stateChanged(); if (alive && alive->transportSelectionIsCurrent(selection)) emit hostsChanged();
@@ -1203,6 +1241,13 @@ void NetworkDriveController::stopTransport() {
     // while cleanup is notifying it. The earlier teardown must not close the
     // replacement transport, even when the borrowed account pointer is equal.
     const QPointer<NetworkDriveController> alive(this);
+    const auto retiredLocal = m_localHostRequestGeneration, retiredRelay = m_relayHostRequestGeneration;
+    m_retiringLocalHostGenerations.append(retiredLocal); m_retiringRelayHostGenerations.append(retiredRelay);
+    const auto releaseRetirement = qScopeGuard([alive, retiredLocal, retiredRelay] {
+        if (!alive) return;
+        alive->m_retiringLocalHostGenerations.removeOne(retiredLocal);
+        alive->m_retiringRelayHostGenerations.removeOne(retiredRelay);
+    });
     const auto selection = transportSelection();
     const auto current = [alive, selection] { return alive && alive->transportSelectionIsCurrent(selection); };
     m_syncHosts.clear(); invalidateHostConnection();
@@ -1222,8 +1267,8 @@ void NetworkDriveController::stopTransport() {
     m_remote.reset(); if (!current()) return;
     m_containerBrowsing = false; cancelUploads(); if (!current()) return;
     m_storage.reset(); m_localActive = false;
-    m_local.stop(); if (!current()) return;
-    m_peer.stop(); if (!current()) return;
+    ++m_localHostRequestGeneration; m_local.stop(); if (!current()) return;
+    ++m_relayHostRequestGeneration; m_peer.stop(); if (!current()) return;
     emit entriesChanged(); if (!current()) return;
     emit hostsChanged();
 }
@@ -1257,6 +1302,13 @@ void NetworkDriveController::resumeAutomaticPairing() {
 void NetworkDriveController::disconnectSession() { ++m_transportIntentRevision; disconnectSessionImpl(true); }
 void NetworkDriveController::disconnectSessionImpl(bool remember) {
     const QPointer<NetworkDriveController> alive(this);
+    const auto retiredLocal = m_localHostRequestGeneration, retiredRelay = m_relayHostRequestGeneration;
+    m_retiringLocalHostGenerations.append(retiredLocal); m_retiringRelayHostGenerations.append(retiredRelay);
+    const auto releaseRetirement = qScopeGuard([alive, retiredLocal, retiredRelay] {
+        if (!alive) return;
+        alive->m_retiringLocalHostGenerations.removeOne(retiredLocal);
+        alive->m_retiringRelayHostGenerations.removeOne(retiredRelay);
+    });
     const auto selection = transportSelection();
     const auto current = [alive, selection] { return alive && alive->transportSelectionIsCurrent(selection); };
 #if !defined(Q_OS_IOS) && !defined(Q_OS_ANDROID) && !defined(Q_OS_WASM) && !defined(SOCIETY_CLIENT_ONLY)

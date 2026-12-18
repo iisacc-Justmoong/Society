@@ -1,10 +1,17 @@
 cmake_minimum_required(VERSION 3.31)
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/single-app/Defaults.cmake")
-set(SOCIETY_RELEASE_VERSION "0.1.8" CACHE STRING "Society release version for the selected distribution")
+set(SOCIETY_RELEASE_VERSION "0.1.12" CACHE STRING "Society release version for the selected distribution")
 if(NOT SOCIETY_RELEASE_VERSION MATCHES "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$")
     message(FATAL_ERROR "SOCIETY_RELEASE_VERSION must be a three-component semantic version")
 endif()
 project(Society VERSION "${SOCIETY_RELEASE_VERSION}" LANGUAGES CXX)
+option(IISACC_FIRST_LAUNCH_PING "Enable anonymous first-launch reporting after policy publication" OFF)
+option(IISACC_DIRECT_DISTRIBUTION "Build for verified direct distribution" OFF)
+option(SOCIETY_FIRST_LAUNCH_TESTS "Build isolated first-launch contract tests" OFF)
+set(IISACC_FIRST_LAUNCH_ENDPOINT "https://iisacc.com/api/install/first-launch" CACHE STRING "Anonymous report endpoint")
+if(NOT IISACC_FIRST_LAUNCH_ENDPOINT MATCHES "^https://[A-Za-z0-9.-]+(:[0-9]+)?/[A-Za-z0-9/_-]+$")
+    message(FATAL_ERROR "First-launch endpoint must be a plain HTTPS URL")
+endif()
 set(IISDKBUILDER_INSTALL_NAME "iisacc Society" CACHE STRING "Installed application name")
 include(cmake/AppDistribution.cmake)
 include(cmake/MacRuntimePackages.cmake)
@@ -764,6 +771,12 @@ qt_add_executable(Society
         App/Society/Network/ClientReplication.cpp App/Society/Network/ClientReplication.h
         App/Society/Network/NetworkDriveController.cpp App/Society/Network/NetworkDriveController.h
 )
+target_sources(Society PRIVATE App/FirstLaunchMetrics.h App/FirstLaunchMetrics.cpp)
+if(IISACC_FIRST_LAUNCH_PING AND IISACC_DIRECT_DISTRIBUTION AND
+   ((APPLE AND NOT IOS) OR (WIN32 AND NOT WINDOWS_STORE)))
+    target_compile_definitions(Society PRIVATE IISACC_FIRST_LAUNCH_ENABLED=1
+        IISACC_FIRST_LAUNCH_VERSION="${PROJECT_VERSION}" IISACC_FIRST_LAUNCH_ENDPOINT="${IISACC_FIRST_LAUNCH_ENDPOINT}")
+endif()
 # Some SDK binaries export an older private copy of iiJson under the same
 # symbols. Darwin's library de-duplication can reorder ordinary link entries;
 # make the selected public codec an explicit early input as well.
@@ -1528,6 +1541,21 @@ if(APPLE AND NOT IOS)
 endif()
 
 include(CTest)
+if((BUILD_TESTING OR SOCIETY_FIRST_LAUNCH_TESTS) AND NOT CMAKE_CROSSCOMPILING)
+    enable_testing()
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_executable(SocietyFirstLaunchMetricsTests tests/first_launch_metrics.cpp App/FirstLaunchMetrics.cpp)
+    target_compile_features(SocietyFirstLaunchMetricsTests PRIVATE cxx_std_23)
+    target_compile_definitions(SocietyFirstLaunchMetricsTests PRIVATE IISACC_FIRST_LAUNCH_TESTING=1)
+    target_include_directories(SocietyFirstLaunchMetricsTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_link_libraries(SocietyFirstLaunchMetricsTests PRIVATE iiNetwork::iiNetwork)
+    add_test(NAME Society.FirstLaunchMetrics COMMAND SocietyFirstLaunchMetricsTests)
+    if((APPLE AND NOT IOS) OR WIN32)
+        add_test(NAME Society.FirstLaunchTransport COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_first_launch_transport.py"
+            "$<TARGET_FILE:SocietyFirstLaunchMetricsTests>" "${CMAKE_CURRENT_SOURCE_DIR}/resources")
+    endif()
+endif()
 if(APPLE AND NOT IOS AND BUILD_TESTING AND TARGET SocietyDaemon)
     # Inspect both produced executables without launching the live daemon or
     # triggering a system Bluetooth permission request.
@@ -2446,6 +2474,19 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_test(NAME Society.ContainerAccountIsolation COMMAND SocietyNetworkTests
         differentLocalContainerDoesNotJoinAccountSynchronization)
+    add_test(NAME Society.LanHostAccountContainerIsolation COMMAND SocietyNetworkTests
+        lanHostRejectsRequestsAfterRegisteredContainerChanges)
+    set_tests_properties(Society.LanHostAccountContainerIsolation PROPERTIES TIMEOUT 90
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_test(NAME Society.HostTransportRetirement COMMAND SocietyNetworkTests
+        relayHostRejectsRequestsDuringTransportRetirement
+        lanHostRejectsRequestsDuringExplicitDisconnect)
+    set_tests_properties(Society.HostTransportRetirement PROPERTIES TIMEOUT 180
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_test(NAME Society.HostTransportReentrancy COMMAND SocietyNetworkTests
+        lanHostKeepsRequestsWhenNewerStartCancelsRetirement)
+    set_tests_properties(Society.HostTransportReentrancy PROPERTIES TIMEOUT 90
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_test(NAME Society.DesktopPrivateNetwork COMMAND SocietyNetworkTests
         managedRelayCredentialsStayOnTheAccountOrigin
         managedRelayDiscoveryCannotChangeTheAccountOrigin
@@ -2508,13 +2549,26 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QML_DISABLE_DISK_CACHE=1")
     set_tests_properties(Society.ClientManagedRelayDiscovery PROPERTIES TIMEOUT 60
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QML_DISABLE_DISK_CACHE=1")
+    # The fixture contract also checks that macOS network tests load the
+    # selected provider generation rather than an older compatible install.
+    set(_society_network_provider_runtime_dir "")
+    if(APPLE AND TARGET iiFileProvider::Native)
+        set(_society_network_provider_runtime_dir "$<TARGET_FILE_DIR:iiFileProvider::Native>")
+    endif()
+    set(_society_network_core_runtime_dir "")
+    if(APPLE AND TARGET iiFileProvider::Native AND TARGET iiSDKCore::iiSDKCore)
+        set(_society_network_core_runtime_dir "$<TARGET_FILE_DIR:iiSDKCore::iiSDKCore>")
+    endif()
     add_test(NAME Society.NetworkFixtureIsolation COMMAND "${Python3_EXECUTABLE}" -B
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_network_fixture_isolation.py"
-        "${CMAKE_CURRENT_BINARY_DIR}" "${_society_test_directory}" "${CMAKE_CTEST_COMMAND}")
+        "${CMAKE_CURRENT_BINARY_DIR}" "${_society_test_directory}" "${CMAKE_CTEST_COMMAND}"
+        "${_society_network_provider_runtime_dir}" "${_society_network_core_runtime_dir}")
+    unset(_society_network_provider_runtime_dir)
+    unset(_society_network_core_runtime_dir)
     set_tests_properties(Society.NetworkFixtureIsolation PROPERTIES TIMEOUT 30)
     # Network tests must never inherit the person's selected container or
     # shared group. Individual tests can opt into their own temporary path.
-    foreach(_isolated_network_test Society.NetworkDrive Society.ContainerSelectionReentrancy Society.ContainerSelectionRecovery Society.LanRelayFallback Society.SharedRelayDiscovery Society.ContainerAccountIsolation
+    foreach(_isolated_network_test Society.NetworkDrive Society.ContainerSelectionReentrancy Society.ContainerSelectionRecovery Society.LanRelayFallback Society.SharedRelayDiscovery Society.ContainerAccountIsolation Society.LanHostAccountContainerIsolation Society.HostTransportRetirement Society.HostTransportReentrancy
             Society.DesktopPrivateNetwork Society.AccountRegistrationIsolation Society.ManagedRelayAuthRecovery Society.DesktopPrivateNetworkSystemDiscovery
             Society.DaemonPrivateNetworkSystemDiscovery Society.PhotoLibraryIntegration
             Society.ClientOnlyNetwork Society.ClientManagedRelayDiscovery)
@@ -3261,12 +3315,19 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         endif()
         # Network fixtures also load FileProvider's catalog through Helper.
         # Resolve its Native dependency from the same selected SDK package.
-        foreach(_society_network_test Society.NetworkDrive Society.ContainerSelectionReentrancy Society.ContainerSelectionRecovery Society.LanRelayFallback Society.SharedRelayDiscovery Society.ContainerAccountIsolation
+        foreach(_society_network_test Society.NetworkDrive Society.ContainerSelectionReentrancy Society.ContainerSelectionRecovery Society.LanRelayFallback Society.SharedRelayDiscovery Society.ContainerAccountIsolation Society.LanHostAccountContainerIsolation Society.HostTransportRetirement Society.HostTransportReentrancy
                 Society.DesktopPrivateNetwork Society.AccountRegistrationIsolation Society.ManagedRelayAuthRecovery Society.DesktopPrivateNetworkSystemDiscovery
-                Society.DaemonPrivateNetworkSystemDiscovery)
+                Society.DaemonPrivateNetworkSystemDiscovery Society.PhotoLibraryIntegration
+                Society.ClientOnlyNetwork Society.ClientManagedRelayDiscovery)
             if(TEST ${_society_network_test})
                 set_property(TEST ${_society_network_test} APPEND PROPERTY ENVIRONMENT_MODIFICATION
                     "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiFileProvider::Native>")
+                # Transitive SDKs can otherwise load an older Core through
+                # their own rpaths, rather than the Core selected for Society.
+                if(TARGET iiSDKCore::iiSDKCore)
+                    set_property(TEST ${_society_network_test} APPEND PROPERTY ENVIRONMENT_MODIFICATION
+                        "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiSDKCore::iiSDKCore>")
+                endif()
             endif()
         endforeach()
         unset(_society_network_test)

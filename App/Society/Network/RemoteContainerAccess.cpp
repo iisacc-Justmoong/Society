@@ -1,12 +1,23 @@
 #include "RemoteContainerAccess.h"
 #include <QJsonArray>
+#include <QSet>
 #include <QTimer>
 #include <QUuid>
 #include <utility>
 
 namespace {
+constexpr int maximumFirstPageDirectoryRetries = 4;
+// Bound memory even if a peer emits unending distinct empty pages. A full
+// host page can contain 128 entries; reaching the bound is an explicit error.
+constexpr qsizetype maximumListingCursors = 100000;
 QJsonObject failure(const QString &error) { return {{"ok", false}, {"error", error}}; }
 QString token() { return QUuid::createUuid().toString(QUuid::WithoutBraces); }
+// A drive.list cursor identifies a child name in the pinned directory.
+// Validate it with the same portable component rules used for returned rows.
+bool validChildName(const QString &name) {
+    return !name.isEmpty() && name != "." && name != ".." && name.isValidUtf16() && name.toUtf8().size() <= 255
+        && !name.contains('/') && !name.contains('\\') && !name.contains(':') && !name.contains(QChar::Null);
+}
 }
 
 RemoteContainerAccess::RemoteContainerAccess(Send send, QObject *parent, int requestDeadlineMs)
@@ -37,7 +48,7 @@ QString RemoteContainerAccess::request(const QString &peer, const QJsonObject &f
         const auto cursor = fileRequest.value("cursor").toString();
         if (cursor.isEmpty()) {
             listingPeer_ = peer; listingScope_ = scope; listingContainer_ = container;
-            listingPath_ = path; listingVersion_.clear(); listingCursor_.clear();
+            listingPath_ = path; listingVersion_.clear(); listingCursor_.clear(); listingCursors_.clear();
         } else if (listingPeer_ != peer || listingScope_ != scope || listingContainer_ != container
                    || listingPath_ != path || listingVersion_.isEmpty() || listingCursor_ != cursor) return {};
         else message.insert("version", listingVersion_);
@@ -84,28 +95,69 @@ void RemoteContainerAccess::receive(const QString &transportId, const QJsonObjec
     if (response.value("pending").toBool() && !response.contains("result")) { retry(id, false); return; }
     auto result = response.value("result").toObject();
     if (!result.value("ok").toBool()) {
-        if (retryable(result)) retry(id, true); else finish(id, result.isEmpty() ? failure("invalid_host_response") : result);
+        const auto message = it->envelope.value("message").toObject();
+        const bool changedFirstPage = it->operation == "list" && message.value("cursor").toString().isEmpty()
+            && !message.contains("version") && result.value("error") == "drive_directory_changed";
+        // A first page has not exposed a directory version yet. Re-read it
+        // with a fresh idempotency token, but never splice a changed directory
+        // into a continuation whose cursor and version were already observed.
+        if (changedFirstPage && it->directoryRetries < maximumFirstPageDirectoryRetries) {
+            ++it->directoryRetries; retry(id, true);
+        } else if (retryable(result)) retry(id, true);
+        else finish(id, result.isEmpty() ? failure("invalid_host_response") : result);
         return;
     }
     if (result.value("container").toString() != it->container) { finish(id, failure("host_container_changed")); return; }
     if (it->operation == "list") {
         const auto version = result.value("version").toString();
         if (!result.value("entries").isArray() || version.isEmpty()
+            || version.size() > 256 || result.value("entries").toArray().size() > 128
             || (result.contains("nextCursor") && !result.value("nextCursor").isString())
             || (!listingVersion_.isEmpty() && listingVersion_ != version)) {
             finish(id, failure("invalid_host_listing")); return;
         }
-        QJsonArray entries;
+        QJsonArray entries; QString lastName;
+        const bool root = it->path.isEmpty();
+        auto previousName = it->envelope.value("message").toObject().value("cursor").toString();
+        // The host publishes all root sections as one container-identity
+        // page. A continuation or different version cannot represent it.
+        if (root && (version != it->container || !previousName.isEmpty()
+                     || !result.value("nextCursor").toString().isEmpty())) {
+            finish(id, failure("invalid_host_listing")); return;
+        }
+        QSet<QString> rootSections;
         for (const auto &value : result.value("entries").toArray()) {
             const auto row = value.toObject(); const auto kind = row.value("kind").toString();
             const auto name = it->path.isEmpty() ? row.value("path").toString() : row.value("name").toString();
-            if ((kind != "directory" && kind != "file") || name.isEmpty() || name == "." || name == ".."
-                || name.size() > 256 || name.contains('/') || name.contains('\\') || name.contains(QChar::Null)) continue;
+            const auto expectedPath = it->path.isEmpty() ? name : it->path + '/' + name;
+            bool validSize = false; const auto size = row.value("size").toString().toLongLong(&validSize);
+            if (!value.isObject() || (kind != "directory" && kind != "file") || (it->path.isEmpty() && kind != "directory")
+                || !validChildName(name)
+                || !row.value("size").isString() || !validSize || size < 0 || (kind == "directory" && size != 0)
+                || (row.contains("path") && (!row.value("path").isString() || row.value("path").toString() != expectedPath))) {
+                // Never publish only the valid-looking subset of a page: its
+                // cursor could otherwise hide the discarded entries forever.
+                finish(id, failure("invalid_host_listing")); return;
+            }
+            // Children use the same QString ordering as the host's listing.
+            // A root response has its own section order, so only uniqueness
+            // applies there. Do not advance the cursor on either failure.
+            if ((root && rootSections.contains(name)) || (!root && name <= previousName)) {
+                finish(id, failure("invalid_host_listing")); return;
+            }
+            if (root) rootSections.insert(name); else previousName = name;
+            lastName = name;
             entries.append(QJsonObject{{"name", name}, {"directory", kind == "directory"}, {"size", row.value("size")}});
+        }
+        const auto cursor = result.value("nextCursor").toString();
+        if (!cursor.isEmpty() && (!validChildName(cursor) || listingCursors_.contains(cursor)
+            || listingCursors_.size() >= maximumListingCursors || (!entries.isEmpty() && cursor != lastName))) {
+            finish(id, failure("invalid_host_listing")); return;
         }
         // Advance only after a well-formed response. An invalid page leaves
         // the prior cursor available for retry against the same authority.
-        listingVersion_ = version; listingCursor_ = result.value("nextCursor").toString();
+        listingVersion_ = version; listingCursor_ = cursor;
+        if (cursor.isEmpty()) listingCursors_.clear(); else listingCursors_.insert(cursor);
         result.insert("entries", entries);
     } else {
         // The host must identify the exact logical file requested for both
@@ -132,5 +184,5 @@ void RemoteContainerAccess::finish(const QString &id, QJsonObject response) {
 void RemoteContainerAccess::reset() {
     deadline_.stop();
     requests_.clear(); transports_.clear(); listingPeer_.clear(); listingScope_.clear(); listingContainer_.clear();
-    listingPath_.clear(); listingVersion_.clear(); listingCursor_.clear();
+    listingPath_.clear(); listingVersion_.clear(); listingCursor_.clear(); listingCursors_.clear();
 }

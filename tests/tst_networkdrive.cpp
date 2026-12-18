@@ -1984,6 +1984,272 @@ private slots:
         client.stop();
         society.disconnectSession();
     }
+    // Account observers may enter a nested event loop before the controller's
+    // own change slot closes its old LAN listener. Requests during that window
+    // must use the already-updated account authority, not the old selection.
+    void lanHostRejectsRequestsAfterRegisteredContainerChanges() {
+        QTemporaryDir original(SOCIETY_TEST_DIRECTORY "/host-account-original-XXXXXX.societycontainer");
+        QTemporaryDir replacement(SOCIETY_TEST_DIRECTORY "/host-account-replacement-XXXXXX.societycontainer");
+        QVERIFY(original.isValid() && replacement.isValid());
+        QVERIFY(iiSocietyContainer::SocietyDrive::create(original.path()));
+        QVERIFY(iiSocietyContainer::SocietyDrive::create(replacement.path()));
+        QFile source(original.filePath("Files/example.txt"));
+        QVERIFY(source.open(QIODevice::WriteOnly));
+        QCOMPARE(source.write("original bytes"), qint64(14)); source.close();
+
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start(original.path(), true));
+        NetworkDriveController host(nullptr, QHostAddress::LocalHost);
+        LanPeer client;
+        const auto proof = identity.clientAccount->pairingCredentials();
+        client.setPairingAuthentication([proof](const auto &context) { return SocietyPairingCredentials::sign(proof, context); },
+            [proof](const auto &context, const auto &signature) { return SocietyPairingCredentials::verify(proof, context, signature); });
+        QSignalSpy replies(&client, &LanPeer::completed);
+        const auto hostId = QString(64, 'a');
+        const auto replacementId = iiSocietyContainer::SocietyDrive::open(replacement.path())->identifier();
+        bool armed = false, observed = false, connectedDuringChange = false;
+        QString readId, writeId;
+        QJsonObject readResult, writeResult;
+        QObject observer;
+        // Register before the network controller so the account has changed
+        // while the controller has not yet received its change notification.
+        connect(identity.hostAccount.get(), &AccountController::changed, &observer, [&] {
+            if (!armed || identity.hostAccount->manager()->account()->societyContainerDrive().value("containerId").toString() != replacementId) return;
+            armed = false; observed = true;
+            connectedDuringChange = client.connected() && host.localPeer()->hosting();
+            readId = client.request(hostId, {{"op", "read"}, {"path", "example.txt"}, {"offset", "0"}});
+            writeId = client.request(hostId, {{"op", "write"}, {"path", "stale-write.txt"}, {"data", "c3RhbGU="}});
+            QElapsedTimer deadline; deadline.start();
+            while (deadline.elapsed() < 10000 && (readResult.isEmpty() || writeResult.isEmpty())) {
+                for (const auto &row : replies) {
+                    if (row[0].toString() == readId) readResult = row[1].toJsonObject();
+                    if (row[0].toString() == writeId) writeResult = row[1].toJsonObject();
+                }
+                if (readResult.isEmpty() || writeResult.isEmpty()) QTest::qWait(10);
+            }
+        });
+
+        host.setContainerPath(original.path()); host.setAccountSession(identity.hostAccount.get());
+        QVERIFY(host.startLocalHost());
+        QVERIFY(client.join(host.localPeer()->createOffer(), QString(64, 'b'), "Account fixture"));
+        QTRY_VERIFY_WITH_TIMEOUT(client.connected() && host.localPeer()->hosting(), 15000);
+        const auto baseline = client.request(hostId, {{"op", "read"}, {"path", "example.txt"}, {"offset", "0"}});
+        QVERIFY(!baseline.isEmpty()); QTRY_VERIFY_WITH_TIMEOUT(!replies.isEmpty(), 10000);
+        QCOMPARE(replies.last()[0].toString(), baseline);
+        QVERIFY(replies.last()[1].toJsonObject().value("ok").toBool());
+        QCOMPARE(QByteArray::fromBase64(replies.last()[1].toJsonObject().value("data").toString().toLatin1()), QByteArray("original bytes"));
+        replies.clear();
+
+        QVERIFY(registerFixtureContainer(identity.authority, replacement.path(), hostId));
+        armed = true;
+        bool refreshStarted = false;
+        QTRY_VERIFY_WITH_TIMEOUT(refreshStarted || (refreshStarted = identity.hostAccount->manager()->refreshContainerDrive()), 10000);
+        QTRY_VERIFY_WITH_TIMEOUT(observed, 15000);
+        QVERIFY(connectedDuringChange);
+        QVERIFY(!readId.isEmpty() && !writeId.isEmpty());
+        QVERIFY(!readResult.isEmpty() && !writeResult.isEmpty());
+        QVERIFY(!readResult.value("ok").toBool());
+        QVERIFY(!writeResult.value("ok").toBool());
+        QVERIFY(readResult.value("data").isUndefined());
+        QVERIFY(!QFileInfo::exists(original.filePath("Files/stale-write.txt")));
+        QVERIFY(source.open(QIODevice::ReadOnly)); QCOMPARE(source.readAll(), QByteArray("original bytes"));
+        client.stop(); host.disconnectSession();
+    }
+    // A direct stop observer may process network events before the old relay
+    // has closed. No previous handler may serve the retired authority then.
+    void relayHostRejectsRequestsDuringTransportRetirement_data() {
+        QTest::addColumn<int>("transition");
+        QTest::newRow("runtime-disabled") << 0;
+        QTest::newRow("container-changed") << 1;
+        QTest::newRow("account-replaced") << 2;
+        QTest::newRow("disconnect") << 3;
+    }
+    void relayHostRejectsRequestsDuringTransportRetirement() {
+        QFETCH(int, transition);
+        QTemporaryDir original(SOCIETY_TEST_DIRECTORY "/relay-retiring-original-XXXXXX.societycontainer");
+        QTemporaryDir replacement(SOCIETY_TEST_DIRECTORY "/relay-retiring-replacement-XXXXXX.societycontainer");
+        QVERIFY(original.isValid() && replacement.isValid());
+        QVERIFY(iiSocietyContainer::SocietyDrive::create(original.path()));
+        QVERIFY(iiSocietyContainer::SocietyDrive::create(replacement.path()));
+        QFile source(original.filePath("Files/example.txt"));
+        QVERIFY(source.open(QIODevice::WriteOnly));
+        QCOMPARE(source.write("original bytes"), qint64(14)); source.close();
+
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start(original.path()));
+        RelayServer relay([&](const auto &, AuthCompletion done) {
+            done({identity.principal(), QDateTime::currentDateTimeUtc().addSecs(60)});
+        });
+        QVERIFY(relay.listen(iiWebServer::Address::loopback()));
+        PeerOptions options; options.relayUrl = QUrl(QString("ws://127.0.0.1:%1").arg(relay.port()));
+        options.credential = "fixture-host"; options.peerId = QString(64, 'a'); options.name = "Host";
+        options.localEnabled = false; options.service = "com.iisacc.society.files";
+        NetworkDriveController host(nullptr, QHostAddress::LocalHost);
+        host.setContainerPath(original.path()); host.setAccountSession(identity.hostAccount.get());
+        QVERIFY(host.startSession(options));
+        Peer client; options.credential = "fixture-client"; options.peerId = QString(64, 'b');
+        options.name = "Client"; options.hostFiles = false;
+        QVERIFY(client.start(options));
+        QSignalSpy replies(&client, &Peer::completed);
+        QTRY_VERIFY_WITH_TIMEOUT(host.peer()->isReady() && client.isReady(), 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(client.peers().size(), 1, 15000);
+        const auto hostId = QString(64, 'a');
+        const auto baseline = client.request(hostId, {{"op", "read"}, {"path", "example.txt"}, {"offset", "0"}});
+        QVERIFY(!baseline.isEmpty()); QTRY_VERIFY_WITH_TIMEOUT(!replies.isEmpty(), 10000);
+        QCOMPARE(replies.last()[0].toString(), baseline);
+        QVERIFY(replies.last()[1].toJsonObject().value("ok").toBool());
+        QCOMPARE(QByteArray::fromBase64(replies.last()[1].toJsonObject().value("data").toString().toLatin1()), QByteArray("original bytes"));
+        replies.clear();
+
+        const auto baselineWrite = client.request(hostId, {{"op", "write"}, {"path", "baseline-write.txt"}, {"data", "c3RhbGU="}});
+        QVERIFY(!baselineWrite.isEmpty()); QTRY_VERIFY_WITH_TIMEOUT(!replies.isEmpty(), 10000);
+        QCOMPARE(replies.last()[0].toString(), baselineWrite);
+        QVERIFY(replies.last()[1].toJsonObject().value("ok").toBool());
+        QFile baselineFile(original.filePath("Files/baseline-write.txt")); QVERIFY(baselineFile.open(QIODevice::ReadOnly));
+        QCOMPARE(baselineFile.readAll(), QByteArray("stale")); baselineFile.close(); replies.clear();
+
+        bool armed = false, observed = false, connectedDuringStop = false;
+        QString readId, writeId; QJsonObject readResult, writeResult;
+        QObject observer;
+        connect(&host, &NetworkDriveController::transportStopped, &observer, [&] {
+            if (!armed) return;
+            armed = false; observed = true;
+            connectedDuringStop = host.peer()->isReady() && client.isReady();
+            readId = client.request(hostId, {{"op", "read"}, {"path", "example.txt"}, {"offset", "0"}});
+            writeId = client.request(hostId, {{"op", "write"}, {"path", "retired-write.txt"}, {"data", "c3RhbGU="}});
+            QElapsedTimer deadline; deadline.start();
+            while (deadline.elapsed() < 10000 && (readResult.isEmpty() || writeResult.isEmpty())) {
+                for (const auto &row : replies) {
+                    if (row[0].toString() == readId) readResult = row[1].toJsonObject();
+                    if (row[0].toString() == writeId) writeResult = row[1].toJsonObject();
+                }
+                if (readResult.isEmpty() || writeResult.isEmpty()) QTest::qWait(10);
+            }
+        });
+        armed = true;
+        if (transition == 0) host.setRuntimeEnabled(false);
+        else if (transition == 1) host.setContainerPath(replacement.path());
+        else if (transition == 2) host.setAccountSession(identity.clientAccount.get());
+        else host.disconnectSession();
+        QVERIFY(observed && connectedDuringStop);
+        QVERIFY(!readId.isEmpty() && !writeId.isEmpty());
+        QVERIFY(!readResult.isEmpty() && !writeResult.isEmpty());
+        QVERIFY2(!readResult.value("ok").toBool() && !writeResult.value("ok").toBool(),
+            qPrintable(QString("retired read ok=%1; write ok=%2").arg(readResult.value("ok").toBool()).arg(writeResult.value("ok").toBool())));
+        QVERIFY(readResult.value("data").isUndefined());
+        QVERIFY(!QFileInfo::exists(original.filePath("Files/retired-write.txt")));
+        QVERIFY(source.open(QIODevice::ReadOnly)); QCOMPARE(source.readAll(), QByteArray("original bytes"));
+        client.stop(); host.disconnectSession();
+    }
+
+    // An explicit disconnect retires the LAN handler before stop observers
+    // can run a nested event loop, even when the account itself is unchanged.
+    void lanHostRejectsRequestsDuringExplicitDisconnect() {
+        QTemporaryDir root(SOCIETY_TEST_DIRECTORY "/lan-retiring-XXXXXX.societycontainer");
+        QVERIFY(root.isValid()); QVERIFY(iiSocietyContainer::SocietyDrive::create(root.path()));
+        QFile source(root.filePath("Files/example.txt")); QVERIFY(source.open(QIODevice::WriteOnly));
+        QCOMPARE(source.write("original bytes"), qint64(14)); source.close();
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start(root.path(), true));
+        NetworkDriveController host(nullptr, QHostAddress::LocalHost);
+        host.setContainerPath(root.path()); host.setAccountSession(identity.hostAccount.get());
+        LanPeer client; const auto proof = identity.clientAccount->pairingCredentials();
+        client.setPairingAuthentication([proof](const auto &context) { return SocietyPairingCredentials::sign(proof, context); },
+            [proof](const auto &context, const auto &signature) { return SocietyPairingCredentials::verify(proof, context, signature); });
+        QSignalSpy replies(&client, &LanPeer::completed);
+        QVERIFY(host.startLocalHost());
+        QVERIFY(client.join(host.localPeer()->createOffer(), QString(64, 'b'), "Account fixture"));
+        QTRY_VERIFY_WITH_TIMEOUT(client.connected() && host.localPeer()->hosting(), 15000);
+        const auto hostId = QString(64, 'a');
+        const auto baseline = client.request(hostId, {{"op", "read"}, {"path", "example.txt"}, {"offset", "0"}});
+        QVERIFY(!baseline.isEmpty()); QTRY_VERIFY_WITH_TIMEOUT(!replies.isEmpty(), 10000);
+        QCOMPARE(replies.last()[0].toString(), baseline);
+        QVERIFY(replies.last()[1].toJsonObject().value("ok").toBool());
+        replies.clear();
+
+        const auto baselineWrite = client.request(hostId, {{"op", "write"}, {"path", "baseline-write.txt"}, {"data", "c3RhbGU="}});
+        QVERIFY(!baselineWrite.isEmpty()); QTRY_VERIFY_WITH_TIMEOUT(!replies.isEmpty(), 10000);
+        QCOMPARE(replies.last()[0].toString(), baselineWrite);
+        QVERIFY(replies.last()[1].toJsonObject().value("ok").toBool());
+        QFile baselineFile(root.filePath("Files/baseline-write.txt")); QVERIFY(baselineFile.open(QIODevice::ReadOnly));
+        QCOMPARE(baselineFile.readAll(), QByteArray("stale")); baselineFile.close(); replies.clear();
+
+        bool armed = false, observed = false, connectedDuringStop = false;
+        QString readId, writeId; QJsonObject readResult, writeResult;
+        QObject observer;
+        connect(&host, &NetworkDriveController::transportStopped, &observer, [&] {
+            if (!armed) return;
+            armed = false; observed = true;
+            connectedDuringStop = client.connected() && host.localPeer()->hosting();
+            readId = client.request(hostId, {{"op", "read"}, {"path", "example.txt"}, {"offset", "0"}});
+            writeId = client.request(hostId, {{"op", "write"}, {"path", "retired-write.txt"}, {"data", "c3RhbGU="}});
+            QElapsedTimer deadline; deadline.start();
+            while (deadline.elapsed() < 10000 && (readResult.isEmpty() || writeResult.isEmpty())) {
+                for (const auto &row : replies) {
+                    if (row[0].toString() == readId) readResult = row[1].toJsonObject();
+                    if (row[0].toString() == writeId) writeResult = row[1].toJsonObject();
+                }
+                if (readResult.isEmpty() || writeResult.isEmpty()) QTest::qWait(10);
+            }
+        });
+        armed = true; host.disconnectSession();
+        QVERIFY(observed && connectedDuringStop);
+        QVERIFY(!readId.isEmpty() && !writeId.isEmpty());
+        QVERIFY(!readResult.isEmpty() && !writeResult.isEmpty());
+        QVERIFY2(!readResult.value("ok").toBool() && !writeResult.value("ok").toBool(),
+            qPrintable(QString("retired read ok=%1; write ok=%2").arg(readResult.value("ok").toBool()).arg(writeResult.value("ok").toBool())));
+        QVERIFY(readResult.value("data").isUndefined());
+        QVERIFY(!QFileInfo::exists(root.filePath("Files/retired-write.txt")));
+        QVERIFY(source.open(QIODevice::ReadOnly)); QCOMPARE(source.readAll(), QByteArray("original bytes"));
+        client.stop();
+    }
+    // A newer request may retain the already paired LAN host while an older
+    // transition is stopping. Once that transition returns, the retained
+    // handler must still serve the same authenticated account and container.
+    void lanHostKeepsRequestsWhenNewerStartCancelsRetirement() {
+        QTemporaryDir root(SOCIETY_TEST_DIRECTORY "/lan-retirement-cancelled-XXXXXX.societycontainer");
+        QVERIFY(root.isValid()); QVERIFY(iiSocietyContainer::SocietyDrive::create(root.path()));
+        QFile source(root.filePath("Files/example.txt")); QVERIFY(source.open(QIODevice::WriteOnly));
+        QCOMPARE(source.write("original bytes"), qint64(14)); source.close();
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start(root.path(), true));
+        NetworkDriveController host(nullptr, QHostAddress::LocalHost);
+        host.setContainerPath(root.path()); host.setAccountSession(identity.hostAccount.get());
+        LanPeer client; const auto proof = identity.clientAccount->pairingCredentials();
+        client.setPairingAuthentication([proof](const auto &context) { return SocietyPairingCredentials::sign(proof, context); },
+            [proof](const auto &context, const auto &signature) { return SocietyPairingCredentials::verify(proof, context, signature); });
+        QSignalSpy replies(&client, &LanPeer::completed);
+        QVERIFY(host.startLocalHost());
+        QVERIFY(client.join(host.localPeer()->createOffer(), QString(64, 'b'), "Account fixture"));
+        QTRY_VERIFY_WITH_TIMEOUT(client.connected() && host.localPeer()->hosting(), 15000);
+        const auto hostId = QString(64, 'a');
+        const auto baseline = client.request(hostId, {{"op", "read"}, {"path", "example.txt"}, {"offset", "0"}});
+        QVERIFY(!baseline.isEmpty()); QTRY_VERIFY_WITH_TIMEOUT(!replies.isEmpty(), 10000);
+        QCOMPARE(replies.last()[0].toString(), baseline);
+        QVERIFY(replies.last()[1].toJsonObject().value("ok").toBool()); replies.clear();
+
+        bool armed = true, retained = false;
+        QObject observer;
+        connect(&host, &NetworkDriveController::transportStopped, &observer, [&] {
+            if (!armed) return;
+            armed = false; retained = host.startLocalHost();
+        });
+        PeerOptions superseded;
+        superseded.relayUrl = QUrl("ws://127.0.0.1:1"); superseded.credential = "fixture-only";
+        superseded.peerId = hostId; superseded.name = "Superseded"; superseded.localEnabled = false;
+        QVERIFY(!host.startSession(superseded));
+        QVERIFY(!armed && retained && host.localPeer()->hosting() && client.connected());
+
+        const auto read = client.request(hostId, {{"op", "read"}, {"path", "example.txt"}, {"offset", "0"}});
+        QVERIFY(!read.isEmpty()); QTRY_VERIFY_WITH_TIMEOUT(!replies.isEmpty(), 10000);
+        QCOMPARE(replies.last()[0].toString(), read);
+        QVERIFY(replies.last()[1].toJsonObject().value("ok").toBool());
+        QCOMPARE(QByteArray::fromBase64(replies.last()[1].toJsonObject().value("data").toString().toLatin1()), QByteArray("original bytes"));
+        replies.clear();
+        const auto write = client.request(hostId, {{"op", "write"}, {"path", "after-cancel.txt"}, {"data", "bmV3"}});
+        QVERIFY(!write.isEmpty()); QTRY_VERIFY_WITH_TIMEOUT(!replies.isEmpty(), 10000);
+        QCOMPARE(replies.last()[0].toString(), write);
+        QVERIFY(replies.last()[1].toJsonObject().value("ok").toBool());
+        QFile saved(root.filePath("Files/after-cancel.txt")); QVERIFY(saved.open(QIODevice::ReadOnly));
+        QCOMPARE(saved.readAll(), QByteArray("new"));
+        client.stop(); host.disconnectSession();
+    }
     void desktopRoleIsFixedAndHostsWithoutASetting_data() {
         QTest::addColumn<bool>("local");
         QTest::newRow("local") << true;

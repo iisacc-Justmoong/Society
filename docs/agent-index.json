@@ -77,7 +77,7 @@
       "document_id": "urn:iisacc:document:9828f1e89315f112f48b64792064bacc2b35e817f2de39a2418bc3edda3376a0",
       "source": "docs/AppsMainWindow.md",
       "agent_json": "docs/AppsMainWindow.agent.json",
-      "source_sha256": "55087ec1c60ec89b9e3ed52163fd95242441ca59b3ad03003dc6980c5721bb47",
+      "source_sha256": "1ed429e2aecff7225389209ee9cd1146eb2f0cc0f09d3807531a0690f83cf314",
       "role": "guide"
     },
     {
@@ -204,6 +204,13 @@
       "source": "docs/FinderDrive.md",
       "agent_json": "docs/FinderDrive.agent.json",
       "source_sha256": "0975053cbfd42df02f4e0578f7c28630930a07831a011369d20a555598a5260b",
+      "role": "guide"
+    },
+    {
+      "document_id": "urn:iisacc:document:c7f57aa424ecba704f97a1cf03342c3a21eb8f71de66fe81e16b9105a9bb85e2",
+      "source": "docs/FirstLaunchMetrics.md",
+      "agent_json": "docs/FirstLaunchMetrics.agent.json",
+      "source_sha256": "79c041411a9154ebac6d5b6ae3d2108cdc9b4baa337c3aafb17439a4d3630a5d",
       "role": "guide"
     },
     {
@@ -511,14 +518,14 @@
       "document_id": "urn:iisacc:document:b1168850be6e27d75de12a2aab39abebe19cee6ff46929dd65fe759975e8d03d",
       "source": "docs/SelfHosting.md",
       "agent_json": "docs/SelfHosting.agent.json",
-      "source_sha256": "a977418274b8e9fe6cfbb918c7862d79070a70c2518a54e2d1010dc147ab0304",
+      "source_sha256": "f00e1a61d4655c2dfc31db5ea98847df2f75d7a283c5695638aa52c3f1a349bd",
       "role": "guide"
     },
     {
       "document_id": "urn:iisacc:document:8dcf5f6a92ba2d13248cc98643ad97e2517f79663b76290be65d7ece5419391d",
       "source": "docs/SemanticRelations.md",
       "agent_json": "docs/SemanticRelations.agent.json",
-      "source_sha256": "1bca1e75007942951d5cd44166103a327cf83976476b6ec7a3ba584d547eb9a2",
+      "source_sha256": "47e5969210f9e18d6092d39778fe31ad5d66a0375bb7eee236d7118d844b23bc",
       "role": "guide"
     },
     {
