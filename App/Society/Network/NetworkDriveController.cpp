@@ -32,7 +32,8 @@ NetworkDriveController::NetworkDriveController(Mode deviceMode, DiscoveryService
     : QObject(parent), m_remote([this](const auto &peer, const auto &payload) {
           return m_containerBrowsing ? m_containerAccess.request(peer, payload, accountSyncScope(), accountContainer())
                                      : request(peer, payload);
-      }), m_containerAccess([this](const auto &peer, const auto &payload) { return request(peer, payload); }),
+      }), m_containerAccess([this](const auto &peer, const auto &payload) { return request(peer, payload); },
+          RemoteContainerAccess::PagePolicy::RequireReturnedChild),
       m_sync([this](const auto &peer, const auto &payload) { return request(peer, payload); }),
       m_upload([this](const auto &peer, const auto &payload) { return request(peer, payload); }),
       m_photos(new iiPhotoLibrary::PhotoController([this](const auto &peer, const auto &payload) { return request(peer, payload); }, this)), m_nearby(service, bindAddress),

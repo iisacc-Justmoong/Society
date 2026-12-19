@@ -28,4 +28,17 @@ AccountDriveRegistration::AccountDriveRegistration(iisacc::accounts::AccountMana
     });
     connect(manager_, &iisacc::accounts::AccountManager::containerDriveUpdateFinished, this,
             [this](bool, const QString &) { pending_ = false; });
+    // Complete account requests supersede an in-flight location write without
+    // necessarily emitting its completion signal. An authentication change
+    // also invalidates it. Release only this local gate: a new write still
+    // requires a later, successful empty-location read and revision check.
+    connect(manager_, &iisacc::accounts::AccountManager::loadingChanged, this, [this] {
+        if (manager_->isLoading()) pending_ = false;
+    });
+    connect(manager_, &iisacc::accounts::AccountManager::authenticatedChanged, this,
+            [this] { pending_ = false; });
+    // A complete request can fail validation before it enters Loading after
+    // already superseding the write, so that failure must release the gate too.
+    connect(manager_, &iisacc::accounts::AccountManager::failed, this,
+            [this](iisacc::accounts::AccountManager::Error, const QString &) { pending_ = false; });
 }

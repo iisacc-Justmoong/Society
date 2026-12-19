@@ -25,6 +25,8 @@ struct AppsMainProduct final {
     // Store installations are observed and activated by Windows; they are
     // never targets for Society's direct directory update or removal worker.
     bool storeDistribution = false;
+    // The observed path is presentation data only, never removal authority.
+    std::string installedPath;
     friend bool operator==(const AppsMainProduct &, const AppsMainProduct &) = default;
 };
 

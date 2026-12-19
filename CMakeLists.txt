@@ -1670,6 +1670,10 @@ endif()
 if(NOT IOS AND NOT ANDROID AND NOT EMSCRIPTEN)
     target_link_libraries(Society PRIVATE SocietyUninstallInventoryRuntime)
     target_compile_definitions(Society PRIVATE SOCIETY_UNINSTALL_INVENTORY=1 SOCIETY_LIFECYCLE_GATE=1)
+    if(APPLE AND TARGET SocietyUpdates)
+        # Managed app removal uses the same selection lock as Uninstaller.
+        target_link_libraries(Society PRIVATE SocietyUninstallPlatform)
+    endif()
     if(TARGET SocietyDaemon)
         target_link_libraries(SocietyDaemon PRIVATE SocietyUninstallInventoryRuntime)
         target_compile_definitions(SocietyDaemon PRIVATE SOCIETY_UNINSTALL_INVENTORY=1 SOCIETY_LIFECYCLE_GATE=1)
@@ -1783,6 +1787,7 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     add_executable(SocietyManagedProductRemovalTests tests/managed_product_removal.cpp App/Society/Native/ManagedProductRemoval.cpp)
     target_include_directories(SocietyManagedProductRemovalTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
     target_compile_features(SocietyManagedProductRemovalTests PRIVATE cxx_std_23)
+    target_link_libraries(SocietyManagedProductRemovalTests PRIVATE SocietyUninstallInventory)
     add_test(NAME Society.ManagedProductRemoval COMMAND SocietyManagedProductRemovalTests)
     add_executable(SocietyAppsNotificationFeedTests tests/apps_notification_feed.cpp)
     target_include_directories(SocietyAppsNotificationFeedTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
@@ -1991,6 +1996,8 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     endforeach()
     set_tests_properties(Society.TestOutput_setup PROPERTIES FIXTURES_SETUP societyTestOutput)
     set_tests_properties(Society.TestOutput_cleanup PROPERTIES FIXTURES_CLEANUP societyTestOutput)
+    target_compile_definitions(SocietyManagedProductRemovalTests PRIVATE SOCIETY_TEST_DIRECTORY="${_society_test_directory}")
+    set_tests_properties(Society.ManagedProductRemoval PROPERTIES FIXTURES_REQUIRED societyTestOutput TIMEOUT 60)
     add_executable(SocietyUninstallInventoryTests tests/uninstall_inventory.cpp)
     target_include_directories(SocietyUninstallInventoryTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
     target_compile_features(SocietyUninstallInventoryTests PRIVATE cxx_std_23)
@@ -2425,6 +2432,19 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     target_link_libraries(SocietyRemoteContainerAccessTests PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME Society.RemoteContainerAccess COMMAND SocietyRemoteContainerAccessTests)
     set_tests_properties(Society.RemoteContainerAccess PROPERTIES TIMEOUT 60)
+    # A superseded first-host write must not permanently block a later
+    # authenticated empty-location read from registering the selected drive.
+    qt_add_executable(SocietyAccountDriveRegistrationTests tests/tst_accountdriveregistration.cpp
+        App/Daemon/AccountDriveRegistration.cpp App/Daemon/AccountDriveRegistration.h)
+    target_include_directories(SocietyAccountDriveRegistrationTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App")
+    target_compile_definitions(SocietyAccountDriveRegistrationTests PRIVATE
+        SOCIETY_TEST_DIRECTORY="${_society_test_directory}"
+        SOCIETY_ACCOUNT_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/account.json")
+    target_link_libraries(SocietyAccountDriveRegistrationTests PRIVATE Qt6::Core Qt6::Network Qt6::Test
+        iiAccountManager::iiAccountManager iiSocietyContainer::iiSocietyContainer iiJson::iiJson OpenSSL::Crypto)
+    add_test(NAME Society.AccountDriveRegistration COMMAND SocietyAccountDriveRegistrationTests)
+    set_tests_properties(Society.AccountDriveRegistration PROPERTIES TIMEOUT 45
+        ENVIRONMENT "SOCIETY_CONTAINER_PATH=;SOCIETY_STORAGE_SETTINGS_PATH=${_society_test_directory}/registration-settings.json;IISACC_SHARED_STORAGE_ROOT=${_society_test_directory}/registration-group")
     qt_add_executable(SocietyNetworkTests tests/tst_networkdrive.cpp
         App/Daemon/AccountDriveRegistration.cpp App/Daemon/AccountDriveRegistration.h
         App/Daemon/AccountRecordWatcher.cpp App/Daemon/AccountRecordWatcher.h
@@ -2499,6 +2519,7 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         accountSessionFollowsLoginAndLogoutFromSeparateStore
         remoteContainerPagesStayBoundToTheirHost
         remoteContainerFileResponsesMatchTheRequestedPath
+        accountHostBrowseRejectsAnEmptyContinuation
         desktopAccountReplicaSynchronizesBothExistingContainers
         threeDesktopsSynchronizeThroughOneAccountHost
         managedRelayRecoversAfterAccountVerifierOutage
@@ -2510,6 +2531,12 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
         secondDesktopCanUseAnAccountRelay
         concurrentDestinationCreationIsPreserved)
     set_tests_properties(Society.DesktopPrivateNetwork PROPERTIES TIMEOUT 180)
+    # The web-service fixture supplies this optional loopback-only authority.
+    # Without it the test explicitly skips instead of contacting a real account.
+    add_test(NAME Society.AccountServiceRelayIntegration COMMAND SocietyNetworkTests
+        accountServiceRelaySynchronizesThreeDesktops)
+    set_tests_properties(Society.AccountServiceRelayIntegration PROPERTIES TIMEOUT 240
+        SKIP_REGULAR_EXPRESSION "The isolated account-service stack fixture is not enabled")
     add_test(NAME Society.AccountRegistrationIsolation COMMAND SocietyNetworkTests emptyHostSelectionDoesNotOpenTheDefaultContainer)
     set_tests_properties(Society.AccountRegistrationIsolation PROPERTIES TIMEOUT 45)
     add_test(NAME Society.ManagedRelayAuthRecovery COMMAND SocietyNetworkTests managedRelayRecoversAfterAccountVerifierOutage)
@@ -2569,7 +2596,7 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     # Network tests must never inherit the person's selected container or
     # shared group. Individual tests can opt into their own temporary path.
     foreach(_isolated_network_test Society.NetworkDrive Society.ContainerSelectionReentrancy Society.ContainerSelectionRecovery Society.LanRelayFallback Society.SharedRelayDiscovery Society.ContainerAccountIsolation Society.LanHostAccountContainerIsolation Society.HostTransportRetirement Society.HostTransportReentrancy
-            Society.DesktopPrivateNetwork Society.AccountRegistrationIsolation Society.ManagedRelayAuthRecovery Society.DesktopPrivateNetworkSystemDiscovery
+            Society.DesktopPrivateNetwork Society.AccountServiceRelayIntegration Society.AccountRegistrationIsolation Society.ManagedRelayAuthRecovery Society.DesktopPrivateNetworkSystemDiscovery
             Society.DaemonPrivateNetworkSystemDiscovery Society.PhotoLibraryIntegration
             Society.ClientOnlyNetwork Society.ClientManagedRelayDiscovery)
         if(TEST ${_isolated_network_test})
@@ -3313,10 +3340,15 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
             set_property(TEST Society.ContainerRecovery APPEND PROPERTY ENVIRONMENT_MODIFICATION
                 "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiFileProvider::Native>")
         endif()
+        if(TEST Society.AccountDriveRegistration AND TARGET iiJson::iiJson)
+            set_property(TEST Society.AccountDriveRegistration APPEND PROPERTY ENVIRONMENT_MODIFICATION
+                "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiFileProvider::Native>"
+                "DYLD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:iiJson::iiJson>")
+        endif()
         # Network fixtures also load FileProvider's catalog through Helper.
         # Resolve its Native dependency from the same selected SDK package.
         foreach(_society_network_test Society.NetworkDrive Society.ContainerSelectionReentrancy Society.ContainerSelectionRecovery Society.LanRelayFallback Society.SharedRelayDiscovery Society.ContainerAccountIsolation Society.LanHostAccountContainerIsolation Society.HostTransportRetirement Society.HostTransportReentrancy
-                Society.DesktopPrivateNetwork Society.AccountRegistrationIsolation Society.ManagedRelayAuthRecovery Society.DesktopPrivateNetworkSystemDiscovery
+                Society.DesktopPrivateNetwork Society.AccountServiceRelayIntegration Society.AccountRegistrationIsolation Society.ManagedRelayAuthRecovery Society.DesktopPrivateNetworkSystemDiscovery
                 Society.DaemonPrivateNetworkSystemDiscovery Society.PhotoLibraryIntegration
                 Society.ClientOnlyNetwork Society.ClientManagedRelayDiscovery)
             if(TEST ${_society_network_test})

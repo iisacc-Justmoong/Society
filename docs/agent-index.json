@@ -77,7 +77,7 @@
       "document_id": "urn:iisacc:document:9828f1e89315f112f48b64792064bacc2b35e817f2de39a2418bc3edda3376a0",
       "source": "docs/AppsMainWindow.md",
       "agent_json": "docs/AppsMainWindow.agent.json",
-      "source_sha256": "1ed429e2aecff7225389209ee9cd1146eb2f0cc0f09d3807531a0690f83cf314",
+      "source_sha256": "20b19fd37635b9e5cb238e28e69b9c1968a5acc2b74f3bde9d29367faea66af2",
       "role": "guide"
     },
     {
@@ -518,7 +518,7 @@
       "document_id": "urn:iisacc:document:b1168850be6e27d75de12a2aab39abebe19cee6ff46929dd65fe759975e8d03d",
       "source": "docs/SelfHosting.md",
       "agent_json": "docs/SelfHosting.agent.json",
-      "source_sha256": "f00e1a61d4655c2dfc31db5ea98847df2f75d7a283c5695638aa52c3f1a349bd",
+      "source_sha256": "e8c101fe47a171473a006b0c8fee92967c31eced8ff2525e92ca7a0918f27cbe",
       "role": "guide"
     },
     {
@@ -609,7 +609,7 @@
       "document_id": "urn:iisacc:document:113fb593e04a1e8a276bdb531b8e886da26e7690e096ad2cf4000769347cec6a",
       "source": "docs/Uninstallation.md",
       "agent_json": "docs/Uninstallation.agent.json",
-      "source_sha256": "b27f70a219e8d91f26d033b1b54183a7812ff32f35e38925a811ee51623fe940",
+      "source_sha256": "961d1cadb91aa583482764b26a4038ec76f49580f93421d5dc258d5b20823845",
       "role": "guide"
     },
     {

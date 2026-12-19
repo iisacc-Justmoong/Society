@@ -40,10 +40,12 @@ int main() {
     input.updateVersions.clear();
     input.entries[1] = QVariantMap{{"id", "dreamscapes"}, {"name", "Dreamscapes"},
         {"installed", true}, {"actionEnabled", true}, {"publishedVersion", "0.2.1"},
-        {"minimumSystemVersion", "27.2"}};
+        {"minimumSystemVersion", "27.2"}, {"path", "/Users/me/Applications/iisacc/iisacc Dreamscapes.app"}};
     input.installedVersions.insert(QStringLiteral("dreamscapes"), QStringLiteral("0.1.1"));
     input.systemVersion = QStringLiteral("27.2.1");
     auto hint = AppsCatalogueProjection{}.execute(input);
+    check(hint[0].installedPath == "/Users/me/Applications/iisacc/iisacc Dreamscapes.app",
+          "the actual user-local installation path reaches the product view");
     check(hint[0].action == "Update" && hint[0].updateAvailable && hint[0].status.find("0.2.1") != std::string::npos,
           "a compatible newer published release is visible before authentication");
     check(hint[1].action == "Open", "an unrelated installed app cannot inherit another product's version");

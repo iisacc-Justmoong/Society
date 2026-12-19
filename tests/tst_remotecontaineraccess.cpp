@@ -400,6 +400,44 @@ private slots:
         QVERIFY(replies.takeFirst()[1].toJsonObject().value("ok").toBool());
     }
 
+    // The current account-host protocol never advances a cursor without a
+    // child. Reject such a page without losing the last authenticated cursor;
+    // the legacy adapter contract remains covered by the preceding tests.
+    void strictListingRejectsEmptyContinuationWithoutAdvancing() {
+        const auto container = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        QList<QJsonObject> sent;
+        RemoteContainerAccess router([&](const QString &, const QJsonObject &envelope) {
+            sent.append(envelope); return QString::number(sent.size());
+        }, RemoteContainerAccess::PagePolicy::RequireReturnedChild);
+        QSignalSpy replies(&router, &RemoteContainerAccess::completed);
+        const auto response = [&](const QJsonArray &entries, const QString &cursor) {
+            return QJsonObject{{"ok", true}, {"result", QJsonObject{{"ok", true}, {"container", container},
+                {"version", "directory-v1"}, {"entries", entries}, {"nextCursor", cursor}}}};
+        };
+        const auto row = [](const QString &name) {
+            return QJsonObject{{"path", "models/" + name}, {"name", name}, {"kind", "file"}, {"size", "1"}};
+        };
+        const QJsonObject first{{"op", "list"}, {"path", "models"}};
+        const QJsonObject next{{"op", "list"}, {"path", "models"}, {"cursor", "first"}};
+        QVERIFY(!router.request("host", first, "scope", container).isEmpty()); QTRY_COMPARE(sent.size(), 1);
+        router.receive("1", response(QJsonArray{}, "first"), "relay");
+        QCOMPARE(replies.last()[1].toJsonObject().value("error").toString(), QStringLiteral("invalid_host_listing"));
+        QVERIFY(!router.request("host", first, "scope", container).isEmpty()); QTRY_COMPARE(sent.size(), 2);
+        router.receive("2", response(QJsonArray{row("first")}, "first"), "relay");
+        QVERIFY(replies.last()[1].toJsonObject().value("ok").toBool());
+        QVERIFY(!router.request("host", next, "scope", container).isEmpty()); QTRY_COMPARE(sent.size(), 3);
+        router.receive("3", response(QJsonArray{}, "later"), "relay");
+        QCOMPARE(replies.last()[1].toJsonObject().value("error").toString(), QStringLiteral("invalid_host_listing"));
+        QVERIFY(!replies.last()[1].toJsonObject().contains("entries"));
+        QVERIFY(!router.request("host", next, "scope", container).isEmpty()); QTRY_COMPARE(sent.size(), 4);
+        router.receive("4", response(QJsonArray{row("second")}, ""), "relay");
+        QVERIFY(replies.last()[1].toJsonObject().value("ok").toBool());
+        QCOMPARE(replies.last()[1].toJsonObject().value("entries").toArray().size(), 1);
+        QVERIFY(!router.request("host", first, "scope", container).isEmpty()); QTRY_COMPARE(sent.size(), 5);
+        router.receive("5", response(QJsonArray{}, ""), "relay");
+        QVERIFY(replies.last()[1].toJsonObject().value("ok").toBool());
+    }
+
     // A host is allowed to keep its job pending for longer than 30 seconds.
     // Every poll must retain the same token and the eventual response must be
     // delivered once, even when the simulated round trips are slow.

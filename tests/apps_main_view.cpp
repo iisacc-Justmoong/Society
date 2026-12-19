@@ -247,7 +247,17 @@ int main() {
     good(view->paint({1100, 720}));
     check(scope->backend_0.uninstallConfirmOpen.get() && effects.size() == priorEffects,
           "the uninstall action opens confirmation without performing removal");
-    scope->backend_0.cancelUninstall();
+    const auto confirmation = take(view->find("apps010-uninstall-confirmation"));
+    const auto uninstall = take(confirmation.popup_content("apps010-uninstall-confirmation.action-0"));
+    check(take(uninstall.snapshot()).text == "Uninstall", "the confirmation names actual uninstallation");
+    good(uninstall.activate());
+    check(effects.size() == priorEffects + 1 && effects.back().kind == AppsMainEffect::Kind::uninstall &&
+          effects.back().productId == "congregation" && !scope->backend_0.uninstallConfirmOpen.get(),
+          "the rendered confirmation button dispatches exactly one removal for the selected product");
+    good(take(branch.content_item("detail@3/apps010-uninstall")).activate());
+    good(take(confirmation.popup_content("apps010-uninstall-confirmation.action-1")).activate());
+    check(effects.size() == priorEffects + 1 && !scope->backend_0.uninstallConfirmOpen.get(),
+          "the rendered cancel button closes the confirmation without dispatching removal");
     good(take(view->find("apps010-installed")).activate());
     check(scope->backend_0.visibleProducts.get().size() == 1 && scope->backend_0.selectedId.get() == "congregation",
           "Installed must filter by observed installation");

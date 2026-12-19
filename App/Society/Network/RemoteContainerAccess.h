@@ -18,11 +18,18 @@ public:
     // Send one request on the caller's authenticated peer transport; an empty
     // identifier means that the transport refused the request.
     using Send = std::function<QString(const QString &, const QJsonObject &)>;
+    // Preserve the established adapter contract for existing callers while
+    // allowing consumers of the current host protocol to reject a cursor that
+    // cannot be tied to a returned child. Neither policy changes ownership.
+    enum class PagePolicy { AllowLegacyEmptyContinuations, RequireReturnedChild };
     // A logical request may contain several pending polls. The default gives
     // the host's 120-second job and transport round trips a bounded budget;
     // callers may inject a shorter positive deadline when appropriate. The
     // adapter owns its timer and never retains the caller's transport object.
     explicit RemoteContainerAccess(Send send, QObject *parent = nullptr, int requestDeadlineMs = 300000);
+    // Select a page contract explicitly. The legacy constructor above keeps
+    // its existing empty-continuation behavior for compatible callers.
+    RemoteContainerAccess(Send send, PagePolicy policy, QObject *parent = nullptr, int requestDeadlineMs = 300000);
     // Accept one list/stat/read request; the returned id is completed later.
     // The host response must match the supplied container and, for file
     // metadata and reads, the exact requested logical path. A continuation
@@ -30,8 +37,9 @@ public:
     // Child names must advance strictly in the host's QString order. Root
     // sections use the container version, fit in one page, and must have
     // unique names. Invalid pages leave the previous cursor intact and
-    // publish no partial entries. Empty pages may carry a distinct valid
-    // cursor; repeating an earlier cursor in the same listing is rejected.
+    // publish no partial entries. Legacy policy allows a distinct valid cursor
+    // on an empty page; strict policy requires the last returned child for
+    // every continuation. Repeating a cursor is rejected under either policy.
     // An unpinned first listing may retry a bounded number of directory-change
     // errors; a continuation never substitutes a different directory version.
     QString request(const QString &peer, const QJsonObject &fileRequest,
@@ -56,6 +64,7 @@ private:
     void retry(const QString &id, bool freshToken); // Preserve or replace its token as required.
     Send send_;
     int requestDeadlineMs_;
+    PagePolicy pagePolicy_;
     QTimer deadline_;
     QHash<QString, Request> requests_;
     QHash<QString, QString> transports_;

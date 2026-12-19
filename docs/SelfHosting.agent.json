@@ -10,9 +10,9 @@
   },
   "source": {
     "path": "docs/SelfHosting.md",
-    "sha256": "f00e1a61d4655c2dfc31db5ea98847df2f75d7a283c5695638aa52c3f1a349bd",
-    "bytes": 184043,
-    "line_count": 2229,
+    "sha256": "e8c101fe47a171473a006b0c8fee92967c31eced8ff2525e92ca7a0918f27cbe",
+    "bytes": 213586,
+    "line_count": 2630,
     "encoding": "utf-8",
     "language": "ko"
   },
@@ -9252,6 +9252,1368 @@
         }
       ],
       "id": "b001166"
+    },
+    {
+      "id": "b001167",
+      "kind": "blank",
+      "start_line": 2230,
+      "end_line": 2230,
+      "raw": "\n"
+    },
+    {
+      "id": "b001168",
+      "kind": "blank",
+      "start_line": 2231,
+      "end_line": 2231,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 2232,
+      "end_line": 2232,
+      "raw": "## 2026-12-18 별도 Files 분리 중 편집 보존\n",
+      "level": 2,
+      "title": "2026-12-18 별도 Files 분리 중 편집 보존",
+      "id": "b001169"
+    },
+    {
+      "id": "b001170",
+      "kind": "blank",
+      "start_line": 2233,
+      "end_line": 2233,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2234,
+      "end_line": 2239,
+      "raw": "macOS의 별도 `Files`에서 일반 파일을 이전 컨테이너의 복구 위치로 분리할 때\nHelper는 보관본과 원본의 내용·식별자를 확인하고, 복구 기록이 있는 보호 삭제를\n통해 공개 위치를 정리한다. 다른 앱의 저장이 확인 사이에 발생하면 진행을\n중단하고 편집 내용을 보존한다. 분리할 폴더에 포함된 미리보기는 일반 삭제처럼\n미리 제거하지 않는다. 기존 복구 자료 외에 별도 Files 볼륨과 컨테이너 양쪽의\n저장 공간이 필요할 수 있다.\n",
+      "id": "b001171"
+    },
+    {
+      "id": "b001172",
+      "kind": "blank",
+      "start_line": 2240,
+      "end_line": 2240,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2241,
+      "end_line": 2247,
+      "raw": "합성 디렉터리 시험은 수정 전 편집 내용이 사라지는 문제를 재현했고 최종 파일\n접근 19개 사례와 Helper 동기화 60개 CTest가 통과했다. 중간에 발견한 잠금 폴더와\n미리보기 처리의 회귀, 선택적 S3 하위 사례 및 시험 범위는\n[Helper 상세 기록](../../../SDK/iiSocietyHelper/docs/Sync/Snapshots.md#2026-12-18-별도-files-분리-중-편집-보존)을\n따른다. 시험에 사용한 두 디렉터리는 같은 파일 시스템이며 실제 다른 볼륨 간\n복사나 정전 복구를 증명하지 않는다. 공급자 제어 파일과 임시 잠금 파일의 기존\n경합 및 마지막 확인 이후 열린 핸들의 쓰기도 별도 제한이다.\n",
+      "id": "b001173"
+    },
+    {
+      "id": "b001174",
+      "kind": "blank",
+      "start_line": 2248,
+      "end_line": 2248,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2249,
+      "end_line": 2253,
+      "raw": "이 Helper를 선택한 [macOS 제품 빌드](../build/iiSDKBuilder/public-detach-product-macos-20261218/report.json)는\n성공했으며 Society와 Daemon 번들의 Helper 기계어 영역은\n[선택한 라이브러리와 일치](../build/public-detach-product-macos-validation-20261218.json)했다.\n이는 정적 확인이며 실행이나 설치를 뜻하지 않는다. 최신 Helper의 iOS·Windows\n빌드는 성공했지만 이 변경을 연결한 iOS·Windows 제품은 다시 빌드하지 않았다.\n",
+      "id": "b001175"
+    },
+    {
+      "id": "b001176",
+      "kind": "blank",
+      "start_line": 2254,
+      "end_line": 2254,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2255,
+      "end_line": 2258,
+      "raw": "최신 후보의 실제 기기 동작, 다른 인터넷망 전송과 App Store 적용은 확인하지\n않았고 운영 배포는 보류한다. 기존 Windows 파일 교체 경합과 일반 주소의 의미\n관계·객체 이력 동기화도 미완료이다. 이전 Test 8의 실기기 결과는 당시 빌드의\n결과로 유지한다.\n",
+      "id": "b001177"
+    },
+    {
+      "id": "b001178",
+      "kind": "blank",
+      "start_line": 2259,
+      "end_line": 2259,
+      "raw": "\n"
+    },
+    {
+      "id": "b001179",
+      "kind": "thematic_break",
+      "start_line": 2260,
+      "end_line": 2260,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2261,
+      "end_line": 2261,
+      "raw": "수정: Codex (GPT-6) · 2026-12-18 23:33 KST · 별도 Files 분리의 편집 보존과 제품 빌드 범위를 기록한다.\n",
+      "id": "b001180"
+    },
+    {
+      "id": "b001181",
+      "kind": "blank",
+      "start_line": 2262,
+      "end_line": 2262,
+      "raw": "\n"
+    },
+    {
+      "id": "b001182",
+      "kind": "heading",
+      "start_line": 2263,
+      "end_line": 2263,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b001183",
+      "kind": "blank",
+      "start_line": 2264,
+      "end_line": 2264,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 2265,
+      "end_line": 2265,
+      "raw": "- 변경: Codex | 2026-12-18T23:33:08+09:00 | Helper 회귀, macOS 제품의 정적 대조와 기기·운영 미검증을 구분한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-18T23:33:08+09:00 | Helper 회귀, macOS 제품의 정적 대조와 기기·운영 미검증을 구분한다.",
+          "checked": null
+        }
+      ],
+      "id": "b001184"
+    },
+    {
+      "id": "b001185",
+      "kind": "blank",
+      "start_line": 2266,
+      "end_line": 2266,
+      "raw": "\n"
+    },
+    {
+      "id": "b001186",
+      "kind": "blank",
+      "start_line": 2267,
+      "end_line": 2267,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 2268,
+      "end_line": 2268,
+      "raw": "## 2026-12-19 합성 계정의 다중 기기 수렴 확인\n",
+      "level": 2,
+      "title": "2026-12-19 합성 계정의 다중 기기 수렴 확인",
+      "id": "b001187"
+    },
+    {
+      "id": "b001188",
+      "kind": "blank",
+      "start_line": 2269,
+      "end_line": 2269,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2270,
+      "end_line": 2274,
+      "raw": "최신 Helper를 선택한 [macOS 제품 시험 빌드](../build/iiSDKBuilder/account-convergence-tests-macos-20261218/report.json)와\n기존 저장소 격리 시험이 성공했다. 빌더는 앱을 실행하거나 설치·배포하지 않았다.\n[검증 기록](../build/account-convergence-validation-20261218.json)은 선택한 Helper의\n기계어 영역이 Society와 Daemon 시험 빌드의 번들에 포함된 것과 일치함을 기록한다.\n혼합 경로 시험에서도 선택한 Helper가 실제로 로드되었다.\n",
+      "id": "b001189"
+    },
+    {
+      "id": "b001190",
+      "kind": "blank",
+      "start_line": 2275,
+      "end_line": 2275,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2276,
+      "end_line": 2278,
+      "raw": "기존 제품 자동 시험 세 사례를 각각 독립된 임시 저장소에서 실행했으며 설정과\n정리 단계를 포함해 모두 통과했다. 합성 계정과 가짜 기기 검색을 사용하고 직접\n연결과 중계는 이 컴퓨터의 루프백에서 수행했다.\n",
+      "id": "b001191"
+    },
+    {
+      "id": "b001192",
+      "kind": "blank",
+      "start_line": 2279,
+      "end_line": 2279,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 2280,
+      "end_line": 2291,
+      "raw": "- [최초 연결](../build/account-convergence-results-20261218/Society.AccountMergeSynthetic.log)은\n  호스트와 클라이언트의 기존 파일이 양쪽에 전달되고 같은 이름의 서로 다른\n  내용이 충돌 복사본으로 함께 보존되는지 확인한다. 로그아웃 뒤 클라이언트의\n  로컬 파일도 유지되었다.\n- [세 기기의 직접 연결](../build/account-convergence-results-20261218/Society.AccountThreeLanSynthetic.log)은\n  하나의 호스트와 두 클라이언트가 각자의 파일 세 개를 모두 수신하는지 확인한다.\n- [직접 연결과 계정 중계의 병행](../build/account-convergence-results-20261218/Society.AccountMixedRoutesSynthetic.log)은\n  같은 합성 계정의 한 클라이언트가 직접 연결하고 다른 클라이언트가 중계만\n  사용해 세 파일을 수렴하는지 확인한다. 계정 서비스가 알려 주는 중계 경로를\n  바꾼 뒤 추가 파일을 전달하고, 중계 중단 뒤에도 기존 직접 연결을 통한 전송이\n  지속되는지 확인한다. 별도 서버 주소나 페어링 코드를 사용자에게 요구하지 않는\n  시험 경로이다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "[최초 연결](../build/account-convergence-results-20261218/Society.AccountMergeSynthetic.log)은 호스트와 클라이언트의 기존 파일이 양쪽에 전달되고 같은 이름의 서로 다른 내용이 충돌 복사본으로 함께 보존되는지 확인한다. 로그아웃 뒤 클라이언트의 로컬 파일도 유지되었다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "[세 기기의 직접 연결](../build/account-convergence-results-20261218/Society.AccountThreeLanSynthetic.log)은 하나의 호스트와 두 클라이언트가 각자의 파일 세 개를 모두 수신하는지 확인한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "[직접 연결과 계정 중계의 병행](../build/account-convergence-results-20261218/Society.AccountMixedRoutesSynthetic.log)은 같은 합성 계정의 한 클라이언트가 직접 연결하고 다른 클라이언트가 중계만 사용해 세 파일을 수렴하는지 확인한다. 계정 서비스가 알려 주는 중계 경로를 바꾼 뒤 추가 파일을 전달하고, 중계 중단 뒤에도 기존 직접 연결을 통한 전송이 지속되는지 확인한다. 별도 서버 주소나 페어링 코드를 사용자에게 요구하지 않는 시험 경로이다.",
+          "checked": null
+        }
+      ],
+      "id": "b001193"
+    },
+    {
+      "id": "b001194",
+      "kind": "blank",
+      "start_line": 2292,
+      "end_line": 2292,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2293,
+      "end_line": 2297,
+      "raw": "이 결과는 실제 LAN 검색, 서로 다른 인터넷망의 운영 중계, 실기기 또는 현재\n설치본의 동작을 증명하지 않는다. 시험별 임시 저장소는 정리되었고 실제 계정과\n사용자 컨테이너는 사용하지 않았다. 운영 배포는 보류 중이며 iOS·iPadOS의 갱신은\nApp Store를 따른다. 일반 주소의 의미 관계와 객체 이력 동기화, 앞서 기록한\n파일 분리와 Windows 경합의 제한도 여전히 미완료이다.\n",
+      "id": "b001195"
+    },
+    {
+      "id": "b001196",
+      "kind": "blank",
+      "start_line": 2298,
+      "end_line": 2298,
+      "raw": "\n"
+    },
+    {
+      "id": "b001197",
+      "kind": "thematic_break",
+      "start_line": 2299,
+      "end_line": 2299,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2300,
+      "end_line": 2300,
+      "raw": "수정: Codex (GPT-6) · 2026-12-19 00:09 KST · 합성 계정의 다중 기기 및 중계 수렴 시험 범위를 기록한다.\n",
+      "id": "b001198"
+    },
+    {
+      "id": "b001199",
+      "kind": "blank",
+      "start_line": 2301,
+      "end_line": 2301,
+      "raw": "\n"
+    },
+    {
+      "id": "b001200",
+      "kind": "heading",
+      "start_line": 2302,
+      "end_line": 2302,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b001201",
+      "kind": "blank",
+      "start_line": 2303,
+      "end_line": 2303,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 2304,
+      "end_line": 2304,
+      "raw": "- 변경: Codex | 2026-12-19T00:09:39+09:00 | 최초 연결의 충돌 보존, 세 기기 수렴과 실제 네트워크 미검증 범위를 구분한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-19T00:09:39+09:00 | 최초 연결의 충돌 보존, 세 기기 수렴과 실제 네트워크 미검증 범위를 구분한다.",
+          "checked": null
+        }
+      ],
+      "id": "b001202"
+    },
+    {
+      "id": "b001203",
+      "kind": "blank",
+      "start_line": 2305,
+      "end_line": 2305,
+      "raw": "\n"
+    },
+    {
+      "id": "b001204",
+      "kind": "blank",
+      "start_line": 2306,
+      "end_line": 2306,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 2307,
+      "end_line": 2307,
+      "raw": "## 2026-12-19 인증 증명과 권한 철회 회귀\n",
+      "level": 2,
+      "title": "2026-12-19 인증 증명과 권한 철회 회귀",
+      "id": "b001205"
+    },
+    {
+      "id": "b001206",
+      "kind": "blank",
+      "start_line": 2308,
+      "end_line": 2308,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2309,
+      "end_line": 2315,
+      "raw": "같은 제품 후보에서 기존 권한 철회 시험 세 사례를 각각 격리된 저장소로 실행했다.\n등록 컨테이너가 바뀌는 순간 이전 직접 연결의 읽기와 쓰기가 거부되었고, 명시적\n직접 연결 종료 중에도 이전 요청이 거부되었다. 중계는 실행 중지, 컨테이너 변경,\n계정 교체와 연결 해제의 네 조건 각각에서 종료 알림 도중 이전 요청을 거부하고\n기존 파일을 보존했다. 세 CTest는 각각 준비·시험·정리 3/3이 통과했다.\n[상세 결과](../build/account-authorization-validation-20261219.json)는 시험별 로그와\n선택한 Helper 로딩을 기록한다.\n",
+      "id": "b001207"
+    },
+    {
+      "id": "b001208",
+      "kind": "blank",
+      "start_line": 2316,
+      "end_line": 2316,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2317,
+      "end_line": 2322,
+      "raw": "Helper의 [계정 증명 시험](../../../SDK/iiSocietyHelper/build/account-proof-test-20261219.log)은\n유효한 합성 증명이 원래 문맥에서는 수락되고, 다른 계정 범위·다른 문맥·만료된\n증명이나 빈 증명은 거부되는지 확인했다. 이 사례는 계정 범위를 변경한 서명 검증\n단위 시험이며 두 실제 계정과 운영 인증 서버의 종단 간 격리 시험은 아니다. 제품\n시험의 계정 서비스와 중계도 이 컴퓨터의 합성 서비스이다. 실제 사용자 계정,\n컨테이너, 설치 앱과 기기는 사용하지 않았고 운영 배포는 보류한다.\n",
+      "id": "b001209"
+    },
+    {
+      "id": "b001210",
+      "kind": "blank",
+      "start_line": 2323,
+      "end_line": 2323,
+      "raw": "\n"
+    },
+    {
+      "id": "b001211",
+      "kind": "thematic_break",
+      "start_line": 2324,
+      "end_line": 2324,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2325,
+      "end_line": 2325,
+      "raw": "수정: Codex (GPT-6) · 2026-12-19 00:14 KST · 합성 인증 증명과 권한 철회 회귀 범위를 기록한다.\n",
+      "id": "b001212"
+    },
+    {
+      "id": "b001213",
+      "kind": "blank",
+      "start_line": 2326,
+      "end_line": 2326,
+      "raw": "\n"
+    },
+    {
+      "id": "b001214",
+      "kind": "heading",
+      "start_line": 2327,
+      "end_line": 2327,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b001215",
+      "kind": "blank",
+      "start_line": 2328,
+      "end_line": 2328,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 2329,
+      "end_line": 2329,
+      "raw": "- 변경: Codex | 2026-12-19T00:14:10+09:00 | 계정 범위 검증과 호스트 권한 철회의 시험 결과 및 실제 서비스 미검증을 구분한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-19T00:14:10+09:00 | 계정 범위 검증과 호스트 권한 철회의 시험 결과 및 실제 서비스 미검증을 구분한다.",
+          "checked": null
+        }
+      ],
+      "id": "b001216"
+    },
+    {
+      "id": "b001217",
+      "kind": "blank",
+      "start_line": 2330,
+      "end_line": 2330,
+      "raw": "\n"
+    },
+    {
+      "id": "b001218",
+      "kind": "blank",
+      "start_line": 2331,
+      "end_line": 2331,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 2332,
+      "end_line": 2332,
+      "raw": "## 2026-12-19 최신 Helper의 iOS·Windows 제품 빌드\n",
+      "level": 2,
+      "title": "2026-12-19 최신 Helper의 iOS·Windows 제품 빌드",
+      "id": "b001219"
+    },
+    {
+      "id": "b001220",
+      "kind": "blank",
+      "start_line": 2333,
+      "end_line": 2333,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2334,
+      "end_line": 2340,
+      "raw": "별도 Files 분리 보존 변경을 포함한 최신 Helper를 선택하여 Society 제품을\n[iOS](../build/iiSDKBuilder/public-detach-product-ios-20261219/report.json)와\n[Windows](../build/iiSDKBuilder/public-detach-product-windows-20261219/report.json)에서\n다시 빌드했다. 두 교차 빌드는 성공했고 앱 실행·설치·패키징·배포는 요청하지\n않았다. 이전 절에서 iOS·Windows 제품을 아직 다시 빌드하지 않았다고 기록한 것은\n그 당시의 상태이다. [통합 검증 기록](../build/public-detach-product-cross-platform-validation-20261219.json)은\n두 제품과 Helper 빌드 보고서, 입력과 정적 점검 결과의 해시를 보존한다.\n",
+      "id": "b001221"
+    },
+    {
+      "id": "b001222",
+      "kind": "blank",
+      "start_line": 2341,
+      "end_line": 2341,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2342,
+      "end_line": 2347,
+      "raw": "[iOS 정적 점검](../build/public-detach-product-ios-static-audit-20261219.json)은\n선택한 Helper 정적 라이브러리의 경로가 생성된 Xcode 프로젝트와 빌드 로그에\n있는지 확인했다. `arm64` 앱 번들은 이번 빌드 설정에 따라 서명되지 않았으며,\n검사한 번들에서 `PrivacyInfo.xcprivacy`를 찾지 못했다. 이는 스토어 제출을 위한\n서명·패키지 검증이나 실기기 실행이 아니다. iOS·iPadOS 업데이트 적용은 Apple\nApp Store를 따른다.\n",
+      "id": "b001223"
+    },
+    {
+      "id": "b001224",
+      "kind": "blank",
+      "start_line": 2348,
+      "end_line": 2348,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2349,
+      "end_line": 2353,
+      "raw": "[Windows 정적 점검](../build/public-detach-product-windows-static-audit-20261219.json)은\nSociety와 Daemon의 링크 설정이 선택한 Helper 연결 라이브러리를 참조하고, 두\n실행 파일이 Helper DLL을 가져옴을 확인했다. 이번 빌드 디렉터리의 실행 파일\n옆에는 해당 DLL이 없었다. 배포 패키지를 만들지 않았으므로 패키지에서의 DLL\n배치나 Windows 기기 실행은 확인하지 않았다.\n",
+      "id": "b001225"
+    },
+    {
+      "id": "b001226",
+      "kind": "blank",
+      "start_line": 2354,
+      "end_line": 2354,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2355,
+      "end_line": 2357,
+      "raw": "이 빌드만으로 최신 후보의 실제 LAN·서로 다른 인터넷망 전송, 사용자 계정이나\n기기 동작을 증명하지 않는다. 운영 배포는 보류 중이며 일반 주소의 의미 관계·\n객체 이력 동기화와 앞서 기록한 파일 경합의 제한도 미완료이다.\n",
+      "id": "b001227"
+    },
+    {
+      "id": "b001228",
+      "kind": "blank",
+      "start_line": 2358,
+      "end_line": 2358,
+      "raw": "\n"
+    },
+    {
+      "id": "b001229",
+      "kind": "thematic_break",
+      "start_line": 2359,
+      "end_line": 2359,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2360,
+      "end_line": 2360,
+      "raw": "수정: Codex (GPT-6) · 2026-12-19 00:39 KST · 최신 Helper를 연결한 iOS·Windows 제품 빌드와 정적 점검을 기록한다.\n",
+      "id": "b001230"
+    },
+    {
+      "id": "b001231",
+      "kind": "blank",
+      "start_line": 2361,
+      "end_line": 2361,
+      "raw": "\n"
+    },
+    {
+      "id": "b001232",
+      "kind": "heading",
+      "start_line": 2362,
+      "end_line": 2362,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b001233",
+      "kind": "blank",
+      "start_line": 2363,
+      "end_line": 2363,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 2364,
+      "end_line": 2364,
+      "raw": "- 변경: Codex | 2026-12-19T00:39:09+09:00 | 플랫폼별 빌드, 서명·매니페스트 및 DLL 배치의 확인 범위를 구분한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-19T00:39:09+09:00 | 플랫폼별 빌드, 서명·매니페스트 및 DLL 배치의 확인 범위를 구분한다.",
+          "checked": null
+        }
+      ],
+      "id": "b001234"
+    },
+    {
+      "id": "b001235",
+      "kind": "blank",
+      "start_line": 2365,
+      "end_line": 2365,
+      "raw": "\n"
+    },
+    {
+      "id": "b001236",
+      "kind": "blank",
+      "start_line": 2366,
+      "end_line": 2366,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 2367,
+      "end_line": 2367,
+      "raw": "## 2026-12-19 대기 중 임시 폴더 교체 방지\n",
+      "level": 2,
+      "title": "2026-12-19 대기 중 임시 폴더 교체 방지",
+      "id": "b001237"
+    },
+    {
+      "id": "b001238",
+      "kind": "blank",
+      "start_line": 2368,
+      "end_line": 2368,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2369,
+      "end_line": 2374,
+      "raw": "[FileProvider 임시 임대](../../../SDK/iiFileProvider/src/Temporary/TemporaryLease.cpp)는\nPOSIX에서 잠금을 얻은 뒤 원래 경로를 다시 열어 처음 고정한 폴더와 같은지\n확인한다. 잠금을 기다리는 동안 폴더가 이동되거나 같은 경로에 새 폴더가 생기면\n옛 잠금으로 새 경로의 작업을 진행하지 않고 오류를 반환한다. 기존 독점 잠금과\n경합 중인 대기자가 오류 뒤 잠금을 해제하는 것도 확인했다. 이 보장은 잠금에\n참여하지 않는 외부 변경을 최종 확인 이후까지 방지한다는 뜻은 아니다.\n",
+      "id": "b001239"
+    },
+    {
+      "id": "b001240",
+      "kind": "blank",
+      "start_line": 2375,
+      "end_line": 2375,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2376,
+      "end_line": 2381,
+      "raw": "수정 전 합성 시험은 서로 다른 잠금으로 같은 경로의 작업이 허용되는 상황을\n재현했다. 수정 후 교체·소실 시험과 관련 FileProvider 회귀가 통과했고,\n새 라이브러리를 실제 로드한 Society의 최초 연결, 세 기기 직접 연결 및 모의\n중계 병행 시험도 통과했다. 입력 해시와 범위는\n[검증 기록](../../../SDK/iiFileProvider/build/lease-parent-validation-20261219.json)을\n따른다. 시험은 독립된 임시 저장소와 합성 계정으로 수행했다.\n",
+      "id": "b001241"
+    },
+    {
+      "id": "b001242",
+      "kind": "blank",
+      "start_line": 2382,
+      "end_line": 2382,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2383,
+      "end_line": 2389,
+      "raw": "수정된 FileProvider를 선택한 Society 제품은\n[macOS](../build/iiSDKBuilder/lease-parent-product-macos-20261219/report.json)와\n[iOS](../build/iiSDKBuilder/lease-parent-product-ios-20261219/report.json)에서 빌드되었다.\nmacOS Society·Daemon과 iOS 앱에 포함된 임시 임대 라이브러리의 기계어 영역은\n선택한 라이브러리와 각각 일치했다. [macOS 대조](../build/lease-parent-product-macos-audit-20261219.json)와\n[iOS 대조](../build/lease-parent-product-ios-audit-20261219.json)는 정적 검사이다.\niOS 번들은 서명되지 않았고 검사한 번들에 개인정보 매니페스트가 없다.\n",
+      "id": "b001243"
+    },
+    {
+      "id": "b001244",
+      "kind": "blank",
+      "start_line": 2390,
+      "end_line": 2390,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2391,
+      "end_line": 2393,
+      "raw": "최신 후보의 실제 기기·서로 다른 인터넷망 동작, App Store 적용과 운영 배포는\n확인하지 않았다. 일반 주소의 의미 관계와 객체 이력 동기화도 미완료이며,\n의미 이력의 공유 범위는 별도 결정이 필요하다.\n",
+      "id": "b001245"
+    },
+    {
+      "id": "b001246",
+      "kind": "blank",
+      "start_line": 2394,
+      "end_line": 2394,
+      "raw": "\n"
+    },
+    {
+      "id": "b001247",
+      "kind": "thematic_break",
+      "start_line": 2395,
+      "end_line": 2395,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2396,
+      "end_line": 2396,
+      "raw": "수정: Codex (GPT-6) · 2026-12-19 01:29 KST · 임시 폴더 교체 보호와 제품 빌드 검증을 기록한다.\n",
+      "id": "b001248"
+    },
+    {
+      "id": "b001249",
+      "kind": "blank",
+      "start_line": 2397,
+      "end_line": 2397,
+      "raw": "\n"
+    },
+    {
+      "id": "b001250",
+      "kind": "heading",
+      "start_line": 2398,
+      "end_line": 2398,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b001251",
+      "kind": "blank",
+      "start_line": 2399,
+      "end_line": 2399,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 2400,
+      "end_line": 2400,
+      "raw": "- 변경: Codex | 2026-12-19T01:29:45+09:00 | 합성 경합·동기화 시험과 플랫폼별 번들 대조 범위를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-19T01:29:45+09:00 | 합성 경합·동기화 시험과 플랫폼별 번들 대조 범위를 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b001252"
+    },
+    {
+      "id": "b001253",
+      "kind": "blank",
+      "start_line": 2401,
+      "end_line": 2401,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 2402,
+      "end_line": 2402,
+      "raw": "## 최초 호스트 등록과 계정 갱신 계약\n",
+      "level": 2,
+      "title": "최초 호스트 등록과 계정 갱신 계약",
+      "id": "b001254"
+    },
+    {
+      "id": "b001255",
+      "kind": "blank",
+      "start_line": 2403,
+      "end_line": 2403,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2404,
+      "end_line": 2411,
+      "raw": "최초 호스트 등록 요청이 진행되는 동안 계정 갱신이나 로그아웃이 이를 취소할 수\n있다. 이후 인증된 계정 조회에서 등록된 호스트가 없다고 다시 확인하면, 현재\n선택된 데스크톱 컨테이너의 등록을 다시 시도할 수 있어야 한다. 계정 조회가\n실패했거나 다른 호스트가 이미 등록된 경우에는 새 등록을 시작하지 않는다.\n재시도는 계정 서비스의 revision 조건을 따르며 기존 로컬 컨테이너를 옮기거나\n삭제하지 않는다. 계정 갱신·인증 상태 변화·계정 요청의 실패는 종료 통지를 받지\n못한 등록 대기를 해제하지만, 그 자체로 새 등록을 시작하지는 않는다. 서버가\n이미 등록을 저장한 뒤 응답만 유실되었다면 다음 조회에서 그 등록을 유지한다.\n",
+      "id": "b001256"
+    },
+    {
+      "id": "b001257",
+      "kind": "blank",
+      "start_line": 2412,
+      "end_line": 2412,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2413,
+      "end_line": 2419,
+      "raw": "합성 계정 서버가 첫 등록을 반영하기 전에 요청을 보류한\n[수정 전 시험](../build/registration-retry-red-20261219.log)은 계정 갱신과\n로그아웃 후 재로그인 두 경우 모두 새 등록이 시작되지 않아 실패했다. 수정 후\n[최종 회귀](../build/registration-retry-product-final-tests-20261219.log)는 두\n상태 전환에 대해 서버 반영 전과 반영 후 응답 유실을 각각 검사한 네 사례와\n빈 선택이 다른 기본 컨테이너를 열지 않는 사례를 통과했다. 반영 전에는 다음\n검증된 빈 조회 뒤 등록하며, 반영 후에는 기존 등록을 다시 쓰지 않는다.\n",
+      "id": "b001258"
+    },
+    {
+      "id": "b001259",
+      "kind": "blank",
+      "start_line": 2420,
+      "end_line": 2420,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2421,
+      "end_line": 2426,
+      "raw": "별도의 [동일 계정 합성 시험](../build/registration-retry-product-convergence-20261219.log)은\n최초 호스트 등록, 두 기기의 기존 파일 보존, 세 기기 수렴, 직접 연결과 모의\n중계의 병행을 통과했다. 계정 서비스의 기존 단위 시험은 메모리 저장소에서\n2개 시험과 16개 검증 항목을 통과했다. 이는 운영 Redis의 실제 동시 요청에 대한\n시험은 아니다. 이번 시험은 합성 계정, 로컬 시험망과 일회성 컨테이너만\n사용했으며 시험 저장소는 정리했다.\n",
+      "id": "b001260"
+    },
+    {
+      "id": "b001261",
+      "kind": "blank",
+      "start_line": 2427,
+      "end_line": 2427,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2428,
+      "end_line": 2438,
+      "raw": "[macOS](../build/iiSDKBuilder/registration-retry-product-macos-20261219/report.json),\n[iOS](../build/iiSDKBuilder/registration-retry-product-ios-20261219/report.json),\n[Windows](../build/iiSDKBuilder/registration-retry-product-windows-20261219/report.json)\n제품 빌드가 성공했다. macOS에서 데몬과 두 시험이 빌드한 등록 코드 객체의\n해시는 일치했고, Society와 Daemon 앱 번들의 디스크 서명 검사가 통과했다.\niOS 앱 번들에는 등록 코드가 포함되지만 서명되지 않았고 앱 루트에\n`PrivacyInfo.xcprivacy`가 없다. Windows 데몬은 등록 코드를 컴파일했으나\n빌드 디렉터리의 실행 파일 옆에는 참조하는 Helper·FileProvider DLL이 없었다.\n패키징하지 않았으므로 배포 패키지의 DLL 배치를 검증한 결과는 아니다.\n[검증 기록](../build/registration-retry-validation-20261219.json)은 시험 로그,\n입력과 빌드 보고서의 해시 및 확인 범위를 보존한다.\n",
+      "id": "b001262"
+    },
+    {
+      "id": "b001263",
+      "kind": "blank",
+      "start_line": 2439,
+      "end_line": 2439,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2440,
+      "end_line": 2443,
+      "raw": "최신 후보를 실제 기기에 설치하거나 실행하지 않았고 운영 배포도 하지 않았다.\niOS·iPadOS 업데이트는 App Store가 적용한다. 기존 원격 목록 시험의 상충하는\n기대값 때문에 전체 네트워크 시험은 실행하지 않았으며, 일반 주소의 의미 관계와\n객체 이력 동기화 및 앞서 기록한 파일 경합의 제한도 미완료이다.\n",
+      "id": "b001264"
+    },
+    {
+      "id": "b001265",
+      "kind": "blank",
+      "start_line": 2444,
+      "end_line": 2444,
+      "raw": "\n"
+    },
+    {
+      "id": "b001266",
+      "kind": "thematic_break",
+      "start_line": 2445,
+      "end_line": 2445,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2446,
+      "end_line": 2447,
+      "raw": "수정: Codex (GPT-6) · 2026-12-19 01:38 KST · 최초 호스트 등록 취소 후 재시도 계약을 정의한다.\n수정: Codex (GPT-6) · 2026-12-19 02:10 KST · 등록 취소·응답 유실 회귀와 플랫폼 빌드의 검증 범위를 기록한다.\n",
+      "id": "b001267"
+    },
+    {
+      "id": "b001268",
+      "kind": "blank",
+      "start_line": 2448,
+      "end_line": 2448,
+      "raw": "\n"
+    },
+    {
+      "id": "b001269",
+      "kind": "heading",
+      "start_line": 2449,
+      "end_line": 2449,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b001270",
+      "kind": "blank",
+      "start_line": 2450,
+      "end_line": 2450,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 2451,
+      "end_line": 2452,
+      "raw": "- 변경: Codex | 2026-12-19T01:38:00+09:00 | 계정 갱신과 로그아웃으로 중단된 등록의 재시도 조건을 명시한다.\n- 변경: Codex | 2026-12-19T02:10:42+09:00 | 네 가지 등록 중단 경로와 합성 동기화 시험, 제품 빌드 및 미검증 범위를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-19T01:38:00+09:00 | 계정 갱신과 로그아웃으로 중단된 등록의 재시도 조건을 명시한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-19T02:10:42+09:00 | 네 가지 등록 중단 경로와 합성 동기화 시험, 제품 빌드 및 미검증 범위를 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b001271"
+    },
+    {
+      "id": "b001272",
+      "kind": "blank",
+      "start_line": 2453,
+      "end_line": 2453,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 2454,
+      "end_line": 2454,
+      "raw": "## 2026-12-19 계정 호스트 등록 응답 대조\n",
+      "level": 2,
+      "title": "2026-12-19 계정 호스트 등록 응답 대조",
+      "id": "b001273"
+    },
+    {
+      "id": "b001274",
+      "kind": "blank",
+      "start_line": 2455,
+      "end_line": 2455,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2456,
+      "end_line": 2461,
+      "raw": "[계정 모듈](../../../SDK/iiAccountManager/src/Accounts/AccountManager.cpp)은\n호스트 등록·교체의 성공 응답이 요청한 경로·컨테이너 ID와 인증된 호스트 기기\nID를 확인하는지 검사한다. 응답이 비어 있거나 다른 위치·기기를 가리키면 쓰기\n실패를 알리고 기존 계정 모델과 보안 세션 캐시를 유지한다. 쓰기 실패만으로\n서버 저장 여부를 추측하지 않으며, 이후 인증 조회로 서버 상태를 확인한다.\n호스트가 없는 정상 읽기의 `null`은 계속 허용한다.\n",
+      "id": "b001275"
+    },
+    {
+      "id": "b001276",
+      "kind": "blank",
+      "start_line": 2462,
+      "end_line": 2462,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2463,
+      "end_line": 2470,
+      "raw": "합성 응답으로 등록·교체 각각의 네 불일치 사례를 검사했을 때\n[수정 전](../../../SDK/iiAccountManager/build/drive-ack-red-20261219.log)에는\n여덟 사례가 모두 잘못 성공했다. [최종 계정 회귀](../../../SDK/iiAccountManager/build/drive-ack-final-network-20261219.log)는\n여덟 사례의 상태 보존과 후속 조회를 포함한 계정 네트워크 전체 79개 사례가\n통과했다.\nSociety에서도 합성 계정의 최초 호스트 등록, 기존 파일 보존, 세 기기 수렴과\n직접 연결·모의 중계 병행을 새 계정 모듈로 시험했다. 시험 데이터와 네트워크는\n일회성 로컬 환경에 한정했고 시험 저장소를 정리했다.\n",
+      "id": "b001277"
+    },
+    {
+      "id": "b001278",
+      "kind": "blank",
+      "start_line": 2471,
+      "end_line": 2471,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2472,
+      "end_line": 2477,
+      "raw": "macOS 시험 중 하나가 처음에는 이전 계정 라이브러리를 불러오는 것을 확인해\n계정 모듈과 프레젠테이션의 빌드 선택 경로를 함께 맞추었다. 이후 두 제품 시험과\n동기화 회귀가 실제로 새 라이브러리를 불러왔고 통과했다. 선택한 계정 모듈과\nSociety·Daemon 번들에 포함된 라이브러리의 실행 코드 영역은 일치하며, 기존과\n새 프레젠테이션의 실행 코드 영역도 일치한다. 두 macOS 번들의 디스크 서명\n검사가 통과했다.\n",
+      "id": "b001279"
+    },
+    {
+      "id": "b001280",
+      "kind": "blank",
+      "start_line": 2478,
+      "end_line": 2478,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2479,
+      "end_line": 2490,
+      "raw": "새 계정 모듈을 사용한 Society 빌드는\n[macOS](../build/iiSDKBuilder/drive-ack-product-macos-20261219/report.json),\n[iOS](../build/iiSDKBuilder/drive-ack-product-ios-20261219/report.json),\n[Windows](../build/iiSDKBuilder/drive-ack-product-windows-20261219/report.json)에서\n성공했다. iOS의 실제 링크 명령과 Windows의 연결 설정은 해당 플랫폼의 새 계정\n라이브러리를 가리킨다. iOS 번들은 서명되지 않았고 개인정보 매니페스트가 없다.\nWindows 빌드 실행 파일 옆에는 계정·동기화 DLL이 없으며 배포 패키지는 만들지\n않았다. iOS 계정 모듈의 빌드에는 생성된 리소스 객체 경로의 빌드 내부 별칭이\n필요했다. 자세한 입력 해시와 검사 범위는\n[검증 기록](../build/drive-ack-product-validation-20261219.json)과\n[계정 계약](../../../SDK/iiAccountManager/docs/ACCOUNT_CONTRACT.md#account-owned-society-drive-location)을\n따른다.\n",
+      "id": "b001281"
+    },
+    {
+      "id": "b001282",
+      "kind": "blank",
+      "start_line": 2491,
+      "end_line": 2491,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2492,
+      "end_line": 2495,
+      "raw": "최신 후보를 실제 기기에 설치·실행하거나 운영 서버에 배포하지 않았다.\niOS·iPadOS 갱신은 App Store를 따른다. 기존 원격 목록 시험의 상충하는 기대값으로\n전체 네트워크 회귀는 실행하지 않았으며, 일반 주소의 의미 관계와 객체 이력\n동기화 및 앞서 기록한 파일 경합의 제한도 미완료이다.\n",
+      "id": "b001283"
+    },
+    {
+      "id": "b001284",
+      "kind": "blank",
+      "start_line": 2496,
+      "end_line": 2496,
+      "raw": "\n"
+    },
+    {
+      "id": "b001285",
+      "kind": "thematic_break",
+      "start_line": 2497,
+      "end_line": 2497,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2498,
+      "end_line": 2498,
+      "raw": "수정: Codex (GPT-6) · 2026-12-19 02:55 KST · 호스트 위치 쓰기 응답 대조와 제품별 검증 범위를 기록한다.\n",
+      "id": "b001286"
+    },
+    {
+      "id": "b001287",
+      "kind": "blank",
+      "start_line": 2499,
+      "end_line": 2499,
+      "raw": "\n"
+    },
+    {
+      "id": "b001288",
+      "kind": "heading",
+      "start_line": 2500,
+      "end_line": 2500,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b001289",
+      "kind": "blank",
+      "start_line": 2501,
+      "end_line": 2501,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 2502,
+      "end_line": 2502,
+      "raw": "- 변경: Codex | 2026-12-19T02:55:53+09:00 | 응답 불일치·후속 조회 시험, 라이브러리 선택과 플랫폼 빌드의 한계를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-19T02:55:53+09:00 | 응답 불일치·후속 조회 시험, 라이브러리 선택과 플랫폼 빌드의 한계를 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b001290"
+    },
+    {
+      "id": "b001291",
+      "kind": "blank",
+      "start_line": 2503,
+      "end_line": 2503,
+      "raw": "\n"
+    },
+    {
+      "id": "b001292",
+      "kind": "blank",
+      "start_line": 2504,
+      "end_line": 2504,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 2505,
+      "end_line": 2505,
+      "raw": "## 원격 파일 목록의 페이지 계약 검토\n",
+      "level": 2,
+      "title": "원격 파일 목록의 페이지 계약 검토",
+      "id": "b001293"
+    },
+    {
+      "id": "b001294",
+      "kind": "blank",
+      "start_line": 2506,
+      "end_line": 2506,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2507,
+      "end_line": 2516,
+      "raw": "호스트는 요청한 커서보다 뒤에 있는 이름만 다음 페이지에 반환하며, Helper는\n결과 항목이 없는 중간 페이지의 다음 커서를 거부한다. Society 목록 처리기도\n이전 페이지의 마지막 항목이 다시 나타나거나 순서가 뒤바뀌면 해당 페이지를\n거부한다. 이 처리는 [독립 목록 시험](../build/remote-list-order-current-20261219.log)에서\n확인했다. 그러나 [통합 시험](../build/remote-list-integration-conflict-20261219.log)은\n같은 마지막 항목을 다음 페이지에 다시 넣고 성공을 기대해 실패했다. 호스트의\n실제 응답 순서에 맞추는 [시험 데이터 수정안](../build/remote-list-integration-fixture-proposal-20261219.patch)을\n준비하고 당시에는 기존 시험의 변경에 대한 사용자 결정을 기다렸다. 이후 사용자는\n두 번째 페이지의 모의 항목만 다음 이름으로 바꾸는 것을 허용했으며, 변경 뒤\n해당 통합 사례가 통과했다.\n",
+      "id": "b001295"
+    },
+    {
+      "id": "b001296",
+      "kind": "blank",
+      "start_line": 2517,
+      "end_line": 2517,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2518,
+      "end_line": 2526,
+      "raw": "이 검토 당시 Society 목록 처리기는 항목이 없는 중간 페이지에서 임의의 다음 커서를\n허용했다. 잘못된 응답이 이런 커서를 보내면 그 앞의 파일 목록을 건너뛸 수\n있다. 합성 전송만 사용한 [분리 시험](../build/remote-empty-contract-red-20261219.log)에서\n빈 마지막 페이지는 허용되었고 빈 중간 페이지를 거부해야 한다는 검사는 실패했다.\n이는 실제 운영 서버가 그러한 응답을 보냈다는 관측은 아니다. 해당 처리를\n호스트·Helper 계약에 맞추고 영향받는 세 기존 시험을 실제 항목이 있는 페이지로\n바꾸는 [수정안](../build/remote-empty-page-contract-proposal-20261219.patch)을\n준비했다. 이 제안의 기존 시험 교체는 적용하지 않았으며, 기존 어댑터 계약을\n유지한 채 제품에서 엄격한 정책을 선택한 후속 구현은 아래 최종 검증을 따른다.\n",
+      "id": "b001297"
+    },
+    {
+      "id": "b001298",
+      "kind": "blank",
+      "start_line": 2527,
+      "end_line": 2527,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2528,
+      "end_line": 2532,
+      "raw": "[검토 기록](../build/remote-list-contract-review-20261219.json)은 소스와 시험,\n수정안의 해시 및 실행 범위를 보존한다. 확인은 합성 전송과 격리된 시험에\n한정하며 실제 계정, 운영 서비스, 설치된 앱과 사용자 컨테이너를 사용하지\n않았다. 이 검토 당시 전체 네트워크 회귀와 최신 후보의 운영·실기기 검증은\n완료되지 않았다. 이후 회귀 결과는 아래 절에 기록한다.\n",
+      "id": "b001299"
+    },
+    {
+      "id": "b001300",
+      "kind": "blank",
+      "start_line": 2533,
+      "end_line": 2533,
+      "raw": "\n"
+    },
+    {
+      "id": "b001301",
+      "kind": "thematic_break",
+      "start_line": 2534,
+      "end_line": 2534,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2535,
+      "end_line": 2535,
+      "raw": "수정: Codex (GPT-6) · 2026-12-19 03:10 KST · 원격 목록 페이지 계약의 충돌과 검증 범위를 기록한다.\n",
+      "id": "b001302"
+    },
+    {
+      "id": "b001303",
+      "kind": "blank",
+      "start_line": 2536,
+      "end_line": 2536,
+      "raw": "\n"
+    },
+    {
+      "id": "b001304",
+      "kind": "heading",
+      "start_line": 2537,
+      "end_line": 2537,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b001305",
+      "kind": "blank",
+      "start_line": 2538,
+      "end_line": 2538,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 2539,
+      "end_line": 2539,
+      "raw": "- 변경: Codex | 2026-12-19T03:10:35+09:00 | 중복 항목 시험 충돌과 빈 중간 페이지의 합성 검증, 승인 대기 중인 수정안을 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-19T03:10:35+09:00 | 중복 항목 시험 충돌과 빈 중간 페이지의 합성 검증, 승인 대기 중인 수정안을 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b001306"
+    },
+    {
+      "id": "b001307",
+      "kind": "blank",
+      "start_line": 2540,
+      "end_line": 2540,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 2541,
+      "end_line": 2541,
+      "raw": "## 2026-12-19 계정 서비스부터 제품 복제까지의 격리 회귀\n",
+      "level": 2,
+      "title": "2026-12-19 계정 서비스부터 제품 복제까지의 격리 회귀",
+      "id": "b001308"
+    },
+    {
+      "id": "b001309",
+      "kind": "blank",
+      "start_line": 2542,
+      "end_line": 2542,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2543,
+      "end_line": 2548,
+      "raw": "`Society.AccountServiceRelayIntegration`은 계정 서비스와 제품 동기화 경계가\n함께 동작하는지 확인한다. 격리된 웹 시험이 실제 공개 GraphQL 처리기, Rails\n계정·컨테이너 처리, 일회용 Redis와 기기 인증을 요구하는 iiWebServer 중계를\n연결한다. 외부 로그인 공급자의 응답만 합성하며, 세 기기의 세션은 격리된\n계정 저장소에서 발급한다. Society 네트워크 컨트롤러 세 개는 하나의 시험\n프로세스에서 실행하고 임시 컨테이너와 loopback 네트워크만 사용한다.\n",
+      "id": "b001310"
+    },
+    {
+      "id": "b001311",
+      "kind": "blank",
+      "start_line": 2549,
+      "end_line": 2549,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2550,
+      "end_line": 2558,
+      "raw": "시험은 첫 데스크톱의 계정 호스트 등록, 다른 두 데스크톱의 자동 중계 발견과\n연결, 세 기기의 기존 파일 교환을 검사한다. 첫 번째 클라이언트를 중지한 뒤\n호스트와 클라이언트 양쪽에서 파일을 만들고, 추가 로그인이나 서버 주소 입력\n없이 클라이언트를 다시 연결하여 세 컨테이너가 두 변경을 수신하는지도 확인한다.\n웹 측의 같은 시험은 다른 계정과 기기 ID 위장 거부 및 세션 철회 후 재인증\n거부를 별도로 검사한다. macOS 제품의 iiSDKBuilder 앱 트리와 시험 바이너리\n빌드가 성공했고 [계정·중계 통합 시험](../../../Service/iisacc.com/build/account-stack-integration-20261219.log)은\n두 시험을 통과했다. 원격 목록·클라이언트 중계 탐색·시험 저장소 격리도\n[별도 회귀](../build/account-stack-adjacent-20261219.log)에서 통과했다.\n",
+      "id": "b001312"
+    },
+    {
+      "id": "b001313",
+      "kind": "blank",
+      "start_line": 2559,
+      "end_line": 2559,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2560,
+      "end_line": 2571,
+      "raw": "[넓은 네트워크 회귀](../build/account-stack-regression-20261219.log)의\n`Society.DesktopPrivateNetwork`는 21개 사례가 통과하고 두 사례가 실패했다.\n원격 목록 사례는 앞서 기록한 중복 페이지 기대값과 충돌했다. 사용자가 허용한\n모의 항목 수정 이후 [다시 실행한 회귀](../build/account-stack-post-fixture-regression-20261219.log)에서\n이 사례는 통과했고 전체 결과는 22개 통과와 한 개 실패였다. 중계 탐색 사례는\n로그아웃 직후 서버가 관측한 페어링 요청 수가 기대보다 하나 많았다. 이 사례를\n[분리 반복](../build/account-stack-discovery-repeat-20261219.log)하면 두 번\n통과한 뒤 세 번째에 같은 실패가 재현되었다. 요청의 발행 시점과 서버 도착\n시점은 이 결과만으로 구분할 수 없으므로 원인은 확정하지 않았다. 처음에 두\n보조 시험은 바이너리가 없어 실행되지 않았고, 빌드 후 위의 별도 회귀에서\n통과했다. 승인 전에는 기존 시험을 변경하지 않았고, 승인 후 원격 목록의 모의\n항목만 고쳤다. 사용자 데이터는 사용하지 않았다.\n",
+      "id": "b001314"
+    },
+    {
+      "id": "b001315",
+      "kind": "blank",
+      "start_line": 2572,
+      "end_line": 2572,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2573,
+      "end_line": 2576,
+      "raw": "이번 검증은 실제 로그인 공급자, 공인 인터넷, 서로 다른 물리 기기, 현재 운영\n중계 또는 설치된 앱을 검증하지 않는다. 실행 중인 호스트와 운영 설정을\n변경하지 않았다. 2026-12-15 실기기 기록은 당시의 별도 결과이며 현재 배포\n상태를 뜻하지 않는다. 관리형 중계는 전송 내용을 볼 수 있다.\n",
+      "id": "b001316"
+    },
+    {
+      "id": "b001317",
+      "kind": "blank",
+      "start_line": 2577,
+      "end_line": 2577,
+      "raw": "\n"
+    },
+    {
+      "id": "b001318",
+      "kind": "thematic_break",
+      "start_line": 2578,
+      "end_line": 2578,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2579,
+      "end_line": 2580,
+      "raw": "수정: Codex (GPT-6) · 2026-12-19 11:24 KST · 계정 서비스와 제품 간 다중 기기 통합 및 회귀 실패 범위를 기록한다.\n수정: Codex (GPT-6) · 2026-12-19 11:34 KST · 사용자가 승인한 원격 목록 모의 항목 수정과 재실행 결과를 반영한다.\n",
+      "id": "b001319"
+    },
+    {
+      "id": "b001320",
+      "kind": "blank",
+      "start_line": 2581,
+      "end_line": 2581,
+      "raw": "\n"
+    },
+    {
+      "id": "b001321",
+      "kind": "heading",
+      "start_line": 2582,
+      "end_line": 2582,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b001322",
+      "kind": "blank",
+      "start_line": 2583,
+      "end_line": 2583,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 2584,
+      "end_line": 2585,
+      "raw": "- 변경: Codex | 2026-12-19T11:24:10+09:00 | 실제 계정 처리와 합성 로그인으로 구성한 세 기기 중계·재연결 시험 및 미해결 회귀를 기록한다.\n- 변경: Codex | 2026-12-19T11:34:00+09:00 | 승인된 목록 시험 데이터 수정과 이후 회귀 결과를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-19T11:24:10+09:00 | 실제 계정 처리와 합성 로그인으로 구성한 세 기기 중계·재연결 시험 및 미해결 회귀를 기록한다.",
+          "checked": null
+        },
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-19T11:34:00+09:00 | 승인된 목록 시험 데이터 수정과 이후 회귀 결과를 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b001323"
+    },
+    {
+      "id": "b001324",
+      "kind": "blank",
+      "start_line": 2586,
+      "end_line": 2586,
+      "raw": "\n"
+    },
+    {
+      "id": "b001325",
+      "kind": "blank",
+      "start_line": 2587,
+      "end_line": 2587,
+      "raw": "\n"
+    },
+    {
+      "kind": "heading",
+      "start_line": 2588,
+      "end_line": 2588,
+      "raw": "## 2026-12-19 제품 목록 검증과 최종 계정 중계 회귀\n",
+      "level": 2,
+      "title": "2026-12-19 제품 목록 검증과 최종 계정 중계 회귀",
+      "id": "b001326"
+    },
+    {
+      "id": "b001327",
+      "kind": "blank",
+      "start_line": 2589,
+      "end_line": 2589,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2590,
+      "end_line": 2596,
+      "raw": "Society의 원격 목록 탐색은 현재 호스트 프로토콜을 명시적으로 선택하여,\n항목 없이 다음 커서만 반환한 첫 페이지 또는 중간 페이지를\n`invalid_host_listing`으로 거부한다. 거부한 페이지는 수락된 커서를 전진시키지\n않으므로 마지막으로 수락한 페이지부터 다시 요청할 수 있다. 항목 없는 마지막\n페이지는 허용한다. 기존 어댑터 생성자의 빈 연속 페이지 계약은 호환성을 위해\n유지하며, 이전에 제안된 세 시험의 교체는 적용하지 않았다. 이 검사는 호스트가\n그럴듯한 응답에서 항목을 누락한 모든 경우를 증명하지 않는다.\n",
+      "id": "b001328"
+    },
+    {
+      "id": "b001329",
+      "kind": "blank",
+      "start_line": 2597,
+      "end_line": 2597,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2598,
+      "end_line": 2604,
+      "raw": "사용자는 앞선 중복 목록 모의 항목의 수정과 로그아웃 시험의 대기 조건 추가를\n허용했다. 후자는 로그아웃 전에 이미 시작된 요청의 응답을 기다린 다음, 원래의\n로그아웃 후 신규 요청 없음 검사를 그대로 수행한다. 해당 중계 탐색 사례와\n제품의 빈 중간 페이지 거부 사례는 [다섯 차례 반복](../build/account-stack-final-repeat-20261219.log)하여\n통과했다. 현재 제품 네트워크·계정 등록·목록 접근 관련\n[최종 회귀](../build/account-stack-final-regression-20261219.log)는 설정과 정리를\n포함한 CTest 항목 12개가 모두 통과했다.\n",
+      "id": "b001330"
+    },
+    {
+      "id": "b001331",
+      "kind": "blank",
+      "start_line": 2605,
+      "end_line": 2605,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2606,
+      "end_line": 2615,
+      "raw": "변경된 macOS 제품 앱 트리와 시험 실행 파일의\n[빌드](../build/account-stack-strict-pages-build-20261219.log),\n[iOS 제품 트리 교차 빌드](../build/account-stack-strict-pages-ios-build-20261219.log),\n[Windows 제품 트리 교차 빌드](../build/account-stack-strict-pages-windows-build-20261219.log)가\n성공했다. 계정 처리·기기 인증 중계를 통과하는 세 컨트롤러의 파일 교환 및\n오프라인 후 재연결과 다른 계정·위장 기기·철회 세션의 거부는\n[최종 계정 서비스 통합 시험](../../../Service/iisacc.com/build/account-stack-strict-pages-integration-20261219.log)의\n두 시험에서 통과했다. 이 통합 시험은 합성 로그인과 계정, 하나의 시험\n프로세스에 있는 세 컨트롤러, 임시 컨테이너 및 loopback 네트워크를 사용한다.\n시스템 LAN 발견과 실제 로그인 공급자는 이 회귀의 검증 범위가 아니다.\n",
+      "id": "b001332"
+    },
+    {
+      "id": "b001333",
+      "kind": "blank",
+      "start_line": 2616,
+      "end_line": 2616,
+      "raw": "\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2617,
+      "end_line": 2623,
+      "raw": "현재 확인된 동기화는 공개 저장 섹션의 파일에 대한 것이다. 일반 주소의 의미\n관계와 객체 이력은 별도 로컬 ObjectStore에 남으며, 그 전송·병합과 독립 이력 및\n영구 삭제의 정책은 아직 완료되지 않았다. 앞서 기록한 Windows 기존 파일 교체\n경합과 열린 핸들의 후속 쓰기 제한도 이 회귀가 해결한 것은 아니다. 최신 후보를\n실제 기기에 설치·실행하거나 운영 서비스에 배포하지 않았고, 실행 중이던 호스트는\n그대로 유지했다. iOS·Windows 교차 빌드는 실제 기기 실행의 증거가 아니다.\n관리형 중계는 전송 내용을 볼 수 있다.\n",
+      "id": "b001334"
+    },
+    {
+      "id": "b001335",
+      "kind": "blank",
+      "start_line": 2624,
+      "end_line": 2624,
+      "raw": "\n"
+    },
+    {
+      "id": "b001336",
+      "kind": "thematic_break",
+      "start_line": 2625,
+      "end_line": 2625,
+      "raw": "---\n"
+    },
+    {
+      "kind": "paragraph",
+      "start_line": 2626,
+      "end_line": 2626,
+      "raw": "수정: Codex (GPT-6) · 2026-12-19 12:18 KST · 제품 원격 목록의 엄격한 페이지 정책과 최종 계정 중계 회귀를 기록한다.\n",
+      "id": "b001337"
+    },
+    {
+      "id": "b001338",
+      "kind": "blank",
+      "start_line": 2627,
+      "end_line": 2627,
+      "raw": "\n"
+    },
+    {
+      "id": "b001339",
+      "kind": "heading",
+      "start_line": 2628,
+      "end_line": 2628,
+      "raw": "## 작성·변경 기록\n",
+      "level": 2,
+      "title": "작성·변경 기록"
+    },
+    {
+      "id": "b001340",
+      "kind": "blank",
+      "start_line": 2629,
+      "end_line": 2629,
+      "raw": "\n"
+    },
+    {
+      "kind": "list",
+      "start_line": 2630,
+      "end_line": 2630,
+      "raw": "- 변경: Codex | 2026-12-19T12:18:00+09:00 | 승인된 시험 대기, macOS 회귀, 세 기기 계정 중계와 플랫폼 교차 빌드 및 남은 동기화 범위를 기록한다.\n",
+      "items": [
+        {
+          "marker": "-",
+          "text": "변경: Codex | 2026-12-19T12:18:00+09:00 | 승인된 시험 대기, macOS 회귀, 세 기기 계정 중계와 플랫폼 교차 빌드 및 남은 동기화 범위를 기록한다.",
+          "checked": null
+        }
+      ],
+      "id": "b001341"
     }
   ],
   "outline": [
@@ -9452,7 +10814,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80",
       "start_line": 746
     },
     {
@@ -9460,7 +10822,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-1",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-1",
       "start_line": 778
     },
     {
@@ -9468,7 +10830,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-2",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-2",
       "start_line": 793
     },
     {
@@ -9476,7 +10838,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-3",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-3",
       "start_line": 800
     },
     {
@@ -9484,7 +10846,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-4",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-4",
       "start_line": 807
     },
     {
@@ -9492,7 +10854,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-5",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-5",
       "start_line": 814
     },
     {
@@ -9500,7 +10862,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-6",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-6",
       "start_line": 821
     },
     {
@@ -9508,7 +10870,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-7",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-7",
       "start_line": 828
     },
     {
@@ -9516,7 +10878,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-8",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-8",
       "start_line": 835
     },
     {
@@ -9524,7 +10886,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-9",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-9",
       "start_line": 842
     },
     {
@@ -9532,7 +10894,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-10",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-10",
       "start_line": 849
     },
     {
@@ -9540,7 +10902,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-11",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-11",
       "start_line": 856
     },
     {
@@ -9548,7 +10910,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-12",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-12",
       "start_line": 863
     },
     {
@@ -9556,7 +10918,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-13",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-13",
       "start_line": 870
     },
     {
@@ -9564,7 +10926,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-14",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-14",
       "start_line": 877
     },
     {
@@ -9572,7 +10934,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-15",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-15",
       "start_line": 884
     },
     {
@@ -9580,7 +10942,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-16",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-16",
       "start_line": 891
     },
     {
@@ -9588,7 +10950,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-17",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-17",
       "start_line": 898
     },
     {
@@ -9596,7 +10958,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-18",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-18",
       "start_line": 905
     },
     {
@@ -9604,7 +10966,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-19",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-19",
       "start_line": 912
     },
     {
@@ -9612,7 +10974,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-20",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-20",
       "start_line": 919
     },
     {
@@ -9620,7 +10982,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-21",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-21",
       "start_line": 926
     },
     {
@@ -9628,7 +10990,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-22",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-22",
       "start_line": 933
     },
     {
@@ -9636,7 +10998,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-23",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-23",
       "start_line": 940
     },
     {
@@ -9644,7 +11006,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-24",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-24",
       "start_line": 947
     },
     {
@@ -9652,7 +11014,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-25",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-25",
       "start_line": 954
     },
     {
@@ -9660,7 +11022,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-26",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-26",
       "start_line": 961
     },
     {
@@ -9668,7 +11030,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-27",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-27",
       "start_line": 984
     },
     {
@@ -9676,7 +11038,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-28",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-28",
       "start_line": 1001
     },
     {
@@ -9692,7 +11054,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-29",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-29",
       "start_line": 1038
     },
     {
@@ -9700,7 +11062,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-30",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-30",
       "start_line": 1045
     },
     {
@@ -9716,7 +11078,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-31",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-31",
       "start_line": 1078
     },
     {
@@ -9732,7 +11094,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-32",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-32",
       "start_line": 1113
     },
     {
@@ -9748,7 +11110,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-33",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-33",
       "start_line": 1133
     },
     {
@@ -9764,7 +11126,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-34",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-34",
       "start_line": 1153
     },
     {
@@ -9780,7 +11142,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-35",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-35",
       "start_line": 1167
     },
     {
@@ -9788,7 +11150,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-36",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-36",
       "start_line": 1174
     },
     {
@@ -9804,7 +11166,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-37",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-37",
       "start_line": 1194
     },
     {
@@ -9820,7 +11182,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-38",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-38",
       "start_line": 1228
     },
     {
@@ -9828,7 +11190,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-39",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-39",
       "start_line": 1235
     },
     {
@@ -9836,7 +11198,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-40",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-40",
       "start_line": 1242
     },
     {
@@ -9844,7 +11206,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-41",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-41",
       "start_line": 1249
     },
     {
@@ -9852,7 +11214,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-42",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-42",
       "start_line": 1274
     },
     {
@@ -9860,7 +11222,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-43",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-43",
       "start_line": 1281
     },
     {
@@ -9868,7 +11230,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-44",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-44",
       "start_line": 1288
     },
     {
@@ -9876,7 +11238,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-45",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-45",
       "start_line": 1295
     },
     {
@@ -9884,7 +11246,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-46",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-46",
       "start_line": 1302
     },
     {
@@ -9900,7 +11262,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-47",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-47",
       "start_line": 1328
     },
     {
@@ -9916,7 +11278,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-48",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-48",
       "start_line": 1365
     },
     {
@@ -9924,7 +11286,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-49",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-49",
       "start_line": 1372
     },
     {
@@ -9940,7 +11302,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-50",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-50",
       "start_line": 1390
     },
     {
@@ -9956,7 +11318,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-51",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-51",
       "start_line": 1433
     },
     {
@@ -9972,7 +11334,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-52",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-52",
       "start_line": 1462
     },
     {
@@ -9988,7 +11350,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-53",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-53",
       "start_line": 1489
     },
     {
@@ -10004,7 +11366,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-54",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-54",
       "start_line": 1515
     },
     {
@@ -10020,7 +11382,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-55",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-55",
       "start_line": 1539
     },
     {
@@ -10036,7 +11398,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-56",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-56",
       "start_line": 1560
     },
     {
@@ -10052,7 +11414,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-57",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-57",
       "start_line": 1603
     },
     {
@@ -10068,7 +11430,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-58",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-58",
       "start_line": 1652
     },
     {
@@ -10084,7 +11446,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-59",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-59",
       "start_line": 1700
     },
     {
@@ -10100,7 +11462,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-60",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-60",
       "start_line": 1749
     },
     {
@@ -10116,7 +11478,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-61",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-61",
       "start_line": 1793
     },
     {
@@ -10124,7 +11486,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-62",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-62",
       "start_line": 1800
     },
     {
@@ -10140,7 +11502,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-63",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-63",
       "start_line": 1824
     },
     {
@@ -10156,7 +11518,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-64",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-64",
       "start_line": 1862
     },
     {
@@ -10172,7 +11534,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-65",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-65",
       "start_line": 1917
     },
     {
@@ -10188,7 +11550,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-66",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-66",
       "start_line": 1972
     },
     {
@@ -10204,7 +11566,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-67",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-67",
       "start_line": 2021
     },
     {
@@ -10220,7 +11582,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-68",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-68",
       "start_line": 2065
     },
     {
@@ -10236,7 +11598,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-69",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-69",
       "start_line": 2091
     },
     {
@@ -10252,7 +11614,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-70",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-70",
       "start_line": 2120
     },
     {
@@ -10268,7 +11630,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-71",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-71",
       "start_line": 2149
     },
     {
@@ -10284,7 +11646,7 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-72",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-72",
       "start_line": 2173
     },
     {
@@ -10300,8 +11662,168 @@
       "parent_id": "b000001",
       "level": 2,
       "title": "작성·변경 기록",
-      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-73",
       "start_line": 2227
+    },
+    {
+      "block_id": "b001169",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-18 별도 Files 분리 중 편집 보존",
+      "anchor": "2026-12-18-별도-files-분리-중-편집-보존",
+      "start_line": 2232
+    },
+    {
+      "block_id": "b001182",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-74",
+      "start_line": 2263
+    },
+    {
+      "block_id": "b001187",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-19 합성 계정의 다중 기기 수렴 확인",
+      "anchor": "2026-12-19-합성-계정의-다중-기기-수렴-확인",
+      "start_line": 2268
+    },
+    {
+      "block_id": "b001200",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-75",
+      "start_line": 2302
+    },
+    {
+      "block_id": "b001205",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-19 인증 증명과 권한 철회 회귀",
+      "anchor": "2026-12-19-인증-증명과-권한-철회-회귀",
+      "start_line": 2307
+    },
+    {
+      "block_id": "b001214",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-76",
+      "start_line": 2327
+    },
+    {
+      "block_id": "b001219",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-19 최신 Helper의 iOS·Windows 제품 빌드",
+      "anchor": "2026-12-19-최신-helper의-ioswindows-제품-빌드",
+      "start_line": 2332
+    },
+    {
+      "block_id": "b001232",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-77",
+      "start_line": 2362
+    },
+    {
+      "block_id": "b001237",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-19 대기 중 임시 폴더 교체 방지",
+      "anchor": "2026-12-19-대기-중-임시-폴더-교체-방지",
+      "start_line": 2367
+    },
+    {
+      "block_id": "b001250",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-78",
+      "start_line": 2398
+    },
+    {
+      "block_id": "b001254",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "최초 호스트 등록과 계정 갱신 계약",
+      "anchor": "최초-호스트-등록과-계정-갱신-계약",
+      "start_line": 2402
+    },
+    {
+      "block_id": "b001269",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-79",
+      "start_line": 2449
+    },
+    {
+      "block_id": "b001273",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-19 계정 호스트 등록 응답 대조",
+      "anchor": "2026-12-19-계정-호스트-등록-응답-대조",
+      "start_line": 2454
+    },
+    {
+      "block_id": "b001288",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-80",
+      "start_line": 2500
+    },
+    {
+      "block_id": "b001293",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "원격 파일 목록의 페이지 계약 검토",
+      "anchor": "원격-파일-목록의-페이지-계약-검토",
+      "start_line": 2505
+    },
+    {
+      "block_id": "b001304",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-81",
+      "start_line": 2537
+    },
+    {
+      "block_id": "b001308",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-19 계정 서비스부터 제품 복제까지의 격리 회귀",
+      "anchor": "2026-12-19-계정-서비스부터-제품-복제까지의-격리-회귀",
+      "start_line": 2541
+    },
+    {
+      "block_id": "b001321",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-81-82",
+      "start_line": 2582
+    },
+    {
+      "block_id": "b001326",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "2026-12-19 제품 목록 검증과 최종 계정 중계 회귀",
+      "anchor": "2026-12-19-제품-목록-검증과-최종-계정-중계-회귀",
+      "start_line": 2588
+    },
+    {
+      "block_id": "b001339",
+      "parent_id": "b000001",
+      "level": 2,
+      "title": "작성·변경 기록",
+      "anchor": "작성변경-기록-33-34-35-36-37-38-39-40-41-42-43-45-46-47-48-49-50-51-53-54-55-56-57-58-59-60-60-60-61-63-64-64-65-65-66-67-68-69-70-71-72-73-74-75-76-77-78-79-80-81-82-83",
+      "start_line": 2628
     }
   ],
   "indexes": {
@@ -11430,6 +12952,111 @@
         "block_id": "b001157",
         "line": 2212,
         "text": "만들지 않았다. 이 결과들은 실행이나 배포 구성을 증명하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001171",
+        "line": 2237,
+        "text": "중단하고 편집 내용을 보존한다. 분리할 폴더에 포함된 미리보기는 일반 삭제처럼",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001171",
+        "line": 2238,
+        "text": "미리 제거하지 않는다. 기존 복구 자료 외에 별도 Files 볼륨과 컨테이너 양쪽의",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001173",
+        "line": 2246,
+        "text": "복사나 정전 복구를 증명하지 않는다. 공급자 제어 파일과 임시 잠금 파일의 기존",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001175",
+        "line": 2252,
+        "text": "이는 정적 확인이며 실행이나 설치를 뜻하지 않는다. 최신 Helper의 iOS·Windows",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001195",
+        "line": 2294,
+        "text": "설치본의 동작을 증명하지 않는다. 시험별 임시 저장소는 정리되었고 실제 계정과",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001221",
+        "line": 2340,
+        "text": "두 제품과 Helper 빌드 보고서, 입력과 정적 점검 결과의 해시를 보존한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001227",
+        "line": 2356,
+        "text": "기기 동작을 증명하지 않는다. 운영 배포는 보류 중이며 일반 주소의 의미 관계·",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001256",
+        "line": 2407,
+        "text": "실패했거나 다른 호스트가 이미 등록된 경우에는 새 등록을 시작하지 않는다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001256",
+        "line": 2409,
+        "text": "삭제하지 않는다. 계정 갱신·인증 상태 변화·계정 요청의 실패는 종료 통지를 받지",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001262",
+        "line": 2438,
+        "text": "입력과 빌드 보고서의 해시 및 확인 범위를 보존한다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001297",
+        "line": 2521,
+        "text": "빈 마지막 페이지는 허용되었고 빈 중간 페이지를 거부해야 한다는 검사는 실패했다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001299",
+        "line": 2529,
+        "text": "수정안의 해시 및 실행 범위를 보존한다. 확인은 합성 전송과 격리된 시험에",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001316",
+        "line": 2574,
+        "text": "중계 또는 설치된 앱을 검증하지 않는다. 실행 중인 호스트와 운영 설정을",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001316",
+        "line": 2576,
+        "text": "상태를 뜻하지 않는다. 관리형 중계는 전송 내용을 볼 수 있다.",
+        "basis": "lexical_match",
+        "context": "paragraph"
+      },
+      {
+        "block_id": "b001328",
+        "line": 2596,
+        "text": "그럴듯한 응답에서 항목을 누락한 모든 경우를 증명하지 않는다.",
         "basis": "lexical_match",
         "context": "paragraph"
       }
@@ -13103,6 +14730,377 @@
         "target": "../../../SDK/iiSocietyHelper/docs/Sync/Snapshots.md#2026-12-18-windows-삭제의-열린-파일-복구",
         "kind": "relative",
         "line": 2221
+      },
+      {
+        "block_id": "b001173",
+        "label": "Helper 상세 기록",
+        "target": "../../../SDK/iiSocietyHelper/docs/Sync/Snapshots.md#2026-12-18-별도-files-분리-중-편집-보존",
+        "kind": "relative",
+        "line": 2244
+      },
+      {
+        "block_id": "b001175",
+        "label": "macOS 제품 빌드",
+        "target": "../build/iiSDKBuilder/public-detach-product-macos-20261218/report.json",
+        "kind": "relative",
+        "line": 2249
+      },
+      {
+        "block_id": "b001175",
+        "label": "선택한 라이브러리와 일치",
+        "target": "../build/public-detach-product-macos-validation-20261218.json",
+        "kind": "relative",
+        "line": 2251
+      },
+      {
+        "block_id": "b001189",
+        "label": "macOS 제품 시험 빌드",
+        "target": "../build/iiSDKBuilder/account-convergence-tests-macos-20261218/report.json",
+        "kind": "relative",
+        "line": 2270
+      },
+      {
+        "block_id": "b001189",
+        "label": "검증 기록",
+        "target": "../build/account-convergence-validation-20261218.json",
+        "kind": "relative",
+        "line": 2272
+      },
+      {
+        "block_id": "b001193",
+        "label": "최초 연결",
+        "target": "../build/account-convergence-results-20261218/Society.AccountMergeSynthetic.log",
+        "kind": "relative",
+        "line": 2280
+      },
+      {
+        "block_id": "b001193",
+        "label": "세 기기의 직접 연결",
+        "target": "../build/account-convergence-results-20261218/Society.AccountThreeLanSynthetic.log",
+        "kind": "relative",
+        "line": 2284
+      },
+      {
+        "block_id": "b001193",
+        "label": "직접 연결과 계정 중계의 병행",
+        "target": "../build/account-convergence-results-20261218/Society.AccountMixedRoutesSynthetic.log",
+        "kind": "relative",
+        "line": 2286
+      },
+      {
+        "block_id": "b001207",
+        "label": "상세 결과",
+        "target": "../build/account-authorization-validation-20261219.json",
+        "kind": "relative",
+        "line": 2314
+      },
+      {
+        "block_id": "b001209",
+        "label": "계정 증명 시험",
+        "target": "../../../SDK/iiSocietyHelper/build/account-proof-test-20261219.log",
+        "kind": "relative",
+        "line": 2317
+      },
+      {
+        "block_id": "b001221",
+        "label": "iOS",
+        "target": "../build/iiSDKBuilder/public-detach-product-ios-20261219/report.json",
+        "kind": "relative",
+        "line": 2335
+      },
+      {
+        "block_id": "b001221",
+        "label": "Windows",
+        "target": "../build/iiSDKBuilder/public-detach-product-windows-20261219/report.json",
+        "kind": "relative",
+        "line": 2336
+      },
+      {
+        "block_id": "b001221",
+        "label": "통합 검증 기록",
+        "target": "../build/public-detach-product-cross-platform-validation-20261219.json",
+        "kind": "relative",
+        "line": 2339
+      },
+      {
+        "block_id": "b001223",
+        "label": "iOS 정적 점검",
+        "target": "../build/public-detach-product-ios-static-audit-20261219.json",
+        "kind": "relative",
+        "line": 2342
+      },
+      {
+        "block_id": "b001225",
+        "label": "Windows 정적 점검",
+        "target": "../build/public-detach-product-windows-static-audit-20261219.json",
+        "kind": "relative",
+        "line": 2349
+      },
+      {
+        "block_id": "b001239",
+        "label": "FileProvider 임시 임대",
+        "target": "../../../SDK/iiFileProvider/src/Temporary/TemporaryLease.cpp",
+        "kind": "relative",
+        "line": 2369
+      },
+      {
+        "block_id": "b001241",
+        "label": "검증 기록",
+        "target": "../../../SDK/iiFileProvider/build/lease-parent-validation-20261219.json",
+        "kind": "relative",
+        "line": 2380
+      },
+      {
+        "block_id": "b001243",
+        "label": "macOS",
+        "target": "../build/iiSDKBuilder/lease-parent-product-macos-20261219/report.json",
+        "kind": "relative",
+        "line": 2384
+      },
+      {
+        "block_id": "b001243",
+        "label": "iOS",
+        "target": "../build/iiSDKBuilder/lease-parent-product-ios-20261219/report.json",
+        "kind": "relative",
+        "line": 2385
+      },
+      {
+        "block_id": "b001243",
+        "label": "macOS 대조",
+        "target": "../build/lease-parent-product-macos-audit-20261219.json",
+        "kind": "relative",
+        "line": 2387
+      },
+      {
+        "block_id": "b001243",
+        "label": "iOS 대조",
+        "target": "../build/lease-parent-product-ios-audit-20261219.json",
+        "kind": "relative",
+        "line": 2388
+      },
+      {
+        "block_id": "b001258",
+        "label": "수정 전 시험",
+        "target": "../build/registration-retry-red-20261219.log",
+        "kind": "relative",
+        "line": 2414
+      },
+      {
+        "block_id": "b001258",
+        "label": "최종 회귀",
+        "target": "../build/registration-retry-product-final-tests-20261219.log",
+        "kind": "relative",
+        "line": 2416
+      },
+      {
+        "block_id": "b001260",
+        "label": "동일 계정 합성 시험",
+        "target": "../build/registration-retry-product-convergence-20261219.log",
+        "kind": "relative",
+        "line": 2421
+      },
+      {
+        "block_id": "b001262",
+        "label": "macOS",
+        "target": "../build/iiSDKBuilder/registration-retry-product-macos-20261219/report.json",
+        "kind": "relative",
+        "line": 2428
+      },
+      {
+        "block_id": "b001262",
+        "label": "iOS",
+        "target": "../build/iiSDKBuilder/registration-retry-product-ios-20261219/report.json",
+        "kind": "relative",
+        "line": 2429
+      },
+      {
+        "block_id": "b001262",
+        "label": "Windows",
+        "target": "../build/iiSDKBuilder/registration-retry-product-windows-20261219/report.json",
+        "kind": "relative",
+        "line": 2430
+      },
+      {
+        "block_id": "b001262",
+        "label": "검증 기록",
+        "target": "../build/registration-retry-validation-20261219.json",
+        "kind": "relative",
+        "line": 2437
+      },
+      {
+        "block_id": "b001275",
+        "label": "계정 모듈",
+        "target": "../../../SDK/iiAccountManager/src/Accounts/AccountManager.cpp",
+        "kind": "relative",
+        "line": 2456
+      },
+      {
+        "block_id": "b001277",
+        "label": "수정 전",
+        "target": "../../../SDK/iiAccountManager/build/drive-ack-red-20261219.log",
+        "kind": "relative",
+        "line": 2464
+      },
+      {
+        "block_id": "b001277",
+        "label": "최종 계정 회귀",
+        "target": "../../../SDK/iiAccountManager/build/drive-ack-final-network-20261219.log",
+        "kind": "relative",
+        "line": 2465
+      },
+      {
+        "block_id": "b001281",
+        "label": "macOS",
+        "target": "../build/iiSDKBuilder/drive-ack-product-macos-20261219/report.json",
+        "kind": "relative",
+        "line": 2480
+      },
+      {
+        "block_id": "b001281",
+        "label": "iOS",
+        "target": "../build/iiSDKBuilder/drive-ack-product-ios-20261219/report.json",
+        "kind": "relative",
+        "line": 2481
+      },
+      {
+        "block_id": "b001281",
+        "label": "Windows",
+        "target": "../build/iiSDKBuilder/drive-ack-product-windows-20261219/report.json",
+        "kind": "relative",
+        "line": 2482
+      },
+      {
+        "block_id": "b001281",
+        "label": "검증 기록",
+        "target": "../build/drive-ack-product-validation-20261219.json",
+        "kind": "relative",
+        "line": 2488
+      },
+      {
+        "block_id": "b001281",
+        "label": "계정 계약",
+        "target": "../../../SDK/iiAccountManager/docs/ACCOUNT_CONTRACT.md#account-owned-society-drive-location",
+        "kind": "relative",
+        "line": 2489
+      },
+      {
+        "block_id": "b001295",
+        "label": "독립 목록 시험",
+        "target": "../build/remote-list-order-current-20261219.log",
+        "kind": "relative",
+        "line": 2510
+      },
+      {
+        "block_id": "b001295",
+        "label": "통합 시험",
+        "target": "../build/remote-list-integration-conflict-20261219.log",
+        "kind": "relative",
+        "line": 2511
+      },
+      {
+        "block_id": "b001295",
+        "label": "시험 데이터 수정안",
+        "target": "../build/remote-list-integration-fixture-proposal-20261219.patch",
+        "kind": "relative",
+        "line": 2513
+      },
+      {
+        "block_id": "b001297",
+        "label": "분리 시험",
+        "target": "../build/remote-empty-contract-red-20261219.log",
+        "kind": "relative",
+        "line": 2520
+      },
+      {
+        "block_id": "b001297",
+        "label": "수정안",
+        "target": "../build/remote-empty-page-contract-proposal-20261219.patch",
+        "kind": "relative",
+        "line": 2524
+      },
+      {
+        "block_id": "b001299",
+        "label": "검토 기록",
+        "target": "../build/remote-list-contract-review-20261219.json",
+        "kind": "relative",
+        "line": 2528
+      },
+      {
+        "block_id": "b001312",
+        "label": "계정·중계 통합 시험",
+        "target": "../../../Service/iisacc.com/build/account-stack-integration-20261219.log",
+        "kind": "relative",
+        "line": 2556
+      },
+      {
+        "block_id": "b001312",
+        "label": "별도 회귀",
+        "target": "../build/account-stack-adjacent-20261219.log",
+        "kind": "relative",
+        "line": 2558
+      },
+      {
+        "block_id": "b001314",
+        "label": "넓은 네트워크 회귀",
+        "target": "../build/account-stack-regression-20261219.log",
+        "kind": "relative",
+        "line": 2560
+      },
+      {
+        "block_id": "b001314",
+        "label": "다시 실행한 회귀",
+        "target": "../build/account-stack-post-fixture-regression-20261219.log",
+        "kind": "relative",
+        "line": 2563
+      },
+      {
+        "block_id": "b001314",
+        "label": "분리 반복",
+        "target": "../build/account-stack-discovery-repeat-20261219.log",
+        "kind": "relative",
+        "line": 2566
+      },
+      {
+        "block_id": "b001330",
+        "label": "다섯 차례 반복",
+        "target": "../build/account-stack-final-repeat-20261219.log",
+        "kind": "relative",
+        "line": 2601
+      },
+      {
+        "block_id": "b001330",
+        "label": "최종 회귀",
+        "target": "../build/account-stack-final-regression-20261219.log",
+        "kind": "relative",
+        "line": 2603
+      },
+      {
+        "block_id": "b001332",
+        "label": "빌드",
+        "target": "../build/account-stack-strict-pages-build-20261219.log",
+        "kind": "relative",
+        "line": 2607
+      },
+      {
+        "block_id": "b001332",
+        "label": "iOS 제품 트리 교차 빌드",
+        "target": "../build/account-stack-strict-pages-ios-build-20261219.log",
+        "kind": "relative",
+        "line": 2608
+      },
+      {
+        "block_id": "b001332",
+        "label": "Windows 제품 트리 교차 빌드",
+        "target": "../build/account-stack-strict-pages-windows-build-20261219.log",
+        "kind": "relative",
+        "line": 2609
+      },
+      {
+        "block_id": "b001332",
+        "label": "최종 계정 서비스 통합 시험",
+        "target": "../../../Service/iisacc.com/build/account-stack-strict-pages-integration-20261219.log",
+        "kind": "relative",
+        "line": 2612
       }
     ],
     "tables": []

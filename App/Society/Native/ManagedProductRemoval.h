@@ -1,22 +1,26 @@
 #pragma once
 
-#include <filesystem>
 #include <functional>
-#include <optional>
 
-/// Results distinguish a completed Trash move from a refused or uncertain
-/// operation. Recovery means the original location could not be restored.
-enum class ManagedProductRemovalResult { removed, invalid, running, failed, recoveryRequired };
+/// An incomplete uninstall is never reported as successful. Recovery means
+/// that an irreversible cleanup may have stopped after removing some files.
+enum class ManagedProductRemovalResult { removed, invalid, running, unsupported, failed, recoveryRequired };
 
-/// Describes one ordinary Trash attempt without granting extra authority.
-/// A permission refusal is distinct from all other failures so only that case
-/// can request the user's operating-system authorization. A moved result owns
-/// the returned destination until the caller verifies its identity.
-struct ManagedProductTrashAttempt final {
-    enum class Status { moved, permissionDenied, failed };
-    Status status = Status::failed;
-    std::filesystem::path destination;
+/// Preparation never removes an app. The supplied trust check protects the quit
+/// request, and the stop capability must return only after observed process exit.
+enum class ManagedProductPreparationResult { ready, invalid, running };
+struct ManagedProductPreparationServices final {
+    std::function<bool()> trustedAndUnchanged;
+    std::function<bool()> requestStopAndWait;
 };
+
+/// Verify before and after a normal quit request; a refused or unconfirmed quit
+/// leaves the application installed. The caller retains its scheduling lease.
+[[nodiscard]] ManagedProductPreparationResult prepareManagedProductRemoval(
+    const ManagedProductPreparationServices &services);
+
+/// A cleanup may fail before touching the tree or after a partial removal.
+enum class ManagedProductCleanupResult { removed, failed, partial };
 
 /// Capabilities are supplied by the platform boundary for one exact, already
 /// selected application. They borrow no user document or product data paths.
@@ -24,15 +28,11 @@ struct ManagedProductTrashAttempt final {
 struct ManagedProductRemovalServices final {
     std::function<bool()> trustedAndUnchanged;
     std::function<bool()> running;
-    std::function<ManagedProductTrashAttempt()> moveToTrash;
-    std::function<std::optional<std::filesystem::path>()> moveToTrashWithAuthorization;
-    std::function<bool(const std::filesystem::path &)> movedIdentityMatches;
-    std::function<bool(const std::filesystem::path &)> restore;
+    std::function<ManagedProductCleanupResult()> removeOwnedFiles;
+    std::function<bool()> selectedPathAbsent;
 };
 
-/// Verify, move and recheck a selected bundle. If a process appears or the
-/// moved identity is uncertain, attempt a no-overwrite restoration. No
-/// installer, app process or personal data directory is touched. Permission
-/// fallback rechecks trust and process state before invoking the supplied
-/// authorization capability; cancellation remains a failure.
+/// Verify the selected stopped bundle, invoke the supplied Uninstaller cleanup,
+/// and report success only after the selected path is observed absent. A
+/// partial or uncertain cleanup requires attention; it is never called success.
 [[nodiscard]] ManagedProductRemovalResult removeManagedProduct(const ManagedProductRemovalServices &services);

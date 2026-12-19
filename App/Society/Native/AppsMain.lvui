@@ -182,7 +182,7 @@ ApplicationWindow(title: "Society", width: 1100, height: 720, minimumWidth: 480,
                width: vm.viewportWidth, height: vm.bodyHeight)
     Modal(id: "apps010-uninstall-confirmation", title: vm.uninstallTitle, open: vm.uninstallConfirmOpen,
           showIcon: false, motionEnabled: false, buttonCount: 2,
-          primaryText: "Move to Trash", secondaryText: "Cancel", onPrimaryClicked: vm.confirmUninstall,
+          primaryText: "Uninstall", secondaryText: "Cancel", onPrimaryClicked: vm.confirmUninstall,
           onSecondaryClicked: vm.cancelUninstall, onCanceled: vm.cancelUninstall, onClosed: vm.cancelUninstall) {
         Label(text: vm.uninstallPrompt, style: .body)
     }

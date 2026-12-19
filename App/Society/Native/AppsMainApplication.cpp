@@ -1267,10 +1267,21 @@ int runSocietyAppsMain(int argc, char **argv) {
                     .id = effect.productId, .phase = AppsInstallPhase::removeFailed});
                 return;
             }
+            using namespace society::uninstall;
+            RuntimeInventoryInputs protection{{DesktopPlatform::MacOS, nativeInventoryPath(QDir::homePath()),
+                nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)),
+                nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)),
+                nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)),
+                nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation))},
+                nativeInventoryPath(iiSocietyContainer::SharedStorage::settingsPath()),
+                nativeInventoryPath(qEnvironmentVariable("SOCIETY_CONTAINER_PATH"))};
+            protection.additionalProtectedPaths = sharedGroupProtection(DesktopPlatform::MacOS, protection.locations.home,
+                nativeInventoryPath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)),
+                nativeInventoryPath(qEnvironmentVariable("IISACC_SHARED_STORAGE_ROOT")));
             const NativeProductRemovalRequest request{*target, observed.version.toStdString(), managedApplicationTrustedTeam(),
-                std::filesystem::path(QDir::home().filePath("Applications").toStdString())};
+                std::filesystem::path(QDir::home().filePath("Applications").toStdString()), std::move(protection)};
             const std::weak_ptr<View::Scope> weak = scope;
-            (void)scope->backend_0.execute({.kind = Command::Kind::operation, .text = "Moving " + target->name + " to the Trash…",
+            (void)scope->backend_0.execute({.kind = Command::Kind::operation, .text = "Uninstalling " + target->name + "…",
                 .id = effect.productId, .phase = AppsInstallPhase::removing});
             const bool queued = QMetaObject::invokeMethod(worker, [request, weak, ui, &refresh] {
                 const auto result = removeNativeProduct(request);
@@ -1279,7 +1290,7 @@ int runSocietyAppsMain(int argc, char **argv) {
                     if (!view) return;
                     if (result == ManagedProductRemovalResult::removed) {
                         (void)view->backend_0.execute({.kind = Command::Kind::operation,
-                            .text = request.target.name + " was moved to the Trash.", .id = request.target.id,
+                            .text = request.target.name + " was uninstalled.", .id = request.target.id,
                             .phase = AppsInstallPhase::idle});
                         refresh();
                         return;
@@ -1287,10 +1298,12 @@ int runSocietyAppsMain(int argc, char **argv) {
                     const auto message = result == ManagedProductRemovalResult::running
                         ? "Quit " + request.target.name + " before removing it."
                         : result == ManagedProductRemovalResult::recoveryRequired
-                        ? "Removal needs recovery. Check the app location and the Trash."
+                        ? "Removal stopped. Some app files may remain; check the installation before retrying."
+                        : result == ManagedProductRemovalResult::unsupported
+                        ? "This installation cannot be safely uninstalled by Society."
                         : result == ManagedProductRemovalResult::invalid
                         ? "The app identity or signature could not be verified."
-                        : "The app could not be moved to the Trash.";
+                        : "The app could not be uninstalled.";
                     (void)view->backend_0.execute({.kind = Command::Kind::operation, .text = message,
                         .id = request.target.id, .phase = AppsInstallPhase::removeFailed});
                     refresh();

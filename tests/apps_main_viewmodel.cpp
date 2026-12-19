@@ -108,13 +108,47 @@ int main() {
     }
 
     {
+        // A failed quit must retain the installed row. Only a later catalogue
+        // observation of the absent bundle removes it from Installed.
+        AppsMainViewModel observedRemoval;
+        Command observed{.kind = Command::Kind::catalogue};
+        observed.products = {{"dreamscapes", "Dreamscapes", "Images", "Installed", "Open", "iisacc", true, true}};
+        (void)observedRemoval.execute(observed);
+        (void)observedRemoval.execute({.kind = Command::Kind::installed});
+        (void)observedRemoval.execute({.kind = Command::Kind::operation, .text = "Quit canceled.",
+                                      .id = "dreamscapes", .phase = Phase::removeFailed});
+        (void)observedRemoval.execute(observed);
+        check(observedRemoval.visibleProducts.get().size() == 1 &&
+              observedRemoval.detailStatus.get() == "Removal not completed",
+              "failed removal must keep the installed product visible");
+        observed.products[0].installed = false;
+        observed.products[0].action = "Install";
+        observed.products[0].status = "Available";
+        (void)observedRemoval.execute(observed);
+        check(observedRemoval.visibleProducts.get().size() == 1 &&
+              observedRemoval.detailStatus.get() == "Removal not completed",
+              "partial removal remains visible even after the executable is gone");
+        (void)observedRemoval.execute({.kind = Command::Kind::operation, .id = "dreamscapes", .phase = Phase::idle});
+        (void)observedRemoval.execute(observed);
+        check(observedRemoval.visibleProducts.get().empty() && observedRemoval.selectedId.get().empty(),
+              "the Installed list must remove a product whose app is actually absent");
+    }
+
+    {
         AppsMainViewModel installed;
         auto localCatalogue = catalogue;
         localCatalogue.products[0].installed = true;
         localCatalogue.products[0].action = "Open";
         localCatalogue.products[0].status = "Installed";
         localCatalogue.products[0].canChooseReleaseSource = true;
+        localCatalogue.products[0].installedPath = "/Users/me/Applications/iisacc/iisacc Dreamscapes.app";
         (void)installed.execute(localCatalogue);
+        check(installed.detailFootnote.get() == "Installed at: /Users/me/Applications/iisacc/iisacc Dreamscapes.app",
+              "an installation in the user's Applications folder is not confused with the system folder");
+        (void)installed.execute({.kind = Command::Kind::requestUninstall});
+        check(installed.uninstallPrompt.get().find("ask it to quit") != std::string::npos,
+              "the confirmation must disclose the normal quit request");
+        (void)installed.execute({.kind = Command::Kind::cancelUninstall});
         check(installed.chooseReleaseSourceVisible.get() && installed.actionText.get() == "Open" &&
               installed.execute({.kind = Command::Kind::primaryAction}).kind == Effect::Kind::open,
               "an installed product keeps Open while offering a separate release-folder action");

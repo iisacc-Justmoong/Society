@@ -2,6 +2,7 @@
 
 #include <iiUpdateManager/ApplicationUpdate.h>
 #include <filesystem>
+#include <optional>
 #include <string>
 
 /// Publisher pinned by the signed, bundled distribution catalogue.
@@ -10,6 +11,17 @@
 /// Read the signed bundle's declared lifecycle capability. The caller must
 /// independently validate platform signature before relying on this value.
 [[nodiscard]] bool managedApplicationSupportsGate(const std::filesystem::path &bundle) noexcept;
+
+/// Observe only same-user processes belonging to the exact installed bundle.
+/// An unknown process identity returns no value instead of authorizing removal.
+[[nodiscard]] std::optional<bool> managedApplicationIsRunning(
+    const std::filesystem::path &bundle, const std::string &bundleIdentifier) noexcept;
+
+/// Ask the exact installed app to quit normally, then wait a bounded interval
+/// for its processes to exit. The caller verifies the bundle before this call.
+/// No other installation is signaled and a canceled or uncertain quit fails.
+[[nodiscard]] bool requestManagedApplicationStop(
+    const std::filesystem::path &bundle, const std::string &bundleIdentifier) noexcept;
 
 /// Resolve the current Society bundle without following a caller-supplied path.
 [[nodiscard]] std::filesystem::path currentSocietyBundle() noexcept;

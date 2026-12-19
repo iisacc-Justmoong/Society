@@ -66,6 +66,7 @@ std::vector<AppsMainProduct> AppsCatalogueProjection::execute(const AppsCatalogu
         products.back().chooseReleaseSource = chooseSource;
         products.back().canChooseReleaseSource = userSource && installed;
         products.back().storeDistribution = storeInstalled || storeOffer;
+        if (installed && !storeInstalled) products.back().installedPath = value.value("path").toString().toStdString();
     }
     return products;
 }

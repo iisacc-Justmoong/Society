@@ -64,7 +64,7 @@ class NetworkFixtureIsolation(unittest.TestCase):
         tests = {item['name']: item for item in json.loads(result.stdout)['tests']}
         required = {
             'Society.NetworkDrive', 'Society.ContainerSelectionReentrancy', 'Society.ContainerSelectionRecovery', 'Society.LanRelayFallback', 'Society.SharedRelayDiscovery', 'Society.ContainerAccountIsolation',
-            'Society.DesktopPrivateNetwork', 'Society.AccountRegistrationIsolation', 'Society.ManagedRelayAuthRecovery',
+            'Society.DesktopPrivateNetwork', 'Society.AccountServiceRelayIntegration', 'Society.AccountRegistrationIsolation', 'Society.ManagedRelayAuthRecovery',
             'Society.ClientOnlyNetwork', 'Society.ClientManagedRelayDiscovery',
             'Society.PhotoLibraryIntegration', 'Society.DesktopPrivateNetworkSystemDiscovery',
         }

@@ -198,8 +198,8 @@ std::optional<fs::path> applicationBundle(const ApplicationUpdateJob &job, const
 // Observe only instances with the registered bundle identifier. Path and UID
 // are OS-derived and rechecked before any request; uninspectable target
 // processes fail closed rather than authorizing a cross-installation stop.
-std::optional<std::vector<long>> runningApplications(const ApplicationUpdateJob &job, const fs::path &bundle) {
-    NSString *identifier = [NSString stringWithUTF8String:job.bundleIdentifier.c_str()];
+std::optional<std::vector<long>> runningApplications(const std::string &bundleIdentifier, const fs::path &bundle) {
+    NSString *identifier = [NSString stringWithUTF8String:bundleIdentifier.c_str()];
     if (!identifier) return {};
     std::vector<ManagedRestartProcess> observed;
     for (NSRunningApplication *application in [NSRunningApplication runningApplicationsWithBundleIdentifier:identifier]) {
@@ -218,14 +218,15 @@ std::optional<std::vector<long>> runningApplications(const ApplicationUpdateJob 
     return selectManagedRestartProcesses(bundle, observed, static_cast<long>(::getpid()));
 }
 
+std::optional<std::vector<long>> runningApplications(const ApplicationUpdateJob &job, const fs::path &bundle) {
+    return runningApplications(job.bundleIdentifier, bundle);
+}
+
 // Ask the exact, same-user installation to quit. Requests accepted by the OS
 // are not repeated while an app handles unsaved-document prompts; the gate
 // still waits for actual process exit before any exchange.
-bool requestApplicationStop(const ApplicationUpdateJob &job, std::set<long> &requested) {
-    const auto installation = activeInstallation(job);
-    const auto bundle = installation ? applicationBundle(job, *installation) : std::nullopt;
-    if (!bundle) return false;
-    const auto selected = runningApplications(job, *bundle);
+bool requestApplicationStop(const std::string &bundleIdentifier, const fs::path &bundle, std::set<long> &requested) {
+    const auto selected = runningApplications(bundleIdentifier, bundle);
     if (!selected) return false;
     for (const auto pid : *selected) {
         if (requested.contains(pid)) continue;
@@ -233,13 +234,19 @@ bool requestApplicationStop(const ApplicationUpdateJob &job, std::set<long> &req
         if (!application || application.terminated) continue;
         // Re-observe immediately before signalling to guard PID reuse and
         // replacement of the process between the snapshot and the request.
-        const auto current = runningApplications(job, *bundle);
+        const auto current = runningApplications(bundleIdentifier, bundle);
         if (!current) return false;
         if (std::find(current->begin(), current->end(), pid) == current->end()) continue;
         if (![application terminate]) return false;
         requested.insert(pid);
     }
     return true;
+}
+
+bool requestApplicationStop(const ApplicationUpdateJob &job, std::set<long> &requested) {
+    const auto installation = activeInstallation(job);
+    const auto bundle = installation ? applicationBundle(job, *installation) : std::nullopt;
+    return bundle && requestApplicationStop(job.bundleIdentifier, *bundle, requested);
 }
 
 bool sameJob(const ApplicationUpdateJob &a, const ApplicationUpdateJob &b) {
@@ -375,6 +382,37 @@ bool managedApplicationSupportsGate(const std::filesystem::path &bundle) noexcep
             id capability = bundleInfo(bundle)[@"IISaccSocietyUpdateGate"];
             return [capability isKindOfClass:[NSNumber class]] &&
                 ([(NSNumber *)capability integerValue] == 1 || [(NSNumber *)capability integerValue] == 2);
+        }
+    } catch (...) { return false; }
+}
+
+std::optional<bool> managedApplicationIsRunning(const std::filesystem::path &bundle,
+                                                const std::string &bundleIdentifier) noexcept {
+    try {
+        @autoreleasepool {
+            const auto running = runningApplications(bundleIdentifier, bundle);
+            if (!running) return std::nullopt;
+            return !running->empty();
+        }
+    } catch (...) { return std::nullopt; }
+}
+
+bool requestManagedApplicationStop(const std::filesystem::path &bundle,
+                                   const std::string &bundleIdentifier) noexcept {
+    try {
+        @autoreleasepool {
+            std::set<long> requested;
+            if (!requestApplicationStop(bundleIdentifier, bundle, requested)) return false;
+            // A save prompt may delay termination. Wait on the removal worker,
+            // never force quit, and never request a second quit for new PIDs.
+            for (int remaining = 240; remaining > 0; --remaining) {
+                const auto running = runningApplications(bundleIdentifier, bundle);
+                if (!running) return false;
+                if (running->empty()) return true;
+                QThread::msleep(250);
+            }
+            const auto running = runningApplications(bundleIdentifier, bundle);
+            return running && running->empty();
         }
     } catch (...) { return false; }
 }

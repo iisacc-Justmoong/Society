@@ -21,7 +21,10 @@ bool validChildName(const QString &name) {
 }
 
 RemoteContainerAccess::RemoteContainerAccess(Send send, QObject *parent, int requestDeadlineMs)
-    : QObject(parent), send_(std::move(send)), requestDeadlineMs_(requestDeadlineMs) {
+    : RemoteContainerAccess(std::move(send), PagePolicy::AllowLegacyEmptyContinuations, parent, requestDeadlineMs) {}
+
+RemoteContainerAccess::RemoteContainerAccess(Send send, PagePolicy policy, QObject *parent, int requestDeadlineMs)
+    : QObject(parent), send_(std::move(send)), requestDeadlineMs_(requestDeadlineMs), pagePolicy_(policy) {
     // At most one logical request is active. Reusing its owned timer prevents
     // completed chunk requests from accumulating deferred callbacks while a
     // larger download is in progress, and follows this object's thread.
@@ -150,7 +153,8 @@ void RemoteContainerAccess::receive(const QString &transportId, const QJsonObjec
             entries.append(QJsonObject{{"name", name}, {"directory", kind == "directory"}, {"size", row.value("size")}});
         }
         const auto cursor = result.value("nextCursor").toString();
-        if (!cursor.isEmpty() && (!validChildName(cursor) || listingCursors_.contains(cursor)
+        if (!cursor.isEmpty() && ((entries.isEmpty() && pagePolicy_ == PagePolicy::RequireReturnedChild)
+            || !validChildName(cursor) || listingCursors_.contains(cursor)
             || listingCursors_.size() >= maximumListingCursors || (!entries.isEmpty() && cursor != lastName))) {
             finish(id, failure("invalid_host_listing")); return;
         }

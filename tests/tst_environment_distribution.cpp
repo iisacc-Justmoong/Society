@@ -94,6 +94,21 @@ public:
         CTEST_COMPARE(opened[2], QUrl::fromLocalFile("/Applications/Dreamscapes.app"));
     }
 
+    void refreshTracksRemovalAtTheUserApplicationPath()
+    {
+        QString path = QStringLiteral("/Users/me/Applications/iisacc/iisacc Dreamscapes.app");
+        EnvironmentAppsModel model({}, packagedCatalog(), Platform::MacOSArm64,
+            [](const QUrl &) { return true; }, [&path](const QString &name) {
+                return name == QStringLiteral("Dreamscapes") ? path : QString{};
+            });
+        CTEST_CHECK(entry(model, "dreamscapes").value("installed").toBool());
+        CTEST_COMPARE(entry(model, "dreamscapes").value("path").toString(), path);
+        path.clear(); // Simulates a successfully removed bundle; no user file is touched.
+        model.refresh();
+        CTEST_CHECK(!entry(model, "dreamscapes").value("installed").toBool());
+        CTEST_CHECK(entry(model, "dreamscapes").value("path").toString().isEmpty());
+    }
+
     void rejectsUnpublishedInvalidAndCrossPlatformPackages()
     {
         const auto valid = QJsonDocument::fromJson(packageOnlyCatalog()).object();
@@ -256,6 +271,7 @@ int main(int argc, char **argv)
     society_ctest::Runner runner;
     runner.run("uninstalledProductsOpenTheirPublishedDownloads", [&] { tests.uninstalledProductsOpenTheirPublishedDownloads(); });
     runner.run("installedProductsRetainOpenAndOfferSeparateDownloads", [&] { tests.installedProductsRetainOpenAndOfferSeparateDownloads(); });
+    runner.run("refreshTracksRemovalAtTheUserApplicationPath", [&] { tests.refreshTracksRemovalAtTheUserApplicationPath(); });
     runner.run("rejectsUnpublishedInvalidAndCrossPlatformPackages", [&] { tests.rejectsUnpublishedInvalidAndCrossPlatformPackages(); });
     runner.run("packagedMetadataMatchesVerifiedReleases", [&] { tests.packagedMetadataMatchesVerifiedReleases(); });
     runner.run("nativeModelIncludesDownloadRegardlessOfInstallation", [&] { tests.nativeModelIncludesDownloadRegardlessOfInstallation(); });

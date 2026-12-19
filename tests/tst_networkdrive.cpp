@@ -735,6 +735,11 @@ private slots:
         QCOMPARE(pairingCount(), paused);
         network.setRuntimeEnabled(true);
         QTRY_VERIFY_WITH_TIMEOUT(timer->isActive(), 10000);
+        // The server may receive a request already started before shutdown.
+        // Let that response complete before checking for polling after logout;
+        // the original no-new-requests assertion below remains unchanged.
+        QTRY_COMPARE_WITH_TIMEOUT(pairingCount(), paused + 1, 10000);
+        QTRY_COMPARE_WITH_TIMEOUT(timer->interval(), 900000, 10000);
         network.setRuntimeEnabled(false);
         QVERIFY(identity.hostAccount->logout());
         QTRY_VERIFY(!identity.hostAccount->signedIn());
@@ -922,9 +927,10 @@ private slots:
             QJsonObject response;
             if (sends == 1) response = {{"ok", true}, {"pending", true}};
             else {
+                const auto name = sends == 3 ? QStringLiteral("second") : QStringLiteral("first");
                 QJsonObject result{{"ok", true}, {"container", sends == 4 ? QUuid::createUuid().toString(QUuid::WithoutBraces) : container},
                     {"version", "directory-v1"}, {"nextCursor", sends == 2 ? "first" : ""},
-                    {"entries", QJsonArray{QJsonObject{{"path", "models/first"}, {"name", "first"}, {"kind", "file"}, {"size", "1"}}}}};
+                    {"entries", QJsonArray{QJsonObject{{"path", QStringLiteral("models/") + name}, {"name", name}, {"kind", "file"}, {"size", "1"}}}}};
                 response = {{"ok", true}, {"result", result}};
             }
             QTimer::singleShot(0, this, [&, id, response] { access->receive(id, response, "local"); });
@@ -1037,6 +1043,143 @@ private slots:
         QVERIFY(identity.clientAccount->logout()); QTRY_VERIFY(!client.localPeer()->connected());
         QCOMPARE(read(local.filePath("Files/client.txt")), QByteArray("client content"));
         announce.stop(); host.setRuntimeEnabled(false); client.setRuntimeEnabled(false);
+    }
+
+    // The external fixture supplies an isolated loopback account authority and
+    // device-bound relay. Only login is synthetic; registration, account proof,
+    // relay authentication and replication use their normal implementations.
+    void accountServiceRelaySynchronizesThreeDesktops() {
+        const auto origin = QUrl(qEnvironmentVariable("SOCIETY_TEST_ACCOUNT_STACK_ORIGIN"));
+        if (origin.isEmpty()) QSKIP("The isolated account-service stack fixture is not enabled");
+        QVERIFY(origin.scheme() == "http" && QHostAddress(origin.host()).isLoopback()
+                && origin.port() > 0 && origin.path().isEmpty());
+        const auto previous = qgetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+        qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", "1");
+        const auto restore = qScopeGuard([&] {
+            if (previous.isNull()) qunsetenv("SOCIETY_TEST_ACCOUNT_DISCOVERY");
+            else qputenv("SOCIETY_TEST_ACCOUNT_DISCOVERY", previous);
+        });
+        QTemporaryDir root(SOCIETY_TEST_DIRECTORY "/account-stack-host-XXXXXX.societycontainer");
+        QTemporaryDir first(SOCIETY_TEST_DIRECTORY "/account-stack-first-XXXXXX.societycontainer");
+        QTemporaryDir second(SOCIETY_TEST_DIRECTORY "/account-stack-second-XXXXXX.societycontainer");
+        for (const auto &directory : {root.path(), first.path(), second.path()}) {
+            QVERIFY(!directory.isEmpty());
+            QVERIFY(iiSocietyContainer::SocietyDrive::create(directory));
+        }
+        const auto put = [](const QString &path, const QByteArray &bytes) {
+            QFile file(path); return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+        };
+        const auto read = [](const QString &path) {
+            QFile file(path); return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+        };
+        QVERIFY(put(root.filePath("Files/host.txt"), "host"));
+        QVERIFY(put(first.filePath("Files/first.txt"), "first"));
+        QVERIFY(put(second.filePath("Files/second.txt"), "second"));
+
+        MemorySessionStore hostStore, firstStore, secondStore;
+        AccountController hostAccount(origin, &hostStore, nullptr);
+        AccountController firstAccount(origin, &firstStore, nullptr);
+        AccountController secondAccount(origin, &secondStore, nullptr);
+        const QList<QPair<AccountController *, char>> accounts{
+            {&hostAccount, 'a'}, {&firstAccount, 'b'}, {&secondAccount, 'd'}};
+        for (const auto &[account, id] : accounts) {
+            auto device = account->manager()->deviceInfo();
+            device["id"] = QString(64, QLatin1Char(id));
+            QVERIFY(account->manager()->setDeviceInfo(device));
+        }
+        AccountDriveRegistration registration(hostAccount.manager(), [&] { return root.path(); });
+        QVERIFY(hostAccount.login("society-stack-owner@example.invalid", "FixtureOnly1!"));
+        QTRY_VERIFY_WITH_TIMEOUT(hostAccount.signedIn() && !hostAccount.busy(), 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(hostAccount.manager()->account()->societyContainerDrive().value("hostDeviceId").toString(),
+                                  QString(64, 'a'), 30000);
+        const auto drive = iiSocietyContainer::SocietyDrive::open(root.path());
+        QVERIFY(drive);
+        QCOMPARE(hostAccount.manager()->account()->societyContainerDrive().value("containerId").toString(), drive->identifier());
+        for (auto *account : {&firstAccount, &secondAccount}) {
+            QVERIFY(account->login("society-stack-owner@example.invalid", "FixtureOnly1!"));
+            QTRY_VERIFY_WITH_TIMEOUT(account->signedIn() && !account->busy(), 15000);
+            QTRY_COMPARE_WITH_TIMEOUT(account->manager()->account()->societyContainerDrive().value("hostDeviceId").toString(),
+                                      QString(64, 'a'), 30000);
+        }
+        FakeDiscoveryService hostDiscovery, firstDiscovery, secondDiscovery;
+        NetworkDriveController host(&hostDiscovery, QHostAddress::LocalHost);
+        NetworkDriveController one(&firstDiscovery, QHostAddress::LocalHost);
+        NetworkDriveController two(&secondDiscovery, QHostAddress::LocalHost);
+        for (auto *network : {&host, &one, &two}) network->setDesktopAccountReplicaEnabled(true);
+        host.setContainerPath(root.path()); one.setContainerPath(first.path()); two.setContainerPath(second.path());
+        host.setAccountSession(&hostAccount); one.setAccountSession(&firstAccount); two.setAccountSession(&secondAccount);
+        QTRY_VERIFY_WITH_TIMEOUT(host.peer()->isReady() && one.peer()->isReady() && two.peer()->isReady(), 45000);
+        QVERIFY(!one.localPeer()->connected() && !two.localPeer()->connected());
+        for (const auto &directory : {root.path(), first.path(), second.path()}) {
+            QTRY_COMPARE_WITH_TIMEOUT(read(QDir(directory).filePath("Files/host.txt")), QByteArray("host"), 60000);
+            QTRY_COMPARE_WITH_TIMEOUT(read(QDir(directory).filePath("Files/first.txt")), QByteArray("first"), 60000);
+            QTRY_COMPARE_WITH_TIMEOUT(read(QDir(directory).filePath("Files/second.txt")), QByteArray("second"), 60000);
+        }
+        // A disconnected machine retains its own changes and resumes through
+        // the same account when it returns; no second sign-in or pairing input
+        // is supplied. The host remains the sole authority for both changes.
+        one.setRuntimeEnabled(false);
+        QTRY_VERIFY_WITH_TIMEOUT(!one.peer()->isReady(), 10000);
+        QVERIFY(put(first.filePath("Files/offline-first.txt"), "offline first"));
+        QVERIFY(put(root.filePath("Files/offline-host.txt"), "offline host"));
+        QVERIFY(!QFileInfo::exists(root.filePath("Files/offline-first.txt")));
+        one.setRuntimeEnabled(true);
+        QTRY_VERIFY_WITH_TIMEOUT(one.peer()->isReady(), 30000);
+        for (const auto &directory : {root.path(), first.path(), second.path()}) {
+            QTRY_COMPARE_WITH_TIMEOUT(read(QDir(directory).filePath("Files/offline-first.txt")), QByteArray("offline first"), 60000);
+            QTRY_COMPARE_WITH_TIMEOUT(read(QDir(directory).filePath("Files/offline-host.txt")), QByteArray("offline host"), 60000);
+        }
+        host.setRuntimeEnabled(false); one.setRuntimeEnabled(false); two.setRuntimeEnabled(false);
+    }
+
+    // Exercise the production controller through an authenticated relay, not
+    // only the adapter in isolation. The host is a synthetic loopback peer.
+    void accountHostBrowseRejectsAnEmptyContinuation() {
+        QTemporaryDir root(SOCIETY_TEST_DIRECTORY "/strict-account-browse-XXXXXX.societycontainer");
+        QVERIFY(iiSocietyContainer::SocietyDrive::create(root.path()));
+        const auto drive = iiSocietyContainer::SocietyDrive::open(root.path());
+        QVERIFY(drive);
+        const auto container = drive->identifier();
+        AuthenticatedNetworkFixture identity; QVERIFY(identity.start(root.path()));
+        RelayServer relay([&](const auto &, AuthCompletion done) {
+            done({identity.principal(), QDateTime::currentDateTimeUtc().addSecs(60)});
+        });
+        QVERIFY(relay.listen(iiWebServer::Address::loopback()));
+        PeerOptions options;
+        options.relayUrl = QUrl(QString("ws://127.0.0.1:%1").arg(relay.port()));
+        options.credential = "fixture-only"; options.peerId = QString(64, 'a');
+        options.name = "Fixture host"; options.localEnabled = false;
+        options.service = "com.iisacc.society.files";
+        options.metadata = {{"containerId", container}};
+        bool malformed = true; int listings = 0;
+        Peer host;
+        QVERIFY(host.start(options, [&](const QString &, const QJsonObject &request) {
+            if (request.value("op") != "society.sync" || request.value("message").toObject().value("action") != "drive.list")
+                return QJsonObject{{"ok", false}, {"error", "unsupported"}};
+            ++listings;
+            QJsonArray entries;
+            if (!malformed) entries.append(QJsonObject{{"path", "models/visible"}, {"name", "visible"},
+                {"kind", "file"}, {"size", "1"}});
+            return QJsonObject{{"ok", true}, {"result", QJsonObject{{"ok", true}, {"container", container},
+                {"version", "directory-v1"}, {"entries", entries}, {"nextCursor", malformed ? "later" : ""}}}};
+        }));
+        NetworkDriveController client(nullptr, QHostAddress::LocalHost);
+        client.setContainerPath(root.path()); client.setAccountSession(identity.clientAccount.get());
+        options.peerId = QString(64, 'b'); options.name = "Fixture client";
+        QVERIFY(client.startSession(options));
+        QTRY_VERIFY_WITH_TIMEOUT(host.isReady() && client.connected(), 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(client.hosts().size(), 1, 15000);
+        client.browseContainer(QString(64, 'a'), "models");
+        QTRY_COMPARE_WITH_TIMEOUT(listings, 1, 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(client.status(), QStringLiteral("invalid_host_listing"), 15000);
+        QVERIFY(client.entries().isEmpty()); QVERIFY(client.nextCursor().isEmpty());
+        malformed = false;
+        client.browseContainer(QString(64, 'a'), "models");
+        QTRY_COMPARE_WITH_TIMEOUT(listings, 2, 15000);
+        QTRY_VERIFY_WITH_TIMEOUT(!client.busy(), 15000);
+        QCOMPARE(client.entries().size(), 1);
+        QCOMPARE(client.entries().first().toMap().value("name").toString(), QStringLiteral("visible"));
+        client.disconnectSession(); host.stop();
     }
 
     // Several account clients may follow one host simultaneously. Changes from

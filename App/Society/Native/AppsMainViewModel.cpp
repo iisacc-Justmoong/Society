@@ -31,7 +31,8 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
         if (!uninstallVisible.get() || busyNow() || selected == visibleProducts.get().end()) return {};
         pendingUninstallId_ = selected->id;
         uninstallTitle.set("Uninstall " + selected->name + "?");
-        uninstallPrompt.set("The app moves to the Trash.\nYour files and settings remain on this Mac.");
+        uninstallPrompt.set("Society will permanently remove the installed app files. If it is open, Society will ask it to quit.\n"
+                            "Your files and settings remain on this Mac.");
         uninstallConfirmOpen.set(true);
         return {};
     }
@@ -158,7 +159,10 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
     std::vector<AppsMainProduct> visible;
     if (catalogueAvailable_ || installedOnly_) {
         for (const auto &product : products_) {
-            if (installedOnly_ && !product.installed) continue;
+            // A partially removed app may lose its executable before cleanup
+            // finishes. Keep its failure visible until the user leaves it.
+            if (installedOnly_ && !product.installed &&
+                !(phase_ == AppsInstallPhase::removeFailed && product.id == operationId_)) continue;
             if (!needle.empty() && folded(product.name + " " + product.description + " " + product.publisher).find(needle) == std::string::npos) continue;
             visible.push_back(product);
         }
@@ -206,6 +210,8 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
     std::string footnote = hasItem && found->installed ? "Only apps detected on this device are shown here."
         : hasItem && found->available ? "After verification, follow any system authorization prompts."
         : "Availability depends on the published release and platform.";
+    if (hasItem && found->installed && !found->storeDistribution && !found->installedPath.empty())
+        footnote = "Installed at: " + found->installedPath;
     if (hasItem && found->storeDistribution && !found->installed) {
         status = "Available in Microsoft Store";
         explanation = "Open the Store page to install this app.";
@@ -247,7 +253,7 @@ AppsMainEffect AppsMainViewModel::execute(const AppsMainCommand &command) {
             footnote = "The app is available after verification and the operation complete.";
             action.clear(); showAction = false; break;
         case AppsInstallPhase::removing:
-            status = operationMessage_; explanation = "Society is moving the app to the Trash.";
+            status = operationMessage_; explanation = "Society is closing the app and uninstalling its files.";
             footnote = "Your files and settings remain on this Mac."; action.clear(); showAction = false; break;
         case AppsInstallPhase::handingOff:
             status = "Starting update"; explanation = "Starting Society's update worker.";
